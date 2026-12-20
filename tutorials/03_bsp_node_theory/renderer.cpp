@@ -1,6 +1,7 @@
 #include "renderer.h"
 
 #include <cassert>
+#include <cstdio>
 #include <cstddef>
 
 namespace
@@ -96,8 +97,8 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   vbl.attributeCount         = 3;
   vbl.attributes             = attrs;
 
-  m_fill_cull_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
-                                          WGPUCullMode_Back, vbl, m_surface_format);
+  m_fill_cull_pipeline   = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
+                                            WGPUCullMode_Back, vbl, m_surface_format);
   m_fill_nocull_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
                                             WGPUCullMode_None, vbl, m_surface_format);
   m_edge_pipeline        = create_pipeline_(m_device, pipeline_layout, shader, "fs_edge", WGPUPrimitiveTopology_LineList,
@@ -119,6 +120,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 
 void Renderer::shutdown()
 {
+  m_sky.shutdown();
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
@@ -203,16 +205,16 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
   if (width == 0 || height == 0)
     return true;
 
-  WGPUTextureDescriptor tex_desc = {};
-  tex_desc.usage                 = WGPUTextureUsage_RenderAttachment;
-  tex_desc.dimension             = WGPUTextureDimension_2D;
-  tex_desc.size.width            = width;
-  tex_desc.size.height           = height;
+  WGPUTextureDescriptor tex_desc   = {};
+  tex_desc.usage                   = WGPUTextureUsage_RenderAttachment;
+  tex_desc.dimension               = WGPUTextureDimension_2D;
+  tex_desc.size.width              = width;
+  tex_desc.size.height             = height;
   tex_desc.size.depthOrArrayLayers = 1;
-  tex_desc.format                = c_depth_format;
-  tex_desc.mipLevelCount         = 1;
-  tex_desc.sampleCount           = 1;
-  m_depth_texture                = wgpuDeviceCreateTexture(m_device, &tex_desc);
+  tex_desc.format                  = c_depth_format;
+  tex_desc.mipLevelCount           = 1;
+  tex_desc.sampleCount             = 1;
+  m_depth_texture                  = wgpuDeviceCreateTexture(m_device, &tex_desc);
   if (!m_depth_texture)
   {
     error = "Failed to create depth texture";
@@ -234,6 +236,22 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     return false;
   }
   return true;
+}
+
+void Renderer::draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank)
+{
+  // Created on first use so lessons do not need an init hook.
+  if (!m_sky.ready() && m_device)
+  {
+    std::string error;
+    m_sky.init(m_device, m_surface_format, error);
+    if (!m_sky.ready())
+    {
+      std::fprintf(stderr, "Sky disabled: %s\n", error.c_str());
+      m_sky.options.enabled = false;
+    }
+  }
+  m_sky.draw(pass, view_proj, bank);
 }
 
 void Renderer::set_mesh(const Mesh& mesh)
@@ -266,7 +284,8 @@ void Renderer::set_mesh(const Mesh& mesh)
   m_edge_index_count     = static_cast<uint32_t>(mesh.edge_indices.size());
 }
 
-void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options)
+void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                    const Draw_options& options)
 {
   if (!pass || !m_vertex_buffer)
     return;

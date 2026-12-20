@@ -1,7 +1,7 @@
 #include "render_overlay.h"
 
 #include "bsp_compile_node.h"
-#include "camera_fpv.h"
+#include "camera.h"
 #include "geom_plane.h"
 #include "world_test.h"
 
@@ -369,7 +369,7 @@ TEST(RenderOverlay, AabbOutlineHasEdgesAndRejectsNonPositiveExtents)
 
 TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)
 {
-  Camera_fpv cam;
+  Camera cam;
   cam.position         = glm::vec3(0.0f, 0.0f, 1.5f);
   cam.yaw_rad          = 0.0f;
   cam.pitch_rad        = 0.0f;
@@ -446,7 +446,7 @@ TEST(RenderOverlay, ActivePortalOverlaySplitsColorsByViewConeWhenFrustumIsSet)
                            glm::vec3(-3.0f, -0.5f, 2.0f)};
   miss.plane            = plane_from_point_normal(glm::vec3(-3.0f, 0.0f, 1.5f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-  Camera_fpv cam;
+  Camera cam;
   cam.position                                           = glm::vec3(0.0f, 0.0f, 1.5f);
   cam.yaw_rad                                            = 0.0f;
   cam.pitch_rad                                          = 0.0f;

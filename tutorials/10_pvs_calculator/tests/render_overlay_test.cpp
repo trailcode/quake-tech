@@ -1,7 +1,7 @@
 #include "render_overlay.h"
 
 #include "bsp_compile_node.h"
-#include "camera_fpv.h"
+#include "camera.h"
 #include "geom_plane.h"
 #include "world_test.h"
 
@@ -347,7 +347,7 @@ TEST(RenderOverlay, AabbOverlayHasSixFacesAndRejectsNonPositiveExtents)
 
 TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)
 {
-  Camera_fpv cam;
+  Camera cam;
   cam.position  = glm::vec3(0.0f, 0.0f, 1.5f);
   cam.yaw_rad   = 0.0f;
   cam.pitch_rad = 0.0f;

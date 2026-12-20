@@ -15,7 +15,7 @@ Examples:
 | `bsp_compile_leaf.*` | `leaf_bsp_compile.*` |
 | `portal_clip.*`      | `clip_portal.*`      |
 | `pvs_encode_rle.*`   | `rle_pvs_encode.*`   |
-| `camera_fpv.*`       | `fpv_camera.*`       |
+| `csg_clip.*`     | `clip_csg.*`         |
 
 Same order for matching types / functions when they mirror the file (e.g. `Portal_clip`, `clip_portal_to_tree`).
 

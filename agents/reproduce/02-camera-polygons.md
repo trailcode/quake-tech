@@ -16,7 +16,7 @@ Goal:
 - New folder tutorials/02_camera_polygons/ = copy of tutorials/01_scaffold/ plus this phase; add pvs_add_tutorial(02_camera_polygons tut02_camera_polygons ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in tutorials/02_camera_polygons/tests/ -> tut02_camera_polygons_tests
 - Pick and document the up axis + handedness; define GLM_FORCE_DEPTH_ZERO_TO_ONE (per-tutorial DEFS)
 - Depth attachment (Depth32Float) on the surface render pass; recreate on resize
-- camera_fpv (mouse look, WASD, shift boost, Esc releases); pointer lock works on WASM
+- Camera (mouse look, WASD, shift boost, Esc releases); pointer lock works on WASM
 - Doom / Quake keyboard: Up/Down move, Left/Right turn (120 deg/s), Alt+Left/Right or , and . strafe, PgUp/PgDn look (90 deg/s), End levels pitch; Shift = 4x move, 2x turn/look; works without mouse capture whenever ImGui is not typing; summed move input clamped to 1
 - Yaw sign: mouse right must turn right (yaw -= dx * sensitivity in the Z-up, yaw-0-is-+X convention); unit-test it, plus the arrow / Page / End behavior
 - Crosshair at the viewport center while the mouse is captured (ImGui foreground draw list, dark outline + white arms, hidden when released); every later tutorial with a fly camera keeps it
@@ -50,7 +50,7 @@ Native and WASM commands: see [01-scaffold.md](01-scaffold.md), with `tut02_came
 - [ ] Headlamp brightens nearby surfaces, grid lines visible, both toggle off
 - [ ] Crosshair visible at the center only while the mouse is captured
 - [ ] Back-face culling toggle hides a deliberately flipped polygon
-- [ ] `Geometry` / `Camera` tests pass; ASCII check clean
+- [ ] `Geometry` / `camera` tests pass; ASCII check clean
 
 ## Freeze
 

@@ -4,7 +4,7 @@ Developer overview. Current behavior lives in the module pages next to this file
 
 ## Status
 
-The application lives in `src/` (`pvs` / `pvs_tests`). Tutorial snapshots sit under `tutorials/NN_name/` (`tut01_scaffold` ... `tut13_csg_brushes`), each with its own `_tests` target. Lesson 03 adds plane classification and polygon splitting on top of the lesson 02 viewer (window, WebGPU, depth buffer, ImGui, fly camera, two-room test world). Lesson 04 adds the solid node BSP compiler and its queries ([bsp_compile_node.md](bsp_compile_node.md), [bsp_query.md](bsp_query.md)), mouse picking of a face ([bsp_pick.md](bsp_pick.md)), and the highlight overlays drawn over the scene ([render_overlay.md](render_overlay.md)). Lesson 05 adds the solid leaf-tree types ([bsp_leaf_tree.md](bsp_leaf_tree.md)) and the PVS run-length codec ([pvs_encode_rle.md](pvs_encode_rle.md)). Lesson 06 adds the solid leaf compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), leaf-tree queries, and per-leaf draw data ([render_world.md](render_world.md)); the leaf view is the default viewer. Lesson 07 adds a placeholder PVS ([pvs_set.md](pvs_set.md)), PVS-driven leaf draw, and initial oversized portals ([portal_build.md](portal_build.md)). Lesson 08 clips those portals to openings between empty leaves, removes duplicates, and attaches each survivor to its two leaves. Lesson 12 records CSG boolean rules, coplanar policy, and box fixtures ([csg_bool.md](csg_bool.md), [plans/csg-clipper.md](plans/csg-clipper.md)); its viewer is a flat floor and that solid, not the lesson 11 hub. Lesson 13 adds brushes and the tree clipper ([csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), [csg_world.md](csg_world.md)) and walks the compiled CSG rooms world on the lesson 11 path. The application lives in `src/` as the `pvs` target: it generates a seeded random rooms world from brushes, compiles, and walks it with the lesson 11 path. Tutorial folders stay frozen snapshots. The module map below is the shape the tutorial ladder ([docs/tutorials/](../../docs/tutorials/)) builds toward. *exists* means the module is in `src/` and in the newest tutorial folder.
+The application lives in `src/` (`quake-tech` / `quake-tech_tests`). Tutorial snapshots sit under `tutorials/NN_name/` (`tut01_scaffold` ... `tut13_csg_brushes`), each with its own `_tests` target. Lesson 03 adds plane classification and polygon splitting on top of the lesson 02 viewer (window, WebGPU, depth buffer, ImGui, fly camera, two-room test world). Lesson 04 adds the solid node BSP compiler and its queries ([bsp_compile_node.md](bsp_compile_node.md), [bsp_query.md](bsp_query.md)), mouse picking of a face ([bsp_pick.md](bsp_pick.md)), and the highlight overlays drawn over the scene ([render_overlay.md](render_overlay.md)). Lesson 05 adds the solid leaf-tree types ([bsp_leaf_tree.md](bsp_leaf_tree.md)) and the PVS run-length codec ([pvs_encode_rle.md](pvs_encode_rle.md)). Lesson 06 adds the solid leaf compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), leaf-tree queries, and per-leaf draw data ([render_world.md](render_world.md)); the leaf view is the default viewer. Lesson 07 adds a placeholder PVS ([pvs_set.md](pvs_set.md)), PVS-driven leaf draw, and initial oversized portals ([portal_build.md](portal_build.md)). Lesson 08 clips those portals to openings between empty leaves, removes duplicates, and attaches each survivor to its two leaves. Lesson 12 records CSG boolean rules, coplanar policy, and box fixtures ([csg_bool.md](csg_bool.md), [plans/csg-clipper.md](plans/csg-clipper.md)); its viewer is a flat floor and that solid, not the lesson 11 hub. Lesson 13 adds brushes and the tree clipper ([csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), [csg_world.md](csg_world.md)) and walks the compiled CSG rooms world on the lesson 11 path. The application lives in `src/` as the `quake-tech` target: it generates a seeded random rooms world from brushes, compiles, and walks it with the lesson 11 path. Tutorial folders stay frozen snapshots. The module map below is the shape the tutorial ladder ([docs/tutorials/](../../docs/tutorials/)) builds toward. *exists* means the module is in `src/` and in the newest tutorial folder.
 
 ## Pipeline (planned)
 
@@ -40,7 +40,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | ------------------ | ------------------------------------------------------------------- | ------ | ------- |
 | `main`             | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists  |
 | `renderer`         | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists  |
-| `camera_fpv`       | Fly camera: mouse look, WASD, speed, view and projection            | 02     | exists  |
+| `camera`           | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | exists  |
 | `geom_polygon`     | Convex polygon, normal, fan triangles, edge list, mesh build        | 02-03  | exists  |
 | `world_test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | exists  |
 | `geom_plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | exists  |
@@ -64,6 +64,8 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists  |
 | `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists  |
 | `view_aux`         | Dockable Earth-only second view of the main draw set                | 04     | exists  |
+| `render_sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | exists  |
+| `ui_nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | exists  |
 
 ## Threading rules
 
@@ -76,7 +78,7 @@ Each tutorial folder serves native and WASM; differences sit behind `#ifdef __EM
 
 ## Project layout
 
-One root `CMakeLists.txt` defines `pvs_add_tutorial(<dir> <target> ...)`; each call makes an executable (`main.cpp` plus the folder's other `.cpp` files) and a `<target>_tests` executable (the folder's `tests/*.cpp` plus the same sources minus `main.cpp`), so compiler code is testable without a window or GPU. The application is `pvs` from `src/*.cpp` plus `pvs_tests` from `tests/*.cpp`. ImGui builds once into the native static library `pvs_imgui`. A tutorial is a copy of the previous one plus the new work.
+One root `CMakeLists.txt` defines `pvs_add_tutorial(<dir> <target> ...)`; each call makes an executable (`main.cpp` plus the folder's other `.cpp` files) and a `<target>_tests` executable (the folder's `tests/*.cpp` plus the same sources minus `main.cpp`), so compiler code is testable without a window or GPU. The application is `quake-tech` from `src/*.cpp` plus `quake-tech_tests` from `tests/*.cpp`. ImGui builds once into the native static library `quake-tech_imgui`. A tutorial is a copy of the previous one plus the new work.
 
 ## Related
 

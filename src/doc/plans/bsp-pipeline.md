@@ -1,6 +1,6 @@
 # Plan: BSP / PVS compile and render pipeline
 
-Status: **application started**. The `pvs` target in `src/` generates a brush rooms world, compiles a solid-leaf BSP tree and PVS, and walks the result. Tutorial snapshots remain in `tutorials/`.
+Status: **application started**. The `quake-tech` target in `src/` generates a brush rooms world, compiles a solid-leaf BSP tree and PVS, and walks the result. Tutorial snapshots remain in `tutorials/`.
 
 ## Intent
 

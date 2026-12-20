@@ -36,3 +36,5 @@ PVS calculator for lessons 09-10. Lesson: [10-pvs-calculator.md](../../docs/tuto
 ## Direction
 
 Lesson 11 adds frustum culling ([cull_frustum.md](cull_frustum.md)), world save/load ([world_io.md](world_io.md)), and geometry validation ([world_validate.md](world_validate.md)).
+
+**Portal-chain pruning (`src/` only).** The recursion carries a `might` row: the root portal's `possible` bits intersected with the `possible` row of every portal crossed (as in Quake's `mightsee`). A leaf seen through a chain must be possible from each portal on it, so cyclic hall layouts no longer enumerate every simple path. The tutorial snapshots keep the plain recursion.

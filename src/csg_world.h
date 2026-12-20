@@ -39,9 +39,40 @@ struct Csg_generated_world
 };
 
 constexpr int c_csg_rooms_min = 1;
-constexpr int c_csg_rooms_max = 8;
+constexpr int c_csg_rooms_max = 50;
+
+// The linear chain (`csg_generate_rooms_world`) is a fixed-size baseline: it clamps to 1..8.
+constexpr int c_csg_chain_max = 8;
 
 int csg_rooms_clamp_count(int room_count);
+
+// Knobs for the seeded random world. Lengths are meters. Hall length is the gap between a room and
+// its nearest neighbor (what a straight hall has to span); `hall_len_max_m` is a soft cap: placement
+// retries to honor it, then falls back to attaching beside an existing room.
+struct Csg_gen_params
+{
+  int      room_count{2};
+  uint32_t seed{1};
+  float    room_min_m{4.0f};
+  float    room_max_m{6.5f};
+  float    hall_len_min_m{0.75f};
+  float    hall_len_max_m{20.0f};
+  float    hall_width_m{1.0f};
+  float    room_height_m{2.5f};
+  float    hall_height_m{1.95f};
+};
+
+constexpr float c_csg_room_size_lo   = 2.0f;
+constexpr float c_csg_room_size_hi   = 20.0f;
+constexpr float c_csg_hall_len_lo    = 0.75f;
+constexpr float c_csg_hall_len_hi    = 60.0f;
+constexpr float c_csg_hall_width_lo  = 0.5f;
+constexpr float c_csg_hall_width_hi  = 3.0f;
+constexpr float c_csg_room_height_lo = 2.0f;
+constexpr float c_csg_room_height_hi = 6.0f;
+
+// Clamp every field to its legal range and keep min <= max. Idempotent.
+Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params);
 
 // Camera spawn in the first room, looking +X. Last-room look target for the LOS readout.
 glm::vec3 csg_rooms_spawn(int room_count);
@@ -58,3 +89,7 @@ std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_t
 // Seeded random rooms with L-corridors. Same seed and room count rebuild the same world.
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed);
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings);
+
+// Same, with every knob. Parameters are clamped first (`csg_gen_params_clamp`).
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params);
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_world_timings& timings);

@@ -1,6 +1,6 @@
 #include "bsp_compile_leaf.h"
 #include "bsp_query.h"
-#include "camera_fpv.h"
+#include "camera.h"
 #include "cull_frustum.h"
 #include "portal_build.h"
 #include "pvs_set.h"
@@ -142,7 +142,7 @@ TEST(RenderWorld, FrustumDropsLeavesBehindTheCamera)
   const Pvs_set       pvs    = pvs_placeholder_all_visible(tree.leaves.size());
   ASSERT_FALSE(tree.leaves.empty());
 
-  Camera_fpv cam;
+  Camera cam;
   cam.position      = glm::vec3(3.0f, 3.0f, 1.5f); // inside room A, looking +X
   cam.yaw_rad       = 0.0f;
   cam.pitch_rad     = 0.0f;
@@ -174,7 +174,7 @@ TEST(RenderWorld, PortalFrustumKeepsCameraLeafAndNeverAddsLeaves)
   const auto       ranges  = leaf_index_ranges(tree);
   const Pvs_set    pvs     = pvs_placeholder_all_visible(tree.leaves.size());
 
-  Camera_fpv cam;
+  Camera cam;
   cam.position              = glm::vec3(3.0f, 8.0f, 1.6f); // west room, looking -X at the far wall (hub doorway behind)
   cam.yaw_rad               = glm::radians(180.0f);
   cam.pitch_rad             = 0.0f;
@@ -222,7 +222,7 @@ TEST(RenderWorld, PortalFrustumDropsALeafWhoseOpeningsMissTheView)
       continue;
     for (int yaw_deg = 0; yaw_deg < 360; yaw_deg += 15)
     {
-      Camera_fpv cam;
+      Camera cam;
       cam.position            = eye;
       cam.yaw_rad             = glm::radians(static_cast<float>(yaw_deg));
       cam.pitch_rad           = 0.0f;

@@ -1,6 +1,6 @@
 #include "cull_frustum.h"
 
-#include "camera_fpv.h"
+#include "camera.h"
 
 #include <gtest/gtest.h>
 
@@ -11,7 +11,7 @@ namespace
 {
 glm::mat4 look_down_x_(const glm::vec3& eye)
 {
-  Camera_fpv cam;
+  Camera cam;
   cam.position  = eye;
   cam.yaw_rad   = 0.0f; // +X
   cam.pitch_rad = 0.0f;

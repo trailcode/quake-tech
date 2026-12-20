@@ -16,7 +16,7 @@ Read first:
 
 Goal:
 - One CMake file (root CMakeLists.txt), C++20, serving BOTH targets. Code goes in tutorials/01_scaffold/ (main.cpp, renderer.*, tests/); CMake target tut01_scaffold, tests tut01_scaffold_tests. Native window starts maximized on the primary monitor (WASM sizes to the screen).
-- Root CMakeLists.txt defines pvs_add_tutorial(<dir> <target> [DOC ...] [DEFS ...]) and a shared static library pvs_imgui (ImGui sources + GLFW/WebGPU/GLM paths and defines)
+- Root CMakeLists.txt defines pvs_add_tutorial(<dir> <target> [DOC ...] [DEFS ...]) and a shared static library quake-tech_imgui (ImGui sources + GLFW/WebGPU/GLM paths and defines)
 - Native: VS generator "Visual Studio 18 2026" x64; GLFW + WebGPU-distribution; present via wgpuSurfacePresent
 - WASM: emcmake + Ninja; emdawnwebgpu; HTML shell; serve on localhost
 - Dear ImGui (vendored third_party/imgui with GLFW + WebGPU backends) on both

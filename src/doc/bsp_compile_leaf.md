@@ -41,3 +41,5 @@ Total area is kept: every polygon in the test world faces empty space, so no pie
 ## Used by
 
 `tutorials/06_bsp_leaf_compiler/main.cpp` compiles the leaf tree from the same polygons and balance weight as the node tree, then uses it for the leaf view, collision, and the leaf line-of-sight readout.
+
+**Splitter scan (`src/` only).** The splitter search scores only the first polygon of each distinct plane (same facing), since duplicates score the same and ties go to the first. Same trees, near-linear on axis-aligned CSG worlds. The tutorial snapshots keep the plain scan.

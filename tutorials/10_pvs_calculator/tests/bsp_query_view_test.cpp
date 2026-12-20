@@ -1,7 +1,7 @@
 // Tests for the tree viewer helpers in bsp_query.h: camera path, polygon owners, subtree flags, nodes in view.
 
 #include "bsp_query.h"
-#include "camera_fpv.h"
+#include "camera.h"
 #include "world_test.h"
 
 #include <gtest/gtest.h>
@@ -121,7 +121,7 @@ TEST(BspQueryView, SubtreeFlagsCoverTheNodeAndItsDescendantsOnly)
 TEST(BspQueryView, NodesInViewKeepFacingNodesAheadAndDropBehindOrBackFacing)
 {
   const Bsp_tree tree = compile_world_(0.5f);
-  Camera_fpv     camera; // starts in room A at (2, 3, 1.6) looking along +X
+  Camera     camera; // starts in room A at (2, 3, 1.6) looking along +X
   const float    aspect = 16.0f / 10.0f;
 
   std::vector<uint8_t> in_view;

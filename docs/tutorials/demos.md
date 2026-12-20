@@ -5,7 +5,7 @@ Presenter notes for the tutorial viewers. Lessons themselves stay in the numbere
 Native run (from the repo root, after a Release build):
 
 ```powershell
-.\build\Release\pvs.exe
+.\build\Release\quake-tech.exe
 ```
 
 The application generates a seeded random rooms world (**Rooms**, **Seed**, **Generate CSG world**, **New seed**) and walks it with the lesson 11 cull path. Lesson 13 is the scripted two-room snapshot (`tut13_csg_brushes`). Lesson 12 is the flat CSG fixture view.

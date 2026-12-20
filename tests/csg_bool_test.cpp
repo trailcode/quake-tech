@@ -362,7 +362,9 @@ TEST(Csg, ScriptedRoomsWorldIsSealedAndRoundTrips)
 TEST(Csg, GeneratedRoomsWorldIsSealed)
 {
   EXPECT_EQ(csg_rooms_clamp_count(0), 1);
-  EXPECT_EQ(csg_rooms_clamp_count(99), 8);
+  EXPECT_EQ(csg_rooms_clamp_count(99), 50);
+  EXPECT_EQ(csg_rooms_clamp_count(50), 50);
+  EXPECT_EQ(csg_generate_rooms_world(99).size(), csg_generate_rooms_world(8).size());
 
   for (int n : {1, 2, 4})
   {
@@ -442,4 +444,63 @@ TEST(Csg, RandomRoomsFiveSeedOneHallsStayOnWalls)
   EXPECT_TRUE(classify_point_solid(tree, glm::vec3(17.20f, 44.20f, 1.50f))) << "room 1 east wall";
   EXPECT_FALSE(classify_point_solid(tree, glm::vec3(16.00f, 41.50f, 1.20f))) << "hall south of room 1";
   EXPECT_FALSE(classify_point_solid(tree, glm::vec3(15.00f, 44.62f, 1.50f))) << "room 1 interior";
+}
+
+TEST(Csg, GenParamsClampKeepsRangesOrdered)
+{
+  Csg_gen_params p;
+  p.room_min_m     = 30.0f;
+  p.room_max_m     = 1.0f;
+  p.hall_len_min_m = 50.0f;
+  p.hall_len_max_m = 2.0f;
+  p.hall_width_m   = 9.0f;
+  p.room_height_m  = 1.0f;
+  p.hall_height_m  = 9.0f;
+  p.room_count     = 500;
+
+  const Csg_gen_params c = csg_gen_params_clamp(p);
+  EXPECT_EQ(c.room_count, 50);
+  EXPECT_LE(c.room_min_m, c.room_max_m);
+  EXPECT_LE(c.hall_len_min_m, c.hall_len_max_m);
+  EXPECT_LE(c.hall_width_m, c_csg_hall_width_hi);
+  EXPECT_GE(c.room_min_m, c.hall_width_m);
+  EXPECT_LT(c.hall_height_m, c.room_height_m);
+
+  const Csg_gen_params again = csg_gen_params_clamp(c);
+  EXPECT_FLOAT_EQ(again.room_min_m, c.room_min_m);
+  EXPECT_FLOAT_EQ(again.hall_len_max_m, c.hall_len_max_m);
+  EXPECT_FLOAT_EQ(again.hall_height_m, c.hall_height_m);
+}
+
+TEST(Csg, RandomRoomsHonorSizeAndHallParams)
+{
+  Csg_gen_params p;
+  p.room_count     = 4;
+  p.room_min_m     = 3.0f;
+  p.room_max_m     = 3.5f;
+  p.hall_len_min_m = 2.0f;
+  p.hall_len_max_m = 6.0f;
+  p.hall_width_m   = 1.5f;
+  p.room_height_m  = 3.0f;
+  p.hall_height_m  = 2.0f;
+  for (uint32_t seed = 1; seed <= 4; ++seed)
+  {
+    p.seed = seed;
+    Csg_world_timings         timings;
+    const Csg_generated_world world = csg_generate_random_world(p, timings);
+    EXPECT_FALSE(world.polygons.empty()) << "seed=" << seed;
+    EXPECT_TRUE(timings.sealed) << "seed=" << seed << " " << timings.validate_message;
+  }
+}
+
+TEST(Csg, RandomRoomsMaxCountBuildsAndSeals)
+{
+  Csg_gen_params p;
+  p.room_count = c_csg_rooms_max;
+  p.seed       = 1;
+  Csg_world_timings         timings;
+  const Csg_generated_world world = csg_generate_random_world(p, timings);
+  EXPECT_EQ(world.room_count, 50);
+  EXPECT_FALSE(world.polygons.empty());
+  EXPECT_TRUE(timings.sealed) << timings.validate_message;
 }

@@ -3,7 +3,7 @@
 // Dockable ImGui pane that shows an offscreen color target. Earth-style orbit only (no FPV).
 // The app draws the same mesh / overlays / fill ranges as the main view into begin_pass / end_pass.
 
-#include "camera_fpv.h"
+#include "camera.h"
 
 #include <webgpu/webgpu.h>
 
@@ -43,8 +43,8 @@ class View_aux
   float&            hidden_leaf_alpha() { return m_hidden_leaf_alpha; }
   float             hidden_leaf_alpha() const { return m_hidden_leaf_alpha; }
   bool              hovered() const { return m_hovered; }
-  Camera_fpv&       camera() { return m_camera; }
-  const Camera_fpv& camera() const { return m_camera; }
+  Camera&       camera() { return m_camera; }
+  const Camera& camera() const { return m_camera; }
 
   uint32_t width() const { return m_width; }
   uint32_t height() const { return m_height; }
@@ -73,7 +73,7 @@ class View_aux
   uint32_t        m_width{0};
   uint32_t        m_height{0};
 
-  Camera_fpv m_camera;
+  Camera m_camera;
   glm::vec3  m_orbit_pivot{0.0f};
   bool       m_orbit_lmb_down{false};
   bool       m_orbit_rmb_down{false};

@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <unordered_map>
 #include <utility>
 
 namespace
@@ -41,11 +42,34 @@ size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float b
     planes.push_back(plane_from_polygon(polygon));
 
   // Greedy, one level of lookahead, as in lesson 04, but a used polygon is not a candidate.
+  // Unused polygons on one plane (same facing) score identically and the first wins ties, so score only
+  // the first of each distinct plane. Axis-aligned CSG worlds have far more faces than planes.
+  std::vector<uint8_t>                             duplicate(polygons.size(), 0);
+  std::unordered_map<int64_t, std::vector<size_t>> reps;
+  for (size_t i = 0; i < polygons.size(); ++i)
+  {
+    if (polygons[i].used_as_splitter)
+      continue;
+
+    const Plane&  pl  = planes[i];
+    const int64_t key = (static_cast<int64_t>(std::lround(pl.normal.x * 64.0f)) * 131 +
+                         static_cast<int64_t>(std::lround(pl.normal.y * 64.0f))) * 131 +
+                        static_cast<int64_t>(std::lround(pl.normal.z * 64.0f));
+    std::vector<size_t>& bucket = reps[key];
+    for (size_t r : bucket)
+    {
+      if (glm::dot(planes[r].normal, pl.normal) > 1.0f - 1.0e-6f && std::abs(planes[r].distance - pl.distance) < 1.0e-5f)
+        duplicate[i] = 1;
+    }
+    if (duplicate[i] == 0)
+      bucket.push_back(i);
+  }
+
   size_t best       = polygons.size();
   float  best_score = std::numeric_limits<float>::max();
   for (size_t i = 0; i < polygons.size(); ++i)
   {
-    if (!polygons[i].used_as_splitter)
+    if (!polygons[i].used_as_splitter && duplicate[i] == 0)
     {
       size_t splits = 0, front = 0, back = 0;
       for (size_t j = 0; j < polygons.size(); ++j)

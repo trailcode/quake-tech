@@ -86,20 +86,22 @@ bool plane_from_edge_point_(const glm::vec3& a, const glm::vec3& b, const glm::v
 
 constexpr uint32_t c_max_vis_depth = 256;
 
-bool possible_has_unmarked_(const Portal_vis& root, size_t leaf_count)
+bool possible_has_unmarked_(const std::vector<uint8_t>& might, const Portal_vis& root, size_t leaf_count)
 {
   for (size_t i = 0; i < leaf_count; ++i)
   {
-    if (pvs_get_bit(root.possible, i) && !pvs_get_bit(root.actual, i))
+    if (pvs_get_bit(might, i) && !pvs_get_bit(root.actual, i))
       return true;
   }
   return false;
 }
 
-// Recurse from a working source winding into `leaf`. `root` owns the possible/actual bit rows being filled.
-void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vector<glm::vec3>& source_points,
-                         const Plane& source_plane, int32_t source_opening, uint32_t leaf,
-                         std::vector<uint8_t>& in_stack, uint32_t depth)
+// Recurse from a working source winding into `leaf`. `root` owns the actual bit row being filled. `might`
+// starts as the root portal's possible row and is intersected with each crossed portal's possible row
+// (a leaf seen through a chain must be possible from every portal on it), so the search dies early.
+void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vector<uint8_t>& might,
+                         const std::vector<glm::vec3>& source_points, const Plane& source_plane,
+                         int32_t source_opening, uint32_t leaf, std::vector<uint8_t>& in_stack, uint32_t depth)
 {
   assert(depth <= c_max_vis_depth && "portal vis recursion exceeded debug limit");
   const size_t leaf_count = portals.by_leaf.size();
@@ -108,7 +110,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
 
   pvs_set_bit(root.actual, leaf);
   // Nothing left in the cheap filter that is still unmarked: further clipping cannot add leaves.
-  if (!possible_has_unmarked_(root, leaf_count))
+  if (!possible_has_unmarked_(might, root, leaf_count))
     return;
 
   for (uint32_t qi : portals.by_leaf[leaf])
@@ -122,7 +124,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     // Looking back through the same two-sided opening cannot see anything new.
     if (source_opening >= 0 && target.source_portal == source_opening)
       continue;
-    if (!pvs_get_bit(root.possible, static_cast<size_t>(target.neighbor_leaf)))
+    if (!pvs_get_bit(might, static_cast<size_t>(target.neighbor_leaf)))
       continue;
 
     // Working copy of the target; master points stay untouched.
@@ -137,8 +139,12 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     if (!clip_to_anti_penumbra(clipped, planes))
       continue;
 
+    std::vector<uint8_t> more = might;
+    for (size_t b = 0; b < more.size() && b < target.possible.size(); ++b)
+      more[b] = static_cast<uint8_t>(more[b] & target.possible[b]);
+
     in_stack[qi] = 1;
-    recurse_portal_vis_(portals, root, clipped, target.plane, target.source_portal,
+    recurse_portal_vis_(portals, root, more, clipped, target.plane, target.source_portal,
                         static_cast<uint32_t>(target.neighbor_leaf), in_stack, depth + 1);
     in_stack[qi] = 0;
   }
@@ -337,7 +343,8 @@ void calc_portal_vis(Pvs_portals& portals, size_t source_index)
   std::vector<uint8_t> in_stack(portals.portals.size(), 0);
   in_stack[source_index] = 1;
   // Working copy of the root winding; master points stay untouched.
-  recurse_portal_vis_(portals, src, src.points, src.plane, src.source_portal,
+  const std::vector<uint8_t> might = src.possible;
+  recurse_portal_vis_(portals, src, might, src.points, src.plane, src.source_portal,
                       static_cast<uint32_t>(src.neighbor_leaf), in_stack, 1);
   src.status = Portal_vis_status::Done;
 }

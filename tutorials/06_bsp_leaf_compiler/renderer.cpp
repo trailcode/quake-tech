@@ -1,6 +1,7 @@
 #include "renderer.h"
 
 #include <cassert>
+#include <cstdio>
 #include <cstddef>
 #include <iterator>
 
@@ -102,33 +103,33 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   vbl.attributeCount         = 3;
   vbl.attributes             = attrs;
 
-  m_fill_cull_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
-                                          WGPUCullMode_Back, vbl, m_surface_format, true);
+  m_fill_cull_pipeline   = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
+                                            WGPUCullMode_Back, vbl, m_surface_format, true);
   m_fill_nocull_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
                                             WGPUCullMode_None, vbl, m_surface_format, true);
   m_edge_pipeline        = create_pipeline_(m_device, pipeline_layout, shader, "fs_edge", WGPUPrimitiveTopology_LineList,
                                             WGPUCullMode_None, vbl, m_surface_format, true);
   // Same fills without any depth test or write: draw order alone decides what is visible (painter's algorithm).
-  m_fill_cull_nodepth_pipeline   = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill",
-                                                    WGPUPrimitiveTopology_TriangleList, WGPUCullMode_Back, vbl,
-                                                    m_surface_format, false);
-  m_fill_nocull_nodepth_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill",
-                                                    WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None, vbl,
-                                                    m_surface_format, false);
+  m_fill_cull_nodepth_pipeline =
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_Back, vbl,
+                       m_surface_format, false);
+  m_fill_nocull_nodepth_pipeline =
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None, vbl,
+                       m_surface_format, false);
 
   // Translucent overlay: alpha blended, and it does not write depth (the scene behind it stays visible to the next
   // draw). Depth-tested by default; Always for BSP-tree hover so faces show through walls.
   m_overlay_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_overlay", WGPUPrimitiveTopology_TriangleList,
                                         WGPUCullMode_None, vbl, m_surface_format, true, true);
   m_overlay_nodepth_pipeline =
-      create_pipeline_(m_device, pipeline_layout, shader, "fs_overlay", WGPUPrimitiveTopology_TriangleList,
-                       WGPUCullMode_None, vbl, m_surface_format, false, true);
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_overlay", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None,
+                       vbl, m_surface_format, false, true);
   // The outline: opaque triangles, drawn after the translucent overlays.
   m_outline_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList,
                                         WGPUCullMode_None, vbl, m_surface_format, true);
   m_outline_nodepth_pipeline =
-      create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList,
-                       WGPUCullMode_None, vbl, m_surface_format, false);
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None,
+                       vbl, m_surface_format, false);
 
   wgpuPipelineLayoutRelease(pipeline_layout);
   wgpuBindGroupLayoutRelease(bgl);
@@ -148,6 +149,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 
 void Renderer::shutdown()
 {
+  m_sky.shutdown();
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
@@ -268,16 +270,16 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
   if (width == 0 || height == 0)
     return true;
 
-  WGPUTextureDescriptor tex_desc = {};
-  tex_desc.usage                 = WGPUTextureUsage_RenderAttachment;
-  tex_desc.dimension             = WGPUTextureDimension_2D;
-  tex_desc.size.width            = width;
-  tex_desc.size.height           = height;
+  WGPUTextureDescriptor tex_desc   = {};
+  tex_desc.usage                   = WGPUTextureUsage_RenderAttachment;
+  tex_desc.dimension               = WGPUTextureDimension_2D;
+  tex_desc.size.width              = width;
+  tex_desc.size.height             = height;
   tex_desc.size.depthOrArrayLayers = 1;
-  tex_desc.format                = c_depth_format;
-  tex_desc.mipLevelCount         = 1;
-  tex_desc.sampleCount           = 1;
-  m_depth_texture                = wgpuDeviceCreateTexture(m_device, &tex_desc);
+  tex_desc.format                  = c_depth_format;
+  tex_desc.mipLevelCount           = 1;
+  tex_desc.sampleCount             = 1;
+  m_depth_texture                  = wgpuDeviceCreateTexture(m_device, &tex_desc);
   if (!m_depth_texture)
   {
     error = "Failed to create depth texture";
@@ -299,6 +301,22 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     return false;
   }
   return true;
+}
+
+void Renderer::draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank)
+{
+  // Created on first use so lessons do not need an init hook.
+  if (!m_sky.ready() && m_device)
+  {
+    std::string error;
+    m_sky.init(m_device, m_surface_format, error);
+    if (!m_sky.ready())
+    {
+      std::fprintf(stderr, "Sky disabled: %s\n", error.c_str());
+      m_sky.options.enabled = false;
+    }
+  }
+  m_sky.draw(pass, view_proj, bank);
 }
 
 void Renderer::set_mesh(const Mesh& mesh)
@@ -331,8 +349,8 @@ void Renderer::set_mesh(const Mesh& mesh)
   m_edge_index_count     = static_cast<uint32_t>(mesh.edge_indices.size());
 }
 
-void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
-                    const std::vector<Index_range>* fill_ranges, Uniform_bank bank)
+void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                    const Draw_options& options, const std::vector<Index_range>* fill_ranges, Uniform_bank bank)
 {
   if (!pass || !m_vertex_buffer)
     return;
@@ -373,8 +391,7 @@ void Renderer::write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, co
   u.view_proj           = view_proj;
   u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
   u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
-  u.params              = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f,
-                                    overlay_alpha);
+  u.params = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, overlay_alpha);
   wgpuQueueWriteBuffer(m_queue, m_uniform_buffer[static_cast<size_t>(bank)], 0, &u, sizeof(u));
 }
 
@@ -388,10 +405,10 @@ void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test)
   if (mesh.vertices.empty() || mesh.triangle_indices.empty())
     return;
 
-  overlay.vertex      = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
-                                       mesh.vertices.size() * sizeof(Vertex));
-  overlay.index       = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
-                                       mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
+  overlay.vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                  mesh.vertices.size() * sizeof(Vertex));
+  overlay.index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                                  mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   overlay.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
   overlay.depth_test  = depth_test;
 }
@@ -550,13 +567,13 @@ WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout
                                     WGPUTextureFormat color_format, bool depth_test, bool blend)
 {
   // Blend: source alpha over the destination. Only the overlay uses it.
-  WGPUBlendState blend_state        = {};
-  blend_state.color.operation       = WGPUBlendOperation_Add;
-  blend_state.color.srcFactor       = WGPUBlendFactor_SrcAlpha;
-  blend_state.color.dstFactor       = WGPUBlendFactor_OneMinusSrcAlpha;
-  blend_state.alpha.operation       = WGPUBlendOperation_Add;
-  blend_state.alpha.srcFactor       = WGPUBlendFactor_One;
-  blend_state.alpha.dstFactor       = WGPUBlendFactor_Zero;
+  WGPUBlendState blend_state  = {};
+  blend_state.color.operation = WGPUBlendOperation_Add;
+  blend_state.color.srcFactor = WGPUBlendFactor_SrcAlpha;
+  blend_state.color.dstFactor = WGPUBlendFactor_OneMinusSrcAlpha;
+  blend_state.alpha.operation = WGPUBlendOperation_Add;
+  blend_state.alpha.srcFactor = WGPUBlendFactor_One;
+  blend_state.alpha.dstFactor = WGPUBlendFactor_Zero;
 
   WGPUColorTargetState color_target = {};
   color_target.format               = color_format;
@@ -581,12 +598,12 @@ WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout
   WGPUDepthStencilState depth_state = {};
   depth_state.format                = c_depth_format;
   // Blended surfaces are depth tested but do not write depth: what is behind a translucent plane stays visible.
-  depth_state.depthWriteEnabled     = (depth_test && !blend) ? WGPUOptionalBool_True : WGPUOptionalBool_False;
-  depth_state.depthCompare          = depth_test ? WGPUCompareFunction_Less : WGPUCompareFunction_Always;
-  depth_state.stencilFront          = stencil_face;
-  depth_state.stencilBack           = stencil_face;
-  depth_state.stencilReadMask       = 0xFFFFFFFFu;
-  depth_state.stencilWriteMask      = 0xFFFFFFFFu;
+  depth_state.depthWriteEnabled = (depth_test && !blend) ? WGPUOptionalBool_True : WGPUOptionalBool_False;
+  depth_state.depthCompare      = depth_test ? WGPUCompareFunction_Less : WGPUCompareFunction_Always;
+  depth_state.stencilFront      = stencil_face;
+  depth_state.stencilBack       = stencil_face;
+  depth_state.stencilReadMask   = 0xFFFFFFFFu;
+  depth_state.stencilWriteMask  = 0xFFFFFFFFu;
 
   WGPURenderPipelineDescriptor desc = {};
   desc.layout                       = layout;

@@ -10,4 +10,4 @@ Lessons 12-13: Quake-style brushes and CSG (`csg_brush` / `csg_clip` / `csg_worl
 
 ## Application
 
-`src/` generates a seeded random rooms world with `csg_generate_random_world` and walks the compiled world (`pvs` / `pvs.html`).
+`src/` generates a seeded random rooms world with `csg_generate_random_world` and walks the compiled world (`quake-tech` / `quake-tech.html`).

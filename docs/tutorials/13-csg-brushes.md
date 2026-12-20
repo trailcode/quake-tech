@@ -67,4 +67,4 @@ Add a generator experiment: random room placement plus corridor carving; measure
 
 ## Next
 
-The application: [architecture.md](../../src/doc/architecture.md). Native `.\build\Release\pvs.exe`; WASM `pvs.html`.
+The application: [architecture.md](../../src/doc/architecture.md). Native `.\build\Release\quake-tech.exe`; WASM `quake-tech.html`.

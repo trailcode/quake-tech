@@ -33,3 +33,5 @@ Solid node BSP compiler: a polygon list in, a flat-array tree out. Lesson: [04-b
 - Every polygon belongs to exactly one node, lies on that node's plane, and faces the plane's way.
 - `polygons_out == polygons_in + split_count` (each cut adds one polygon); total area is unchanged by splitting.
 - A tree with N nodes has N + 1 terminators (`empty_terminators + solid_terminators`).
+
+**Splitter scan (`src/` only).** The splitter search scores only the first polygon of each distinct plane (same facing), since duplicates score the same and ties go to the first. Same trees, near-linear on axis-aligned CSG worlds. The tutorial snapshots keep the plain scan.

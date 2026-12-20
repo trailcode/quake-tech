@@ -161,7 +161,7 @@ float room_x0_(int index) { return c_margin_m + static_cast<float>(index) * (c_r
 
 std::vector<Convex_polygon> build_generated_polys_(int room_count, Csg_world_timings* timings)
 {
-  const int       n = csg_rooms_clamp_count(room_count);
+  const int       n = std::min(csg_rooms_clamp_count(room_count), c_csg_chain_max);
   const glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
   const float     hull_x = c_margin_m + static_cast<float>(n) * c_room_m + static_cast<float>(n - 1) * c_wall_m + c_margin_m;
   const glm::vec3 hull_max(hull_x, c_hull_y_m, c_hull_z_m);
@@ -199,10 +199,11 @@ std::vector<Convex_polygon> build_generated_polys_(int room_count, Csg_world_tim
   return polys;
 }
 
+// Half the hall width for the world being built. Thread-local so the many hall helpers below do not
+// each carry a parameter; `build_random_world_` sets it before any hall math runs.
+thread_local float g_hall_half_m = 0.50f;
+
 constexpr float c_snap_m        = 0.25f;
-constexpr float c_room_min_m    = 4.00f;
-constexpr float c_room_max_m    = 6.50f;
-constexpr float c_hall_half_m   = 0.50f;
 constexpr float c_door_margin_m = 0.25f;
 constexpr float c_hall_clear_m  = 0.25f;
 constexpr float c_hall_eps_m    = 1.0e-3f;
@@ -239,12 +240,12 @@ bool rooms_overlap_gap_(const Room_box& a, const Room_box& b, float gap)
 
 Hall_xy hall_h_(float x0, float x1, float y)
 {
-  return Hall_xy{std::min(x0, x1), y - c_hall_half_m, std::max(x0, x1), y + c_hall_half_m};
+  return Hall_xy{std::min(x0, x1), y - g_hall_half_m, std::max(x0, x1), y + g_hall_half_m};
 }
 
 Hall_xy hall_v_(float y0, float y1, float x)
 {
-  return Hall_xy{x - c_hall_half_m, std::min(y0, y1), x + c_hall_half_m, std::max(y0, y1)};
+  return Hall_xy{x - g_hall_half_m, std::min(y0, y1), x + g_hall_half_m, std::max(y0, y1)};
 }
 
 bool hall_overlaps_room_(const Hall_xy& hall, const Room_box& room)
@@ -296,9 +297,9 @@ bool hall_opens_room_(const Room_box& room, const Hall_xy& hall, float margin)
   const float ox1       = std::min(hall.maxx, room.max.x);
   const float oy0       = std::max(hall.miny, room.min.y);
   const float oy1       = std::min(hall.maxy, room.max.y);
-  const bool  through_y = ox1 - ox0 + c_hall_eps_m >= 2.0f * c_hall_half_m &&
+  const bool  through_y = ox1 - ox0 + c_hall_eps_m >= 2.0f * g_hall_half_m &&
                          (hall.miny < room.min.y - c_hall_eps_m || hall.maxy > room.max.y + c_hall_eps_m);
-  const bool through_x = oy1 - oy0 + c_hall_eps_m >= 2.0f * c_hall_half_m &&
+  const bool through_x = oy1 - oy0 + c_hall_eps_m >= 2.0f * g_hall_half_m &&
                          (hall.minx < room.min.x - c_hall_eps_m || hall.maxx > room.max.x + c_hall_eps_m);
   if (through_y)
   {
@@ -406,8 +407,8 @@ bool try_straight_hall_(const Room_box& a, const Room_box& b, const std::vector<
   const bool      stacked_y = a.max.y < b.min.y || b.max.y < a.min.y;
   const bool      stacked_x = a.max.x < b.min.x || b.max.x < a.min.x;
 
-  const float x_lo = std::max(a.min.x, b.min.x) + c_hall_half_m + margin;
-  const float x_hi = std::min(a.max.x, b.max.x) - c_hall_half_m - margin;
+  const float x_lo = std::max(a.min.x, b.min.x) + g_hall_half_m + margin;
+  const float x_hi = std::min(a.max.x, b.max.x) - g_hall_half_m - margin;
   if (stacked_y && x_lo <= x_hi + c_hall_eps_m)
   {
     std::vector<float> xs;
@@ -423,8 +424,8 @@ bool try_straight_hall_(const Room_box& a, const Room_box& b, const std::vector<
     }
   }
 
-  const float y_lo = std::max(a.min.y, b.min.y) + c_hall_half_m + margin;
-  const float y_hi = std::min(a.max.y, b.max.y) - c_hall_half_m - margin;
+  const float y_lo = std::max(a.min.y, b.min.y) + g_hall_half_m + margin;
+  const float y_hi = std::min(a.max.y, b.max.y) - g_hall_half_m - margin;
   if (stacked_x && y_lo <= y_hi + c_hall_eps_m)
   {
     std::vector<float> ys;
@@ -452,10 +453,10 @@ bool try_l_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
   std::vector<float> bxs;
   std::vector<float> axs;
   std::vector<float> bys;
-  door_centers_(a.min.y + c_hall_half_m + margin, a.max.y - c_hall_half_m - margin, ac.y, ays);
-  door_centers_(b.min.x + c_hall_half_m + margin, b.max.x - c_hall_half_m - margin, bc.x, bxs);
-  door_centers_(a.min.x + c_hall_half_m + margin, a.max.x - c_hall_half_m - margin, ac.x, axs);
-  door_centers_(b.min.y + c_hall_half_m + margin, b.max.y - c_hall_half_m - margin, bc.y, bys);
+  door_centers_(a.min.y + g_hall_half_m + margin, a.max.y - g_hall_half_m - margin, ac.y, ays);
+  door_centers_(b.min.x + g_hall_half_m + margin, b.max.x - g_hall_half_m - margin, bc.x, bxs);
+  door_centers_(a.min.x + g_hall_half_m + margin, a.max.x - g_hall_half_m - margin, ac.x, axs);
+  door_centers_(b.min.y + g_hall_half_m + margin, b.max.y - g_hall_half_m - margin, bc.y, bys);
 
   for (float ay : ays)
   {
@@ -519,12 +520,12 @@ bool try_z_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
   std::vector<float> ays;
   std::vector<float> bxs;
   std::vector<float> bys;
-  door_centers_(a.min.x + c_hall_half_m + margin, a.max.x - c_hall_half_m - margin, ac.x, axs);
-  door_centers_(a.min.y + c_hall_half_m + margin, a.max.y - c_hall_half_m - margin, ac.y, ays);
-  door_centers_(b.min.x + c_hall_half_m + margin, b.max.x - c_hall_half_m - margin, bc.x, bxs);
-  door_centers_(b.min.y + c_hall_half_m + margin, b.max.y - c_hall_half_m - margin, bc.y, bys);
+  door_centers_(a.min.x + g_hall_half_m + margin, a.max.x - g_hall_half_m - margin, ac.x, axs);
+  door_centers_(a.min.y + g_hall_half_m + margin, a.max.y - g_hall_half_m - margin, ac.y, ays);
+  door_centers_(b.min.x + g_hall_half_m + margin, b.max.x - g_hall_half_m - margin, bc.x, bxs);
+  door_centers_(b.min.y + g_hall_half_m + margin, b.max.y - g_hall_half_m - margin, bc.y, bys);
 
-  for (float channel = y0 + c_hall_half_m; channel <= y1 - c_hall_half_m + c_hall_eps_m; channel += c_snap_m)
+  for (float channel = y0 + g_hall_half_m; channel <= y1 - g_hall_half_m + c_hall_eps_m; channel += c_snap_m)
   {
     for (float ax : axs)
     {
@@ -545,7 +546,7 @@ bool try_z_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
     }
   }
 
-  for (float channel = x0 + c_hall_half_m; channel <= x1 - c_hall_half_m + c_hall_eps_m; channel += c_snap_m)
+  for (float channel = x0 + g_hall_half_m; channel <= x1 - g_hall_half_m + c_hall_eps_m; channel += c_snap_m)
   {
     for (float ay : ays)
     {
@@ -593,25 +594,41 @@ void append_center_hall_(std::vector<Hall_xy>& halls, float x0, float y0, float 
   halls.push_back(vertical);
 }
 
-bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, float area, Room_box& out)
+// Manhattan gap between two room footprints: what the shortest hall between them has to span.
+float room_gap_(const Room_box& a, const Room_box& b)
 {
+  const float dx = std::max(0.0f, std::max(a.min.x - b.max.x, b.min.x - a.max.x));
+  const float dy = std::max(0.0f, std::max(a.min.y - b.max.y, b.min.y - a.max.y));
+  return dx + dy;
+}
+
+// A candidate fits when it keeps `len_min` from every room and sits within `len_max` of the nearest one.
+bool room_fits_(const Room_box& cand, const std::vector<Room_box>& rooms, const Csg_gen_params& p)
+{
+  const float gap_min = std::max(c_wall_m, p.hall_len_min_m);
+  float       nearest = 1.0e9f;
+  for (const Room_box& room : rooms)
+  {
+    if (rooms_overlap_gap_(cand, room, gap_min))
+      return false;
+    else
+      nearest = std::min(nearest, room_gap_(cand, room));
+  }
+  return rooms.empty() || nearest <= p.hall_len_max_m + c_hall_eps_m;
+}
+
+bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, float area, const Csg_gen_params& p, Room_box& out)
+{
+  const float z0 = c_floor_z_m;
+  const float z1 = c_floor_z_m + p.room_height_m;
   for (int attempt = 0; attempt < c_place_tries; ++attempt)
   {
-    const float w = snap_m_(rand_range_(rng, c_room_min_m, c_room_max_m));
-    const float d = snap_m_(rand_range_(rng, c_room_min_m, c_room_max_m));
+    const float w = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
+    const float d = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
     const float x = snap_m_(rand_range_(rng, c_margin_m, area - c_margin_m - w));
     const float y = snap_m_(rand_range_(rng, c_margin_m, area - c_margin_m - d));
-    Room_box    cand{{x, y, c_floor_z_m}, {x + w, y + d, c_ceil_z_m}};
-    bool        hit = false;
-    for (const Room_box& room : rooms)
-    {
-      if (rooms_overlap_gap_(cand, room, c_wall_m))
-      {
-        hit = true;
-        break;
-      }
-    }
-    if (!hit)
+    Room_box    cand{{x, y, z0}, {x + w, y + d, z1}};
+    if (room_fits_(cand, rooms, p))
     {
       out = cand;
       return true;
@@ -620,12 +637,64 @@ bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, floa
   return false;
 }
 
-Room_box fallback_room_(const std::vector<Room_box>& rooms)
+// Attach beside an existing room: pick an anchor, a side, and a gap in the hall-length range. Mostly
+// the rooms face each other (a straight hall fits); sometimes they are corner-offset (an L hall).
+bool try_attach_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, const Csg_gen_params& p, Room_box& out)
+{
+  if (rooms.empty())
+    return false;
+
+  const float z0     = c_floor_z_m;
+  const float z1     = c_floor_z_m + p.room_height_m;
+  const float need   = p.hall_width_m + 2.0f * c_door_margin_m;
+  const float len_lo = std::max(c_wall_m, p.hall_len_min_m);
+  const float len_hi = std::max(len_lo, p.hall_len_max_m);
+  for (int attempt = 0; attempt < c_place_tries; ++attempt)
+  {
+    const Room_box& anchor = rooms[static_cast<size_t>(rand_range_(rng, 0.0f, static_cast<float>(rooms.size()) - 0.001f))];
+    const float     w      = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
+    const float     d      = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
+    const float     gap    = snap_m_(rand_range_(rng, len_lo, len_hi));
+    const int       side   = static_cast<int>(rand_range_(rng, 0.0f, 3.999f));
+    const bool      facing = rand_range_(rng, 0.0f, 1.0f) < 0.75f;
+    const float     ax0    = anchor.min.x;
+    const float     ax1    = anchor.max.x;
+    const float     ay0    = anchor.min.y;
+    const float     ay1    = anchor.max.y;
+    float           x      = 0.0f;
+    float           y      = 0.0f;
+    if (side == 0 || side == 1)
+    {
+      const float ov = facing ? std::min(need, std::min(w, ax1 - ax0)) : 0.0f;
+      x              = snap_m_(rand_range_(rng, ax0 - w + ov, ax1 - ov));
+      y              = (side == 0) ? ay1 + gap : ay0 - gap - d;
+    }
+    else
+    {
+      const float ov = facing ? std::min(need, std::min(d, ay1 - ay0)) : 0.0f;
+      y              = snap_m_(rand_range_(rng, ay0 - d + ov, ay1 - ov));
+      x              = (side == 2) ? ax1 + gap : ax0 - gap - w;
+    }
+    if (x >= c_margin_m && y >= c_margin_m)
+    {
+      Room_box cand{{x, y, z0}, {x + w, y + d, z1}};
+      if (room_fits_(cand, rooms, p))
+      {
+        out = cand;
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+Room_box fallback_room_(const std::vector<Room_box>& rooms, const Csg_gen_params& p)
 {
   float x0 = c_margin_m;
   for (const Room_box& room : rooms)
-    x0 = std::max(x0, room.max.x + c_wall_m);
-  return Room_box{{x0, c_margin_m, c_floor_z_m}, {x0 + c_room_m, c_margin_m + c_room_m, c_ceil_z_m}};
+    x0 = std::max(x0, room.max.x + std::max(c_wall_m, p.hall_len_min_m));
+  const float side = 0.5f * (p.room_min_m + p.room_max_m);
+  return Room_box{{x0, c_margin_m, c_floor_z_m}, {x0 + side, c_margin_m + side, c_floor_z_m + p.room_height_m}};
 }
 
 int nearest_room_(const std::vector<Room_box>& rooms, int index)
@@ -646,13 +715,18 @@ int nearest_room_(const std::vector<Room_box>& rooms, int index)
   return best;
 }
 
-Csg_generated_world build_random_world_(int room_count, uint32_t seed, Csg_world_timings* timings)
+Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_world_timings* timings)
 {
-  Csg_generated_world out;
-  out.seed       = seed;
-  out.room_count = csg_rooms_clamp_count(room_count);
+  const Csg_gen_params p = csg_gen_params_clamp(requested);
+  g_hall_half_m          = 0.5f * p.hall_width_m;
+  const float door_z_m   = c_floor_z_m + p.hall_height_m;
+  const float hull_z_m   = c_floor_z_m + p.room_height_m + 0.25f;
 
-  std::mt19937          rng(seed);
+  Csg_generated_world out;
+  out.seed       = p.seed;
+  out.room_count = p.room_count;
+
+  std::mt19937          rng(p.seed);
   std::vector<Room_box> rooms;
   rooms.reserve(static_cast<size_t>(out.room_count));
   const float area = 12.0f + 7.0f * static_cast<float>(out.room_count);
@@ -661,10 +735,12 @@ Csg_generated_world build_random_world_(int room_count, uint32_t seed, Csg_world
   for (int i = 0; i < out.room_count; ++i)
   {
     Room_box room;
-    if (!try_place_room_(rng, rooms, area, room))
-      rooms.push_back(fallback_room_(rooms));
-    else
+    if (try_place_room_(rng, rooms, area, p, room))
       rooms.push_back(room);
+    else if (try_attach_room_(rng, rooms, p, room))
+      rooms.push_back(room);
+    else
+      rooms.push_back(fallback_room_(rooms, p));
   }
 
   std::vector<Hall_xy> halls;
@@ -687,7 +763,7 @@ Csg_generated_world build_random_world_(int room_count, uint32_t seed, Csg_world
   }
 
   glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
-  glm::vec3 hull_max(c_margin_m, c_margin_m, c_hull_z_m);
+  glm::vec3 hull_max(c_margin_m, c_margin_m, hull_z_m);
   for (const Room_box& room : rooms)
   {
     hull_max.x = std::max(hull_max.x, room.max.x + c_margin_m);
@@ -712,7 +788,7 @@ Csg_generated_world build_random_world_(int room_count, uint32_t seed, Csg_world
   {
     if (hall.maxx - hall.minx > c_hall_eps_m && hall.maxy - hall.miny > c_hall_eps_m)
     {
-      cavities.push_back(box_brush_({hall.minx, hall.miny, c_floor_z_m}, {hall.maxx, hall.maxy, c_door_z_m}, id));
+      cavities.push_back(box_brush_({hall.minx, hall.miny, c_floor_z_m}, {hall.maxx, hall.maxy, door_z_m}, id));
       ++id;
     }
   }
@@ -756,7 +832,7 @@ glm::vec3 csg_rooms_spawn(int room_count)
 
 glm::vec3 csg_rooms_look_target(int room_count)
 {
-  const int   n  = csg_rooms_clamp_count(room_count);
+  const int   n  = std::min(csg_rooms_clamp_count(room_count), c_csg_chain_max);
   const float x0 = room_x0_(n - 1);
   return glm::vec3(x0 + 0.5f * c_room_m, 0.5f * c_hull_y_m, c_eye_z_m);
 }
@@ -781,15 +857,51 @@ std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_t
   return polys;
 }
 
+Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params)
+{
+  Csg_gen_params p = params;
+  p.room_count     = csg_rooms_clamp_count(p.room_count);
+  p.hall_width_m   = std::min(c_csg_hall_width_hi, std::max(c_csg_hall_width_lo, p.hall_width_m));
+  p.room_height_m  = std::min(c_csg_room_height_hi, std::max(c_csg_room_height_lo, p.room_height_m));
+
+  // A room must hold a doorway with its margins on both sides.
+  const float size_lo = std::max(c_csg_room_size_lo, p.hall_width_m + 2.0f * c_door_margin_m);
+  p.room_min_m        = std::min(c_csg_room_size_hi, std::max(size_lo, p.room_min_m));
+  p.room_max_m        = std::min(c_csg_room_size_hi, std::max(p.room_min_m, p.room_max_m));
+
+  p.hall_len_min_m = std::min(c_csg_hall_len_hi, std::max(c_csg_hall_len_lo, p.hall_len_min_m));
+  p.hall_len_max_m = std::min(c_csg_hall_len_hi, std::max(p.hall_len_min_m, p.hall_len_max_m));
+
+  // The doorway top stays below the ceiling.
+  p.hall_height_m = std::min(p.room_height_m - 0.25f, std::max(1.50f, p.hall_height_m));
+  return p;
+}
+
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params)
+{
+  return build_random_world_(params, nullptr);
+}
+
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_world_timings& timings)
+{
+  timings                   = Csg_world_timings{};
+  Csg_generated_world world = build_random_world_(params, &timings);
+  fill_compile_timings_(world.polygons, timings);
+  return world;
+}
+
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed)
 {
-  return build_random_world_(room_count, seed, nullptr);
+  Csg_gen_params params;
+  params.room_count = room_count;
+  params.seed       = seed;
+  return csg_generate_random_world(params);
 }
 
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings)
 {
-  timings                   = Csg_world_timings{};
-  Csg_generated_world world = build_random_world_(room_count, seed, &timings);
-  fill_compile_timings_(world.polygons, timings);
-  return world;
+  Csg_gen_params params;
+  params.room_count = room_count;
+  params.seed       = seed;
+  return csg_generate_random_world(params, timings);
 }

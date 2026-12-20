@@ -1,6 +1,7 @@
 #include "renderer.h"
 
 #include <cassert>
+#include <cstdio>
 #include <cstddef>
 #include <iterator>
 
@@ -15,8 +16,9 @@ struct Uniforms_gpu
   glm::vec4 camera_pos_radius;   // xyz camera position (m), w light radius (m)
   glm::vec4 light_color_ambient; // rgb light color * intensity, w ambient
   glm::vec4 params;              // x grid strength (0 = off), y grid spacing (m), z lighting on, w overlay alpha
+  glm::vec4 door;                // x dither cell (px), y pattern
 };
-static_assert(sizeof(Uniforms_gpu) == 112, "Uniforms_gpu must match the WGSL Uniforms layout");
+static_assert(sizeof(Uniforms_gpu) == 128, "Uniforms_gpu must match the WGSL Uniforms layout");
 
 extern const char* c_shader_wgsl;
 WGPUShaderModule   create_shader_module_(WGPUDevice device, const char* code);
@@ -153,6 +155,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 
 void Renderer::shutdown()
 {
+  m_sky.shutdown();
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
@@ -311,6 +314,22 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
   return true;
 }
 
+void Renderer::draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank)
+{
+  // Created on first use so lessons do not need an init hook.
+  if (!m_sky.ready() && m_device)
+  {
+    std::string error;
+    m_sky.init(m_device, m_surface_format, error);
+    if (!m_sky.ready())
+    {
+      std::fprintf(stderr, "Sky disabled: %s\n", error.c_str());
+      m_sky.options.enabled = false;
+    }
+  }
+  m_sky.draw(pass, view_proj, bank);
+}
+
 void Renderer::set_mesh(const Mesh& mesh)
 {
   assert(m_device && "set_mesh before init");
@@ -384,6 +403,7 @@ void Renderer::write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, co
   u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
   u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
   u.params = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, overlay_alpha);
+  u.door   = glm::vec4(static_cast<float>(m_door.cell_px), static_cast<float>(m_door.pattern), 0.0f, 0.0f);
   wgpuQueueWriteBuffer(m_queue, m_uniform_buffer[static_cast<size_t>(bank)], 0, &u, sizeof(u));
 }
 
@@ -426,7 +446,7 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
       if (overlay.vertex && overlay.index_count > 0)
       {
         float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum))   ? 0.12f
-                      : (slot == static_cast<size_t>(Overlay_slot::Portals)) ? 0.5f
+                      : (slot == static_cast<size_t>(Overlay_slot::Portals)) ? m_door.portal_alpha
                                                                              : 0.35f;
         if (overlay.alpha > 0.0f)
           alpha = overlay.alpha;
@@ -455,6 +475,7 @@ struct Uniforms {
   camera_pos_radius : vec4f,   // xyz camera position (m), w light radius (m)
   light_color_ambient : vec4f, // rgb light color * intensity, w ambient
   params : vec4f,              // x grid strength, y grid spacing (m), z lighting on, w overlay alpha
+  door : vec4f,                // x dither cell (px), y pattern (0 Bayer, 1 checker, 2 bars)
 };
 
 @group(0) @binding(0) var<uniform> uniforms : Uniforms;
@@ -537,9 +558,18 @@ fn fs_overlay(in : VertexOutput) -> @location(0) vec4f {
 // Kept pixels are opaque, so there is no blending and no sorting.
 @fragment
 fn fs_overlay_door(in : VertexOutput) -> @location(0) vec4f {
-  var bayer = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
-  let px = vec2u(in.position.xy) & vec2u(3u);
-  let threshold = (bayer[px.y * 4u + px.x] + 0.5) / 16.0;
+  let cell = max(uniforms.door.x, 1.0);
+  let pf = floor(in.position.xy / cell);
+  let px = vec2u(u32(pf.x) & 3u, u32(pf.y) & 3u);
+  var threshold = 0.0;
+  if (uniforms.door.y < 0.5) {
+    var bayer = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+    threshold = (bayer[px.y * 4u + px.x] + 0.5) / 16.0;
+  } else if (uniforms.door.y < 1.5) {
+    threshold = select(0.75, 0.25, ((px.x + px.y) & 1u) == 0u);
+  } else {
+    threshold = (f32(px.y) + 0.5) / 4.0;
+  }
   if (uniforms.params.w <= threshold) {
     discard;
   }

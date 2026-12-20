@@ -1,4 +1,4 @@
-﻿// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
+// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
 // Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
 // Tutorial 10: PVS calculator. Recursive portal visibility with anti-penumbra clipping writes a real per-leaf PVS
 // (RLE-encoded for size stats). Clipped portals from lesson 08 remain for debug draw. Standing in solid draws nothing.
@@ -10,7 +10,8 @@
 #include "bsp_layout.h"
 #include "bsp_pick.h"
 #include "bsp_query.h"
-#include "camera_fpv.h"
+#include "camera.h"
+#include "ui_nav_cursor.h"
 #include "geom_plane.h"
 #include "geom_polygon.h"
 #include "portal_build.h"
@@ -498,11 +499,13 @@ int main(int argc, char** argv)
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
   };
 
-  Camera_fpv camera;
+  Camera camera;
   camera.position = glm::vec3(3.0f, 8.0f, 1.6f); // west room, looking +X into the hub
   aux_view.reset_camera(world_min, world_max);
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
+  bool         camera_open    = true;
+  bool         render_open    = true;
   bool         show_demo      = false;
   bool         colors_open    = false;
   bool         mouse_captured = false;
@@ -526,7 +529,11 @@ int main(int argc, char** argv)
     const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
     const Bsp_pick     pick  = bsp_pick_polygon(tree, ray);
     if (pick.polygon < 0)
-      return false;
+    {
+      // Sky or a gap: keep the pivot under the cursor, at the distance of the old pivot.
+      out = ray.origin + ray.direction * std::max(1.0f, glm::length(orbit_pivot - ray.origin));
+      return true;
+    }
     out = ray.origin + ray.direction * pick.distance_m;
     return true;
   };
@@ -702,7 +709,7 @@ int main(int argc, char** argv)
       {
         const float dx   = io.MousePos.x - orbit_last_mouse.x;
         const float dy   = io.MousePos.y - orbit_last_mouse.y;
-        const float dist = std::max(Camera_fpv::c_orbit_min_distance_m, glm::length(camera.position - orbit_pivot));
+        const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(camera.position - orbit_pivot));
         camera.pan_along_view(orbit_pivot, dx, dy, 0.0015f * dist);
         orbit_last_mouse = io.MousePos;
       }
@@ -768,75 +775,111 @@ int main(int argc, char** argv)
         ImGui::MenuItem("BSP tree", nullptr, &tree_view.open);
         ImGui::MenuItem("Aux view", nullptr, &aux_view.open());
         ImGui::MenuItem("Annotation colors", nullptr, &colors_open);
+        ImGui::MenuItem("Camera", nullptr, &camera_open);
+        ImGui::MenuItem("Render", nullptr, &render_open);
         ImGui::MenuItem("ImGui Demo", nullptr, &show_demo);
         ImGui::EndMenu();
       }
       ImGui::EndMainMenuBar();
     }
 
-    ImGui::Begin("pvs");
+    if (camera_open)
+    {
+      ImGui::SetNextWindowPos(ImVec2(12.0f, 34.0f), ImGuiCond_FirstUseEver);
+      ImGui::SetNextWindowSize(ImVec2(380.0f, 400.0f), ImGuiCond_FirstUseEver);
+      ImGui::Begin("Camera", &camera_open);
+      ImGui::Text("Camera: x %.2f  y %.2f  z %.2f m", camera.position.x, camera.position.y, camera.position.z);
+      ImGui::Text("Yaw %.1f deg  pitch %.1f deg", glm::degrees(camera.yaw_rad), glm::degrees(camera.pitch_rad));
+      {
+        int mode = mouse_captured ? 1 : 0;
+        if (ImGui::Combo("Camera mode", &mode, "Earth\0FPV\0"))
+        {
+          if (mode == 1)
+          {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+            glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
+            mouse_captured  = true;
+            orbit_lmb_down  = false;
+            orbit_rmb_down  = false;
+            orbit_lmb_moved = false;
+          }
+          else
+          {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+            mouse_captured = false;
+          }
+        }
+      }
+      ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
+      ImGui::BeginDisabled(lock_render_set);
+      ImGui::Checkbox("Collide with walls", &collide);
+      ImGui::EndDisabled();
+      if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        ImGui::SetTooltip("Detect walls with the leaf tree and slide along them instead of passing through.\n"
+                          "Only in FPV (Camera mode). Off while the render set is locked (L).");
+      if (lock_render_set)
+        ImGui::TextDisabled("  Collision: off (render set locked, press L)");
+      else if (!collide)
+        ImGui::TextDisabled("  Collision: off");
+      else if (!mouse_captured)
+        ImGui::TextDisabled("  Collision: on, but only FPV collides (Camera mode -> FPV)");
+      else
+        ImGui::TextDisabled("  Collision: active (FPV)");
+      ImGui::SliderFloat("Field of view (deg)", &camera.fov_y_deg, 30.0f, 110.0f);
+      ImGui::SliderFloat("Look sensitivity", &camera.look_sensitivity, 0.0005f, 0.01f, "%.4f", ImGuiSliderFlags_Logarithmic);
+      ImGui::Text("Orbit pivot: x %.2f  y %.2f  z %.2f m", orbit_pivot.x, orbit_pivot.y, orbit_pivot.z);
+      ImGui::Separator();
+      ImGui::TextDisabled("%s", mouse_captured
+                                    ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
+                                    : "Earth: LMB orbit, RMB pan, wheel/W/S zoom; double-click or Camera mode -> FPV");
+      ImGui::TextDisabled("Aux view (View menu): same draw set as the main camera; Earth orbit only.");
+      ImGui::TextDisabled("Arrows: Up/Down move, Left/Right turn (Alt strafes)");
+      ImGui::TextDisabled("PgUp/PgDn look up/down, End levels the view");
+      ImGui::TextDisabled("L locks the current PVS render set (collision off until unlocked)");
+      ImGui::End();
+    }
+
+    if (render_open)
+    {
+      ImGui::SetNextWindowPos(ImVec2(12.0f, 446.0f), ImGuiCond_FirstUseEver);
+      ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
+      ImGui::Begin("Render", &render_open);
+      ImGui::Checkbox("Back-face culling", &draw_opts.back_face_cull);
+      ImGui::Checkbox("Edges (wireframe)", &draw_opts.edges);
+      ImGui::Checkbox("Headlamp (light at the camera)", &draw_opts.lighting);
+      if (draw_opts.lighting)
+      {
+        ImGui::SliderFloat("Light radius (m)", &draw_opts.light_radius_m, 2.0f, 30.0f);
+        ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
+        ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
+      }
+      ImGui::Checkbox("Grid", &draw_opts.grid);
+      if (draw_opts.grid)
+        ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
+      ImGui::SeparatorText("Sky");
+      Sky_options& sky_opts = renderer.sky_options();
+      ImGui::Checkbox("Space sky", &sky_opts.enabled);
+      if (sky_opts.enabled)
+      {
+        ImGui::SliderFloat("Star brightness", &sky_opts.star_brightness, 0.0f, 2.0f);
+        ImGui::SliderFloat("Nebula", &sky_opts.nebula, 0.0f, 2.0f);
+        ImGui::Checkbox("Planet, moon, and sun", &sky_opts.planet);
+      }
+      ImGui::ColorEdit3("Clear", &clear_color.x);
+      ImGui::End();
+    }
+    renderer.set_clear_color(clear_color);
+
+    ImGui::SetNextWindowPos(ImVec2(406.0f, 34.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
+    ImGui::Begin("World");
     ImGui::Text("BSP / PVS worlds: CMake + ImGui + WebGPU + GLM");
     ImGui::Text("Average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
     ImGui::Separator();
-    ImGui::Text("Camera: x %.2f  y %.2f  z %.2f m", camera.position.x, camera.position.y, camera.position.z);
-    ImGui::Text("Yaw %.1f deg  pitch %.1f deg", glm::degrees(camera.yaw_rad), glm::degrees(camera.pitch_rad));
-    {
-      int mode = mouse_captured ? 1 : 0;
-      if (ImGui::Combo("Camera mode", &mode, "Earth\0FPV\0"))
-      {
-        if (mode == 1)
-        {
-          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-          glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
-          mouse_captured  = true;
-          orbit_lmb_down  = false;
-          orbit_rmb_down  = false;
-          orbit_lmb_moved = false;
-        }
-        else
-        {
-          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-          mouse_captured = false;
-        }
-      }
-    }
-    ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
-    ImGui::BeginDisabled(lock_render_set);
-    ImGui::Checkbox("Collision detection and response", &collide);
-    ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-      ImGui::SetTooltip("Detect walls with the leaf tree and slide along them instead of passing through.\n"
-                        "Only in FPV (Camera mode). Off while the render set is locked (L).");
-    if (lock_render_set)
-      ImGui::TextDisabled("  Collision: off (render set locked, press L)");
-    else if (!collide)
-      ImGui::TextDisabled("  Collision: off");
-    else if (!mouse_captured)
-      ImGui::TextDisabled("  Collision: on, but only FPV collides (Camera mode -> FPV)");
-    else
-      ImGui::TextDisabled("  Collision: active (FPV)");
-    ImGui::Checkbox("Back-face culling", &draw_opts.back_face_cull);
-    ImGui::Checkbox("Edges (wireframe)", &draw_opts.edges);
-    ImGui::Checkbox("Headlamp (light at the camera)", &draw_opts.lighting);
-    if (draw_opts.lighting)
-    {
-      ImGui::SliderFloat("Light radius (m)", &draw_opts.light_radius_m, 2.0f, 30.0f);
-      ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
-      ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
-    }
-    ImGui::Checkbox("Grid", &draw_opts.grid);
-    if (draw_opts.grid)
-      ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
     if (use_leaf_view)
       ImGui::Text("Leaf polygons: %zu  Triangles: %zu", leaf_tree.polygons.size(), leaf_mesh.triangle_indices.size() / 3);
     else
       ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
-    ImGui::TextDisabled("%s", mouse_captured ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
-                                             : "Earth: LMB orbit, RMB pan, wheel/W/S zoom; double-click or Camera mode -> FPV");
-    ImGui::TextDisabled("Aux view (View menu): same draw set as the main camera; Earth orbit only.");
-    ImGui::TextDisabled("Arrows: Up/Down move, Left/Right turn (Alt strafes)");
-    ImGui::TextDisabled("PgUp/PgDn look up/down, End levels the view");
-    ImGui::TextDisabled("L locks the current PVS render set (collision off until unlocked)");
     ImGui::Separator();
 
     // Which tree is drawn. The leaf tree is the default; the node tree stays as the oracle and the painter's order.
@@ -973,8 +1016,6 @@ int main(int argc, char** argv)
     }
 
     ImGui::Separator();
-    ImGui::ColorEdit3("Clear", &clear_color.x);
-    renderer.set_clear_color(clear_color);
     ImGui::End();
 
     if (colors_open)
@@ -996,6 +1037,13 @@ int main(int argc, char** argv)
         changed |= ImGui::ColorEdit3("Portal (look)", &c_portal_look_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Initial portals", &c_portal_initial_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Clipped portal edges", &c_portal_outline_color.x, ImGuiColorEditFlags_NoAlpha);
+        ImGui::SeparatorText("Portal screen door");
+        Door_options& door = renderer.door_options();
+        ImGui::SliderFloat("Portal opacity", &door.portal_alpha, 0.0f, 1.0f);
+        ImGui::SliderInt("Door cell (px)", &door.cell_px, 1, 8);
+        ImGui::Combo("Door pattern", &door.pattern, "Bayer 4x4\0Checker\0Bars\0");
+        if (ImGui::Button("Reset door"))
+          door = Door_options{};
         if (ImGui::Button("Reset"))
         {
           c_plane_color          = c_def_plane_color;
@@ -1205,6 +1253,26 @@ int main(int argc, char** argv)
                         return true;
                       });
 
+    // Earth navigation feedback: an orbit ring while the left button drags, a pan cross for the right button, and a
+    // marker where the orbit pivot lands on screen. The OS cursor is hidden while a glyph shows.
+    {
+      Nav_cursor_kind nav_kind = Nav_cursor_kind::None;
+      if (!mouse_captured && orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        nav_kind = Nav_cursor_kind::Orbit;
+      else if (!mouse_captured && orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+        nav_kind = Nav_cursor_kind::Pan;
+      if (nav_kind != Nav_cursor_kind::None)
+      {
+        const glm::vec4 pivot_clip = view_proj * glm::vec4(orbit_pivot, 1.0f);
+        if (pivot_clip.w > 1.0e-4f)
+        {
+          const float inv_w = 1.0f / pivot_clip.w;
+          draw_pivot_marker(ImVec2((pivot_clip.x * inv_w * 0.5f + 0.5f) * io.DisplaySize.x,
+                                   (0.5f - pivot_clip.y * inv_w * 0.5f) * io.DisplaySize.y));
+        }
+        draw_nav_cursor(nav_kind, io.MousePos);
+      }
+    }
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
     {
@@ -1304,6 +1372,8 @@ int main(int argc, char** argv)
       const glm::mat4       aux_vp   = aux_view.view_proj();
       WGPURenderPassEncoder aux_pass = aux_view.begin_pass(encoder, cc);
       if (aux_pass)
+        renderer.draw_sky(aux_pass, aux_vp, 1);
+      if (aux_pass)
       {
         // Light from the main camera so the orbiting aux view is not a dark headlamp at distance.
         Draw_options aux_opts = use_leaf_view ? leaf_opts : draw_opts;
@@ -1318,6 +1388,8 @@ int main(int argc, char** argv)
     }
 
     WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
+
+    renderer.draw_sky(scene_pass, view_proj);
 
     if (use_leaf_view)
     {

@@ -1,4 +1,4 @@
-# pvs
+# quake-tech
 
 Generation and rendering of Quake-like worlds with **BSP trees** and **Potential Visibility Sets (PVS)**: **CMake**, **Dear ImGui**, **WebGPU**, **GLM**. Native Windows is the primary target; the same sources also build to WebAssembly.
 
@@ -6,7 +6,55 @@ Same tech stack and agent rules as [flightsim](https://github.com/trailcode/flig
 
 ## Status
 
-**Tutorials 01-13 have code** under [tutorials/](tutorials/), one project each (see [Tutorial projects](#tutorial-projects)). Tutorial 02 opens a window and flies a camera (free mouse: Google Earth-style LMB orbit, RMB pan, wheel/W/S zoom toward the orbit pivot; **Camera mode** dropdown (or double-click) for FPV mouse look and WASD; arrow keys work like Doom or Quake with Alt to strafe, Page Up / Page Down to look, End to level; Shift to go faster, Esc to leave FPV; a crosshair marks the center while the mouse is captured) through a hardcoded two-room test world with a depth buffer, back-face culling, a headlamp (per-pixel light at the camera) and a world-space grid, each with a toggle. Tutorial 03 adds planes, polygon classification, and polygon splitting, with a debug view that cuts the world by a plane and tints the pieces by side. Tutorial 04 compiles the test world into a solid node BSP tree and draws it in painter's (back-to-front) order, with tree stats, a balance-weight slider, wall collision, a line-of-sight readout, an **Aux view** pane (View menu; Google Earth orbit of the same draw set, no FPV; **Camera frustum** checkbox draws the main camera clip volume in that pane only), an **Annotation colors** pane (View menu) to pick overlay colors, and a **BSP tree** window (View menu) that draws the tree as a diagram: the camera's path, which nodes face the camera, and hover (or click to pin) a node to light up its polygons in 3D and draw its splitting plane as a translucent quad (Esc frees the mouse). With the mouse free, pointing at a wall or floor highlights that face (pink fill, white outline) and rings the node that owns it in the tree window. A green standing AABB around the camera (0.25 m XY, taller in Z with the eyes near the top) matches the collision probe and draws through walls in Aux view. Tutorial 05 adds the solid leaf tree's types and a PVS run-length codec; its viewer matches tutorial 04. Tutorial 06 adds the solid leaf compiler: the viewer draws the leaf tree by default (one draw per leaf, depth test on, no sorting), with a "Color by leaf" debug view; collision and the line-of-sight readout use the leaf tree, and the node tree stays as the oracle. The node highlights from tutorial 04 work in the leaf view too. Tutorials 06-08 can lock the current leaf/PVS render set with **L** (collision off while locked; checkbox in the panel). Native viewers persist ImGui window layout (`imgui.ini`) and GUI settings (`viewer.ini`) next to the exe. Tutorial 07 draws through a placeholder PVS (every leaf sees every leaf; standing in solid space draws nothing), shows the camera leaf id, and debug-draws an oversized portal quad on every leaf-tree node plane. Tutorial 08 clips those portals to the real openings between empty leaves, removes duplicates, and shows per-leaf portal connectivity. Tutorial 09 builds one-way portals, anti-penumbra planes, initial visibility, and an unclipped flood that feeds a conservative PVS into the leaf view (real clipping arrives in lesson 10). Tutorial 10 writes the clipped per-leaf PVS. Tutorial 11 frustum-culls those leaves, saves/loads a versioned `.pvsb` world (File menu), and reports unsealed or illegal geometry. A **Portal frustum cull** checkbox can drop leaves whose portals all miss the view cone (the camera leaf still draws). Tutorial 12 records CSG union / intersection / difference rules and box fixtures. Its viewer is a flat floor and that solid: a **CSG** panel reports fragment counts. It does not show the hub, BSP tree, portals, or PVS. Tutorial 13 adds brushes and the BSP tree clipper. The viewer is the lesson 11 walk path on a scripted rooms-and-corridors world built from those brushes: compile, portals, PVS, frustum cull, save/load, and validation. **Rebuild CSG world** regenerates that level and shows timings. Tutorial 12 stays the flat-floor CSG fixture view. The application is `pvs` in `src/`: it generates a seeded random rooms world from brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks that world with the lesson 11 cull path. **SSAO** (default on) darkens contacts from the depth buffer; radius, bias, and strength are adjustable while it is on. **Aux view** can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color. Save/load uses `data/test_world.pvsb`. Tutorials stay frozen snapshots of each lesson.
+Tutorials 01-13 have code under [tutorials/](tutorials/), one project each (see [Tutorial projects](#tutorial-projects)). The application `quake-tech` in `src/` is the newest build. Tutorials stay frozen snapshots of their lesson; viewer improvements are copied into every snapshot that has the feature.
+
+### Lessons
+
+| Lesson                   | Adds                                                                                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| 01 scaffold              | Window, WebGPU, ImGui, clear color                                                                                                       |
+| 02 camera_polygons       | Fly camera, two-room test world, depth buffer, back-face culling, headlamp, grid                                                         |
+| 03 bsp_node_theory       | Planes, polygon classification and splitting, a plane-cut debug view                                                                     |
+| 04 bsp_node_compiler     | Solid node BSP tree in painter's order, stats, wall collision, line of sight, face picking, Aux view, BSP tree window, Annotation colors |
+| 05 bsp_leaf_theory       | Leaf tree types and the PVS run-length codec (viewer matches 04)                                                                         |
+| 06 bsp_leaf_compiler     | Solid leaf compiler; leaf view (one draw per leaf), Color by leaf, lock render set (L)                                                   |
+| 07 portal_generation     | Placeholder PVS, camera leaf id, oversized portal quads                                                                                  |
+| 08 portal_clipping       | Portals clipped to the real openings, per-leaf connectivity                                                                              |
+| 09 pvs_theory            | One-way portals, anti-penumbra planes, initial visibility, conservative PVS                                                              |
+| 10 pvs_calculator        | Clipped per-leaf PVS                                                                                                                     |
+| 11 culling_io_validation | Frustum and portal-frustum culling, save/load of `.pvsb` worlds, sealed/legal validation                                                 |
+| 12 csg_theory            | CSG union / intersection / difference rules and box fixtures (flat-floor viewer)                                                         |
+| 13 csg_brushes           | Brushes and the BSP tree clipper; the lesson 11 walk path on a scripted rooms-and-corridors world                                        |
+
+### Application (`quake-tech`)
+
+- Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path.
+- **SSAO** (default on) darkens contacts from the depth buffer; radius, bias, and strength are adjustable.
+- **Aux view** can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color.
+- Portals draw as a screen door (dithered opaque pixels, no sorting); opacity, cell size, and pattern are in **Annotation colors**.
+- A procedural **space sky** (stars, nebula, ringed planet, moon, sun) replaces the clear color in every viewer from lesson 02 on; **Render** pane toggles it.
+- Save/load uses `data/test_world.pvsb`. Native viewers keep window layout (`imgui.ini`) and settings (`viewer.ini`) next to the exe.
+
+### Viewer controls
+
+- **Earth** (free mouse): LMB orbits around the point under the cursor (an orbit icon and a pivot marker show while dragging), RMB pans, wheel or W/S zooms toward the pivot.
+- **FPV**: double-click the view or set **Camera mode**; mouse look and WASD, Shift to go faster, Esc to leave. A crosshair marks the center.
+- Arrow keys work like Doom or Quake: Up/Down move, Left/Right turn, Alt strafes, Page Up / Page Down look, End levels the view.
+- **Collide with walls** (lessons 04+) slides the camera along walls; it applies in FPV only.
+- **L** locks the current PVS render set (lessons 06+); collision is off while locked.
+
+### Panes
+
+Each pane is its own window; the **View** menu shows or hides it.
+
+| Pane              | Holds                                                                                                                      |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Camera            | Position, yaw/pitch, Earth/FPV mode, fly speed, field of view, look sensitivity, collide with walls, orbit pivot, key help |
+| Render            | Back-face culling, wireframe, headlamp, grid, SSAO (app), space sky controls, clear color                                  |
+| World             | Frame time, world and tree stats, portals, PVS, culling, line of sight, save/load (lessons 04+ add the sections)           |
+| Aux view          | Outside orbit view of the same draw set; camera frustum, hidden leaves, active portals (lessons 04+)                       |
+| BSP tree          | Tree diagram with the camera path, hover/pin highlights (lessons 04+)                                                      |
+| Annotation colors | Overlay colors; portal screen door opacity, cell size, and pattern (lessons 07+)                                           |
 
 ## Tutorials
 
@@ -42,14 +90,14 @@ Details: `third_party/imgui/PATCHES.md`.
 
 Requires CMake, **Visual Studio 2026** (generator `Visual Studio 18 2026`, toolset v145; install under `...\Microsoft Visual Studio\18\...`), a C++20 compiler, and `nuget` on PATH for GLFW (`choco install nuget.commandline`). Open the `.sln` in VS 2026 (not VS 2022) or build with `cmake --build`; VS 2022 MSBuild fails on v145 with MSB8020. See [windows-build.md](agents/conventions/windows-build.md).
 
-There is one `CMakeLists.txt`, the application projects `pvs` / `pvs_tests`, and one Visual Studio project per tutorial (plus a `_tests` project for tutorials that have unit tests). Building the solution builds them all.
+There is one `CMakeLists.txt`, the application projects `quake-tech` / `quake-tech_tests`, and one Visual Studio project per tutorial (plus a `_tests` project for tutorials that have unit tests). Building the solution builds them all.
 
 ```powershell
 cmake -S . -B build -G "Visual Studio 18 2026" -A x64
 cmake --build build --config Release
 
 # Run the application
-.\build\Release\pvs.exe
+.\build\Release\quake-tech.exe
 
 # Run a tutorial
 .\build\Release\tut01_scaffold.exe
@@ -71,7 +119,7 @@ ctest --test-dir build -C Release --output-on-failure
 .\build\Release\tut07_portal_generation_tests.exe
 .\build\Release\tut09_pvs_theory_tests.exe
 .\build\Release\tut10_pvs_calculator_tests.exe
-.\build\Release\pvs_tests.exe
+.\build\Release\quake-tech_tests.exe
 
 # Build just one tutorial
 cmake --build build --config Release --target tut10_pvs_calculator
@@ -110,7 +158,7 @@ cmake --build build-em
 python -m http.server 8000 --directory build-em
 ```
 
-Open **http://localhost:8000/pvs.html** (or `tut01_scaffold.html` ... `tut13_csg_brushes.html`; the generated pages, `emcc` fills in the shell). Use a browser with WebGPU enabled (recent Chrome/Edge). The Wasm link uses **ASYNCIFY** so emdawn `WaitAny` can resolve `requestAdapter` / `requestDevice`.
+Open **http://localhost:8000/quake-tech.html** (or `tut01_scaffold.html` ... `tut13_csg_brushes.html`; the generated pages, `emcc` fills in the shell). Use a browser with WebGPU enabled (recent Chrome/Edge). The Wasm link uses **ASYNCIFY** so emdawn `WaitAny` can resolve `requestAdapter` / `requestDevice`.
 
 ### Remote / LAN access (WebGPU secure context)
 
@@ -140,10 +188,10 @@ cmake/modules/    FindGLFW3 (native)
 data/             Runtime data (`test_world.pvsb` compiled rooms world)
 docs/             C++ and Markdown style guides; docs/tutorials/ BSP/PVS lessons
 scripts/          format-src.* (clang-format); check-nonascii-src.* (ASCII check; see docs/code_style.md)
-src/              Application sources (`pvs` / `pvs.html`)
+src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)
 src/doc/plans/    Open technical plans (see that folder's README)
-tests/            Application unit tests (`pvs_tests`)
+tests/            Application unit tests (`quake-tech_tests`)
 tutorials/        One folder per tutorial: the lesson's code, self-contained (see below)
 third_party/      imgui, glm, stb
 web/shell.html    Emscripten HTML shell template (used via --shell-file)
@@ -151,7 +199,7 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 ### Application
 
-`src/` is the `pvs` executable (WASM: `pvs.html`). Unit tests: `pvs_tests`. The viewer starts in the first generated room looking `+X`. **Rooms** (1-8), **Seed**, **Generate CSG world**, and **New seed** rebuild the layout, recompile, and respawn the camera. The same seed and room count rebuild the same world. The **SSAO** checkbox (default on) darkens corners and contacts. **SSAO radius (m)**, **SSAO bias (m)**, and **SSAO strength** appear while it is on. Native `viewer.ini` stores `ssao`, `ssao_radius_m`, `ssao_bias_m`, and `ssao_strength`. **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue); the color picker and **Alpha** slider sit in that pane.
+`src/` is the `quake-tech` executable (WASM: `quake-tech.html`). Unit tests: `quake-tech_tests`. The viewer starts in the first generated room looking `+X`. **Rooms** (1-50), **Seed**, **Generate CSG world**, and **New seed** rebuild the layout, recompile, and respawn the camera. **Generator parameters** (room size min/max, hall length min/max, hall width, room height, hall height) apply on the next generate; **Reset generator** restores defaults. The same parameters, seed, and room count rebuild the same world (50 rooms takes a few seconds). The **SSAO** checkbox (default on) darkens corners and contacts. **SSAO radius (m)**, **SSAO bias (m)**, and **SSAO strength** appear while it is on. Native `viewer.ini` stores `ssao`, `ssao_radius_m`, `ssao_bias_m`, and `ssao_strength`. **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue); the color picker and **Alpha** slider sit in that pane.
 
 ### Tutorial projects
 
@@ -173,7 +221,7 @@ Each tutorial is a self-contained snapshot of the code at the end of that lesson
 | `tutorials/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
 | `tutorials/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |
 
-Shared pieces: `pvs_imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `pvs_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tutorials` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
+Shared pieces: `quake-tech_imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tutorials` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
 
 Architecture (planned modules, compile and render pipeline): [src/doc/architecture.md](src/doc/architecture.md) (`arch`).
 

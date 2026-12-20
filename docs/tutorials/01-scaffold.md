@@ -44,7 +44,7 @@ third_party/                            imgui (vendored), glm, stb
 web/shell.html                          HTML page template for the WASM build
 ```
 
-The root `CMakeLists.txt` builds each `tutorials/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `pvs_imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
+The root `CMakeLists.txt` builds each `tutorials/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech_imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
 
 ### WebGPU object model in one page
 
@@ -99,7 +99,7 @@ Two rules fall out of this: **ImGui is drawn last into the same pass as the scen
 
 ### CMake in one paragraph
 
-`FetchContent` brings in WebGPU-distribution (wgpu-native or Dawn, chosen by `WEBGPU_BACKEND`; forced to emdawnwebgpu under `emcmake`) and googletest. NuGet supplies GLFW on MSVC. Each tutorial folder's `*.cpp` and `*.h` are globbed (`CONFIGURE_DEPENDS`) by the `pvs_add_tutorial()` function in `CMakeLists.txt`, so adding a file there needs no CMake edit, only a re-run of the build. Visual Studio puts each tutorial's `.h` and `.cpp` files in a `src` filter. Tutorial exe projects sit in a `tutorials` folder; `_tests` projects sit in a `tests` folder. The lesson `.md` sits at the project root. Non-compiled folders (`agents/`, `docs/`, `scripts/`, `src/doc/`) belong to a `pvs_docs` project so they show up in Solution Explorer.
+`FetchContent` brings in WebGPU-distribution (wgpu-native or Dawn, chosen by `WEBGPU_BACKEND`; forced to emdawnwebgpu under `emcmake`) and googletest. NuGet supplies GLFW on MSVC. Each tutorial folder's `*.cpp` and `*.h` are globbed (`CONFIGURE_DEPENDS`) by the `pvs_add_tutorial()` function in `CMakeLists.txt`, so adding a file there needs no CMake edit, only a re-run of the build. Visual Studio puts each tutorial's `.h` and `.cpp` files in a `src` filter. Tutorial exe projects sit in a `tutorials` folder; `_tests` projects sit in a `tests` folder. The lesson `.md` sits at the project root. Non-compiled folders (`agents/`, `docs/`, `scripts/`, `src/doc/`) belong to a `quake-tech_docs` project so they show up in Solution Explorer.
 
 Depth: [README.md](../../README.md) Tech stack / Build, [main.md](../../src/doc/main.md), [renderer.md](../../src/doc/renderer.md).
 

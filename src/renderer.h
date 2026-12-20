@@ -3,6 +3,7 @@
 #include <webgpu/webgpu.h>
 
 #include "geom_polygon.h"
+#include "render_sky.h"
 
 #include <glm/glm.hpp>
 
@@ -69,6 +70,15 @@ struct Ssao_options
   float strength = 0.85f;
 };
 
+// Screen-door controls for the Portals and Active_portals overlays (fs_overlay_door).
+struct Door_options
+{
+  float portal_alpha = 0.45f; // share of pixels kept for the Portals slot
+  float active_alpha = 0.40f; // same for Active_portals
+  int   cell_px      = 1;     // dither cell size in screen pixels
+  int   pattern      = 0;     // 0 Bayer 4x4, 1 checker, 2 bars
+};
+
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
 class Renderer
 {
@@ -92,8 +102,15 @@ class Renderer
   uint32_t triangle_index_count() const { return m_triangle_index_count; }
   uint32_t edge_index_count() const { return m_edge_index_count; }
 
-  void      set_clear_color(const glm::vec4& color) { m_clear_color = color; }
-  glm::vec4 get_clear_color() const { return m_clear_color; }
+  void set_clear_color(const glm::vec4& color) { m_clear_color = color; }
+
+  // Space sky backdrop. Call first in a pass, before draw(). bank 0 is the main pass, 1 the aux pass.
+  Sky_options& sky_options() { return m_sky.options; }
+  void         draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
+
+  // Screen-door look for portal overlays.
+  Door_options& door_options() { return m_door; }
+  glm::vec4     get_clear_color() const { return m_clear_color; }
 
   // Draw the current mesh into an already-begun render pass that has a Depth32Float attachment.
   // view_proj is the full camera transform; GLM is column-major, matching WGSL mat4x4f.
@@ -123,6 +140,9 @@ class Renderer
   bool create_ssao_pipelines_(std::string& error);
   bool rebuild_ssao_bind_groups_(std::string& error);
   void write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao);
+
+  Sky_renderer m_sky;
+  Door_options m_door;
 
   WGPUDevice        m_device{nullptr};
   WGPUQueue         m_queue{nullptr};

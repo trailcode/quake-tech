@@ -40,7 +40,7 @@ Each lesson with code has a self-contained snapshot in `tutorials/NN_name/` (a c
 | 12     | [12-csg-theory.md](12-csg-theory.md)                       | Brush idea; union, intersection, difference on solid space |
 | 13     | [13-csg-brushes.md](13-csg-brushes.md)                     | Quake-style brushes, tree clipper, scripted brush worlds   |
 
-The ladder stops at lesson 13. The application that consumes this pipeline is the `pvs` target in `src/`.
+The ladder stops at lesson 13. The application that consumes this pipeline is the `quake-tech` target in `src/`.
 
 Author note: sections marked *Stub* are placeholders; see [_lesson-template.md](_lesson-template.md).
 

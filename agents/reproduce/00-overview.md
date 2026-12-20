@@ -6,7 +6,7 @@ Read once before phase 01. Do not implement code in the overview chat.
 
 A pipeline for **Quake-like worlds**: polygons or CSG brushes are compiled into a solid-leaf BSP tree, portals are generated, a per-leaf Potential Visibility Set is calculated offline, and a WebGPU renderer draws only what the PVS and view frustum allow. **Native Windows and Emscripten/WASM** from the first phase onward.
 
-Phases cover the library, the test world, and the debug viewer. The application is the `pvs` target in `src/`.
+Phases cover the library, the test world, and the debug viewer. The application is the `quake-tech` target in `src/`.
 
 User-facing truth: root [README.md](../../README.md).
 

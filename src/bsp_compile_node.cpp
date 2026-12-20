@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <cstdint>
 #include <limits>
+#include <unordered_map>
 #include <utility>
 
 namespace
@@ -160,10 +162,34 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
   for (const Convex_polygon& polygon : polygons)
     planes.push_back(plane_from_polygon(polygon));
 
+  // Polygons on one plane (same facing) score identically, and the first one wins ties, so only the
+  // first polygon of each distinct plane needs scoring. Axis-aligned CSG worlds have thousands of faces
+  // on a few hundred planes, which turns the quadratic scan into a near-linear one.
+  std::vector<uint8_t>                             duplicate(polygons.size(), 0);
+  std::unordered_map<int64_t, std::vector<size_t>> reps;
+  for (size_t i = 0; i < polygons.size(); ++i)
+  {
+    const Plane& pl = planes[i];
+    const int64_t key = (static_cast<int64_t>(std::lround(pl.normal.x * 64.0f)) * 131 +
+                         static_cast<int64_t>(std::lround(pl.normal.y * 64.0f))) * 131 +
+                        static_cast<int64_t>(std::lround(pl.normal.z * 64.0f));
+    std::vector<size_t>& bucket = reps[key];
+    for (size_t r : bucket)
+    {
+      if (glm::dot(planes[r].normal, pl.normal) > 1.0f - 1.0e-6f && std::abs(planes[r].distance - pl.distance) < 1.0e-5f)
+        duplicate[i] = 1;
+    }
+    if (duplicate[i] == 0)
+      bucket.push_back(i);
+  }
+
   size_t best       = 0;
   float  best_score = std::numeric_limits<float>::max();
   for (size_t i = 0; i < polygons.size(); ++i)
   {
+    if (duplicate[i] != 0)
+      continue;
+
     size_t splits = 0, front = 0, back = 0;
     for (size_t j = 0; j < polygons.size(); ++j)
     {

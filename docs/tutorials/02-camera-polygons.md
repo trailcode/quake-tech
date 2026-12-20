@@ -22,7 +22,10 @@ This lesson also makes two decisions that are expensive to change later:
 - Z-up, right-handed world coordinates, documented in `geom_polygon.h`
 - A depth texture on the surface render pass, recreated on resize
 - `Convex_polygon`: a convex polygon (ordered vertices, a color, and a normal), a fan triangulation into an index list, and an edge list for wireframe
-- `camera_fpv`: free mouse uses Google Earth-style orbit (LMB), pan (RMB), and zoom (wheel / W / S) toward the orbit pivot; double-click enters FPV mouse look and WASD fly; Doom / Quake arrow keys (Up / Down move, Left / Right turn, Alt strafes, Page Up / Page Down look, End levels); Shift to go faster; Esc leaves FPV; a crosshair marks the view center while the mouse is captured
+- `camera`: free mouse uses Google Earth-style orbit (LMB), pan (RMB), and zoom (wheel / W / S) toward the orbit pivot; double-click enters FPV mouse look and WASD fly; Doom / Quake arrow keys (Up / Down move, Left / Right turn, Alt strafes, Page Up / Page Down look, End levels); Shift to go faster; Esc leaves FPV; a crosshair marks the view center while the mouse is captured
+- `render_sky`: a procedural space sky (stars, nebula, ringed planet, moon, sun) drawn first in each pass instead of a flat clear color; the **Render** pane toggles it
+- `ui_nav_cursor`: an orbit ring or pan cross replaces the OS cursor while a free-mouse drag is active, with a marker at the orbit pivot
+- Panes: **Camera**, **Render**, and **World** are separate windows (View menu)
 - A hardcoded test world: two rooms joined by a doorway, flat-colored per polygon
 - A per-pixel headlamp (point light at the camera) and a procedural world-space grid, so depth and scale are readable
 - ImGui panel: camera pose, speed, back-face culling toggle, edge (wireframe) toggle, headlamp and grid controls, polygon and triangle counts
@@ -193,7 +196,7 @@ Look at the room from the doorway. You should see both rooms and the doorway wit
 
 ### 7. Build the camera
 
-Create `src/camera_fpv.h` / `.cpp` with position, yaw, pitch, and:
+Create `src/camera.h` / `.cpp` with position, yaw, pitch, and:
 
 - `void update(float dt, const Input& input)`: apply WASD and Shift (for 4x speed) along `forward` and `right`, with `up` as the Z axis for vertical movement only if you add Space and Ctrl
 - `glm::mat4 view() const`
@@ -201,7 +204,7 @@ Create `src/camera_fpv.h` / `.cpp` with position, yaw, pitch, and:
 
 Then in `main.cpp`, feed `io.DeltaTime` and key state into `update` once per frame, and use `view()` and `projection()` for the MVP. Replace the old rotation slider in the **pvs** panel with the camera pose readout.
 
-Unit-test `camera_fpv`:
+Unit-test `camera`:
 
 - For several yaw and pitch values, `right`, `up`, and `forward` are unit length and mutually perpendicular within a tolerance
 - Pitch clamps at plus and minus 89 degrees

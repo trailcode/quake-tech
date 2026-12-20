@@ -1,9 +1,9 @@
-# pvs: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
-# Application target `pvs` lives in src/. Tutorials under tutorials/NN_name/ are self-contained snapshots.
+# quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
+# Application target `quake-tech` lives in src/. Tutorials under tutorials/NN_name/ are self-contained snapshots.
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
 # Emscripten: emdawnwebgpu (requires emsdk >= 4.0.10).
 cmake_minimum_required(VERSION 3.22.0 FATAL_ERROR)
-project(pvs)
+project(quake-tech)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -100,7 +100,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
   # Emscripten (WebAssembly / WebGPU via emdawnwebgpu)
   if(EMSCRIPTEN_VERSION VERSION_LESS "4.0.10")
     message(FATAL_ERROR
-      "pvs requires Emscripten >= 4.0.10 for emdawnwebgpu "
+      "quake-tech requires Emscripten >= 4.0.10 for emdawnwebgpu "
       "(found ${EMSCRIPTEN_VERSION}). Upgrade emsdk, e.g.:\n"
       "  cd C:\\src\\emsdk\n"
       "  .\\emsdk install latest\n"
@@ -149,25 +149,25 @@ else()
 
   # Shared dependency carrier: Dear ImGui sources plus GLFW, WebGPU, GLM include paths and defines.
   # Every tutorial executable and test executable links it.
-  add_library(pvs_imgui STATIC ${IMGUI_SRCS})
-  target_include_directories(pvs_imgui PUBLIC ${APP_INCLUDE_DIRS})
-  target_compile_definitions(pvs_imgui PUBLIC ${APP_COMPILE_DEFS})
-  target_link_libraries(pvs_imgui PUBLIC webgpu)
-  set_target_properties(pvs_imgui PROPERTIES FOLDER "libs")
+  add_library(quake-tech_imgui STATIC ${IMGUI_SRCS})
+  target_include_directories(quake-tech_imgui PUBLIC ${APP_INCLUDE_DIRS})
+  target_compile_definitions(quake-tech_imgui PUBLIC ${APP_COMPILE_DEFS})
+  target_link_libraries(quake-tech_imgui PUBLIC webgpu)
+  set_target_properties(quake-tech_imgui PROPERTIES FOLDER "libs")
 
   if(GLFW3_INCLUDE_PATH)
-    target_include_directories(pvs_imgui PUBLIC ${GLFW3_INCLUDE_PATH})
+    target_include_directories(quake-tech_imgui PUBLIC ${GLFW3_INCLUDE_PATH})
   endif()
 
   if(NOT MSVC)
-    target_link_libraries(pvs_imgui PUBLIC -Wl,--no-as-needed ${GLFW3_LIBRARY} -Wl,--as-needed)
+    target_link_libraries(quake-tech_imgui PUBLIC -Wl,--no-as-needed ${GLFW3_LIBRARY} -Wl,--as-needed)
   else()
-    target_link_libraries(pvs_imgui PUBLIC ${GLFW3_LIBRARY})
-    target_compile_options(pvs_imgui PRIVATE /EHc /MP)
+    target_link_libraries(quake-tech_imgui PUBLIC ${GLFW3_LIBRARY})
+    target_compile_options(quake-tech_imgui PRIVATE /EHc /MP)
   endif()
 
   if(APPLE)
-    target_link_libraries(pvs_imgui PUBLIC
+    target_link_libraries(quake-tech_imgui PUBLIC
       "-framework Cocoa" "-framework IOKit" "-framework CoreVideo" "-framework QuartzCore" "-framework Metal")
   endif()
 
@@ -239,7 +239,7 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
     add_executable(${TUT_TARGET} ${_main} ${_srcs} ${_hdrs})
     target_include_directories(${TUT_TARGET} PRIVATE ${_dir})
     target_compile_definitions(${TUT_TARGET} PRIVATE ${ARG_DEFS})
-    target_link_libraries(${TUT_TARGET} PRIVATE pvs_imgui)
+    target_link_libraries(${TUT_TARGET} PRIVATE quake-tech_imgui)
     target_copy_webgpu_binaries(${TUT_TARGET})
     if(MSVC)
       target_compile_options(${TUT_TARGET} PRIVATE /EHc /MP)
@@ -290,7 +290,7 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
       add_executable(${TUT_TARGET}_tests ${_tests} ${_srcs} ${_hdrs})
       target_include_directories(${TUT_TARGET}_tests PRIVATE ${_dir})
       target_compile_definitions(${TUT_TARGET}_tests PRIVATE ${ARG_DEFS} PVS_TUTORIAL_DIR="${_dir}")
-      target_link_libraries(${TUT_TARGET}_tests PRIVATE GTest::gtest_main GTest::gmock_main pvs_imgui)
+      target_link_libraries(${TUT_TARGET}_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech_imgui)
       if(MSVC)
         target_compile_options(${TUT_TARGET}_tests PRIVATE /EHc /MP)
       endif()
@@ -343,57 +343,60 @@ set(_pvs_app_main "${CMAKE_SOURCE_DIR}/src/main.cpp")
 list(REMOVE_ITEM _pvs_app_srcs "${_pvs_app_main}")
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
-  add_executable(pvs ${_pvs_app_main} ${_pvs_app_srcs} ${_pvs_app_hdrs} ${IMGUI_SRCS})
-  target_include_directories(pvs PRIVATE ${APP_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/src)
-  target_compile_definitions(pvs PRIVATE ${APP_COMPILE_DEFS} GLM_FORCE_DEPTH_ZERO_TO_ONE)
-  target_compile_options(pvs PRIVATE "${EMGUI_EMSCRIPTEN_GLFW3}")
-  target_link_options(pvs PRIVATE ${_em_common_link})
-  target_link_options(pvs PRIVATE "--preload-file=${CMAKE_SOURCE_DIR}/data/test_world.pvsb@/worlds/test_world.pvsb")
-  target_link_libraries(pvs PRIVATE webgpu)
-  target_copy_webgpu_binaries(pvs)
+  add_executable(quake-tech ${_pvs_app_main} ${_pvs_app_srcs} ${_pvs_app_hdrs} ${IMGUI_SRCS})
+  target_include_directories(quake-tech PRIVATE ${APP_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/src)
+  target_compile_definitions(quake-tech PRIVATE ${APP_COMPILE_DEFS} GLM_FORCE_DEPTH_ZERO_TO_ONE)
+  target_compile_options(quake-tech PRIVATE "${EMGUI_EMSCRIPTEN_GLFW3}")
+  target_link_options(quake-tech PRIVATE ${_em_common_link})
+  target_link_options(quake-tech PRIVATE "--preload-file=${CMAKE_SOURCE_DIR}/data/test_world.pvsb@/worlds/test_world.pvsb")
+  target_link_libraries(quake-tech PRIVATE webgpu)
+  target_copy_webgpu_binaries(quake-tech)
 else()
-  add_executable(pvs ${_pvs_app_main} ${_pvs_app_srcs} ${_pvs_app_hdrs})
-  target_include_directories(pvs PRIVATE ${CMAKE_SOURCE_DIR}/src)
-  target_compile_definitions(pvs PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
-  target_link_libraries(pvs PRIVATE pvs_imgui)
-  target_copy_webgpu_binaries(pvs)
+  add_executable(quake-tech ${_pvs_app_main} ${_pvs_app_srcs} ${_pvs_app_hdrs})
+  target_include_directories(quake-tech PRIVATE ${CMAKE_SOURCE_DIR}/src)
+  target_compile_definitions(quake-tech PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
+  target_link_libraries(quake-tech PRIVATE quake-tech_imgui)
+  target_copy_webgpu_binaries(quake-tech)
   if(MSVC)
-    target_compile_options(pvs PRIVATE /EHc /MP)
-    set_property(TARGET pvs PROPERTY
+    target_compile_options(quake-tech PRIVATE /EHc /MP)
+    set_property(TARGET quake-tech PROPERTY
       VS_DEBUGGER_WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/${CMAKE_CFG_INTDIR})
   endif()
   add_custom_command(
-    TARGET pvs POST_BUILD
+    TARGET quake-tech POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
       ${CMAKE_SOURCE_DIR}/third_party/imgui/fonts/DroidSans.ttf
-      $<TARGET_FILE_DIR:pvs>/DroidSans.ttf
-    COMMENT "Copying DroidSans.ttf for pvs")
+      $<TARGET_FILE_DIR:quake-tech>/DroidSans.ttf
+    COMMENT "Copying DroidSans.ttf for quake-tech")
   if(EXISTS "${CMAKE_SOURCE_DIR}/data/test_world.pvsb")
     add_custom_command(
-      TARGET pvs POST_BUILD
+      TARGET quake-tech POST_BUILD
       COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/data/test_world.pvsb"
-        $<TARGET_FILE_DIR:pvs>/
-      COMMENT "Copying data/test_world.pvsb for pvs")
+        $<TARGET_FILE_DIR:quake-tech>/
+      COMMENT "Copying data/test_world.pvsb for quake-tech")
   endif()
 
   file(GLOB _pvs_app_tests CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/tests/*.cpp")
   if(_pvs_app_tests)
-    add_executable(pvs_tests ${_pvs_app_tests} ${_pvs_app_srcs} ${_pvs_app_hdrs})
-    target_include_directories(pvs_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_compile_definitions(pvs_tests PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
-    target_link_libraries(pvs_tests PRIVATE GTest::gtest_main GTest::gmock_main pvs_imgui)
+    add_executable(quake-tech_tests ${_pvs_app_tests} ${_pvs_app_srcs} ${_pvs_app_hdrs})
+    target_include_directories(quake-tech_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_definitions(quake-tech_tests PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
+    target_link_libraries(quake-tech_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech_imgui)
     if(MSVC)
-      target_compile_options(pvs_tests PRIVATE /EHc /MP)
+      target_compile_options(quake-tech_tests PRIVATE /EHc /MP)
     endif()
-    gtest_discover_tests(pvs_tests TEST_PREFIX "pvs." DISCOVERY_TIMEOUT 60)
-    target_copy_webgpu_binaries(pvs_tests)
-    set_target_properties(pvs_tests PROPERTIES FOLDER "tests")
+    gtest_discover_tests(quake-tech_tests TEST_PREFIX "quake-tech." DISCOVERY_TIMEOUT 60)
+    target_copy_webgpu_binaries(quake-tech_tests)
+    set_target_properties(quake-tech_tests PROPERTIES FOLDER "tests")
     source_group("src" FILES ${_pvs_app_srcs} ${_pvs_app_hdrs})
     source_group("tests" FILES ${_pvs_app_tests})
   endif()
 endif()
-set_target_properties(pvs PROPERTIES FOLDER "app")
+set_target_properties(quake-tech PROPERTIES FOLDER "app")
+if(MSVC)
+  set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT quake-tech)
+endif()
 source_group("src" FILES ${_pvs_app_main} ${_pvs_app_srcs} ${_pvs_app_hdrs})
 
 # ---------------------------------------------------------------------------
@@ -429,5 +432,5 @@ foreach(_doc README.md agents.md .gitignore .gitattributes .clang-format third_p
   endif()
 endforeach()
 
-add_custom_target(pvs_docs SOURCES ${_pvs_doc_files})
-set_target_properties(pvs_docs PROPERTIES FOLDER "docs")
+add_custom_target(quake-tech_docs SOURCES ${_pvs_doc_files})
+set_target_properties(quake-tech_docs PROPERTIES FOLDER "docs")

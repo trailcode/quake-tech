@@ -1,11 +1,12 @@
-﻿// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
+// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
 // Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
 // Tutorial 03: tutorial 02's fly camera and test world, plus the split debug view: pick a plane, partition the world
 // against it with geom_plane, and see front / back / on-plane pieces in different tints.
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include "camera_fpv.h"
+#include "camera.h"
+#include "ui_nav_cursor.h"
 #include "geom_plane.h"
 #include "geom_polygon.h"
 #include "renderer.h"
@@ -63,22 +64,22 @@ int                      g_surface_height = 800;
 // Debug split view settings (edited from the ImGui panel).
 struct Split_settings
 {
-  bool  enabled             = true;
-  bool  use_polygon_plane   = false; // true: plane of world polygon `polygon_index`; false: axis-aligned plane
-  int   polygon_index       = 0;
-  int   axis                = 0;     // 0 = X, 1 = Y, 2 = Z
-  float offset              = 3.0f;  // meters along the axis
-  bool  flip                = false; // swap front and back
+  bool  enabled           = true;
+  bool  use_polygon_plane = false; // true: plane of world polygon `polygon_index`; false: axis-aligned plane
+  int   polygon_index     = 0;
+  int   axis              = 0;     // 0 = X, 1 = Y, 2 = Z
+  float offset            = 3.0f;  // meters along the axis
+  bool  flip              = false; // swap front and back
 };
 
-void glfw_error_callback_(int error, const char* description);
-void resize_surface_(int width, int height);
-bool init_wgpu_(GLFWwindow* window);
-Plane split_plane_(const Split_settings& settings, const std::vector<Convex_polygon>& world);
+void                        glfw_error_callback_(int error, const char* description);
+void                        resize_surface_(int width, int height);
+bool                        init_wgpu_(GLFWwindow* window);
+Plane                       split_plane_(const Split_settings& settings, const std::vector<Convex_polygon>& world);
 std::vector<Convex_polygon> build_shown_polygons_(const Split_settings& settings, const std::vector<Convex_polygon>& world,
                                                   Polygon_partition& partition_out);
 #ifndef __EMSCRIPTEN__
-WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window);
+WGPUSurface           create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window);
 std::filesystem::path exe_directory_(int argc, char** argv);
 #endif
 } // namespace
@@ -153,8 +154,8 @@ int main(int argc, char** argv)
   ImGui_ImplGlfw_InitForOther(window, true);
 #ifndef __EMSCRIPTEN__
   // Window positions/sizes live next to the exe (not the CWD).
-  static std::string              s_imgui_ini;
-  const std::filesystem::path     exe_dir = exe_directory_(argc, argv);
+  static std::string          s_imgui_ini;
+  const std::filesystem::path exe_dir = exe_directory_(argc, argv);
   if (!exe_dir.empty())
   {
     s_imgui_ini    = (exe_dir / "imgui.ini").string();
@@ -266,9 +267,11 @@ int main(int argc, char** argv)
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
   };
 
-  Camera_fpv   camera;
+  Camera       camera;
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
+  bool         camera_open    = true;
+  bool         render_open    = true;
   bool         show_demo      = false;
   bool         mouse_captured = false;
   bool         esc_was_down   = false;
@@ -286,9 +289,9 @@ int main(int argc, char** argv)
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
-    const float     ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
-    const float     ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const glm::mat4 inv   = glm::inverse(view_proj);
+    const float     ndc_x  = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
+    const float     ndc_y  = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
+    const glm::mat4 inv    = glm::inverse(view_proj);
     glm::vec4       near_h = inv * glm::vec4(ndc_x, ndc_y, 0.0f, 1.0f);
     glm::vec4       far_h  = inv * glm::vec4(ndc_x, ndc_y, 1.0f, 1.0f);
     near_h /= near_h.w;
@@ -303,7 +306,6 @@ int main(int argc, char** argv)
     out = origin + dir * t;
     return true;
   };
-
 
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_BEGIN
@@ -373,7 +375,10 @@ int main(int argc, char** argv)
 
     // WASD and mouse look only while captured. The Doom / Quake arrow keys work any time ImGui is not typing.
     Camera_input cam_input;
-    auto         key_down = [&](int key) { return glfwGetKey(window, key) == GLFW_PRESS; };
+    auto         key_down = [&](int key)
+    {
+      return glfwGetKey(window, key) == GLFW_PRESS;
+    };
     if (mouse_captured)
     {
       // Keep looking even if the cursor clips an ImGui pane (GLFW_CURSOR_DISABLED still reports motion).
@@ -381,8 +386,8 @@ int main(int argc, char** argv)
       glfwGetCursorPos(window, &cx, &cy);
       cam_input.look_dx = static_cast<float>(cx - last_cursor_x);
       cam_input.look_dy = static_cast<float>(cy - last_cursor_y);
-      last_cursor_x = cx;
-      last_cursor_y = cy;
+      last_cursor_x     = cx;
+      last_cursor_y     = cy;
 
       cam_input.move_forward = (key_down(GLFW_KEY_W) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_S) ? 1.0f : 0.0f);
       cam_input.move_right   = (key_down(GLFW_KEY_D) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_A) ? 1.0f : 0.0f);
@@ -421,7 +426,7 @@ int main(int argc, char** argv)
       {
         const float dx   = io.MousePos.x - orbit_last_mouse.x;
         const float dy   = io.MousePos.y - orbit_last_mouse.y;
-        const float dist = std::max(Camera_fpv::c_orbit_min_distance_m, glm::length(camera.position - orbit_pivot));
+        const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(camera.position - orbit_pivot));
         camera.pan_along_view(orbit_pivot, dx, dy, 0.0015f * dist);
         orbit_last_mouse = io.MousePos;
       }
@@ -462,56 +467,92 @@ int main(int argc, char** argv)
     {
       if (ImGui::BeginMenu("View"))
       {
+        ImGui::MenuItem("Camera", nullptr, &camera_open);
+        ImGui::MenuItem("Render", nullptr, &render_open);
         ImGui::MenuItem("ImGui Demo", nullptr, &show_demo);
         ImGui::EndMenu();
       }
       ImGui::EndMainMenuBar();
     }
 
-    ImGui::Begin("pvs");
+    if (camera_open)
+    {
+      ImGui::SetNextWindowPos(ImVec2(12.0f, 34.0f), ImGuiCond_FirstUseEver);
+      ImGui::SetNextWindowSize(ImVec2(380.0f, 400.0f), ImGuiCond_FirstUseEver);
+      ImGui::Begin("Camera", &camera_open);
+      ImGui::Text("Camera: x %.2f  y %.2f  z %.2f m", camera.position.x, camera.position.y, camera.position.z);
+      ImGui::Text("Yaw %.1f deg  pitch %.1f deg", glm::degrees(camera.yaw_rad), glm::degrees(camera.pitch_rad));
+      {
+        int mode = mouse_captured ? 1 : 0;
+        if (ImGui::Combo("Camera mode", &mode, "Earth\0FPV\0"))
+        {
+          if (mode == 1)
+          {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+            glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
+            mouse_captured  = true;
+            orbit_lmb_down  = false;
+            orbit_rmb_down  = false;
+            orbit_lmb_moved = false;
+          }
+          else
+          {
+            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+            mouse_captured = false;
+          }
+        }
+      }
+      ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
+      ImGui::SliderFloat("Field of view (deg)", &camera.fov_y_deg, 30.0f, 110.0f);
+      ImGui::SliderFloat("Look sensitivity", &camera.look_sensitivity, 0.0005f, 0.01f, "%.4f", ImGuiSliderFlags_Logarithmic);
+      ImGui::Text("Orbit pivot: x %.2f  y %.2f  z %.2f m", orbit_pivot.x, orbit_pivot.y, orbit_pivot.z);
+      ImGui::Separator();
+      ImGui::TextDisabled("%s", mouse_captured
+                                    ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
+                                    : "Earth: LMB orbit, RMB pan, wheel/W/S zoom; double-click or Camera mode -> FPV");
+      ImGui::TextDisabled("Arrows: Up/Down move, Left/Right turn (Alt strafes)");
+      ImGui::TextDisabled("PgUp/PgDn look up/down, End levels the view");
+      ImGui::End();
+    }
+
+    if (render_open)
+    {
+      ImGui::SetNextWindowPos(ImVec2(12.0f, 446.0f), ImGuiCond_FirstUseEver);
+      ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
+      ImGui::Begin("Render", &render_open);
+      ImGui::Checkbox("Back-face culling", &draw_opts.back_face_cull);
+      ImGui::Checkbox("Edges (wireframe)", &draw_opts.edges);
+      ImGui::Checkbox("Headlamp (light at the camera)", &draw_opts.lighting);
+      if (draw_opts.lighting)
+      {
+        ImGui::SliderFloat("Light radius (m)", &draw_opts.light_radius_m, 2.0f, 30.0f);
+        ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
+        ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
+      }
+      ImGui::Checkbox("Grid", &draw_opts.grid);
+      if (draw_opts.grid)
+        ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
+      ImGui::SeparatorText("Sky");
+      Sky_options& sky_opts = renderer.sky_options();
+      ImGui::Checkbox("Space sky", &sky_opts.enabled);
+      if (sky_opts.enabled)
+      {
+        ImGui::SliderFloat("Star brightness", &sky_opts.star_brightness, 0.0f, 2.0f);
+        ImGui::SliderFloat("Nebula", &sky_opts.nebula, 0.0f, 2.0f);
+        ImGui::Checkbox("Planet, moon, and sun", &sky_opts.planet);
+      }
+      ImGui::ColorEdit3("Clear", &clear_color.x);
+      ImGui::End();
+    }
+    renderer.set_clear_color(clear_color);
+
+    ImGui::SetNextWindowPos(ImVec2(406.0f, 34.0f), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
+    ImGui::Begin("World");
     ImGui::Text("BSP / PVS worlds: CMake + ImGui + WebGPU + GLM");
     ImGui::Text("Average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
     ImGui::Separator();
-    ImGui::Text("Camera: x %.2f  y %.2f  z %.2f m", camera.position.x, camera.position.y, camera.position.z);
-    ImGui::Text("Yaw %.1f deg  pitch %.1f deg", glm::degrees(camera.yaw_rad), glm::degrees(camera.pitch_rad));
-    {
-      int mode = mouse_captured ? 1 : 0;
-      if (ImGui::Combo("Camera mode", &mode, "Earth\0FPV\0"))
-      {
-        if (mode == 1)
-        {
-          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-          glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
-          mouse_captured  = true;
-          orbit_lmb_down  = false;
-          orbit_rmb_down  = false;
-          orbit_lmb_moved = false;
-        }
-        else
-        {
-          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-          mouse_captured = false;
-        }
-      }
-    }
-    ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
-    ImGui::Checkbox("Back-face culling", &draw_opts.back_face_cull);
-    ImGui::Checkbox("Edges (wireframe)", &draw_opts.edges);
-    ImGui::Checkbox("Headlamp (light at the camera)", &draw_opts.lighting);
-    if (draw_opts.lighting)
-    {
-      ImGui::SliderFloat("Light radius (m)", &draw_opts.light_radius_m, 2.0f, 30.0f);
-      ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
-      ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
-    }
-    ImGui::Checkbox("Grid", &draw_opts.grid);
-    if (draw_opts.grid)
-      ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
     ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
-    ImGui::TextDisabled("%s", mouse_captured ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
-                                             : "Earth: LMB orbit, RMB pan, wheel/W/S zoom; double-click or Camera mode -> FPV");
-    ImGui::TextDisabled("Arrows: Up/Down move, Left/Right turn (Alt strafes)");
-    ImGui::TextDisabled("PgUp/PgDn look up/down, End levels the view");
     ImGui::Separator();
 
     // Split view: classify every polygon against a plane; spanning polygons are cut by split_polygon.
@@ -538,23 +579,41 @@ int main(int argc, char** argv)
       renderer.set_mesh(mesh);
     }
     ImGui::Separator();
-    ImGui::ColorEdit3("Clear", &clear_color.x);
-    renderer.set_clear_color(clear_color);
     ImGui::End();
 
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
+    // Earth navigation feedback: an orbit ring while the left button drags, a pan cross for the right button, and a
+    // marker where the orbit pivot lands on screen. The OS cursor is hidden while a glyph shows.
+    {
+      Nav_cursor_kind nav_kind = Nav_cursor_kind::None;
+      if (!mouse_captured && orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+        nav_kind = Nav_cursor_kind::Orbit;
+      else if (!mouse_captured && orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+        nav_kind = Nav_cursor_kind::Pan;
+      if (nav_kind != Nav_cursor_kind::None)
+      {
+        const glm::vec4 pivot_clip = view_proj_input * glm::vec4(orbit_pivot, 1.0f);
+        if (pivot_clip.w > 1.0e-4f)
+        {
+          const float inv_w = 1.0f / pivot_clip.w;
+          draw_pivot_marker(ImVec2((pivot_clip.x * inv_w * 0.5f + 0.5f) * io.DisplaySize.x,
+                                   (0.5f - pivot_clip.y * inv_w * 0.5f) * io.DisplaySize.y));
+        }
+        draw_nav_cursor(nav_kind, io.MousePos);
+      }
+    }
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
     {
-      const ImGuiViewport* vp     = ImGui::GetMainViewport();
-      const ImVec2         c      = ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f);
-      ImDrawList*          fg     = ImGui::GetForegroundDrawList();
-      const float          gap    = 4.0f;
-      const float          arm    = 10.0f;
-      const ImU32          dark   = IM_COL32(0, 0, 0, 200);
-      const ImU32          light  = IM_COL32(255, 255, 255, 230);
+      const ImGuiViewport* vp         = ImGui::GetMainViewport();
+      const ImVec2         c          = ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f);
+      ImDrawList*          fg         = ImGui::GetForegroundDrawList();
+      const float          gap        = 4.0f;
+      const float          arm        = 10.0f;
+      const ImU32          dark       = IM_COL32(0, 0, 0, 200);
+      const ImU32          light      = IM_COL32(255, 255, 255, 230);
       const ImVec2         ends[4][2] = {{ImVec2(c.x - gap - arm, c.y), ImVec2(c.x - gap, c.y)},
                                          {ImVec2(c.x + gap, c.y), ImVec2(c.x + gap + arm, c.y)},
                                          {ImVec2(c.x, c.y - gap - arm), ImVec2(c.x, c.y - gap)},
@@ -574,9 +633,9 @@ int main(int argc, char** argv)
     view_desc.aspect                    = WGPUTextureAspect_All;
     WGPUTextureView texture_view        = wgpuTextureCreateView(surface_texture.texture, &view_desc);
 
-    const glm::vec4               cc                = renderer.get_clear_color();
-    WGPUCommandEncoderDescriptor  enc_desc          = {};
-    WGPUCommandEncoder            encoder           = wgpuDeviceCreateCommandEncoder(g_device, &enc_desc);
+    const glm::vec4              cc       = renderer.get_clear_color();
+    WGPUCommandEncoderDescriptor enc_desc = {};
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(g_device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -601,8 +660,10 @@ int main(int argc, char** argv)
 
     WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
 
-    const float aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+
+    const float     aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj = camera.projection(aspect) * camera.view();
+    renderer.draw_sky(scene_pass, view_proj);
     renderer.draw(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
@@ -959,8 +1020,8 @@ std::filesystem::path exe_directory_(int argc, char** argv)
   try
   {
 #if defined(_WIN32)
-    wchar_t module_path[MAX_PATH] = {};
-    const DWORD n                 = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
+    wchar_t     module_path[MAX_PATH] = {};
+    const DWORD n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
     if (n > 0 && n < MAX_PATH)
       return std::filesystem::path(module_path).parent_path();
 #endif
