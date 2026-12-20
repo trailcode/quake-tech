@@ -1,0 +1,46 @@
+# 07 - Portal generation
+
+**Outcome:** Camera leaf found per frame, PVS-driven draw with a placeholder PVS, and an initial oversized portal per node. Tutorial: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md).
+
+## Prompt
+
+```text
+You are working on pvs. This chat is PHASE 07 only.
+
+Read first:
+- agents/reproduce/00-overview.md, _dual-target.md, 07-portal-generation.md
+- src/doc/bsp_compile_leaf.md, src/doc/bsp_query.md, src/doc/architecture.md
+
+Goal:
+- Iterative (no recursion) camera leaf finder; solid means draw nothing, never crash; on-plane counts as front
+- pvs_set container (placeholder: every leaf sees every leaf); render_world v2 leaf_ranges_visible draws leaves from the camera leaf's PVS
+- portal_build part 1: one initial portal per node, a large quad on the node plane (derive axes from the normal, avoid a parallel helper axis), bigger than the world bounds, winding agrees with the plane normal; Portal { polygon, plane, node }
+- Debug draw of initial portals (Overlay_slot::Portals translucent quads lifted 1 cm both ways via overlay_lifted_polygons); ImGui shows camera leaf id and PVS draws N of M
+- Tests (suite Portals): leaf finder vs solid classification; quad lies on plane, covers bounds, normal matches; placeholder PVS; solid camera draws nothing
+- Module docs updated (portal_build.md, pvs_set.md, render_world.md, render_overlay.md, architecture, README)
+
+Out of scope: clipping portals to the tree (phase 08), real PVS.
+
+Stop when native AND WASM Verify pass. Do not start phase 08. Do not git commit/push.
+```
+
+## Scope
+
+| In                                       | Out               |
+| ---------------------------------------- | ----------------- |
+| Leaf finder, PVS container, initial quads| Portal clipping   |
+
+## Verify
+
+- [ ] `Portals` tests pass (large quad, leaf finder)
+- [ ] Standing inside a wall draws nothing without crashing (native + WASM)
+- [ ] Camera leaf id updates as you fly (native + WASM)
+
+## Freeze
+
+- PVS container interface (consumer: `render_world`; producer: phase 10)
+- Portal record type base (extended in phase 09)
+
+## Handoff
+
+Phase 08 clips the initial portals through the tree.

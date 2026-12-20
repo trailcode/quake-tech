@@ -1,0 +1,31 @@
+﻿# Agent Instructions
+
+Pointer for AI coding assistants. Details live in [agents/README.md](agents/README.md).
+
+**Precedence:** user instructions > nested AGENTS.md > this file.
+
+## Git (hard rule)
+
+- **Only the user** may `git commit` or `git push`. Agents must never commit or push (even if asked). Leave changes in the working tree / stage for the user, or prepare a suggested commit message without running commit/push.
+
+## Always (editing code)
+
+- [agents/conventions/ascii-source.md](agents/conventions/ascii-source.md) for `src/`, `tests/`, `tutorials/`
+- [agents/conventions/file-naming.md](agents/conventions/file-naming.md) for `src/` / `tests/` / `tutorials/` stems (`kind_detail`)
+- [docs/code_style.md](docs/code_style.md) for C++ style (improbable `if` / usual `else`; skip/`continue` in `else` not in `if`)
+
+## When needed
+
+- Greenfield / agent rebuild (behavior match): [agents/reproduce/](agents/reproduce/) — not for day-to-day edits
+- Human rebuild tutorials (BSP / PVS lessons): [docs/tutorials/](docs/tutorials/)
+- Windows native configure/build: [agents/conventions/windows-build.md](agents/conventions/windows-build.md) — **VS 2026** (`Visual Studio 18 2026`, toolset v145)
+- Module / architecture notes: [src/doc/architecture.md](src/doc/architecture.md) (`arch`) — then `src/doc/<stem>.md` matching the files you edit
+- Technical plans: [src/doc/plans/](src/doc/plans/) — open design / next-pass notes (not module reference; not GitHub drafts)
+- User-visible / README changes: [agents/conventions/user-docs-sync.md](agents/conventions/user-docs-sync.md)
+- Markdown tables (align for source + preview): [agents/conventions/markdown-tables.md](agents/conventions/markdown-tables.md)
+- Issue/PR drafts: [agents/drafts/](agents/drafts/) — [github-drafts.md](agents/conventions/github-drafts.md)
+- Open work context: one file under [agents/drafts/](agents/drafts/) if relevant
+
+**Token budget:** [agents/conventions/token-lean.md](agents/conventions/token-lean.md)
+
+IDE-specific rules stay out of the repo (see `agents/conventions/token-lean.md`).

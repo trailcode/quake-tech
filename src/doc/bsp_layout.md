@@ -1,0 +1,25 @@
+# `bsp_layout` (`tutorials/04_bsp_node_compiler/bsp_layout.*`)
+
+Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)). Pure math with no ImGui, so it is unit tested. Drawn by [ui_bsp_tree.md](ui_bsp_tree.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md).
+
+## API
+
+| Member                      | Purpose                                                              |
+| --------------------------- | -------------------------------------------------------------------- |
+| `compute_bsp_layout(tree)`  | Returns a `Bsp_layout`                                               |
+| `Bsp_layout::node_pos`      | Per node `(slot, row)`, indexed like `Bsp_tree::nodes`               |
+| `Bsp_layout::terminators`   | Left to right: `pos`, `parent`, `is_back`, `solid`                   |
+| `Bsp_layout::width_slots`   | Slots used, which equals the number of terminators                   |
+| `Bsp_layout::rows`          | Rows used, terminators included (`max_depth + 1`)                    |
+
+## Rules
+
+- Coordinates are abstract grid units; the UI multiplies by a pixel spacing.
+- Terminators take consecutive slots `0, 1, 2, ...` in the order a front-first walk reaches them, so the front subtree is always left of the back subtree and nothing overlaps.
+- A node sits over the midpoint of its two children. Its row is `depth - 1` (root row 0); a terminator is one row below its parent.
+- A tree with no geometry is one terminator with `parent == -1`.
+- Recursion depth equals tree depth.
+
+## Used by
+
+`ui_bsp_tree.cpp` and `main.cpp` (recomputed only when the tree is rebuilt).

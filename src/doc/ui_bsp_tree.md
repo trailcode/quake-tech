@@ -1,0 +1,31 @@
+# `ui_bsp_tree` (`tutorials/04_bsp_node_compiler/ui_bsp_tree.*`)
+
+The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the camera's path, which nodes face the camera, and hover / pin selection that the viewer turns into a 3D highlight. Layout comes from [bsp_layout.md](bsp_layout.md); the per-frame data from [bsp_query.md](bsp_query.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md).
+
+## API
+
+| Member                               | Purpose                                                                                  |
+| ------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `draw_bsp_tree_window(state, frame)` | Draws the window; returns the node to highlight (hover, else pin, else -1)               |
+| `Bsp_tree_view_state`                | `open`, `zoom`, `pinned_node`, `highlight_kind` (Node geom / Portal); owned by the caller |
+| `Bsp_tree_view_frame`                | Pointers to the tree, layout, camera path, camera terminator, in-view flags, eye         |
+
+## Rules
+
+- Call between `ImGui::NewFrame` and `ImGui::Render`. It uses the window draw list and ImGui hit testing only; no textures, no render pass of its own.
+- The diagram canvas is an `InvisibleButton` (ImGui's `ChildBg` is transparent, so the 3D view shows through). Hover accepts either `IsItemHovered(RectOnly)` or `IsWindowHovered(RootWindow|ChildWindows|...)` clipped to the child rect: ImGui often keeps `HoveredWindow` on the parent pane over the empty child, so a child-only hover test never fires.
+- Node colors: orange ring = on the camera's path; green fill = faces the camera and not frustum-culled (`bsp_nodes_in_view`); yellow ring = the highlight node; cyan ring = in the highlight node's subtree. Terminators are squares: E (empty) green, S (solid) red, orange outline when the camera ends there; yellow outline while hovered.
+- **Solid S annotate** (checkboxes): hover a solid terminator to light the **parent node's faces** and/or draw the **solid cell** (intersection of half-spaces along the path to that S, clipped to the world box, via `bsp_path_to_terminator` + `solid_cell_overlay_mesh`). Clicking S/E pins the parent node.
+- Click toggles the pin on the clicked node. The caller must reset `pinned_node` to -1 when the tree is rebuilt (node numbers change).
+- Because the window is hovered, ImGui reports `WantCaptureMouse`, so clicking a node never captures the mouse for fly mode.
+- Sizes follow the font size (HiDPI) and the zoom slider; labels are hidden below zoom 0.7.
+
+## Used by
+
+`main.cpp`: the tint of the highlight node's polygons (yellow) and its subtree's (faint cyan) in the uploaded mesh is done in `tint_highlight_`, only in BSP draw order.
+
+Lesson 04 (`main.cpp`) also fills `Bsp_tree_view_frame::picked_node`: the node that owns the face under the mouse in the 3D view ([bsp_pick.md](bsp_pick.md)). The window draws it as a magenta ring and a line of text. It is separate from the highlight: it never changes the hover, the pin, or the returned highlight node, and `main.cpp` fills it only when the mouse is free and ImGui does not want it, so hovering the tree always wins.
+
+`main.cpp` also draws the highlight node's splitting plane as a translucent yellow quad (`plane_overlay_mesh`, [render_overlay.md](render_overlay.md)), so the highlight works when the tint does not apply (lesson 06's leaf view, or BSP order off). The picked face gets a pink fill and a white outline in the 3D view from the same pick.
+
+Lesson 07 adds `highlight_kind`: **Node geom** keeps the plane + polygon tint on the solid node tree; **Portal** swaps the diagram to a leaf-tree skeleton (leaf children as empty terminators, no polygons) so hovered node indices match `Portal::node`, and accents that portal in the cyan overlay instead of drawing the yellow plane.

@@ -1,0 +1,60 @@
+#pragma once
+
+// Brush-CSG world generator for the pvs application. Pure CPU.
+// Outer solid hull minus room and corridor cavities. Doorways and halls are extra differences
+// so wall volume stays solid and portals shrink to the opening.
+
+#include "csg_brush.h"
+#include "geom_polygon.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+struct Csg_world_timings
+{
+  float       brush_ms{0.0f};
+  float       clip_ms{0.0f};
+  float       leaf_ms{0.0f};
+  float       portal_ms{0.0f};
+  float       pvs_ms{0.0f};
+  float       validate_ms{0.0f};
+  size_t      fragment_count{0};
+  size_t      leaf_count{0};
+  size_t      portal_count{0};
+  size_t      pvs_visible_pairs{0};
+  bool        sealed{false};
+  std::string validate_message;
+};
+
+struct Csg_generated_world
+{
+  std::vector<Convex_polygon> polygons;
+  glm::vec3                   spawn{0.0f};
+  glm::vec3                   look_target{0.0f};
+  uint32_t                    seed{1};
+  int                         room_count{1};
+};
+
+constexpr int c_csg_rooms_min = 1;
+constexpr int c_csg_rooms_max = 8;
+
+int csg_rooms_clamp_count(int room_count);
+
+// Camera spawn in the first room, looking +X. Last-room look target for the LOS readout.
+glm::vec3 csg_rooms_spawn(int room_count);
+glm::vec3 csg_rooms_look_target(int room_count);
+
+// Lesson-13 two-room script: hull minus room A, room B, and an explicit doorway.
+std::vector<Convex_polygon> csg_scripted_rooms_world();
+std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings);
+
+// Linear chain of rooms joined by doorways. `room_count` is clamped to 1..8.
+std::vector<Convex_polygon> csg_generate_rooms_world(int room_count);
+std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings);
+
+// Seeded random rooms with L-corridors. Same seed and room count rebuild the same world.
+Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed);
+Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings);

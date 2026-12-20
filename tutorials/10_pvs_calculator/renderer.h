@@ -1,0 +1,132 @@
+#pragma once
+
+#include <webgpu/webgpu.h>
+
+#include "geom_polygon.h"
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// What to draw for the current mesh.
+struct Draw_options
+{
+  bool back_face_cull = true;  // fill mode only
+  bool edges          = false; // true: draw the edge list as lines instead of filled triangles
+  bool depth_test     = true;  // false: no depth test or write; polygon order alone decides (painter's algorithm)
+
+  // Headlamp: a point light at the camera, evaluated per pixel (no tessellation needed, no shadows).
+  bool  lighting        = true;
+  float light_radius_m  = 12.0f; // brightness falls to zero at this distance
+  float light_intensity = 1.2f;
+  float ambient         = 0.2f; // floor so surfaces outside the light are not black
+
+  // Procedural grid in world space (no textures or UVs): darkens thin lines every grid_spacing_m.
+  bool  grid           = true;
+  float grid_spacing_m = 1.0f;
+};
+
+// Where an overlay mesh goes (see Renderer::set_overlay). The enum order is the draw order.
+enum class Overlay_slot
+{
+  Hidden_leaves, // translucent fill of leaves the main camera is not drawing; Aux pass only; drawn first
+  Portals,       // translucent: all initial portals (lesson 07)
+  Plane,         // translucent: the hovered node's splitting plane
+  Face,          // translucent: the face under the mouse
+  Outline,       // opaque: the edges of that face
+  Frustum,       // translucent: main camera clip volume; drawn only in the Aux pass
+};
+
+// Separate uniform buffers so the main surface pass and the aux-view pass can share one submit
+// (QueueWriteBuffer is applied before the command buffer runs, so one UBO would clobber the other).
+enum class Uniform_bank
+{
+  Scene = 0,
+  Aux   = 1,
+};
+
+// GPU buffers of one overlay mesh.
+struct Overlay_buffers
+{
+  WGPUBuffer vertex{nullptr};
+  WGPUBuffer index{nullptr};
+  uint32_t   index_count{0};
+  bool       depth_test{true}; // false: Always compare (BSP-tree hover shows through walls)
+  float      alpha{0.0f};      // 0: use the slot default; otherwise overlay alpha
+};
+
+// Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
+class Renderer
+{
+ public:
+  bool init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error);
+  void shutdown();
+
+  // Depth texture (Depth32Float) that matches the surface size. Call after every surface resize.
+  // A zero width or height releases the texture and is not an error.
+  bool            resize_depth(uint32_t width, uint32_t height, std::string& error);
+  WGPUTextureView depth_view() const { return m_depth_view; }
+
+  // Upload vertex and index buffers, replacing any previous mesh. An empty mesh draws nothing.
+  void     set_mesh(const Mesh& mesh);
+  uint32_t triangle_index_count() const { return m_triangle_index_count; }
+  uint32_t edge_index_count() const { return m_edge_index_count; }
+
+  void      set_clear_color(const glm::vec4& color) { m_clear_color = color; }
+  glm::vec4 get_clear_color() const { return m_clear_color; }
+
+  // Draw the current mesh into an already-begun render pass that has a Depth32Float attachment.
+  // view_proj is the full camera transform; GLM is column-major, matching WGSL mat4x4f.
+  // camera_pos (world, meters) is where the headlamp sits.
+  // fill_ranges (optional, filled triangles only): one draw call per range, in index order (lesson 06 draws one
+  // range per leaf). Null or empty draws the whole triangle list in one call.
+  void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
+            const std::vector<Index_range>* fill_ranges = nullptr, Uniform_bank bank = Uniform_bank::Scene);
+
+  // Overlays (lesson 04): small meshes drawn over the scene, triangles only. Each slot holds one mesh; an empty mesh
+  // clears the slot. Plane and Face are alpha blended (no depth write); Outline is opaque and unlit, drawn last.
+  // depth_test false draws with Always (BSP-tree hover faces/planes show through walls). Call draw_overlays after
+  // draw in the same pass, with the same view_proj, camera_pos, options, and Uniform_bank: both write that bank's
+  // uniform buffer, and queue writes apply before the pass runs.
+  // alpha 0 keeps the slot default. Hidden_leaves passes the Aux pane alpha.
+  void set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test = true, float alpha = 0.0f);
+  void draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                     const Draw_options& options, Uniform_bank bank = Uniform_bank::Scene);
+
+ private:
+  // overlay_alpha goes in uniforms.params.w for fs_overlay (scene draw leaves it 0).
+  void write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
+                       float overlay_alpha = 0.0f);
+
+  WGPUDevice        m_device{nullptr};
+  WGPUQueue         m_queue{nullptr};
+  WGPUTextureFormat m_surface_format{WGPUTextureFormat_Undefined};
+  glm::vec4         m_clear_color{0.12f, 0.14f, 0.18f, 1.0f};
+
+  WGPUBuffer    m_uniform_buffer[2]{nullptr, nullptr};
+  WGPUBindGroup m_bind_group[2]{nullptr, nullptr};
+
+  WGPUBuffer m_vertex_buffer{nullptr};
+  WGPUBuffer m_triangle_index_buffer{nullptr};
+  WGPUBuffer m_edge_index_buffer{nullptr};
+  uint32_t   m_triangle_index_count{0};
+  uint32_t   m_edge_index_count{0};
+
+  WGPURenderPipeline m_fill_cull_pipeline{nullptr};         // triangles, back faces culled
+  WGPURenderPipeline m_fill_nocull_pipeline{nullptr};       // triangles, both sides drawn
+  WGPURenderPipeline m_edge_pipeline{nullptr};              // LineList, black
+  WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
+  WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
+
+  Overlay_buffers    m_overlays[6];                       // one per Overlay_slot
+  WGPURenderPipeline m_overlay_pipeline{nullptr};         // triangles, alpha blended, depth tested, no depth write
+  WGPURenderPipeline m_overlay_nodepth_pipeline{nullptr}; // same blend, depth Always
+  WGPURenderPipeline m_overlay_door_pipeline{nullptr};    // screen door: opaque dithered pixels, depth tested
+  WGPURenderPipeline m_outline_pipeline{nullptr};         // triangles, opaque, depth tested
+  WGPURenderPipeline m_outline_nodepth_pipeline{nullptr}; // opaque, depth Always
+
+  WGPUTexture     m_depth_texture{nullptr};
+  WGPUTextureView m_depth_view{nullptr};
+};

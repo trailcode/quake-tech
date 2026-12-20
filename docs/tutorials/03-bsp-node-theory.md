@@ -1,0 +1,87 @@
+# 03 - BSP node theory
+
+Reference code: `tutorials/03_bsp_node_theory/` (Visual Studio project **tut03_bsp_node_theory**, tests `tut03_bsp_node_theory_tests`). It is a snapshot of lesson 02 plus this lesson. File paths below are relative to that folder.
+
+## Goal
+
+Understand how a node-based BSP tree orders and partitions polygons, and build the geometry primitives the compiler needs: planes, point/polygon classification, and polygon splitting.
+
+## Why
+
+Drawing a level in the right order each frame is expensive if you sort every polygon by distance, and distance sorting is not even always correct (two polygons can each be both nearer and farther than the other). A BSP tree moves that ordering work to compile time. It also gives cheap culling and collision. All of it rests on one question asked millions of times: *which side of this plane is that thing on?*
+
+## You will build
+
+- `geom_plane`: plane from a polygon, signed distance, `classify_point`
+- `classify_polygon`: front, back, on-plane, or spanning, with an epsilon
+- `split_polygon`: cut a spanning polygon into a front piece and a back piece, creating shared vertices on the plane. Pieces keep the winding and the polygon's color (this project's polygons carry one flat color, so there is nothing to interpolate yet; add that when vertices get UVs)
+- `partition_polygons`: sort a polygon list against a plane into front, back, and on-plane lists, splitting the spanning ones. This is one step of the BSP recursion in lesson 04
+- A sturdier polygon normal (Newell's method) and a polygon `area()`, because split pieces can start with collinear vertices and because area is how you test a split
+- Tests for all of the above, including degenerate and epsilon cases
+- A debug view in the viewer: cut the test world by a plane and tint front, back, and on-plane pieces
+- On paper: split a small floor plan by hand
+
+## Concepts
+
+- **Every polygon lies on an infinite plane.** Use polygon planes as the splitters.
+- **Splitting.** Pick a splitter, sort every other polygon into a *front list* and a *back list*, **split** any that straddle the plane, then recurse on each list. Each polygon used as a splitter leaves the lists, so the recursion ends with empty lists.
+- **The tree.** Each node stores its splitter polygon and has a front and a back child. Walking it with a viewpoint gives a correct far-to-near (or near-to-far) order with no per-frame sorting.
+- **On-plane polygons** need a rule (this lesson: send them to the front list; lesson 04 refines it using normals).
+- **Solid node tree.** Instead of ending branches with nothing, mark them: a *back* branch with no more polygons is **solid** space (inside a wall), a *front* branch is **empty** space. Now any point can be classified solid or empty by walking the tree, which later gives line-of-sight and collision for free.
+- **Legal geometry.** Front faces point into empty space, and empty space is on the front of every face that bounds it. This is why polygon winding and normals matter.
+- **Indexed triangles.** The compiler uses whole convex polygons; convert to indexed triangle lists only when preparing GPU buffers.
+- **Precision.** Points that are almost on a plane must be treated as on it, or splits explode into slivers. Choose one epsilon policy and keep it central.
+  This project's choice (recorded in `geom_plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike. If lesson 04 or later produces sliver polygons, revisit with `double`.
+- **Newell's method.** The normal as a sum over all edges: `n.x += (a.y - b.y) * (a.z + b.z)` and the cyclic equivalents. Its length is twice the polygon area and its direction does not depend on which vertex comes first, unlike the three-point cross product from lesson 02.
+
+## Steps
+
+1. Switch `Convex_polygon::normal()` to Newell's method and add `area()` (`geom_polygon.cpp`). Add a test with collinear leading vertices first.
+2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, and `classify_point` with `c_plane_epsilon` (`geom_plane.h` / `.cpp`).
+3. Add polygon classification built on point classification (count front / back / on). A vertex on the plane counts for neither side.
+4. Write the failing tests first (`tests/geom_plane_test.cpp`): all front, all back, spanning, coplanar, nearly coplanar, touching from the front.
+5. Implement `split_polygon`; assert the two pieces have the original area (within tolerance), keep the winding, and share the split edge.
+6. Add `partition_polygons` and test it on the lesson 02 world: cutting at x = 3 splits four polygons (room A's floor, ceiling, and two side walls) into 15 front and 5 back pieces; the plane x = 6 holds the six shared-wall pieces on the plane.
+7. Prepare input: compute each polygon's plane and normal. A "used as splitter" flag comes later.
+8. Add the debug view in `main.cpp`: partition the world against a chosen plane and tint the pieces by side.
+9. Hand-split the floor plan from lesson 02 and check your drawing against the debug view.
+
+## Check yourself
+
+**Native**
+
+```powershell
+cmake --build build --config Release --target tut03_bsp_node_theory tut03_bsp_node_theory_tests
+.\build\Release\tut03_bsp_node_theory.exe
+ctest --test-dir build -C Release -R tut03 --output-on-failure
+.\scripts\check-nonascii-src.ps1
+```
+
+- [ ] `tut03_bsp_node_theory_tests` passes (`GeomPlane.*`, `GeomPolygon.*`: plane, classification, splitting, epsilon)
+- [ ] Split pieces preserve total area and winding
+- [ ] In the app, **Split world by a plane** with axis X and offset 3 shows room A cut in two tints (blue in front, orange behind); the counts read 15 front, 5 back, 0 on, 4 split
+- [ ] Viewer controls from lesson 02 still work: arrow keys fly and turn without capturing the mouse, and the crosshair shows at the center while the mouse is captured
+- [ ] ASCII check reports no hits
+
+**WASM**
+
+- [ ] `http://localhost:8000/tut03_bsp_node_theory.html` shows the same split view with the same controls
+
+## Common mistakes
+
+- No epsilon, or an epsilon that differs between classify and split
+- Splitting without interpolating UV / color, leaving seams
+- Reversing the winding on one piece
+- Treating coplanar polygons as spanning (infinite recursion later)
+
+## Stretch
+
+Print the number of fragments produced when the same polygon set is split by each candidate splitter. That is the raw data for the next lesson's splitter choice.
+
+## Agent shortcut
+
+[agents/reproduce/03-bsp-node-theory.md](../../agents/reproduce/03-bsp-node-theory.md)
+
+## Next
+
+[04-bsp-node-compiler.md](04-bsp-node-compiler.md)

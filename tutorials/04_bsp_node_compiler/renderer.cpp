@@ -1,0 +1,611 @@
+#include "renderer.h"
+
+#include <cassert>
+#include <cstddef>
+#include <iterator>
+
+namespace
+{
+constexpr WGPUTextureFormat c_depth_format = WGPUTextureFormat_Depth32Float;
+
+// Mirrors `struct Uniforms` in the shader below (all vec4 / mat4, so no padding surprises).
+struct Uniforms_gpu
+{
+  glm::mat4 view_proj;
+  glm::vec4 camera_pos_radius;   // xyz camera position (m), w light radius (m)
+  glm::vec4 light_color_ambient; // rgb light color * intensity, w ambient
+  glm::vec4 params;              // x grid strength (0 = off), y grid spacing (m), z lighting on (0 or 1)
+};
+static_assert(sizeof(Uniforms_gpu) == 112, "Uniforms_gpu must match the WGSL Uniforms layout");
+
+extern const char* c_shader_wgsl;
+WGPUShaderModule   create_shader_module_(WGPUDevice device, const char* code);
+WGPUBuffer         create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage usage, const void* data, size_t bytes);
+WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
+                                    WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
+                                    WGPUTextureFormat color_format, bool depth_test, bool blend = false);
+void               release_overlay_(Overlay_buffers& overlay);
+} // namespace
+
+bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error)
+{
+  if (!device)
+  {
+    error = "WGPUDevice is null";
+    return false;
+  }
+
+  m_device         = device;
+  m_queue          = wgpuDeviceGetQueue(m_device);
+  m_surface_format = surface_format;
+
+  WGPUShaderModule shader = create_shader_module_(m_device, c_shader_wgsl);
+  if (!shader)
+  {
+    error = "Failed to create WGSL shader module";
+    return false;
+  }
+
+  WGPUBufferDescriptor ubo_desc = {};
+  ubo_desc.usage                = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+  ubo_desc.size                 = sizeof(Uniforms_gpu);
+  ubo_desc.mappedAtCreation     = false;
+  m_uniform_buffer[0]           = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+  m_uniform_buffer[1]           = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+
+  WGPUBindGroupLayoutEntry bgl_entry = {};
+  bgl_entry.binding                  = 0;
+  bgl_entry.visibility               = WGPUShaderStage_Vertex | WGPUShaderStage_Fragment;
+  bgl_entry.buffer.type              = WGPUBufferBindingType_Uniform;
+  bgl_entry.buffer.minBindingSize    = sizeof(Uniforms_gpu);
+
+  WGPUBindGroupLayoutDescriptor bgl_desc = {};
+  bgl_desc.entryCount                    = 1;
+  bgl_desc.entries                       = &bgl_entry;
+  WGPUBindGroupLayout bgl                = wgpuDeviceCreateBindGroupLayout(m_device, &bgl_desc);
+
+  for (int i = 0; i < 2; ++i)
+  {
+    WGPUBindGroupEntry bg_entry = {};
+    bg_entry.binding            = 0;
+    bg_entry.buffer             = m_uniform_buffer[i];
+    bg_entry.offset             = 0;
+    bg_entry.size               = sizeof(Uniforms_gpu);
+
+    WGPUBindGroupDescriptor bg_desc = {};
+    bg_desc.layout                  = bgl;
+    bg_desc.entryCount              = 1;
+    bg_desc.entries                 = &bg_entry;
+    m_bind_group[i]                 = wgpuDeviceCreateBindGroup(m_device, &bg_desc);
+  }
+
+  WGPUPipelineLayoutDescriptor pll_desc = {};
+  pll_desc.bindGroupLayoutCount         = 1;
+  pll_desc.bindGroupLayouts             = &bgl;
+  WGPUPipelineLayout pipeline_layout    = wgpuDeviceCreatePipelineLayout(m_device, &pll_desc);
+
+  // Vertex layout matches Vertex in geom_polygon.h: position, color, normal (36 bytes).
+  WGPUVertexAttribute attrs[3] = {};
+  attrs[0].format              = WGPUVertexFormat_Float32x3;
+  attrs[0].offset              = offsetof(Vertex, position);
+  attrs[0].shaderLocation      = 0;
+  attrs[1].format              = WGPUVertexFormat_Float32x3;
+  attrs[1].offset              = offsetof(Vertex, color);
+  attrs[1].shaderLocation      = 1;
+  attrs[2].format              = WGPUVertexFormat_Float32x3;
+  attrs[2].offset              = offsetof(Vertex, normal);
+  attrs[2].shaderLocation      = 2;
+
+  WGPUVertexBufferLayout vbl = {};
+  vbl.arrayStride            = sizeof(Vertex);
+  vbl.stepMode               = WGPUVertexStepMode_Vertex;
+  vbl.attributeCount         = 3;
+  vbl.attributes             = attrs;
+
+  m_fill_cull_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
+                                          WGPUCullMode_Back, vbl, m_surface_format, true);
+  m_fill_nocull_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill", WGPUPrimitiveTopology_TriangleList,
+                                            WGPUCullMode_None, vbl, m_surface_format, true);
+  m_edge_pipeline        = create_pipeline_(m_device, pipeline_layout, shader, "fs_edge", WGPUPrimitiveTopology_LineList,
+                                            WGPUCullMode_None, vbl, m_surface_format, true);
+  // Same fills without any depth test or write: draw order alone decides what is visible (painter's algorithm).
+  m_fill_cull_nodepth_pipeline   = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill",
+                                                    WGPUPrimitiveTopology_TriangleList, WGPUCullMode_Back, vbl,
+                                                    m_surface_format, false);
+  m_fill_nocull_nodepth_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_fill",
+                                                    WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None, vbl,
+                                                    m_surface_format, false);
+
+  // Translucent overlay: alpha blended, and it does not write depth (the scene behind it stays visible to the next
+  // draw). Depth-tested by default; Always for BSP-tree hover so faces show through walls.
+  m_overlay_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_overlay", WGPUPrimitiveTopology_TriangleList,
+                                        WGPUCullMode_None, vbl, m_surface_format, true, true);
+  m_overlay_nodepth_pipeline =
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_overlay", WGPUPrimitiveTopology_TriangleList,
+                       WGPUCullMode_None, vbl, m_surface_format, false, true);
+  // The outline: opaque triangles, drawn after the translucent overlays.
+  m_outline_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList,
+                                        WGPUCullMode_None, vbl, m_surface_format, true);
+  m_outline_nodepth_pipeline =
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList,
+                       WGPUCullMode_None, vbl, m_surface_format, false);
+
+  wgpuPipelineLayoutRelease(pipeline_layout);
+  wgpuBindGroupLayoutRelease(bgl);
+  wgpuShaderModuleRelease(shader);
+
+  if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_fill_cull_nodepth_pipeline ||
+      !m_fill_nocull_nodepth_pipeline || !m_overlay_pipeline || !m_overlay_nodepth_pipeline || !m_outline_pipeline ||
+      !m_outline_nodepth_pipeline || !m_uniform_buffer[0] || !m_uniform_buffer[1] || !m_bind_group[0] || !m_bind_group[1])
+  {
+    error = "Failed to create WebGPU mesh pipeline resources";
+    shutdown();
+    return false;
+  }
+
+  return true;
+}
+
+void Renderer::shutdown()
+{
+  if (m_depth_view)
+  {
+    wgpuTextureViewRelease(m_depth_view);
+    m_depth_view = nullptr;
+  }
+  if (m_depth_texture)
+  {
+    wgpuTextureRelease(m_depth_texture);
+    m_depth_texture = nullptr;
+  }
+
+  if (m_edge_index_buffer)
+  {
+    wgpuBufferRelease(m_edge_index_buffer);
+    m_edge_index_buffer = nullptr;
+  }
+  if (m_triangle_index_buffer)
+  {
+    wgpuBufferRelease(m_triangle_index_buffer);
+    m_triangle_index_buffer = nullptr;
+  }
+  if (m_vertex_buffer)
+  {
+    wgpuBufferRelease(m_vertex_buffer);
+    m_vertex_buffer = nullptr;
+  }
+  m_triangle_index_count = 0;
+  m_edge_index_count     = 0;
+
+  for (Overlay_buffers& overlay : m_overlays)
+    release_overlay_(overlay);
+  if (m_outline_nodepth_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_outline_nodepth_pipeline);
+    m_outline_nodepth_pipeline = nullptr;
+  }
+  if (m_outline_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_outline_pipeline);
+    m_outline_pipeline = nullptr;
+  }
+  if (m_overlay_nodepth_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_overlay_nodepth_pipeline);
+    m_overlay_nodepth_pipeline = nullptr;
+  }
+  if (m_overlay_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_overlay_pipeline);
+    m_overlay_pipeline = nullptr;
+  }
+
+  if (m_fill_nocull_nodepth_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_fill_nocull_nodepth_pipeline);
+    m_fill_nocull_nodepth_pipeline = nullptr;
+  }
+  if (m_fill_cull_nodepth_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_fill_cull_nodepth_pipeline);
+    m_fill_cull_nodepth_pipeline = nullptr;
+  }
+  if (m_edge_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_edge_pipeline);
+    m_edge_pipeline = nullptr;
+  }
+  if (m_fill_nocull_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_fill_nocull_pipeline);
+    m_fill_nocull_pipeline = nullptr;
+  }
+  if (m_fill_cull_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_fill_cull_pipeline);
+    m_fill_cull_pipeline = nullptr;
+  }
+
+  for (int i = 0; i < 2; ++i)
+  {
+    if (m_bind_group[i])
+    {
+      wgpuBindGroupRelease(m_bind_group[i]);
+      m_bind_group[i] = nullptr;
+    }
+    if (m_uniform_buffer[i])
+    {
+      wgpuBufferRelease(m_uniform_buffer[i]);
+      m_uniform_buffer[i] = nullptr;
+    }
+  }
+
+  if (m_queue)
+  {
+    wgpuQueueRelease(m_queue);
+    m_queue = nullptr;
+  }
+
+  m_device = nullptr;
+}
+
+bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
+{
+  assert(m_device && "resize_depth before init");
+
+  // Release the old view before the texture it refers to.
+  if (m_depth_view)
+  {
+    wgpuTextureViewRelease(m_depth_view);
+    m_depth_view = nullptr;
+  }
+  if (m_depth_texture)
+  {
+    wgpuTextureRelease(m_depth_texture);
+    m_depth_texture = nullptr;
+  }
+
+  if (width == 0 || height == 0)
+    return true;
+
+  WGPUTextureDescriptor tex_desc = {};
+  tex_desc.usage                 = WGPUTextureUsage_RenderAttachment;
+  tex_desc.dimension             = WGPUTextureDimension_2D;
+  tex_desc.size.width            = width;
+  tex_desc.size.height           = height;
+  tex_desc.size.depthOrArrayLayers = 1;
+  tex_desc.format                = c_depth_format;
+  tex_desc.mipLevelCount         = 1;
+  tex_desc.sampleCount           = 1;
+  m_depth_texture                = wgpuDeviceCreateTexture(m_device, &tex_desc);
+  if (!m_depth_texture)
+  {
+    error = "Failed to create depth texture";
+    return false;
+  }
+
+  WGPUTextureViewDescriptor view_desc = {};
+  view_desc.format                    = c_depth_format;
+  view_desc.dimension                 = WGPUTextureViewDimension_2D;
+  view_desc.baseMipLevel              = 0;
+  view_desc.mipLevelCount             = 1;
+  view_desc.baseArrayLayer            = 0;
+  view_desc.arrayLayerCount           = 1;
+  view_desc.aspect                    = WGPUTextureAspect_DepthOnly;
+  m_depth_view                        = wgpuTextureCreateView(m_depth_texture, &view_desc);
+  if (!m_depth_view)
+  {
+    error = "Failed to create depth texture view";
+    return false;
+  }
+  return true;
+}
+
+void Renderer::set_mesh(const Mesh& mesh)
+{
+  assert(m_device && "set_mesh before init");
+
+  if (m_edge_index_buffer)
+    wgpuBufferRelease(m_edge_index_buffer);
+  if (m_triangle_index_buffer)
+    wgpuBufferRelease(m_triangle_index_buffer);
+  if (m_vertex_buffer)
+    wgpuBufferRelease(m_vertex_buffer);
+  m_edge_index_buffer     = nullptr;
+  m_triangle_index_buffer = nullptr;
+  m_vertex_buffer         = nullptr;
+  m_triangle_index_count  = 0;
+  m_edge_index_count      = 0;
+
+  if (mesh.vertices.empty() || mesh.triangle_indices.empty())
+    return;
+
+  m_vertex_buffer = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                   mesh.vertices.size() * sizeof(Vertex));
+  m_triangle_index_buffer = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                                           mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
+  m_edge_index_buffer     = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                                           mesh.edge_indices.data(), mesh.edge_indices.size() * sizeof(uint32_t));
+
+  m_triangle_index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
+  m_edge_index_count     = static_cast<uint32_t>(mesh.edge_indices.size());
+}
+
+void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
+                    Uniform_bank bank)
+{
+  if (!pass || !m_vertex_buffer)
+    return;
+
+  write_uniforms_(bank, view_proj, camera_pos, options);
+
+  wgpuRenderPassEncoderSetBindGroup(pass, 0, m_bind_group[static_cast<size_t>(bank)], 0, nullptr);
+  wgpuRenderPassEncoderSetVertexBuffer(pass, 0, m_vertex_buffer, 0, WGPU_WHOLE_SIZE);
+
+  if (options.edges)
+  {
+    wgpuRenderPassEncoderSetPipeline(pass, m_edge_pipeline);
+    wgpuRenderPassEncoderSetIndexBuffer(pass, m_edge_index_buffer, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderDrawIndexed(pass, m_edge_index_count, 1, 0, 0, 0);
+  }
+  else
+  {
+    WGPURenderPipeline fill = options.back_face_cull ? m_fill_cull_pipeline : m_fill_nocull_pipeline;
+    if (!options.depth_test)
+      fill = options.back_face_cull ? m_fill_cull_nodepth_pipeline : m_fill_nocull_nodepth_pipeline;
+    wgpuRenderPassEncoderSetPipeline(pass, fill);
+    wgpuRenderPassEncoderSetIndexBuffer(pass, m_triangle_index_buffer, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderDrawIndexed(pass, m_triangle_index_count, 1, 0, 0, 0);
+  }
+}
+
+void Renderer::write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                               const Draw_options& options, float overlay_alpha)
+{
+  // GLM is column-major; WGSL mat4x4f expects the same layout.
+  Uniforms_gpu u;
+  u.view_proj           = view_proj;
+  u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
+  u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
+  u.params              = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f,
+                                    overlay_alpha);
+  wgpuQueueWriteBuffer(m_queue, m_uniform_buffer[static_cast<size_t>(bank)], 0, &u, sizeof(u));
+}
+
+void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test)
+{
+  assert(m_device && "set_overlay before init");
+
+  Overlay_buffers& overlay = m_overlays[static_cast<size_t>(slot)];
+  release_overlay_(overlay);
+
+  if (mesh.vertices.empty() || mesh.triangle_indices.empty())
+    return;
+
+  overlay.vertex      = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                       mesh.vertices.size() * sizeof(Vertex));
+  overlay.index       = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                                       mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
+  overlay.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
+  overlay.depth_test  = depth_test;
+}
+
+void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                             const Draw_options& options, Uniform_bank bank)
+{
+  if (!pass)
+    return;
+
+  write_uniforms_(bank, view_proj, camera_pos, options);
+  wgpuRenderPassEncoderSetBindGroup(pass, 0, m_bind_group[static_cast<size_t>(bank)], 0, nullptr);
+
+  // Slot order is draw order: the translucent slots first, the opaque outline last.
+  for (size_t slot = 0; slot < std::size(m_overlays); ++slot)
+  {
+    if (slot != static_cast<size_t>(Overlay_slot::Frustum) || bank == Uniform_bank::Aux)
+    {
+      const Overlay_buffers& overlay = m_overlays[slot];
+      if (overlay.vertex && overlay.index_count > 0)
+      {
+        const float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum)) ? 0.12f : 0.35f;
+        write_uniforms_(bank, view_proj, camera_pos, options, alpha);
+        WGPURenderPipeline pipeline = m_overlay_pipeline;
+        if (slot == static_cast<size_t>(Overlay_slot::Outline))
+          pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
+        else if (!overlay.depth_test)
+          pipeline = m_overlay_nodepth_pipeline;
+        wgpuRenderPassEncoderSetPipeline(pass, pipeline);
+        wgpuRenderPassEncoderSetVertexBuffer(pass, 0, overlay.vertex, 0, WGPU_WHOLE_SIZE);
+        wgpuRenderPassEncoderSetIndexBuffer(pass, overlay.index, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+        wgpuRenderPassEncoderDrawIndexed(pass, overlay.index_count, 1, 0, 0, 0);
+      }
+    }
+  }
+}
+
+namespace
+{
+const char* c_shader_wgsl = R"(
+struct Uniforms {
+  view_proj : mat4x4f,
+  camera_pos_radius : vec4f,   // xyz camera position (m), w light radius (m)
+  light_color_ambient : vec4f, // rgb light color * intensity, w ambient
+  params : vec4f,              // x grid strength, y grid spacing (m), z lighting on
+};
+
+@group(0) @binding(0) var<uniform> uniforms : Uniforms;
+
+struct VertexInput {
+  @location(0) position : vec3f,
+  @location(1) color : vec3f,
+  @location(2) normal : vec3f,
+};
+
+struct VertexOutput {
+  @builtin(position) position : vec4f,
+  @location(0) color : vec3f,
+  @location(1) world_pos : vec3f,
+  @location(2) normal : vec3f,
+};
+
+@vertex
+fn vs_main(in : VertexInput) -> VertexOutput {
+  var out : VertexOutput;
+  out.position = uniforms.view_proj * vec4f(in.position, 1.0);
+  out.color = in.color;
+  out.world_pos = in.position; // the mesh is already in world space
+  out.normal = in.normal;
+  return out;
+}
+
+// Anti-aliased grid lines on a surface: 1 on a line, 0 between lines. The two axes
+// perpendicular to the dominant normal axis give the surface coordinates.
+fn grid_line(world_pos : vec3f, n : vec3f, spacing : f32) -> f32 {
+  let a = abs(n);
+  var uv = world_pos.xy;
+  if (a.x >= a.y && a.x >= a.z) {
+    uv = world_pos.yz;
+  } else if (a.y >= a.z) {
+    uv = world_pos.xz;
+  }
+  let p = uv / spacing;
+  let w = max(fwidth(p), vec2f(0.0001));
+  let g = abs(fract(p - 0.5) - 0.5) / w;
+  return 1.0 - min(min(g.x, g.y), 1.0);
+}
+
+@fragment
+fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(0) vec4f {
+  // A back face (back-face culling off) is lit as the side we are looking at.
+  var n = normalize(in.normal);
+  if (!front) {
+    n = -n;
+  }
+
+  var base = in.color;
+  base = base * (1.0 - uniforms.params.x * grid_line(in.world_pos, n, uniforms.params.y));
+
+  if (uniforms.params.z < 0.5) {
+    return vec4f(base, 1.0);
+  }
+
+  // Headlamp: Lambert diffuse from a point light at the camera, with a smooth falloff to the radius.
+  let to_light = uniforms.camera_pos_radius.xyz - in.world_pos;
+  let dist = max(length(to_light), 0.0001);
+  let ndotl = max(dot(n, to_light / dist), 0.0);
+  let falloff = clamp(1.0 - dist / uniforms.camera_pos_radius.w, 0.0, 1.0);
+  let light = uniforms.light_color_ambient.rgb * ndotl * falloff * falloff;
+  return vec4f(base * (uniforms.light_color_ambient.w + light), 1.0);
+}
+
+@fragment
+fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
+  return vec4f(0.0, 0.0, 0.0, 1.0);
+}
+
+@fragment
+fn fs_overlay(in : VertexOutput) -> @location(0) vec4f {
+  // Translucent highlight: vertex color, unlit. Alpha comes from uniforms.params.w (set per overlay slot).
+  return vec4f(in.color, uniforms.params.w);
+}
+
+@fragment
+fn fs_outline(in : VertexOutput) -> @location(0) vec4f {
+  // Opaque and unlit: the outline keeps its color whatever the light does.
+  return vec4f(in.color, 1.0);
+}
+)";
+
+WGPUShaderModule create_shader_module_(WGPUDevice device, const char* code)
+{
+  WGPUShaderSourceWGSL wgsl = {};
+  wgsl.chain.sType          = WGPUSType_ShaderSourceWGSL;
+  wgsl.code                 = {code, WGPU_STRLEN};
+
+  WGPUShaderModuleDescriptor desc = {};
+  desc.nextInChain                = &wgsl.chain;
+  return wgpuDeviceCreateShaderModule(device, &desc);
+}
+
+WGPUBuffer create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage usage, const void* data, size_t bytes)
+{
+  WGPUBufferDescriptor desc = {};
+  desc.usage                = usage;
+  desc.size                 = bytes;
+  desc.mappedAtCreation     = false;
+  WGPUBuffer buffer         = wgpuDeviceCreateBuffer(device, &desc);
+  if (buffer)
+    wgpuQueueWriteBuffer(queue, buffer, 0, data, bytes);
+  return buffer;
+}
+
+WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
+                                    WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
+                                    WGPUTextureFormat color_format, bool depth_test, bool blend)
+{
+  // Blend: source alpha over the destination. Only the overlay uses it.
+  WGPUBlendState blend_state        = {};
+  blend_state.color.operation       = WGPUBlendOperation_Add;
+  blend_state.color.srcFactor       = WGPUBlendFactor_SrcAlpha;
+  blend_state.color.dstFactor       = WGPUBlendFactor_OneMinusSrcAlpha;
+  blend_state.alpha.operation       = WGPUBlendOperation_Add;
+  blend_state.alpha.srcFactor       = WGPUBlendFactor_One;
+  blend_state.alpha.dstFactor       = WGPUBlendFactor_Zero;
+
+  WGPUColorTargetState color_target = {};
+  color_target.format               = color_format;
+  color_target.writeMask            = WGPUColorWriteMask_All;
+  if (blend)
+    color_target.blend = &blend_state;
+
+  WGPUFragmentState fragment = {};
+  fragment.module            = shader;
+  fragment.entryPoint        = {fs_entry, WGPU_STRLEN};
+  fragment.targetCount       = 1;
+  fragment.targets           = &color_target;
+
+  // With depth_test: Less + depth writes, the nearest surface wins. Without: Always and no writes, so the
+  // draw order alone decides what shows (painter's algorithm). Stencil is unused, so its ops are explicit no-ops.
+  WGPUStencilFaceState stencil_face = {};
+  stencil_face.compare              = WGPUCompareFunction_Always;
+  stencil_face.failOp               = WGPUStencilOperation_Keep;
+  stencil_face.depthFailOp          = WGPUStencilOperation_Keep;
+  stencil_face.passOp               = WGPUStencilOperation_Keep;
+
+  WGPUDepthStencilState depth_state = {};
+  depth_state.format                = c_depth_format;
+  // Blended surfaces are depth tested but do not write depth: what is behind a translucent plane stays visible.
+  depth_state.depthWriteEnabled     = (depth_test && !blend) ? WGPUOptionalBool_True : WGPUOptionalBool_False;
+  depth_state.depthCompare          = depth_test ? WGPUCompareFunction_Less : WGPUCompareFunction_Always;
+  depth_state.stencilFront          = stencil_face;
+  depth_state.stencilBack           = stencil_face;
+  depth_state.stencilReadMask       = 0xFFFFFFFFu;
+  depth_state.stencilWriteMask      = 0xFFFFFFFFu;
+
+  WGPURenderPipelineDescriptor desc = {};
+  desc.layout                       = layout;
+  desc.vertex.module                = shader;
+  desc.vertex.entryPoint            = {"vs_main", WGPU_STRLEN};
+  desc.vertex.bufferCount           = 1;
+  desc.vertex.buffers               = &vbl;
+  desc.fragment                     = &fragment;
+  desc.primitive.topology           = topology;
+  desc.primitive.frontFace          = WGPUFrontFace_CCW;
+  desc.primitive.cullMode           = cull;
+  desc.depthStencil                 = &depth_state;
+  desc.multisample.count            = 1;
+  desc.multisample.mask             = ~0u;
+
+  return wgpuDeviceCreateRenderPipeline(device, &desc);
+}
+
+// Release an overlay's GPU buffers and leave it empty.
+void release_overlay_(Overlay_buffers& overlay)
+{
+  if (overlay.index)
+    wgpuBufferRelease(overlay.index);
+  if (overlay.vertex)
+    wgpuBufferRelease(overlay.vertex);
+  overlay = Overlay_buffers{};
+}
+} // namespace

@@ -1,0 +1,341 @@
+#include "render_overlay.h"
+
+#include "bsp_compile_node.h"
+#include "camera_fpv.h"
+#include "geom_plane.h"
+#include "world_test.h"
+
+#include <gtest/gtest.h>
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <vector>
+namespace
+{
+// Every vertex of `mesh` lies on `plane` and inside the box (with a small tolerance).
+void expect_on_plane_inside_box(const Mesh& mesh, const Plane& plane, const glm::vec3& lo, const glm::vec3& hi)
+{
+  const float tol = 1e-4f;
+  for (const Vertex& v : mesh.vertices)
+  {
+    EXPECT_NEAR(plane.signed_distance(v.position), 0.0f, tol);
+    EXPECT_TRUE(glm::all(glm::greaterThanEqual(v.position, lo - tol)));
+    EXPECT_TRUE(glm::all(glm::lessThanEqual(v.position, hi + tol)));
+  }
+}
+} // namespace
+
+TEST(RenderOverlay, PolygonBoundsContainEveryVertex)
+{
+  const std::vector<Convex_polygon> world = build_test_world();
+  glm::vec3                         lo;
+  glm::vec3                         hi;
+  polygon_bounds(world, lo, hi);
+  for (const Convex_polygon& polygon : world)
+  {
+    for (const glm::vec3& v : polygon.vertices)
+      EXPECT_TRUE(glm::all(glm::lessThanEqual(lo, v)) && glm::all(glm::lessThanEqual(v, hi)));
+  }
+}
+
+TEST(RenderOverlay, PlaneOverlayLiesOnPlaneInsideBox)
+{
+  const std::vector<Convex_polygon> world = build_test_world();
+  glm::vec3                         lo;
+  glm::vec3                         hi;
+  polygon_bounds(world, lo, hi);
+
+  const Plane plane = plane_from_point_normal(0.5f * (lo + hi), glm::vec3(0.0f, 1.0f, 0.0f));
+  const Mesh  mesh  = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f, 0.9f, 0.1f), 0.0f);
+  ASSERT_FALSE(mesh.triangle_indices.empty());
+  expect_on_plane_inside_box(mesh, plane, lo, hi);
+  for (const Vertex& v : mesh.vertices)
+    EXPECT_EQ(v.color, glm::vec3(1.0f, 0.9f, 0.1f));
+}
+
+TEST(RenderOverlay, PlaneOverlayIsEmptyWhenPlaneMissesBox)
+{
+  const std::vector<Convex_polygon> world = build_test_world();
+  glm::vec3                         lo;
+  glm::vec3                         hi;
+  polygon_bounds(world, lo, hi);
+
+  const Plane plane = plane_from_point_normal(hi + glm::vec3(10.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+  EXPECT_TRUE(plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
+}
+
+TEST(RenderOverlay, PlaneOverlayTrianglesFaceTheirPlaneNormal)
+{
+  const std::vector<Convex_polygon> world = build_test_world();
+  glm::vec3                         lo;
+  glm::vec3                         hi;
+  polygon_bounds(world, lo, hi);
+
+  // Oblique plane, so the basis does not line up with the axes.
+  const Plane plane = plane_from_point_normal(0.5f * (lo + hi), glm::vec3(0.3f, -0.5f, 0.8f));
+  const Mesh  mesh  = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), 0.0f);
+  ASSERT_FALSE(mesh.triangle_indices.empty());
+  for (size_t t = 0; t + 2 < mesh.triangle_indices.size(); t += 3)
+  {
+    const glm::vec3 a = mesh.vertices[mesh.triangle_indices[t]].position;
+    const glm::vec3 b = mesh.vertices[mesh.triangle_indices[t + 1]].position;
+    const glm::vec3 c = mesh.vertices[mesh.triangle_indices[t + 2]].position;
+    EXPECT_GT(glm::dot(glm::cross(b - a, c - a), plane.normal), 0.0f) << "triangle " << t / 3;
+  }
+}
+
+TEST(RenderOverlay, EveryNodePlaneOverlayIsNonEmpty)
+{
+  const std::vector<Convex_polygon> world = build_test_world();
+  const Bsp_tree                    tree  = compile_bsp_node(world);
+  glm::vec3                         lo;
+  glm::vec3                         hi;
+  polygon_bounds(world, lo, hi);
+
+  // Every splitter is a world polygon, so every node plane crosses the box.
+  for (size_t n = 0; n < tree.nodes.size(); ++n)
+  {
+    const Plane& plane = tree.planes[static_cast<size_t>(tree.nodes[n].plane)];
+    const Mesh   mesh  = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), 0.0f);
+    ASSERT_FALSE(mesh.triangle_indices.empty()) << "node " << n;
+    expect_on_plane_inside_box(mesh, plane, lo, hi);
+  }
+}
+
+TEST(RenderOverlay, PlaneOverlayLiftClearsBothSidesOfThePlane)
+{
+  const std::vector<Convex_polygon> world = build_test_world();
+  glm::vec3                         lo;
+  glm::vec3                         hi;
+  polygon_bounds(world, lo, hi);
+
+  const Plane plane  = plane_from_point_normal(0.5f * (lo + hi), glm::vec3(0.0f, 1.0f, 0.0f));
+  const float lift_m = 0.01f;
+  const Mesh  mesh   = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), lift_m);
+  ASSERT_FALSE(mesh.triangle_indices.empty());
+
+  bool saw_front = false;
+  bool saw_back  = false;
+  for (const Vertex& v : mesh.vertices)
+  {
+    const float d = plane.signed_distance(v.position);
+    if (std::fabs(d - lift_m) < 1e-4f)
+      saw_front = true;
+    else if (std::fabs(d + lift_m) < 1e-4f)
+      saw_back = true;
+    else
+      FAIL() << "vertex not at +/- lift: " << d;
+  }
+  EXPECT_TRUE(saw_front);
+  EXPECT_TRUE(saw_back);
+}
+
+TEST(RenderOverlay, OverlayLiftedPolygonsZeroIsIdentityAndNonZeroIsBothSides)
+{
+  Convex_polygon square;
+  square.vertices = {glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
+                     glm::vec3(0.0f, 1.0f, 0.0f)};
+  square.color    = glm::vec3(0.2f, 0.8f, 1.0f);
+  const glm::vec3 n(0.0f, 0.0f, 1.0f);
+
+  const std::vector<Convex_polygon> flat = overlay_lifted_polygons(square, n, 0.0f);
+  ASSERT_EQ(flat.size(), 1u);
+  EXPECT_EQ(flat[0].vertices, square.vertices);
+
+  const float                       lift_m = 0.01f;
+  const std::vector<Convex_polygon> both   = overlay_lifted_polygons(square, n, lift_m);
+  ASSERT_EQ(both.size(), 2u);
+  for (size_t i = 0; i < square.vertices.size(); ++i)
+  {
+    EXPECT_NEAR(glm::length(both[0].vertices[i] - (square.vertices[i] + n * lift_m)), 0.0f, 1e-6f);
+    EXPECT_NEAR(glm::length(both[1].vertices[i] - (square.vertices[i] - n * lift_m)), 0.0f, 1e-6f);
+  }
+}
+
+namespace
+{
+// A 4 m x 2 m wall in the plane x = 1. Seen from the -X side (+Y to the right) the corners run counterclockwise, so
+// the normal points to -X.
+Convex_polygon wall_()
+{
+  Convex_polygon polygon;
+  polygon.vertices = {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 2.0f), glm::vec3(1.0f, 4.0f, 2.0f),
+                      glm::vec3(1.0f, 4.0f, 0.0f)};
+  return polygon;
+}
+} // namespace
+
+TEST(RenderOverlay, FaceOverlayIsThePolygonLiftedAlongItsNormal)
+{
+  const Convex_polygon wall = wall_();
+  ASSERT_NEAR(wall.normal().x, -1.0f, 1e-6f);
+
+  const Mesh mesh = face_overlay_mesh(wall, 0.01f, glm::vec3(1.0f, 0.0f, 1.0f));
+  EXPECT_EQ(mesh.vertices.size(), 4u);
+  EXPECT_EQ(mesh.triangle_indices.size(), 6u);
+  for (const Vertex& v : mesh.vertices)
+  {
+    EXPECT_NEAR(v.position.x, 1.0f - 0.01f, 1e-6f) << "lifted toward the front, which is -X";
+    EXPECT_EQ(v.color, glm::vec3(1.0f, 0.0f, 1.0f));
+  }
+}
+
+TEST(RenderOverlay, FaceOverlayIsEmptyForADegeneratePolygon)
+{
+  Convex_polygon line;
+  line.vertices = {glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f)};
+  EXPECT_TRUE(face_overlay_mesh(line, 0.01f, glm::vec3(1.0f)).triangle_indices.empty());
+  EXPECT_TRUE(face_outline_mesh(line, 0.1f, 0.01f, glm::vec3(1.0f)).triangle_indices.empty());
+}
+
+TEST(RenderOverlay, FaceOutlineStaysInsideThePolygon)
+{
+  const Mesh mesh = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));
+  ASSERT_FALSE(mesh.triangle_indices.empty());
+  const float tol = 1e-5f;
+  for (const Vertex& v : mesh.vertices)
+  {
+    EXPECT_NEAR(v.position.x, 0.99f, tol);
+    EXPECT_GE(v.position.y, -tol);
+    EXPECT_LE(v.position.y, 4.0f + tol);
+    EXPECT_GE(v.position.z, -tol);
+    EXPECT_LE(v.position.z, 2.0f + tol);
+  }
+}
+
+TEST(RenderOverlay, FaceOutlineBandHasTheRequestedWidth)
+{
+  const Mesh mesh = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));
+  ASSERT_EQ(mesh.vertices.size(), 8u);
+
+  // Vertices 0-3 are the corners; 4-7 are the inset corners, 0.1 m in from both neighbouring edges.
+  const float expected_y[4] = {0.1f, 0.1f, 3.9f, 3.9f};
+  const float expected_z[4] = {0.1f, 1.9f, 1.9f, 0.1f};
+  for (size_t i = 0; i < 4; ++i)
+  {
+    EXPECT_NEAR(mesh.vertices[4 + i].position.y, expected_y[i], 1e-5f) << "corner " << i;
+    EXPECT_NEAR(mesh.vertices[4 + i].position.z, expected_z[i], 1e-5f) << "corner " << i;
+  }
+  EXPECT_EQ(mesh.triangle_indices.size(), 24u) << "four edges, two triangles each";
+}
+
+TEST(RenderOverlay, FaceOutlineTrianglesFaceTheNormal)
+{
+  const Convex_polygon wall = wall_();
+  const Mesh           mesh = face_outline_mesh(wall, 0.1f, 0.01f, glm::vec3(1.0f));
+  for (size_t t = 0; t + 2 < mesh.triangle_indices.size(); t += 3)
+  {
+    const glm::vec3 a = mesh.vertices[mesh.triangle_indices[t]].position;
+    const glm::vec3 b = mesh.vertices[mesh.triangle_indices[t + 1]].position;
+    const glm::vec3 c = mesh.vertices[mesh.triangle_indices[t + 2]].position;
+    EXPECT_GT(glm::dot(glm::cross(b - a, c - a), wall.normal()), 0.0f) << "triangle " << t / 3;
+  }
+}
+
+TEST(RenderOverlay, FaceOutlineWidthIsCappedOnASmallFace)
+{
+  // A 0.2 m square: a 1 m band would run far outside it. The cap keeps every inset corner inside.
+  Convex_polygon small;
+  small.vertices = {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.2f), glm::vec3(1.0f, 0.2f, 0.2f),
+                    glm::vec3(1.0f, 0.2f, 0.0f)};
+  const Mesh mesh = face_outline_mesh(small, 1.0f, 0.0f, glm::vec3(1.0f));
+  ASSERT_EQ(mesh.vertices.size(), 8u);
+  for (size_t i = 4; i < 8; ++i)
+  {
+    EXPECT_GT(mesh.vertices[i].position.y, 0.0f);
+    EXPECT_LT(mesh.vertices[i].position.y, 0.2f);
+    EXPECT_GT(mesh.vertices[i].position.z, 0.0f);
+    EXPECT_LT(mesh.vertices[i].position.z, 0.2f);
+  }
+}
+
+TEST(RenderOverlay, FaceOutlineIgnoresARepeatedVertex)
+{
+  Convex_polygon doubled = wall_();
+  doubled.vertices.insert(doubled.vertices.begin() + 2, doubled.vertices[1]);
+  const Mesh clean = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));
+  const Mesh mesh  = face_outline_mesh(doubled, 0.1f, 0.01f, glm::vec3(1.0f));
+  EXPECT_EQ(mesh.vertices.size(), clean.vertices.size());
+  EXPECT_EQ(mesh.triangle_indices.size(), clean.triangle_indices.size());
+}
+
+TEST(RenderOverlay, OutlineWidthGrowsWithDistanceWithinLimits)
+{
+  EXPECT_LE(outline_width_m(0.0f), outline_width_m(5.0f));
+  EXPECT_LT(outline_width_m(5.0f), outline_width_m(20.0f));
+  EXPECT_FLOAT_EQ(outline_width_m(0.0f), outline_width_m(0.01f)) << "a floor, so the outline never vanishes up close";
+  EXPECT_FLOAT_EQ(outline_width_m(1000.0f), outline_width_m(2000.0f)) << "a ceiling, so it never swallows a face";
+}
+
+TEST(RenderOverlay, EveryTreePolygonHasAnOutlineOnItsOwnPlane)
+{
+  const Bsp_tree tree = compile_bsp_node(build_test_world());
+  for (size_t i = 0; i < tree.polygons.size(); ++i)
+  {
+    const Convex_polygon& polygon = tree.polygons[i];
+    const Plane           plane   = plane_from_point_normal(polygon.vertices[0], polygon.normal());
+    const Mesh            mesh    = face_outline_mesh(polygon, 0.05f, 0.01f, glm::vec3(1.0f));
+    ASSERT_FALSE(mesh.triangle_indices.empty()) << "polygon " << i;
+    for (const Vertex& v : mesh.vertices)
+      EXPECT_NEAR(plane.signed_distance(v.position), 0.01f, 1e-4f) << "polygon " << i << " (lifted along the normal)";
+  }
+}
+
+TEST(RenderOverlay, AabbOverlayHasSixFacesAndRejectsNonPositiveExtents)
+{
+  const glm::vec3 center(1.0f, 2.0f, 3.0f);
+  const glm::vec3 half(0.25f, 0.25f, 0.25f);
+  const Mesh      mesh = aabb_overlay_mesh(center, half, glm::vec3(0.2f, 0.9f, 0.3f));
+  ASSERT_EQ(mesh.vertices.size(), 24u);
+  ASSERT_EQ(mesh.triangle_indices.size(), 36u);
+
+  const glm::vec3 lo  = center - half;
+  const glm::vec3 hi  = center + half;
+  const float     tol = 1e-5f;
+  for (const Vertex& v : mesh.vertices)
+  {
+    EXPECT_TRUE(glm::all(glm::greaterThanEqual(v.position, lo - tol)));
+    EXPECT_TRUE(glm::all(glm::lessThanEqual(v.position, hi + tol)));
+    EXPECT_EQ(v.color, glm::vec3(0.2f, 0.9f, 0.3f));
+  }
+  EXPECT_TRUE(aabb_overlay_mesh(center, glm::vec3(0.0f), glm::vec3(1.0f)).triangle_indices.empty());
+  EXPECT_TRUE(aabb_overlay_mesh(center, glm::vec3(-0.1f, 0.2f, 0.2f), glm::vec3(1.0f)).triangle_indices.empty());
+}
+
+TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)
+{
+  Camera_fpv cam;
+  cam.position  = glm::vec3(0.0f, 0.0f, 1.5f);
+  cam.yaw_rad   = 0.0f;
+  cam.pitch_rad = 0.0f;
+  cam.near_m    = 1.0f;
+  cam.far_m     = 3.0f;
+  cam.fov_y_deg = 90.0f;
+  const glm::mat4 vp   = cam.projection(1.0f) * cam.view();
+  const Mesh      mesh = frustum_overlay_mesh(vp, glm::vec3(0.2f, 0.8f, 1.0f));
+  ASSERT_FALSE(mesh.triangle_indices.empty());
+  ASSERT_GE(mesh.vertices.size(), 24u);
+
+  const float corners[8][3] = {
+      {-1.0f, -1.0f, 0.0f}, {1.0f, -1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, 0.0f},
+      {-1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f},
+  };
+  for (const float* c : corners)
+  {
+    bool found = false;
+    for (const Vertex& v : mesh.vertices)
+    {
+      const glm::vec4 clip = vp * glm::vec4(v.position, 1.0f);
+      ASSERT_GT(std::fabs(clip.w), 1e-8f);
+      const glm::vec3 ndc = glm::vec3(clip) / clip.w;
+      if (glm::length(ndc - glm::vec3(c[0], c[1], c[2])) < 0.05f)
+      {
+        found = true;
+        break;
+      }
+    }
+    EXPECT_TRUE(found) << "missing clip corner " << c[0] << " " << c[1] << " " << c[2];
+  }
+  EXPECT_TRUE(frustum_overlay_mesh(glm::mat4(0.0f), glm::vec3(1.0f)).triangle_indices.empty());
+}

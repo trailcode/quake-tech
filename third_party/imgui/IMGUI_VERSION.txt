@@ -1,0 +1,4 @@
+Dear ImGui v1.92.7-docking
+Tag: https://github.com/ocornut/imgui/releases/tag/v1.92.7-docking
+Note: backends copied into root to preserve existing project layout.
+WebGPU backend (imgui_impl_wgpu.*) taken from the same tag; OpenGL3 backend omitted.

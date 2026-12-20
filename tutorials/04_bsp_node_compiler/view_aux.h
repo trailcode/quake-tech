@@ -1,0 +1,81 @@
+#pragma once
+
+// Dockable ImGui pane that shows an offscreen color target. Earth-style orbit only (no FPV).
+// The app draws the same mesh / overlays / fill ranges as the main view into begin_pass / end_pass.
+
+#include "camera_fpv.h"
+
+#include <webgpu/webgpu.h>
+
+#include <glm/glm.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <string>
+
+class View_aux
+{
+ public:
+  bool init(WGPUDevice device, WGPUTextureFormat color_format, std::string& error);
+  void shutdown();
+
+  // Place the camera outside the world AABB looking toward its center.
+  void reset_camera(const glm::vec3& world_min, const glm::vec3& world_max);
+
+  // ImGui window: resize the offscreen target to the content region, show the last frame's color,
+  // and apply Google Earth orbit / pan / zoom only while the pointer is over the image (not FPV).
+  // pick_pivot (optional): on LMB click, map screen coords to a world pivot for orbit.
+  void draw_gui(const char* title, bool enable_nav,
+                const std::function<bool(float screen_x, float screen_y, glm::vec3& out)>& pick_pivot = {});
+
+  bool        open() const { return m_open; }
+  bool&       open() { return m_open; }
+  bool        show_frustum() const { return m_show_frustum; }
+  bool&       show_frustum() { return m_show_frustum; }
+  bool        hovered() const { return m_hovered; }
+  Camera_fpv& camera() { return m_camera; }
+  const Camera_fpv& camera() const { return m_camera; }
+
+  uint32_t width() const { return m_width; }
+  uint32_t height() const { return m_height; }
+  bool     has_target() const { return m_color_view != nullptr && m_depth_view != nullptr && m_width > 0 && m_height > 0; }
+
+  glm::mat4 view_proj() const;
+
+  // Ray for a pixel inside the image (ImGui screen coords). False if the point is outside the image.
+  bool screen_ray(float screen_x, float screen_y, glm::vec3& origin, glm::vec3& direction) const;
+
+  // Begin a clear+store color+depth pass into the offscreen target. Null if there is no target yet.
+  WGPURenderPassEncoder begin_pass(WGPUCommandEncoder encoder, const glm::vec4& clear_color);
+  void                  end_pass(WGPURenderPassEncoder pass);
+
+ private:
+  void release_targets_();
+  bool resize_targets_(uint32_t width, uint32_t height, std::string& error);
+
+  WGPUDevice        m_device{nullptr};
+  WGPUTextureFormat m_color_format{WGPUTextureFormat_Undefined};
+
+  WGPUTexture     m_color_texture{nullptr};
+  WGPUTextureView m_color_view{nullptr};
+  WGPUTexture     m_depth_texture{nullptr};
+  WGPUTextureView m_depth_view{nullptr};
+  uint32_t        m_width{0};
+  uint32_t        m_height{0};
+
+  Camera_fpv m_camera;
+  glm::vec3  m_orbit_pivot{0.0f};
+  bool       m_orbit_lmb_down{false};
+  bool       m_orbit_rmb_down{false};
+  bool       m_orbit_lmb_moved{false};
+  float      m_orbit_last_x{0.0f};
+  float      m_orbit_last_y{0.0f};
+
+  bool   m_open{true};
+  bool   m_show_frustum{true};
+  bool   m_hovered{false};
+  float  m_image_min_x{0.0f};
+  float  m_image_min_y{0.0f};
+  float  m_image_size_x{0.0f};
+  float  m_image_size_y{0.0f};
+};

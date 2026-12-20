@@ -1,0 +1,1997 @@
+﻿// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
+// Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
+// Tutorial 10: PVS calculator. Recursive portal visibility with anti-penumbra clipping writes a real per-leaf PVS
+// (RLE-encoded for size stats). Clipped portals from lesson 08 remain for debug draw. Standing in solid draws nothing.
+// The real application is defined later.
+// Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
+
+#include "bsp_compile_leaf.h"
+#include "bsp_compile_node.h"
+#include "bsp_layout.h"
+#include "bsp_pick.h"
+#include "bsp_query.h"
+#include "camera_fpv.h"
+#include "geom_plane.h"
+#include "geom_polygon.h"
+#include "portal_build.h"
+#include "pvs_calc.h"
+#include "pvs_set.h"
+#include "render_overlay.h"
+#include "render_world.h"
+#include "renderer.h"
+#include "ui_bsp_tree.h"
+#include "view_aux.h"
+#include "world_test.h"
+
+#include "imgui.h"
+#include "imgui_impl_glfw.h"
+#include "imgui_impl_wgpu.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <GLFW/glfw3.h>
+#include <webgpu/webgpu.h>
+
+#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
+#include <webgpu/webgpu_cpp.h>
+#endif
+
+#include <glm/glm.hpp>
+
+#if defined(_MSC_VER) && (_MSC_VER >= 1900) && !defined(IMGUI_DISABLE_WIN32_FUNCTIONS)
+#pragma comment(lib, "legacy_stdio_definitions")
+#endif
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <emscripten/html5.h>
+#include "emscripten/emscripten_mainloop_stub.h"
+#endif
+
+#if defined(_WIN32) && !defined(__EMSCRIPTEN__)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
+namespace
+{
+WGPUInstance             g_instance       = nullptr;
+WGPUDevice               g_device         = nullptr;
+WGPUSurface              g_surface        = nullptr;
+WGPUQueue                g_queue          = nullptr;
+WGPUSurfaceConfiguration g_surface_config = {};
+int                      g_surface_width  = 1280;
+int                      g_surface_height = 800;
+
+// Player body: XY half-width matches the doorway probe (meters). Eyes sit near the top of the box.
+constexpr float c_camera_radius_m    = 0.25f;
+constexpr float c_player_below_eye_m = 1.20f;
+constexpr float c_player_above_eye_m = 0.12f;
+
+// Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
+const glm::vec3 c_def_plane_color          = glm::vec3(1.0f, 0.9f, 0.1f); // yellow: the hovered node's plane
+glm::vec3       c_plane_color              = c_def_plane_color;
+const glm::vec3 c_def_face_color           = glm::vec3(1.0f, 0.35f, 0.85f); // pink: the face under the mouse (translucent)
+glm::vec3       c_face_color               = c_def_face_color;
+const glm::vec3 c_def_outline_color        = glm::vec3(1.0f, 1.0f, 1.0f); // white: that face's edges
+glm::vec3       c_outline_color            = c_def_outline_color;
+const glm::vec3 c_def_solid_cell_color     = glm::vec3(0.95f, 0.22f, 0.18f); // red: solid terminator cell volume
+glm::vec3       c_solid_cell_color         = c_def_solid_cell_color;
+const glm::vec3 c_def_player_aabb_color    = glm::vec3(0.25f, 0.95f, 0.45f); // green: camera collision AABB
+glm::vec3       c_player_aabb_color        = c_def_player_aabb_color;
+const glm::vec3 c_def_frustum_color        = glm::vec3(0.20f, 0.95f, 0.28f); // green: main camera clip volume (Aux)
+glm::vec3       c_frustum_color            = c_def_frustum_color;
+const glm::vec3 c_def_portal_color         = glm::vec3(0.2f, 0.85f, 1.0f); // cyan: clipped portals (translucent)
+glm::vec3       c_portal_color             = c_def_portal_color;
+const glm::vec3 c_def_portal_tree_color    = glm::vec3(1.0f, 0.9f, 0.1f); // yellow: portal selected in the tree
+glm::vec3       c_portal_tree_color        = c_def_portal_tree_color;
+const glm::vec3 c_def_portal_look_color    = glm::vec3(1.0f, 0.35f, 0.85f); // pink: portal under the FPV crosshair
+glm::vec3       c_portal_look_color        = c_def_portal_look_color;
+const glm::vec3 c_def_portal_initial_color = glm::vec3(0.55f, 0.25f, 0.85f); // purple: oversized initial portals
+glm::vec3       c_portal_initial_color     = c_def_portal_initial_color;
+const glm::vec3 c_def_portal_outline_color = glm::vec3(1.0f, 1.0f, 1.0f); // white: clipped portal edges
+glm::vec3       c_portal_outline_color     = c_def_portal_outline_color;
+constexpr float c_face_lift_m              = 0.01f;
+constexpr float c_portal_outline_m         = 0.04f; // edge band width so small openings read clearly
+
+void glfw_error_callback_(int error, const char* description);
+
+void                        resize_surface_(int width, int height);
+bool                        init_wgpu_(GLFWwindow* window);
+std::vector<Convex_polygon> polygons_in_order_(const Bsp_tree& tree, const std::vector<uint32_t>& order);
+glm::vec3 slide_move_(const Bsp_leaf_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
+void      player_aabb_(const glm::vec3& eye, glm::vec3& center, glm::vec3& half);
+void      tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, int32_t node,
+                          std::vector<Convex_polygon>& shown);
+Bsp_tree  leaf_skeleton_tree_(const Bsp_leaf_tree& leaf);
+void      append_mesh_(Mesh& dst, const Mesh& src);
+#ifndef __EMSCRIPTEN__
+WGPUSurface           create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window);
+std::filesystem::path exe_directory_(int argc, char** argv);
+#endif
+
+// Viewer checkboxes and floats that survive across runs (native imgui.ini next to the exe).
+struct Viewer_prefs
+{
+  bool      collide                = true;
+  bool      use_leaf_view          = true;
+  bool      color_by_leaf          = true;
+  bool      show_clipped_portals   = true;
+  bool      show_initial_portals   = false;
+  bool      use_bsp_order          = true;
+  bool      back_face_cull         = true;
+  bool      edges                  = false;
+  bool      lighting               = true;
+  bool      depth_test             = true;
+  bool      grid                   = true;
+  bool      tree_open              = true;
+  bool      aux_open               = true;
+  bool      aux_show_frustum       = true;
+  bool      aux_show_hidden_leaves = false;
+  float     aux_hidden_leaf_alpha  = 0.35f;
+  glm::vec3 aux_hidden_leaf_color  = glm::vec3(0.25f, 0.45f, 0.95f);
+  bool      annotate_solid_faces   = true;
+  bool      annotate_solid_cell    = true;
+  float     light_radius_m         = 12.0f;
+  float     light_intensity        = 1.2f;
+  float     ambient                = 0.2f;
+  float     grid_spacing_m         = 1.0f;
+  float     move_speed_mps         = 6.0f;
+  float     clear_r                = 0.12f;
+  float     clear_g                = 0.14f;
+  float     clear_b                = 0.18f;
+  bool      colors_open            = false;
+  glm::vec3 color_plane            = c_def_plane_color;
+  glm::vec3 color_face             = c_def_face_color;
+  glm::vec3 color_outline          = c_def_outline_color;
+  glm::vec3 color_solid_cell       = c_def_solid_cell_color;
+  glm::vec3 color_player_aabb      = c_def_player_aabb_color;
+  glm::vec3 color_frustum          = c_def_frustum_color;
+  glm::vec3 color_portal           = c_def_portal_color;
+  glm::vec3 color_portal_tree      = c_def_portal_tree_color;
+  glm::vec3 color_portal_look      = c_def_portal_look_color;
+  glm::vec3 color_portal_initial   = c_def_portal_initial_color;
+  glm::vec3 color_portal_outline   = c_def_portal_outline_color;
+};
+
+#ifndef __EMSCRIPTEN__
+bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs);
+bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& prefs);
+#endif
+} // namespace
+
+int main(int argc, char** argv)
+{
+  glfwSetErrorCallback(glfw_error_callback_);
+  if (!glfwInit())
+    return 1;
+
+  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+
+  // Start maximized on the primary monitor (native). WASM sizes to the screen but stays windowed:
+  // the browser needs a user gesture for real fullscreen.
+  GLFWmonitor*       monitor = glfwGetPrimaryMonitor();
+  const GLFWvidmode* mode    = glfwGetVideoMode(monitor);
+  g_surface_width            = mode->width;
+  g_surface_height           = mode->height;
+#ifndef __EMSCRIPTEN__
+  glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
+  GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "pvs", nullptr, nullptr);
+#else
+  GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "pvs", nullptr, nullptr);
+#endif
+  if (!window)
+    return 1;
+
+  float main_scale = 1.0f;
+
+  if (!init_wgpu_(window))
+  {
+    std::fprintf(stderr, "Failed to initialize WebGPU\n");
+    glfwDestroyWindow(window);
+    glfwTerminate();
+    return 1;
+  }
+
+  glfwShowWindow(window);
+
+  // Style / font DPI scale (logical pixels). Do not fold devicePixelRatio into this on
+  // Emscripten+contrib.glfw3: DisplaySize is CSS pixels and FramebufferScale already
+  // carries DPR (rasterizer density). Multiplying FontScaleDpi by DPR made WASM text larger
+  // than native. (The physical-pixel canvas patch in imgui_impl_glfw only applies to
+  // -sUSE_GLFW=3 / EMSCRIPTEN_USE_EMBEDDED_GLFW3, not --use-port=contrib.glfw3.)
+#ifdef __EMSCRIPTEN__
+  main_scale = 1.0f;
+#else
+  {
+    float xscale = 1.0f, yscale = 1.0f;
+    glfwGetWindowContentScale(window, &xscale, &yscale);
+    main_scale = (xscale > yscale) ? xscale : yscale;
+  }
+  if (main_scale < 1.0f)
+    main_scale = 1.0f;
+#endif
+
+  IMGUI_CHECKVERSION();
+  ImGui::CreateContext();
+  ImGuiIO& io = ImGui::GetIO();
+  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+  io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+  // Multi-viewport is not supported by imgui_impl_wgpu yet.
+#ifndef __EMSCRIPTEN__
+  io.ConfigDpiScaleFonts = true;
+#endif
+
+  ImGui::StyleColorsDark();
+  ImGuiStyle& style = ImGui::GetStyle();
+  style.ScaleAllSizes(main_scale);
+  style.FontScaleDpi = main_scale;
+
+  ImGui_ImplGlfw_InitForOther(window, true);
+#ifndef __EMSCRIPTEN__
+  // Window positions/sizes and viewer.ini live next to the exe (not the CWD).
+  static std::string          s_imgui_ini;
+  const std::filesystem::path exe_dir = exe_directory_(argc, argv);
+  if (!exe_dir.empty())
+  {
+    s_imgui_ini    = (exe_dir / "imgui.ini").string();
+    io.IniFilename = s_imgui_ini.c_str();
+  }
+#else
+  ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
+  io.IniFilename = nullptr;
+#endif
+
+  ImGui_ImplWGPU_InitInfo init_info;
+  init_info.Device             = g_device;
+  init_info.NumFramesInFlight  = 3;
+  init_info.RenderTargetFormat = g_surface_config.format;
+  init_info.DepthStencilFormat = WGPUTextureFormat_Undefined;
+  ImGui_ImplWGPU_Init(&init_info);
+
+  // Same typeface as WASM (DroidSans). Size is logical px; FontScaleDpi handles HiDPI.
+  constexpr float c_imgui_base_font_size_px = 12.0f;
+  ImFont*         font                      = nullptr;
+#ifdef __EMSCRIPTEN__
+  (void)argc;
+  (void)argv;
+  font = io.Fonts->AddFontFromFileTTF("/DroidSans.ttf", c_imgui_base_font_size_px);
+#else
+  std::vector<std::filesystem::path> font_candidates;
+  font_candidates.emplace_back("DroidSans.ttf");
+
+#if defined(_WIN32)
+  {
+    wchar_t module_path[MAX_PATH] = {};
+    DWORD   n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
+    if (n > 0 && n < MAX_PATH)
+      font_candidates.emplace_back(std::filesystem::path(module_path).parent_path() / "DroidSans.ttf");
+  }
+#endif
+  if (argc > 0 && argv[0] != nullptr)
+  {
+    try
+    {
+      std::filesystem::path exe_dir = std::filesystem::path(argv[0]).parent_path();
+      if (!exe_dir.empty())
+        font_candidates.emplace_back(exe_dir / "DroidSans.ttf");
+    }
+    catch (...)
+    {
+    }
+  }
+#ifdef EMGUI_FONT_DIR
+  font_candidates.emplace_back(std::filesystem::path(EMGUI_FONT_DIR) / "DroidSans.ttf");
+#endif
+  font_candidates.emplace_back("third_party/imgui/fonts/DroidSans.ttf");
+  font_candidates.emplace_back("../third_party/imgui/fonts/DroidSans.ttf");
+  font_candidates.emplace_back("../../third_party/imgui/fonts/DroidSans.ttf");
+
+  for (const auto& candidate : font_candidates)
+  {
+    try
+    {
+      if (!std::filesystem::exists(candidate))
+        continue;
+      font = io.Fonts->AddFontFromFileTTF(candidate.string().c_str(), c_imgui_base_font_size_px);
+      if (font)
+      {
+        std::fprintf(stderr, "Loaded UI font: %s\n", candidate.string().c_str());
+        break;
+      }
+    }
+    catch (...)
+    {
+    }
+  }
+#endif
+
+  if (!font)
+  {
+    // Prefer ImGui's embedded scalable sans over the classic ProggyClean bitmap font.
+    std::fprintf(stderr, "DroidSans.ttf not found; using ImGui default vector font\n");
+    font = io.Fonts->AddFontDefaultVector();
+  }
+
+  Renderer    renderer;
+  std::string render_error;
+  if (!renderer.init(g_device, g_surface_config.format, render_error))
+  {
+    std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
+    return 1;
+  }
+  if (!renderer.resize_depth(static_cast<uint32_t>(g_surface_width), static_cast<uint32_t>(g_surface_height), render_error))
+  {
+    std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
+    return 1;
+  }
+
+  View_aux    aux_view;
+  std::string aux_error;
+  if (!aux_view.init(g_device, g_surface_config.format, aux_error))
+  {
+    std::fprintf(stderr, "Aux view init failed: %s\n", aux_error.c_str());
+    return 1;
+  }
+
+  // Hardcoded test world (see world_test.h), compiled twice from the same polygons: the solid node tree (lesson 04,
+  // the oracle and the painter's order) and the solid leaf tree (lesson 06), drawn through a placeholder PVS.
+  const std::vector<Convex_polygon> world = build_four_room_hub_world();
+  Bsp_options                       bsp_options;
+  Bsp_tree                          tree = compile_bsp_node(world, bsp_options);
+  Bsp_leaf_options                  leaf_options;
+  leaf_options.balance_weight           = bsp_options.balance_weight;
+  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options);
+  std::vector<Convex_polygon> shown     = world;
+  Mesh                        mesh      = build_mesh(shown);
+  glm::vec3                   world_min;
+  glm::vec3                   world_max;
+  polygon_bounds(world, world_min, world_max); // the hover highlight's plane is clipped to this box
+
+  // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
+  // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the lesson-10 clipped PVS.
+  bool                     color_by_leaf   = true;
+  bool                     leaf_mesh_dirty = true;
+  Mesh                     leaf_mesh;
+  std::vector<Index_range> leaf_ranges;             // one range per leaf; the PVS selects a subset each frame
+  bool                     lock_render_set = false; // freeze the PVS draw set; collision stays off while locked
+  int32_t                  locked_leaf     = -1;
+  std::vector<Index_range> locked_visible;
+  Pvs_set                  pvs;
+  Pvs_calc_stats           pvs_stats;
+  size_t                   pvs_rle_bytes        = 0;
+  size_t                   pvs_visible_pairs    = 0;
+  bool                     pvs_cancel_requested = false;
+  Portal_set               portal_set;
+  Pvs_portals              pvs_portals;
+  int32_t                  debug_one_way_portal = -1; // index into pvs_portals.portals; -1: none
+  bool                     draw_portal_possible = false;
+  std::vector<Portal>      initial_portals;
+  bool                     show_clipped_portals  = true;
+  bool                     show_initial_portals  = false;
+  int32_t                  shown_portal_tree     = -1; // leaf-tree node whose portals are accented (-1: none)
+  int32_t                  shown_portal_look     = -1; // portal under the FPV crosshair (-1: none)
+  auto                     upload_portal_overlay = [&](int32_t tree_portal_node, int32_t look_portal)
+  {
+    shown_portal_tree = tree_portal_node;
+    shown_portal_look = look_portal;
+    if (!show_clipped_portals && !show_initial_portals)
+    {
+      renderer.set_overlay(Overlay_slot::Portals, Mesh{});
+      return;
+    }
+
+    Mesh mesh;
+    if (show_clipped_portals)
+    {
+      // Fill plus a white edge band so the small openings read against the walls.
+      for (size_t i = 0; i < portal_set.portals.size(); ++i)
+      {
+        const Portal&  portal = portal_set.portals[i];
+        Convex_polygon poly   = portal.polygon;
+        if (static_cast<int32_t>(i) == look_portal)
+          poly.color = c_portal_look_color;
+        else if (tree_portal_node >= 0 && portal.node == tree_portal_node)
+          poly.color = c_portal_tree_color;
+        else
+          poly.color = c_portal_color;
+        const std::vector<Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
+        append_mesh_(mesh, build_mesh(lifted));
+        append_mesh_(mesh, face_outline_mesh(poly, c_portal_outline_m, c_face_lift_m, c_portal_outline_color));
+      }
+    }
+    if (show_initial_portals)
+    {
+      std::vector<Convex_polygon> polys;
+      polys.reserve(initial_portals.size() * 2);
+      for (const Portal& portal : initial_portals)
+      {
+        Convex_polygon poly                      = portal.polygon;
+        poly.color                               = c_portal_initial_color;
+        const std::vector<Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
+        polys.insert(polys.end(), lifted.begin(), lifted.end());
+      }
+      append_mesh_(mesh, build_mesh(polys));
+    }
+    renderer.set_overlay(Overlay_slot::Portals, mesh);
+  };
+  auto rebuild_leaf_mesh = [&]()
+  {
+    leaf_mesh                      = build_mesh(leaf_polygons(leaf_tree, color_by_leaf));
+    leaf_ranges                    = leaf_index_ranges(leaf_tree);
+    initial_portals                = build_initial_portals(leaf_tree, world_min, world_max);
+    portal_set                     = build_portals(leaf_tree, world_min, world_max);
+    pvs_portals                    = make_one_way_portals(portal_set);
+    pvs_cancel_requested           = false;
+    pvs_stats                      = calculate_pvs(pvs_portals,
+                                                   [&](const Pvs_progress& progress)
+                                                   {
+                                // Pump input so Esc can cancel on long compiles (native and WASM).
+                                glfwPollEvents();
+                                if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
+                                  pvs_cancel_requested = true;
+                                (void)progress;
+                                return !pvs_cancel_requested;
+                              });
+    const Pvs_leaf_output leaf_out = write_leaf_pvs(pvs_portals, leaf_tree.leaves.size());
+    pvs                            = leaf_out.decoded;
+    pvs_rle_bytes                  = leaf_out.rle.size();
+    pvs_stats.pvs_bytes_raw        = pvs.bits.size();
+    pvs_stats.pvs_bytes_rle        = pvs_rle_bytes;
+    pvs_visible_pairs              = 0;
+    for (uint32_t a = 0; a < pvs.leaf_count; ++a)
+    {
+      for (uint32_t b = 0; b < pvs.leaf_count; ++b)
+      {
+        if (pvs_sees(pvs, a, b))
+          ++pvs_visible_pairs;
+      }
+    }
+    for (size_t i = 0; i < leaf_tree.leaves.size(); ++i)
+      leaf_tree.leaves[i].pvs_row = static_cast<uint32_t>(i);
+    if (debug_one_way_portal >= static_cast<int32_t>(pvs_portals.portals.size()))
+      debug_one_way_portal = -1;
+    upload_portal_overlay(-1, -1);
+    leaf_mesh_dirty = true;
+    // Index ranges belong to the old mesh; drop any locked render set.
+    lock_render_set = false;
+    locked_leaf     = -1;
+    locked_visible.clear();
+  };
+  rebuild_leaf_mesh();
+
+  bool                    use_leaf_view = true;  // draw the leaf tree through the PVS
+  bool                    shown_leaf    = false; // which mesh the GPU holds right now
+  bool                    use_bsp_order = true;
+  bool                    mesh_dirty    = true;
+  bool                    collide       = true;
+  std::vector<uint32_t>   shown_order;
+  int32_t                 shown_highlight       = -1;
+  int32_t                 shown_plane           = -1; // node whose plane the overlay holds (-1: none)
+  int32_t                 shown_face            = -1; // polygon / tree-face key whose fill the overlays hold (-1: none)
+  int32_t                 shown_face_steps      = 0;  // that outline's width, in 2 mm steps
+  int32_t                 shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
+  glm::vec3               shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
+  Bsp_layout              layout                = compute_bsp_layout(tree);
+  Bsp_tree                leaf_skeleton         = leaf_skeleton_tree_(leaf_tree);
+  Bsp_layout              leaf_layout           = compute_bsp_layout(leaf_skeleton);
+  Bsp_tree_view_state     tree_view;
+  Bsp_tree_highlight_kind shown_highlight_kind = tree_view.highlight_kind;
+  glm::vec3               los_target(13.0f, 9.0f, 1.5f); // east room; from the west start this is occluded by the hub walls
+
+  // The surface and the depth texture must always be resized together.
+  auto resize_all = [&](int width, int height)
+  {
+    resize_surface_(width, height);
+    std::string err;
+    if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
+      std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
+  };
+
+  Camera_fpv camera;
+  camera.position = glm::vec3(3.0f, 8.0f, 1.6f); // west room, looking +X into the hub
+  aux_view.reset_camera(world_min, world_max);
+  Draw_options draw_opts;
+  glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
+  bool         show_demo      = false;
+  bool         colors_open    = false;
+  bool         mouse_captured = false;
+  bool         esc_was_down   = false;
+  bool         l_was_down     = false;
+  double       last_cursor_x  = 0.0;
+  double       last_cursor_y  = 0.0;
+  // Free-mouse Google Earth style: orbit/pan around a depth-picked pivot; double-click enters FPV.
+  glm::vec3 orbit_pivot     = 0.5f * (world_min + world_max);
+  bool      orbit_lmb_down  = false;
+  bool      orbit_rmb_down  = false;
+  bool      orbit_lmb_moved = false;
+  ImVec2    orbit_last_mouse{0.0f, 0.0f};
+
+  auto depth_pick_point_ = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  {
+    if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
+      return false;
+    const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
+    const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
+    const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
+    const Bsp_pick     pick  = bsp_pick_polygon(tree, ray);
+    if (pick.polygon < 0)
+      return false;
+    out = ray.origin + ray.direction * pick.distance_m;
+    return true;
+  };
+
+#ifndef __EMSCRIPTEN__
+  const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
+  {
+    Viewer_prefs prefs;
+    if (!viewer_prefs_path.empty() && load_viewer_prefs_(viewer_prefs_path, prefs))
+    {
+      collide                        = prefs.collide;
+      use_leaf_view                  = prefs.use_leaf_view;
+      color_by_leaf                  = prefs.color_by_leaf;
+      show_clipped_portals           = prefs.show_clipped_portals;
+      show_initial_portals           = prefs.show_initial_portals;
+      use_bsp_order                  = prefs.use_bsp_order;
+      draw_opts.back_face_cull       = prefs.back_face_cull;
+      draw_opts.edges                = prefs.edges;
+      draw_opts.lighting             = prefs.lighting;
+      draw_opts.depth_test           = prefs.depth_test;
+      draw_opts.grid                 = prefs.grid;
+      draw_opts.light_radius_m       = prefs.light_radius_m;
+      draw_opts.light_intensity      = prefs.light_intensity;
+      draw_opts.ambient              = prefs.ambient;
+      draw_opts.grid_spacing_m       = prefs.grid_spacing_m;
+      camera.move_speed_mps          = prefs.move_speed_mps;
+      clear_color.x                  = prefs.clear_r;
+      clear_color.y                  = prefs.clear_g;
+      clear_color.z                  = prefs.clear_b;
+      tree_view.open                 = prefs.tree_open;
+      aux_view.open()                = prefs.aux_open;
+      aux_view.show_frustum()        = prefs.aux_show_frustum;
+      aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
+      aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
+      aux_view.hidden_leaf_color()   = prefs.aux_hidden_leaf_color;
+      tree_view.annotate_solid_faces = prefs.annotate_solid_faces;
+      tree_view.annotate_solid_cell  = prefs.annotate_solid_cell;
+      colors_open                    = prefs.colors_open;
+      c_plane_color                  = prefs.color_plane;
+      c_face_color                   = prefs.color_face;
+      c_outline_color                = prefs.color_outline;
+      c_solid_cell_color             = prefs.color_solid_cell;
+      c_player_aabb_color            = prefs.color_player_aabb;
+      c_frustum_color                = prefs.color_frustum;
+      c_portal_color                 = prefs.color_portal;
+      c_portal_tree_color            = prefs.color_portal_tree;
+      c_portal_look_color            = prefs.color_portal_look;
+      c_portal_initial_color         = prefs.color_portal_initial;
+      c_portal_outline_color         = prefs.color_portal_outline;
+      rebuild_leaf_mesh();
+      upload_portal_overlay(-1, -1);
+    }
+  }
+#endif
+
+#ifdef __EMSCRIPTEN__
+  EMSCRIPTEN_MAINLOOP_BEGIN
+#else
+  while (!glfwWindowShouldClose(window))
+#endif
+  {
+    glfwPollEvents();
+    if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0)
+    {
+      ImGui_ImplGlfw_Sleep(10);
+      continue;
+    }
+
+    int width = 0, height = 0;
+    glfwGetFramebufferSize(window, &width, &height);
+    if (width <= 0 || height <= 0)
+    {
+      ImGui_ImplGlfw_Sleep(10);
+      continue;
+    }
+    if (width != g_surface_width || height != g_surface_height)
+      resize_all(width, height);
+
+    WGPUSurfaceTexture surface_texture;
+    wgpuSurfaceGetCurrentTexture(g_surface, &surface_texture);
+    if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
+    {
+      std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
+      break;
+    }
+
+    if (ImGui_ImplWGPU_IsSurfaceStatusSubOptimal(surface_texture.status))
+    {
+      if (surface_texture.texture)
+        wgpuTextureRelease(surface_texture.texture);
+      if (width > 0 && height > 0)
+        resize_all(width, height);
+      continue;
+    }
+
+    ImGui_ImplWGPU_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    // FPV: double-click the view to capture the mouse, Esc releases it. Free mouse uses Google Earth-style orbit.
+    const bool esc_down = glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS;
+    if (esc_down && !esc_was_down && mouse_captured)
+    {
+      glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+      mouse_captured = false;
+    }
+    esc_was_down = esc_down;
+
+    if (!mouse_captured && !io.WantCaptureMouse && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    {
+      glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+      glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
+      mouse_captured  = true;
+      orbit_lmb_down  = false;
+      orbit_rmb_down  = false;
+      orbit_lmb_moved = false;
+    }
+
+    const float     aspect_input    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+    const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
+
+    Camera_input cam_input;
+    auto         key_down = [&](int key)
+    {
+      return glfwGetKey(window, key) == GLFW_PRESS;
+    };
+    if (mouse_captured)
+    {
+      // WASD and mouse look while captured. Keep looking even if the cursor clips an ImGui pane:
+      // GLFW_CURSOR_DISABLED still reports motion, and pausing on WantCaptureMouse froze FPV.
+      double cx = 0.0, cy = 0.0;
+      glfwGetCursorPos(window, &cx, &cy);
+      cam_input.look_dx = static_cast<float>(cx - last_cursor_x);
+      cam_input.look_dy = static_cast<float>(cy - last_cursor_y);
+      last_cursor_x     = cx;
+      last_cursor_y     = cy;
+
+      cam_input.move_forward = (key_down(GLFW_KEY_W) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_S) ? 1.0f : 0.0f);
+      cam_input.move_right   = (key_down(GLFW_KEY_D) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_A) ? 1.0f : 0.0f);
+      cam_input.fast         = key_down(GLFW_KEY_LEFT_SHIFT) || key_down(GLFW_KEY_RIGHT_SHIFT);
+    }
+    else if (!io.WantCaptureMouse)
+    {
+      // Google Earth style: left-drag orbits, right-drag pans, wheel / W / S zoom toward the orbit pivot.
+      if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+      {
+        orbit_lmb_down   = true;
+        orbit_lmb_moved  = false;
+        orbit_last_mouse = io.MousePos;
+        glm::vec3 hit;
+        if (depth_pick_point_(view_proj_input, io.MousePos.x, io.MousePos.y, hit))
+          orbit_pivot = hit;
+      }
+      if (orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+      {
+        const float dx = io.MousePos.x - orbit_last_mouse.x;
+        const float dy = io.MousePos.y - orbit_last_mouse.y;
+        if (dx * dx + dy * dy > 4.0f)
+          orbit_lmb_moved = true;
+        if (orbit_lmb_moved)
+          camera.orbit_around(orbit_pivot, dx, dy);
+        orbit_last_mouse = io.MousePos;
+      }
+      if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+        orbit_lmb_down = false;
+
+      if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
+      {
+        orbit_rmb_down   = true;
+        orbit_last_mouse = io.MousePos;
+      }
+      if (orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+      {
+        const float dx   = io.MousePos.x - orbit_last_mouse.x;
+        const float dy   = io.MousePos.y - orbit_last_mouse.y;
+        const float dist = std::max(Camera_fpv::c_orbit_min_distance_m, glm::length(camera.position - orbit_pivot));
+        camera.pan_along_view(orbit_pivot, dx, dy, 0.0015f * dist);
+        orbit_last_mouse = io.MousePos;
+      }
+      if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))
+        orbit_rmb_down = false;
+
+      if (io.MouseWheel != 0.0f)
+        camera.zoom_toward(orbit_pivot, std::exp(-io.MouseWheel * 0.15f));
+    }
+    if (!io.WantTextInput)
+    {
+      // Doom / Quake arrows any time. In free mouse mode W/S zoom instead of flying.
+      const bool  alt     = key_down(GLFW_KEY_LEFT_ALT) || key_down(GLFW_KEY_RIGHT_ALT);
+      const float arrow_x = (key_down(GLFW_KEY_RIGHT) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_LEFT) ? 1.0f : 0.0f);
+      if (alt)
+        cam_input.move_right += arrow_x;
+      else
+        cam_input.turn_right = arrow_x;
+      cam_input.move_right += (key_down(GLFW_KEY_PERIOD) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_COMMA) ? 1.0f : 0.0f);
+      cam_input.move_forward += (key_down(GLFW_KEY_UP) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_DOWN) ? 1.0f : 0.0f);
+      cam_input.look_up_key  = (key_down(GLFW_KEY_PAGE_UP) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_PAGE_DOWN) ? 1.0f : 0.0f);
+      cam_input.center_pitch = key_down(GLFW_KEY_END);
+      cam_input.fast |= key_down(GLFW_KEY_LEFT_SHIFT) || key_down(GLFW_KEY_RIGHT_SHIFT);
+
+      if (!mouse_captured)
+      {
+        const float zoom_dir = (key_down(GLFW_KEY_W) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_S) ? 1.0f : 0.0f);
+        if (zoom_dir != 0.0f)
+          camera.zoom_toward(orbit_pivot, std::exp(-zoom_dir * 1.5f * io.DeltaTime));
+      }
+
+      cam_input.move_forward = glm::clamp(cam_input.move_forward, -1.0f, 1.0f);
+      cam_input.move_right   = glm::clamp(cam_input.move_right, -1.0f, 1.0f);
+    }
+    // L toggles a frozen PVS render set (and forces collision off while locked).
+    const bool l_down = key_down(GLFW_KEY_L);
+    if (l_down && !l_was_down && !io.WantTextInput)
+    {
+      lock_render_set = !lock_render_set;
+      if (lock_render_set)
+      {
+        locked_leaf    = bsp_find_leaf(leaf_tree, camera.position);
+        locked_visible = leaf_ranges_visible(leaf_ranges, pvs, locked_leaf);
+      }
+      else
+      {
+        locked_leaf = -1;
+        locked_visible.clear();
+      }
+    }
+    l_was_down = l_down;
+
+    const glm::vec3 position_before = camera.position;
+    camera.update(io.DeltaTime, cam_input);
+    // Collision only in FPV: Earth orbit sits on a sphere and should not slide off the pivot.
+    if (mouse_captured && collide && !lock_render_set)
+      camera.position = slide_move_(leaf_tree, position_before, camera.position, c_camera_radius_m);
+
+    if (ImGui::BeginMainMenuBar())
+    {
+      if (ImGui::BeginMenu("View"))
+      {
+        ImGui::MenuItem("BSP tree", nullptr, &tree_view.open);
+        ImGui::MenuItem("Aux view", nullptr, &aux_view.open());
+        ImGui::MenuItem("Annotation colors", nullptr, &colors_open);
+        ImGui::MenuItem("ImGui Demo", nullptr, &show_demo);
+        ImGui::EndMenu();
+      }
+      ImGui::EndMainMenuBar();
+    }
+
+    ImGui::Begin("pvs");
+    ImGui::Text("BSP / PVS worlds: CMake + ImGui + WebGPU + GLM");
+    ImGui::Text("Average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+    ImGui::Separator();
+    ImGui::Text("Camera: x %.2f  y %.2f  z %.2f m", camera.position.x, camera.position.y, camera.position.z);
+    ImGui::Text("Yaw %.1f deg  pitch %.1f deg", glm::degrees(camera.yaw_rad), glm::degrees(camera.pitch_rad));
+    {
+      int mode = mouse_captured ? 1 : 0;
+      if (ImGui::Combo("Camera mode", &mode, "Earth\0FPV\0"))
+      {
+        if (mode == 1)
+        {
+          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+          glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
+          mouse_captured  = true;
+          orbit_lmb_down  = false;
+          orbit_rmb_down  = false;
+          orbit_lmb_moved = false;
+        }
+        else
+        {
+          glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+          mouse_captured = false;
+        }
+      }
+    }
+    ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
+    ImGui::BeginDisabled(lock_render_set);
+    ImGui::Checkbox("Collision detection and response", &collide);
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+      ImGui::SetTooltip("Detect walls with the leaf tree and slide along them instead of passing through.\n"
+                        "Only in FPV (Camera mode). Off while the render set is locked (L).");
+    if (lock_render_set)
+      ImGui::TextDisabled("  Collision: off (render set locked, press L)");
+    else if (!collide)
+      ImGui::TextDisabled("  Collision: off");
+    else if (!mouse_captured)
+      ImGui::TextDisabled("  Collision: on, but only FPV collides (Camera mode -> FPV)");
+    else
+      ImGui::TextDisabled("  Collision: active (FPV)");
+    ImGui::Checkbox("Back-face culling", &draw_opts.back_face_cull);
+    ImGui::Checkbox("Edges (wireframe)", &draw_opts.edges);
+    ImGui::Checkbox("Headlamp (light at the camera)", &draw_opts.lighting);
+    if (draw_opts.lighting)
+    {
+      ImGui::SliderFloat("Light radius (m)", &draw_opts.light_radius_m, 2.0f, 30.0f);
+      ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
+      ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
+    }
+    ImGui::Checkbox("Grid", &draw_opts.grid);
+    if (draw_opts.grid)
+      ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
+    if (use_leaf_view)
+      ImGui::Text("Leaf polygons: %zu  Triangles: %zu", leaf_tree.polygons.size(), leaf_mesh.triangle_indices.size() / 3);
+    else
+      ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
+    ImGui::TextDisabled("%s", mouse_captured ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
+                                             : "Earth: LMB orbit, RMB pan, wheel/W/S zoom; double-click or Camera mode -> FPV");
+    ImGui::TextDisabled("Aux view (View menu): same draw set as the main camera; Earth orbit only.");
+    ImGui::TextDisabled("Arrows: Up/Down move, Left/Right turn (Alt strafes)");
+    ImGui::TextDisabled("PgUp/PgDn look up/down, End levels the view");
+    ImGui::TextDisabled("L locks the current PVS render set (collision off until unlocked)");
+    ImGui::Separator();
+
+    // Which tree is drawn. The leaf tree is the default; the node tree stays as the oracle and the painter's order.
+    ImGui::Checkbox("Draw the leaf tree (PVS leaves)", &use_leaf_view);
+    if (ImGui::Checkbox("Color by leaf", &color_by_leaf))
+      rebuild_leaf_mesh();
+    if (use_leaf_view)
+      ImGui::TextDisabled("Leaves are convex, so the depth test alone orders them. No sorting is needed.");
+
+    // Solid node BSP tree (lesson 04): compile stats, painter's order, and the oracle line of sight.
+    ImGui::Separator();
+    ImGui::Text("Solid node BSP tree");
+    if (ImGui::SliderFloat("Balance weight (both trees)", &bsp_options.balance_weight, 0.0f, 4.0f))
+    {
+      tree                        = compile_bsp_node(world, bsp_options);
+      layout                      = compute_bsp_layout(tree);
+      tree_view.pinned_node       = -1; // node numbers belong to the old tree
+      shown_plane                 = -1; // so the overlays are rebuilt from the new tree
+      shown_face                  = -2;
+      mesh_dirty                  = true;
+      leaf_options.balance_weight = bsp_options.balance_weight;
+      leaf_tree                   = compile_bsp_leaf(world, leaf_options);
+      leaf_skeleton               = leaf_skeleton_tree_(leaf_tree);
+      leaf_layout                 = compute_bsp_layout(leaf_skeleton);
+      rebuild_leaf_mesh();
+    }
+    ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
+    ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
+    ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
+    ImGui::Checkbox("Draw in BSP back-to-front order", &use_bsp_order);
+    ImGui::Checkbox("Depth test", &draw_opts.depth_test);
+    ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
+    ImGui::Text("Camera is in %s space (node tree)", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
+    ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
+    ImGui::Text("Line of sight to target: node tree %s",
+                line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
+
+    // Solid leaf tree plus clipped portals and the lesson-09 PVS (one-way flood, no clipping yet).
+    ImGui::Separator();
+    ImGui::Text("Solid leaf tree");
+    ImGui::Text("Leaves %zu  nodes %zu  depth %u", leaf_tree.stats.leaf_count, leaf_tree.stats.node_count,
+                leaf_tree.stats.max_depth);
+    ImGui::Text("Polygons %zu -> %zu after splitting", leaf_tree.stats.polygons_in, leaf_tree.stats.polygons_out);
+    ImGui::Text("Portals: %zu clipped  (%zu one-way)  (%zu initial oversized)", portal_set.portals.size(),
+                pvs_portals.portals.size(), initial_portals.size());
+    if (ImGui::Checkbox("Show clipped portals", &show_clipped_portals))
+      upload_portal_overlay(shown_portal_tree, shown_portal_look);
+    ImGui::SameLine();
+    if (ImGui::Checkbox("Show initial portals", &show_initial_portals))
+      upload_portal_overlay(shown_portal_tree, shown_portal_look);
+    ImGui::TextDisabled("Clipped = cyan fills with white edges at openings. Initial = purple sheets.");
+    {
+      int       dbg       = debug_one_way_portal;
+      const int portal_hi = pvs_portals.portals.empty() ? -1 : static_cast<int>(pvs_portals.portals.size()) - 1;
+      if (ImGui::SliderInt("Debug one-way portal", &dbg, -1, portal_hi))
+        debug_one_way_portal = dbg;
+      ImGui::Checkbox("Draw that portal's possible leaves", &draw_portal_possible);
+      if (debug_one_way_portal >= 0 && static_cast<size_t>(debug_one_way_portal) < pvs_portals.portals.size())
+      {
+        const Portal_vis& pv = pvs_portals.portals[static_cast<size_t>(debug_one_way_portal)];
+        ImGui::Text("Owner leaf %d -> neighbor %d  possible %d  actual bits set", pv.owner_leaf, pv.neighbor_leaf,
+                    pv.might_see_count);
+        std::vector<uint32_t> poss;
+        for (size_t leaf = 0; leaf < leaf_tree.leaves.size(); ++leaf)
+        {
+          if (pvs_get_bit(pv.possible, leaf))
+            poss.push_back(static_cast<uint32_t>(leaf));
+        }
+        ImGui::Text("Possible leaves (%zu):", poss.size());
+        for (uint32_t leaf : poss)
+          ImGui::Text("  %u%s", leaf, pvs_get_bit(pv.actual, leaf) ? " (actual)" : "");
+      }
+    }
+    const int32_t camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
+    if (camera_leaf >= 0)
+      ImGui::Text("Camera leaf: %d (empty space)", camera_leaf);
+    else
+      ImGui::Text("Camera leaf: none (SOLID space; nothing is drawn)");
+    {
+      std::vector<uint32_t> visible;
+      if (lock_render_set)
+      {
+        if (locked_leaf >= 0)
+          pvs_visible_leaves(pvs, static_cast<uint32_t>(locked_leaf), visible);
+        ImGui::Text("PVS locked: %zu of %zu leaves (from leaf %d)", visible.size(), leaf_tree.leaves.size(), locked_leaf);
+      }
+      else
+      {
+        if (camera_leaf >= 0)
+          pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
+        ImGui::Text("PVS draws %zu of %zu leaves", visible.size(), leaf_tree.leaves.size());
+      }
+      ImGui::Text("PVS compile: %.3f s  portals %zu/%zu%s", pvs_stats.seconds, pvs_stats.portals_processed,
+                  pvs_stats.portals_total, pvs_stats.cancelled ? " (cancelled)" : "");
+      ImGui::Text("PVS size: %zu raw bytes, %zu RLE bytes", pvs_stats.pvs_bytes_raw, pvs_stats.pvs_bytes_rle);
+      const size_t all_pairs = leaf_tree.leaves.size() * leaf_tree.leaves.size();
+      ImGui::Text("PVS pairs: %zu of %zu (all-ones would be %zu)", pvs_visible_pairs, all_pairs, all_pairs);
+    }
+    if (camera_leaf >= 0 && static_cast<size_t>(camera_leaf) < portal_set.by_leaf.size())
+    {
+      const std::vector<uint32_t>& leaf_ports = portal_set.by_leaf[static_cast<size_t>(camera_leaf)];
+      ImGui::Text("Camera leaf portals: %zu", leaf_ports.size());
+      for (uint32_t pi : leaf_ports)
+      {
+        const Portal& p     = portal_set.portals[pi];
+        const int32_t other = (p.leaf_a == camera_leaf) ? p.leaf_b : p.leaf_a;
+        ImGui::Text("  portal %u -> leaf %d", pi, other);
+      }
+    }
+    ImGui::Text("Line of sight to target: leaf tree %s",
+                line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
+    {
+      const bool was_locked = lock_render_set;
+      if (ImGui::Checkbox("Lock render set (L)", &lock_render_set))
+      {
+        if (lock_render_set && !was_locked)
+        {
+          locked_leaf    = bsp_find_leaf(leaf_tree, camera.position);
+          locked_visible = leaf_ranges_visible(leaf_ranges, pvs, locked_leaf);
+        }
+        else if (!lock_render_set && was_locked)
+        {
+          locked_leaf = -1;
+          locked_visible.clear();
+        }
+      }
+      if (lock_render_set)
+      {
+        if (locked_leaf >= 0)
+          ImGui::TextDisabled("Frozen PVS from leaf %d (%zu ranges); fly freely", locked_leaf, locked_visible.size());
+        else
+          ImGui::TextDisabled("Locked with empty set (camera was in solid)");
+      }
+    }
+
+    ImGui::Separator();
+    ImGui::ColorEdit3("Clear", &clear_color.x);
+    renderer.set_clear_color(clear_color);
+    ImGui::End();
+
+    if (colors_open)
+    {
+      if (ImGui::Begin("Annotation colors", &colors_open))
+      {
+        bool changed = false;
+        ImGui::SeparatorText("Geom");
+        changed |= ImGui::ColorEdit3("Plane", &c_plane_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Face", &c_face_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Face edges", &c_outline_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Solid cell", &c_solid_cell_color.x, ImGuiColorEditFlags_NoAlpha);
+        ImGui::SeparatorText("Camera");
+        changed |= ImGui::ColorEdit3("Player AABB", &c_player_aabb_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Camera frustum", &c_frustum_color.x, ImGuiColorEditFlags_NoAlpha);
+        ImGui::SeparatorText("Portals");
+        changed |= ImGui::ColorEdit3("Clipped portals", &c_portal_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Portal (tree)", &c_portal_tree_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Portal (look)", &c_portal_look_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Initial portals", &c_portal_initial_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Clipped portal edges", &c_portal_outline_color.x, ImGuiColorEditFlags_NoAlpha);
+        if (ImGui::Button("Reset"))
+        {
+          c_plane_color          = c_def_plane_color;
+          c_face_color           = c_def_face_color;
+          c_outline_color        = c_def_outline_color;
+          c_solid_cell_color     = c_def_solid_cell_color;
+          c_player_aabb_color    = c_def_player_aabb_color;
+          c_frustum_color        = c_def_frustum_color;
+          c_portal_color         = c_def_portal_color;
+          c_portal_tree_color    = c_def_portal_tree_color;
+          c_portal_look_color    = c_def_portal_look_color;
+          c_portal_initial_color = c_def_portal_initial_color;
+          c_portal_outline_color = c_def_portal_outline_color;
+          changed                = true;
+        }
+        if (changed)
+        {
+          shown_plane       = -1;
+          shown_face        = -2;
+          shown_player_aabb = glm::vec3(1.0e9f);
+          upload_portal_overlay(shown_portal_tree, shown_portal_look);
+        }
+      }
+      ImGui::End();
+    }
+
+    // The tree window: node-tree geom highlight, or the leaf-tree skeleton when highlighting portals.
+    const float                aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
+    const glm::mat4            view_proj = camera.projection(aspect) * camera.view();
+    const bool                 portal_hl = tree_view.highlight_kind == Bsp_tree_highlight_kind::Portal;
+    const Bsp_tree&            ui_tree   = portal_hl ? leaf_skeleton : tree;
+    const Bsp_layout&          ui_layout = portal_hl ? leaf_layout : layout;
+    std::vector<Bsp_path_step> camera_path;
+    const int32_t              camera_terminator = bsp_find_path(ui_tree, camera.position, camera_path);
+    std::vector<uint8_t>       in_view;
+    bsp_nodes_in_view(ui_tree, view_proj, camera.position, in_view);
+
+    Bsp_tree_view_frame tree_frame;
+    tree_frame.tree              = &ui_tree;
+    tree_frame.layout            = &ui_layout;
+    tree_frame.camera_path       = &camera_path;
+    tree_frame.camera_terminator = camera_terminator;
+    tree_frame.in_view           = &in_view;
+    tree_frame.eye               = camera.position;
+
+    // Picking: with the mouse free (not in fly mode) and not over any ImGui window, the face under the cursor names
+    // the node that owns it, and the tree window marks that node. Over a window ImGui wants the mouse, so this never
+    // competes with hovering a node in the tree. Face pick always uses the node tree (it owns the polygons).
+    Bsp_pick pick;
+    if (!mouse_captured && !io.WantCaptureMouse && ImGui::IsMousePosValid() && io.DisplaySize.x > 0.0f &&
+        io.DisplaySize.y > 0.0f)
+    {
+      const float ndc_x = 2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f;
+      const float ndc_y = 1.0f - 2.0f * io.MousePos.y / io.DisplaySize.y;
+      pick              = bsp_pick_polygon(tree, bsp_screen_ray(view_proj, ndc_x, ndc_y));
+      if (!portal_hl)
+        tree_frame.picked_node = pick.node;
+    }
+    const int32_t highlight = draw_bsp_tree_window(tree_view, tree_frame);
+
+    // Switching highlight kind clears the other mode's 3D cues so plane and portal accents cannot fight.
+    if (tree_view.highlight_kind != shown_highlight_kind)
+    {
+      shown_highlight_kind = tree_view.highlight_kind;
+      shown_plane          = -1;
+      shown_highlight      = -2; // force a node-mesh rebuild without the old tint
+      mesh_dirty           = true;
+      if (portal_hl)
+        renderer.set_overlay(Overlay_slot::Plane, Mesh{});
+    }
+
+    // Solid S hover: optional parent-face and solid-cell annotations (BSP tree window checkboxes).
+    const bool over_solid_term =
+        tree_view.hovered_terminator >= 0 && ui_layout.terminators[static_cast<size_t>(tree_view.hovered_terminator)].solid;
+    const bool annotate_faces = !over_solid_term || tree_view.annotate_solid_faces;
+    const bool annotate_cell  = over_solid_term && tree_view.annotate_solid_cell;
+    const bool tree_faces     = !portal_hl && highlight >= 0 && annotate_faces;
+    const bool want_plane     = tree_faces; // parent plane rides with parent-face annotate
+
+    // Node-geom mode: the hovered (or pinned) node's splitting plane. Portal mode accents that node's portal instead.
+    const int32_t plane_node = want_plane ? highlight : -1;
+    if (!portal_hl && plane_node != shown_plane)
+    {
+      shown_plane = plane_node;
+      if (plane_node >= 0)
+        // BSP-tree hover: no depth test so the plane shows through walls.
+        renderer.set_overlay(
+            Overlay_slot::Plane,
+            plane_overlay_mesh(tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(plane_node)].plane)], world_min,
+                               world_max, c_plane_color, c_face_lift_m),
+            false);
+      else
+        renderer.set_overlay(Overlay_slot::Plane, Mesh{});
+    }
+
+    // FPV: the portal under the crosshair (screen center). Free mouse keeps look accent cleared.
+    int32_t look_portal = -1;
+    if (mouse_captured && show_clipped_portals && !portal_set.portals.empty())
+    {
+      const Bsp_pick_ray ray = bsp_screen_ray(view_proj, 0.0f, 0.0f);
+      look_portal            = pick_portal(portal_set.portals, ray.origin, ray.direction, nullptr);
+    }
+    // Tree "Portal" mode accents every portal that started on the hovered leaf-tree node (Portal::node).
+    const int32_t tree_portal_node = (portal_hl && highlight >= 0) ? highlight : -1;
+    if (tree_portal_node != shown_portal_tree || look_portal != shown_portal_look)
+      upload_portal_overlay(tree_portal_node, look_portal);
+
+    // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
+    const int32_t cell_term  = annotate_cell ? tree_view.hovered_terminator : -1;
+    const int32_t face_id    = tree_faces ? (-2 - highlight) : (annotate_cell ? (-1000 - cell_term) : pick.polygon);
+    const int32_t face_steps = (tree_faces || annotate_cell)
+                                   ? 5
+                                   : (pick.polygon >= 0 ? static_cast<int32_t>(outline_width_m(pick.distance_m) * 500.0f) : 0);
+    if (face_id != shown_face || face_steps != shown_face_steps || cell_term != shown_solid_cell_term ||
+        camera.position != shown_player_aabb)
+    {
+      shown_face            = face_id;
+      shown_face_steps      = face_steps;
+      shown_solid_cell_term = cell_term;
+      shown_player_aabb     = camera.position;
+      Mesh faces;
+      Mesh outlines;
+      if (tree_faces)
+      {
+        const Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
+        const float     width = static_cast<float>(face_steps) / 500.0f;
+        for (uint32_t k = 0; k < node.polygon_count; ++k)
+        {
+          const Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          append_mesh_(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+          append_mesh_(outlines, face_outline_mesh(face, width, c_face_lift_m, c_outline_color));
+        }
+      }
+      if (annotate_cell)
+      {
+        const Bsp_layout_terminator& term = ui_layout.terminators[static_cast<size_t>(cell_term)];
+        std::vector<Bsp_path_step>   path;
+        if (bsp_path_to_terminator(ui_tree, term.parent, term.is_back, path))
+          append_mesh_(faces, solid_cell_overlay_mesh(ui_tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
+      }
+      else if (pick.polygon >= 0 && !tree_faces)
+      {
+        const Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
+        append_mesh_(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+        append_mesh_(outlines,
+                     face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
+      }
+      glm::vec3 player_center;
+      glm::vec3 player_half;
+      player_aabb_(camera.position, player_center, player_half);
+      append_mesh_(faces, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      // BSP-tree hover / player AABB: no depth so they show through walls (aux view).
+      renderer.set_overlay(Overlay_slot::Face, faces, false);
+      renderer.set_overlay(Overlay_slot::Outline, outlines, false);
+    }
+
+    // The GPU holds one mesh at a time. The leaf mesh is static: it changes only with the tree or the colors.
+    // The node mesh depends on the eye (painter's order) and the highlight, so it is re-uploaded only when they change.
+    if (use_leaf_view)
+    {
+      if (leaf_mesh_dirty || !shown_leaf)
+      {
+        renderer.set_mesh(leaf_mesh);
+        leaf_mesh_dirty = false;
+        shown_leaf      = true;
+      }
+    }
+    else
+    {
+      // The geom highlight needs the tree's own (split) polygons, so it only applies in BSP order + Node geom mode.
+      std::vector<uint32_t> want_order;
+      if (use_bsp_order)
+        bsp_back_to_front(tree, camera.position, want_order);
+      const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
+      if (mesh_dirty || shown_leaf || want_order != shown_order || want_highlight != shown_highlight)
+      {
+        shown = want_order.empty() ? world : polygons_in_order_(tree, want_order);
+        if (want_highlight >= 0)
+          tint_highlight_(tree, want_order, want_highlight, shown);
+        mesh = build_mesh(shown);
+        renderer.set_mesh(mesh);
+        shown_order     = std::move(want_order);
+        shown_highlight = want_highlight;
+        mesh_dirty      = false;
+        shown_leaf      = false;
+      }
+    }
+
+    if (show_demo)
+      ImGui::ShowDemoWindow(&show_demo);
+
+    // Second pane: same mesh / PVS set / overlays as the main view; Earth navigation only (not in FPV).
+    const bool aux_nav = !mouse_captured;
+    aux_view.draw_gui("Aux view", aux_nav,
+                      [&](float sx, float sy, glm::vec3& out) -> bool
+                      {
+                        glm::vec3 origin, direction;
+                        if (!aux_view.screen_ray(sx, sy, origin, direction))
+                          return false;
+                        Bsp_pick_ray ray;
+                        ray.origin          = origin;
+                        ray.direction       = direction;
+                        const Bsp_pick pick = bsp_pick_polygon(tree, ray);
+                        if (pick.polygon < 0)
+                          return false;
+                        out = origin + direction * pick.distance_m;
+                        return true;
+                      });
+
+    // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
+    if (mouse_captured)
+    {
+      const ImGuiViewport* vp         = ImGui::GetMainViewport();
+      const ImVec2         c          = ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f);
+      ImDrawList*          fg         = ImGui::GetForegroundDrawList();
+      const float          gap        = 4.0f;
+      const float          arm        = 10.0f;
+      const ImU32          dark       = IM_COL32(0, 0, 0, 200);
+      const ImU32          light      = IM_COL32(255, 255, 255, 230);
+      const ImVec2         ends[4][2] = {{ImVec2(c.x - gap - arm, c.y), ImVec2(c.x - gap, c.y)},
+                                         {ImVec2(c.x + gap, c.y), ImVec2(c.x + gap + arm, c.y)},
+                                         {ImVec2(c.x, c.y - gap - arm), ImVec2(c.x, c.y - gap)},
+                                         {ImVec2(c.x, c.y + gap), ImVec2(c.x, c.y + gap + arm)}};
+      for (const auto& e : ends)
+        fg->AddLine(e[0], e[1], dark, 4.0f);
+      for (const auto& e : ends)
+        fg->AddLine(e[0], e[1], light, 2.0f);
+    }
+    ImGui::Render();
+
+    WGPUTextureViewDescriptor view_desc = {};
+    view_desc.format                    = g_surface_config.format;
+    view_desc.dimension                 = WGPUTextureViewDimension_2D;
+    view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
+    view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
+    view_desc.aspect                    = WGPUTextureAspect_All;
+    WGPUTextureView texture_view        = wgpuTextureCreateView(surface_texture.texture, &view_desc);
+
+    const glm::vec4              cc       = renderer.get_clear_color();
+    WGPUCommandEncoderDescriptor enc_desc = {};
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(g_device, &enc_desc);
+
+    // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
+    WGPURenderPassColorAttachment scene_color = {};
+    scene_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+    scene_color.loadOp                        = WGPULoadOp_Clear;
+    scene_color.storeOp                       = WGPUStoreOp_Store;
+    scene_color.clearValue                    = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
+    scene_color.view                          = texture_view;
+
+    // Stencil fields stay zero (Undefined): the depth format has no stencil.
+    WGPURenderPassDepthStencilAttachment scene_depth = {};
+    scene_depth.view                                 = renderer.depth_view();
+    scene_depth.depthLoadOp                          = WGPULoadOp_Clear;
+    scene_depth.depthStoreOp                         = WGPUStoreOp_Store;
+    scene_depth.depthClearValue                      = 1.0f;
+    scene_depth.depthReadOnly                        = false;
+
+    WGPURenderPassDescriptor scene_desc = {};
+    scene_desc.colorAttachmentCount     = 1;
+    scene_desc.colorAttachments         = &scene_color;
+    scene_desc.depthStencilAttachment   = &scene_depth;
+
+    // Same leaf set the main camera sees (not the aux eye): the aux pane shows what the main view is drawing.
+    Draw_options leaf_opts = draw_opts;
+    leaf_opts.depth_test   = true;
+    std::vector<Index_range>        visible_storage;
+    const std::vector<Index_range>* visible_ptr = nullptr;
+    if (use_leaf_view)
+    {
+      if (lock_render_set)
+        visible_ptr = &locked_visible;
+      else if (draw_portal_possible && debug_one_way_portal >= 0 &&
+               static_cast<size_t>(debug_one_way_portal) < pvs_portals.portals.size())
+      {
+        const Portal_vis& pv = pvs_portals.portals[static_cast<size_t>(debug_one_way_portal)];
+        for (size_t leaf = 0; leaf < leaf_ranges.size(); ++leaf)
+        {
+          if (pvs_get_bit(pv.possible, leaf))
+            visible_storage.push_back(leaf_ranges[leaf]);
+        }
+        visible_ptr = &visible_storage;
+      }
+      else
+      {
+        visible_storage = leaf_ranges_visible(leaf_ranges, pvs, camera_leaf);
+        visible_ptr     = &visible_storage;
+      }
+    }
+
+    if (aux_view.open() && aux_view.show_frustum())
+      renderer.set_overlay(Overlay_slot::Frustum, frustum_overlay_mesh(view_proj, c_frustum_color), false);
+    else
+      renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
+    if (aux_view.open() && use_leaf_view && aux_view.show_hidden_leaves())
+    {
+      renderer.set_overlay(Overlay_slot::Hidden_leaves,
+                           build_mesh(hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color())),
+                           true, aux_view.hidden_leaf_alpha());
+    }
+    else
+      renderer.set_overlay(Overlay_slot::Hidden_leaves, Mesh{});
+
+    if (aux_view.open() && aux_view.has_target())
+    {
+      const glm::mat4       aux_vp   = aux_view.view_proj();
+      WGPURenderPassEncoder aux_pass = aux_view.begin_pass(encoder, cc);
+      if (aux_pass)
+      {
+        // Light from the main camera so the orbiting aux view is not a dark headlamp at distance.
+        Draw_options aux_opts = use_leaf_view ? leaf_opts : draw_opts;
+        aux_opts.ambient      = std::max(aux_opts.ambient, 0.45f);
+        if (use_leaf_view)
+          renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, visible_ptr, Uniform_bank::Aux);
+        else
+          renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, nullptr, Uniform_bank::Aux);
+        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux);
+        aux_view.end_pass(aux_pass);
+      }
+    }
+
+    WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
+
+    if (use_leaf_view)
+    {
+      // Leaves are convex and their faces point into empty space, so the depth buffer alone is correct. The PVS picks
+      // which leaves to draw; an empty list (camera in solid) draws nothing and does not crash.
+      renderer.draw(scene_pass, view_proj, camera.position, leaf_opts, visible_ptr);
+    }
+    else
+      renderer.draw(scene_pass, view_proj, camera.position, draw_opts);
+    // The highlight plane, the picked face and its outline, after the scene. Same uniform inputs as the draw above
+    // (see Renderer::draw_overlays).
+    renderer.draw_overlays(scene_pass, view_proj, camera.position, draw_opts);
+    wgpuRenderPassEncoderEnd(scene_pass);
+    wgpuRenderPassEncoderRelease(scene_pass);
+
+    // UI pass: ImGui's pipeline has no depth state, so it gets its own pass that keeps the scene's color.
+    WGPURenderPassColorAttachment ui_color = {};
+    ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+    ui_color.loadOp                        = WGPULoadOp_Load;
+    ui_color.storeOp                       = WGPUStoreOp_Store;
+    ui_color.view                          = texture_view;
+
+    WGPURenderPassDescriptor ui_desc = {};
+    ui_desc.colorAttachmentCount     = 1;
+    ui_desc.colorAttachments         = &ui_color;
+
+    WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &ui_desc);
+    ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), pass);
+    wgpuRenderPassEncoderEnd(pass);
+
+    WGPUCommandBufferDescriptor cmd_buffer_desc = {};
+    WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
+    wgpuQueueSubmit(g_queue, 1, &cmd_buffer);
+
+#ifndef __EMSCRIPTEN__
+    wgpuSurfacePresent(g_surface);
+#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
+    wgpuDeviceTick(g_device);
+#endif
+#endif
+
+    wgpuTextureViewRelease(texture_view);
+    wgpuRenderPassEncoderRelease(pass);
+    wgpuCommandEncoderRelease(encoder);
+    wgpuCommandBufferRelease(cmd_buffer);
+    if (surface_texture.texture)
+      wgpuTextureRelease(surface_texture.texture);
+  }
+#ifdef __EMSCRIPTEN__
+  EMSCRIPTEN_MAINLOOP_END;
+#endif
+
+#ifndef __EMSCRIPTEN__
+  if (!viewer_prefs_path.empty())
+  {
+    Viewer_prefs prefs;
+    prefs.collide                = collide;
+    prefs.use_leaf_view          = use_leaf_view;
+    prefs.color_by_leaf          = color_by_leaf;
+    prefs.show_clipped_portals   = show_clipped_portals;
+    prefs.show_initial_portals   = show_initial_portals;
+    prefs.use_bsp_order          = use_bsp_order;
+    prefs.back_face_cull         = draw_opts.back_face_cull;
+    prefs.edges                  = draw_opts.edges;
+    prefs.lighting               = draw_opts.lighting;
+    prefs.depth_test             = draw_opts.depth_test;
+    prefs.grid                   = draw_opts.grid;
+    prefs.tree_open              = tree_view.open;
+    prefs.aux_open               = aux_view.open();
+    prefs.aux_show_frustum       = aux_view.show_frustum();
+    prefs.aux_show_hidden_leaves = aux_view.show_hidden_leaves();
+    prefs.aux_hidden_leaf_alpha  = aux_view.hidden_leaf_alpha();
+    prefs.aux_hidden_leaf_color  = aux_view.hidden_leaf_color();
+    prefs.annotate_solid_faces   = tree_view.annotate_solid_faces;
+    prefs.annotate_solid_cell    = tree_view.annotate_solid_cell;
+    prefs.light_radius_m         = draw_opts.light_radius_m;
+    prefs.light_intensity        = draw_opts.light_intensity;
+    prefs.ambient                = draw_opts.ambient;
+    prefs.grid_spacing_m         = draw_opts.grid_spacing_m;
+    prefs.move_speed_mps         = camera.move_speed_mps;
+    prefs.clear_r                = clear_color.x;
+    prefs.clear_g                = clear_color.y;
+    prefs.clear_b                = clear_color.z;
+    prefs.colors_open            = colors_open;
+    prefs.color_plane            = c_plane_color;
+    prefs.color_face             = c_face_color;
+    prefs.color_outline          = c_outline_color;
+    prefs.color_solid_cell       = c_solid_cell_color;
+    prefs.color_player_aabb      = c_player_aabb_color;
+    prefs.color_frustum          = c_frustum_color;
+    prefs.color_portal           = c_portal_color;
+    prefs.color_portal_tree      = c_portal_tree_color;
+    prefs.color_portal_look      = c_portal_look_color;
+    prefs.color_portal_initial   = c_portal_initial_color;
+    prefs.color_portal_outline   = c_portal_outline_color;
+    save_viewer_prefs_(viewer_prefs_path, prefs);
+  }
+#endif
+
+  aux_view.shutdown();
+  renderer.shutdown();
+  ImGui_ImplWGPU_Shutdown();
+  ImGui_ImplGlfw_Shutdown();
+  ImGui::DestroyContext();
+
+  wgpuSurfaceUnconfigure(g_surface);
+  wgpuSurfaceRelease(g_surface);
+  wgpuQueueRelease(g_queue);
+  wgpuDeviceRelease(g_device);
+  wgpuInstanceRelease(g_instance);
+
+  glfwDestroyWindow(window);
+  glfwTerminate();
+  return 0;
+}
+
+#ifndef __EMSCRIPTEN__
+#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
+#define GLFW_HAS_X11_OR_WAYLAND 1
+#else
+#define GLFW_HAS_X11_OR_WAYLAND 0
+#endif
+#ifdef _WIN32
+#undef APIENTRY
+#ifndef GLFW_EXPOSE_NATIVE_WIN32
+#define GLFW_EXPOSE_NATIVE_WIN32
+#endif
+#elif defined(__APPLE__)
+#ifndef GLFW_EXPOSE_NATIVE_COCOA
+#define GLFW_EXPOSE_NATIVE_COCOA
+#endif
+#elif GLFW_HAS_X11_OR_WAYLAND
+#ifndef GLFW_EXPOSE_NATIVE_X11
+#define GLFW_EXPOSE_NATIVE_X11
+#endif
+#ifndef GLFW_EXPOSE_NATIVE_WAYLAND
+#if defined(__has_include) && __has_include(<wayland-client.h>)
+#define GLFW_EXPOSE_NATIVE_WAYLAND
+#endif
+#endif
+#endif
+#include <GLFW/glfw3native.h>
+#endif
+
+namespace
+{
+void glfw_error_callback_(int error, const char* description)
+{
+  std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
+}
+
+std::vector<Convex_polygon> polygons_in_order_(const Bsp_tree& tree, const std::vector<uint32_t>& order)
+{
+  std::vector<Convex_polygon> out;
+  out.reserve(order.size());
+  for (uint32_t index : order)
+    out.push_back(tree.polygons[index]);
+  return out;
+}
+
+void append_mesh_(Mesh& dst, const Mesh& src)
+{
+  const uint32_t base = static_cast<uint32_t>(dst.vertices.size());
+  dst.vertices.insert(dst.vertices.end(), src.vertices.begin(), src.vertices.end());
+  for (uint32_t index : src.triangle_indices)
+    dst.triangle_indices.push_back(base + index);
+  for (uint32_t index : src.edge_indices)
+    dst.edge_indices.push_back(base + index);
+}
+
+// A node-tree shell of the leaf tree for the BSP tree window in Portal highlight mode: same planes and topology,
+// leaf children drawn as empty terminators, no polygons (so in-view green stays off). Portal indices match node indices.
+Bsp_tree leaf_skeleton_tree_(const Bsp_leaf_tree& leaf)
+{
+  auto as_link = [](Bsp_child child) -> int32_t
+  {
+    if (child.kind == Bsp_child_kind::node)
+      return static_cast<int32_t>(child.index);
+    if (child.kind == Bsp_child_kind::solid)
+      return c_child_solid;
+    return c_child_empty;
+  };
+
+  Bsp_tree out;
+  out.planes = leaf.planes;
+  out.nodes.resize(leaf.nodes.size());
+  out.stats.node_count        = leaf.nodes.size();
+  out.stats.max_depth         = leaf.stats.max_depth;
+  out.stats.solid_terminators = leaf.stats.solid_terminators;
+  out.stats.empty_terminators = leaf.leaves.size();
+  out.root                    = as_link(leaf.root);
+
+  for (size_t i = 0; i < leaf.nodes.size(); ++i)
+  {
+    out.nodes[i].plane = static_cast<int32_t>(leaf.nodes[i].plane);
+    out.nodes[i].front = as_link(leaf.nodes[i].front);
+    out.nodes[i].back  = as_link(leaf.nodes[i].back);
+    out.nodes[i].depth = 1;
+  }
+
+  // Depths for tooltips: root is 1, each child is parent + 1.
+  if (out.root >= 0)
+  {
+    std::vector<int32_t> stack;
+    stack.push_back(out.root);
+    out.nodes[static_cast<size_t>(out.root)].depth = 1;
+    while (!stack.empty())
+    {
+      const int32_t n = stack.back();
+      stack.pop_back();
+      const Bsp_node& node = out.nodes[static_cast<size_t>(n)];
+      if (node.front >= 0)
+      {
+        out.nodes[static_cast<size_t>(node.front)].depth = node.depth + 1;
+        stack.push_back(node.front);
+      }
+      if (node.back >= 0)
+      {
+        out.nodes[static_cast<size_t>(node.back)].depth = node.depth + 1;
+        stack.push_back(node.back);
+      }
+    }
+  }
+  return out;
+}
+
+// Tint the polygons of `node` (strong yellow) and of everything below it (faint cyan). `shown[i]` is the polygon
+// tree.polygons[order[i]], so the owner lookup goes through `order`.
+void tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, int32_t node, std::vector<Convex_polygon>& shown)
+{
+  const std::vector<int32_t> owners  = bsp_polygon_owners(tree);
+  const std::vector<uint8_t> subtree = bsp_subtree_nodes(tree, node);
+  for (size_t i = 0; i < order.size() && i < shown.size(); ++i)
+  {
+    const int32_t owner = owners[order[i]];
+    if (owner == node)
+      shown[i].color = glm::mix(shown[i].color, glm::vec3(1.0f, 0.9f, 0.1f), 0.85f);
+    else if (owner >= 0 && subtree[static_cast<size_t>(owner)])
+      shown[i].color = glm::mix(shown[i].color, glm::vec3(0.2f, 0.85f, 1.0f), 0.45f);
+  }
+}
+
+// Move toward `wanted` one axis at a time; an axis step is dropped when the leaf tree says a wall is within the player probe
+// ahead, so the camera slides along walls instead of sticking to them.
+glm::vec3 slide_move_(const Bsp_leaf_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
+{
+  glm::vec3 position = from;
+  for (int axis = 0; axis < 3; ++axis)
+  {
+    const float delta = wanted[axis] - from[axis];
+    if (delta != 0.0f)
+    {
+      glm::vec3 next = position;
+      next[axis] += delta;
+      glm::vec3 probe  = next;
+      float     extent = radius;
+      if (axis == 2)
+      {
+        if (delta > 0.0f)
+          extent = c_player_above_eye_m;
+        else
+          extent = c_player_below_eye_m;
+      }
+      probe[axis] += (delta > 0.0f) ? extent : -extent;
+      if (line_of_sight_clear(tree, position, probe))
+        position = next;
+    }
+  }
+  return position;
+}
+
+// Standing box around the eye: same XY as the wall probe, taller in Z, eyes near the top.
+void player_aabb_(const glm::vec3& eye, glm::vec3& center, glm::vec3& half)
+{
+  center   = eye;
+  center.z = eye.z + 0.5f * (c_player_above_eye_m - c_player_below_eye_m);
+  half     = glm::vec3(c_camera_radius_m, c_camera_radius_m, 0.5f * (c_player_below_eye_m + c_player_above_eye_m));
+}
+
+void resize_surface_(int width, int height)
+{
+  g_surface_config.width = g_surface_width = width;
+  g_surface_config.height = g_surface_height = height;
+  wgpuSurfaceConfigure(g_surface, &g_surface_config);
+}
+
+#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
+WGPUAdapter request_adapter_(wgpu::Instance& instance)
+{
+  wgpu::Adapter               acquired_adapter;
+  wgpu::RequestAdapterOptions adapter_options;
+  auto on_request_adapter = [&](wgpu::RequestAdapterStatus status, wgpu::Adapter adapter, wgpu::StringView message)
+  {
+    if (status != wgpu::RequestAdapterStatus::Success)
+    {
+      std::printf("Failed to get an adapter: %s\n", message.data);
+      return;
+    }
+    acquired_adapter = std::move(adapter);
+  };
+
+  wgpu::Future wait_adapter_func{
+      instance.RequestAdapter(&adapter_options, wgpu::CallbackMode::WaitAnyOnly, on_request_adapter)};
+  wgpu::WaitStatus wait_status_adapter = instance.WaitAny(wait_adapter_func, UINT64_MAX);
+  IM_ASSERT(acquired_adapter != nullptr && wait_status_adapter == wgpu::WaitStatus::Success && "Error on Adapter request");
+  return acquired_adapter.MoveToCHandle();
+}
+
+WGPUDevice request_device_(wgpu::Instance& instance, wgpu::Adapter& adapter)
+{
+  wgpu::DeviceDescriptor device_desc;
+  device_desc.SetDeviceLostCallback(
+      wgpu::CallbackMode::AllowSpontaneous,
+      [](const wgpu::Device&, wgpu::DeviceLostReason type, wgpu::StringView msg)
+      {
+        std::fprintf(stderr, "%s error: %s\n", ImGui_ImplWGPU_GetDeviceLostReasonName((WGPUDeviceLostReason)type), msg.data);
+      });
+  device_desc.SetUncapturedErrorCallback(
+      [](const wgpu::Device&, wgpu::ErrorType type, wgpu::StringView msg)
+      { std::fprintf(stderr, "%s error: %s\n", ImGui_ImplWGPU_GetErrorTypeName((WGPUErrorType)type), msg.data); });
+
+  wgpu::Device acquired_device;
+  auto         on_request_device = [&](wgpu::RequestDeviceStatus status, wgpu::Device local_device, wgpu::StringView message)
+  {
+    if (status != wgpu::RequestDeviceStatus::Success)
+    {
+      std::printf("Failed to get a device: %s\n", message.data);
+      return;
+    }
+    acquired_device = std::move(local_device);
+  };
+
+  wgpu::Future     wait_device_func{adapter.RequestDevice(&device_desc, wgpu::CallbackMode::WaitAnyOnly, on_request_device)};
+  wgpu::WaitStatus wait_status_device = instance.WaitAny(wait_device_func, UINT64_MAX);
+  IM_ASSERT(acquired_device != nullptr && wait_status_device == wgpu::WaitStatus::Success && "Error on Device request");
+  return acquired_device.MoveToCHandle();
+}
+#elif defined(IMGUI_IMPL_WEBGPU_BACKEND_WGPU)
+void handle_request_adapter_(WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* userdata1,
+                             void* /*userdata2*/)
+{
+  if (status == WGPURequestAdapterStatus_Success)
+    *static_cast<WGPUAdapter*>(userdata1) = adapter;
+  else
+    std::printf("Request_adapter status=%#.8x message=%.*s\n", status, (int)message.length, message.data);
+}
+
+void handle_request_device_(WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* userdata1,
+                            void* /*userdata2*/)
+{
+  if (status == WGPURequestDeviceStatus_Success)
+    *static_cast<WGPUDevice*>(userdata1) = device;
+  else
+    std::printf("Request_device status=%#.8x message=%.*s\n", status, (int)message.length, message.data);
+}
+
+// wgpu-native v24: WaitAny is unimplemented; drive async ops via ProcessEvents.
+WGPUAdapter request_adapter_(WGPUInstance& instance)
+{
+  WGPURequestAdapterOptions      adapter_options = {};
+  WGPUAdapter                    local_adapter   = nullptr;
+  WGPURequestAdapterCallbackInfo adapter_cb      = {};
+  adapter_cb.mode                                = WGPUCallbackMode_AllowProcessEvents;
+  adapter_cb.callback                            = handle_request_adapter_;
+  adapter_cb.userdata1                           = &local_adapter;
+
+  wgpuInstanceRequestAdapter(instance, &adapter_options, adapter_cb);
+  while (!local_adapter)
+    wgpuInstanceProcessEvents(instance);
+  return local_adapter;
+}
+
+WGPUDevice request_device_(WGPUInstance& instance, WGPUAdapter& adapter)
+{
+  WGPUDevice                    local_device = nullptr;
+  WGPURequestDeviceCallbackInfo device_cb    = {};
+  device_cb.mode                             = WGPUCallbackMode_AllowProcessEvents;
+  device_cb.callback                         = handle_request_device_;
+  device_cb.userdata1                        = &local_device;
+  wgpuAdapterRequestDevice(adapter, nullptr, device_cb);
+  while (!local_device)
+    wgpuInstanceProcessEvents(instance);
+  return local_device;
+}
+#endif
+
+bool init_wgpu_(GLFWwindow* window)
+{
+  WGPUTextureFormat preferred_fmt = WGPUTextureFormat_Undefined;
+
+#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
+  // Dawn / emdawnwebgpu (webgpu-headers with InstanceCapabilities).
+  wgpu::InstanceDescriptor instance_desc        = {};
+  instance_desc.capabilities.timedWaitAnyEnable = true;
+  wgpu::Instance instance                       = wgpu::CreateInstance(&instance_desc);
+
+  wgpu::Adapter adapter = request_adapter_(instance);
+  ImGui_ImplWGPU_DebugPrintAdapterInfo(adapter.Get());
+  g_device = request_device_(instance, adapter);
+
+#ifdef __EMSCRIPTEN__
+  wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector canvas_desc = {};
+  canvas_desc.selector                                        = "#canvas";
+  wgpu::SurfaceDescriptor surface_desc                        = {};
+  surface_desc.nextInChain                                    = &canvas_desc;
+  g_surface                                                   = instance.CreateSurface(&surface_desc).MoveToCHandle();
+#else
+  g_surface = create_wgpu_surface_(instance.Get(), window);
+#endif
+  if (!g_surface)
+    return false;
+
+  g_instance = instance.MoveToCHandle();
+
+  WGPUSurfaceCapabilities surface_capabilities = {};
+  wgpuSurfaceGetCapabilities(g_surface, adapter.Get(), &surface_capabilities);
+  preferred_fmt = surface_capabilities.formats[0];
+
+#elif defined(IMGUI_IMPL_WEBGPU_BACKEND_WGPU)
+  (void)window;
+  // Default instance (wgpu-native: no timed WaitAny).
+  g_instance = wgpuCreateInstance(nullptr);
+
+  wgpuSetLogCallback([](WGPULogLevel level, WGPUStringView msg, void*)
+                     { std::fprintf(stderr, "%s: %.*s\n", ImGui_ImplWGPU_GetLogLevelName(level), (int)msg.length, msg.data); },
+                     nullptr);
+  wgpuSetLogLevel(WGPULogLevel_Warn);
+
+  WGPUAdapter adapter = request_adapter_(g_instance);
+  ImGui_ImplWGPU_DebugPrintAdapterInfo(adapter);
+  g_device = request_device_(g_instance, adapter);
+
+  g_surface = create_wgpu_surface_(g_instance, window);
+  if (!g_surface)
+    return false;
+
+  WGPUSurfaceCapabilities surface_capabilities = {};
+  wgpuSurfaceGetCapabilities(g_surface, adapter, &surface_capabilities);
+  preferred_fmt = surface_capabilities.formats[0];
+#endif
+
+  g_surface_config.presentMode = WGPUPresentMode_Fifo;
+  g_surface_config.alphaMode   = WGPUCompositeAlphaMode_Auto;
+  g_surface_config.usage       = WGPUTextureUsage_RenderAttachment;
+  g_surface_config.width       = static_cast<uint32_t>(g_surface_width);
+  g_surface_config.height      = static_cast<uint32_t>(g_surface_height);
+  g_surface_config.device      = g_device;
+  g_surface_config.format      = preferred_fmt;
+
+  wgpuSurfaceConfigure(g_surface, &g_surface_config);
+  g_queue = wgpuDeviceGetQueue(g_device);
+  return true;
+}
+
+#ifndef __EMSCRIPTEN__
+WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window)
+{
+  ImGui_ImplWGPU_CreateSurfaceInfo create_info = {};
+  create_info.Instance                         = instance;
+#if defined(GLFW_EXPOSE_NATIVE_COCOA)
+  create_info.System    = "cocoa";
+  create_info.RawWindow = (void*)glfwGetCocoaWindow(window);
+  return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
+#elif defined(GLFW_EXPOSE_NATIVE_WAYLAND)
+  if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND)
+  {
+    create_info.System     = "wayland";
+    create_info.RawDisplay = (void*)glfwGetWaylandDisplay();
+    create_info.RawSurface = (void*)glfwGetWaylandWindow(window);
+    return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
+  }
+#elif defined(GLFW_EXPOSE_NATIVE_X11)
+  if (glfwGetPlatform() == GLFW_PLATFORM_X11)
+  {
+    create_info.System     = "x11";
+    create_info.RawWindow  = (void*)glfwGetX11Window(window);
+    create_info.RawDisplay = (void*)glfwGetX11Display();
+    return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
+  }
+#elif defined(GLFW_EXPOSE_NATIVE_WIN32)
+  create_info.System      = "win32";
+  create_info.RawWindow   = (void*)glfwGetWin32Window(window);
+  create_info.RawInstance = (void*)::GetModuleHandle(nullptr);
+  return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
+#else
+#error "Unsupported WebGPU native platform!"
+#endif
+  return nullptr;
+}
+
+std::filesystem::path exe_directory_(int argc, char** argv)
+{
+  try
+  {
+#if defined(_WIN32)
+    wchar_t     module_path[MAX_PATH] = {};
+    const DWORD n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
+    if (n > 0 && n < MAX_PATH)
+      return std::filesystem::path(module_path).parent_path();
+#endif
+    if (argc > 0 && argv[0] != nullptr)
+    {
+      const std::filesystem::path exe_dir = std::filesystem::path(argv[0]).parent_path();
+      if (!exe_dir.empty())
+        return exe_dir;
+    }
+  }
+  catch (...)
+  {
+  }
+  return {};
+}
+
+bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
+{
+  FILE* f = nullptr;
+#if defined(_MSC_VER)
+  if (fopen_s(&f, path.string().c_str(), "rb") != 0 || f == nullptr)
+    return false;
+#else
+  f = std::fopen(path.string().c_str(), "rb");
+  if (f == nullptr)
+    return false;
+#endif
+  char line[256];
+  while (std::fgets(line, static_cast<int>(sizeof(line)), f) != nullptr)
+  {
+    int   i = 0;
+    float v = 0.0f;
+    float r = 0.0f;
+    float g = 0.0f;
+    float b = 0.0f;
+    if (std::sscanf(line, "collide=%d", &i) == 1)
+      prefs.collide = i != 0;
+    else if (std::sscanf(line, "use_leaf_view=%d", &i) == 1)
+      prefs.use_leaf_view = i != 0;
+    else if (std::sscanf(line, "color_by_leaf=%d", &i) == 1)
+      prefs.color_by_leaf = i != 0;
+    else if (std::sscanf(line, "show_clipped_portals=%d", &i) == 1)
+      prefs.show_clipped_portals = i != 0;
+    else if (std::sscanf(line, "show_initial_portals=%d", &i) == 1)
+      prefs.show_initial_portals = i != 0;
+    else if (std::sscanf(line, "use_bsp_order=%d", &i) == 1)
+      prefs.use_bsp_order = i != 0;
+    else if (std::sscanf(line, "back_face_cull=%d", &i) == 1)
+      prefs.back_face_cull = i != 0;
+    else if (std::sscanf(line, "edges=%d", &i) == 1)
+      prefs.edges = i != 0;
+    else if (std::sscanf(line, "lighting=%d", &i) == 1)
+      prefs.lighting = i != 0;
+    else if (std::sscanf(line, "depth_test=%d", &i) == 1)
+      prefs.depth_test = i != 0;
+    else if (std::sscanf(line, "grid=%d", &i) == 1)
+      prefs.grid = i != 0;
+    else if (std::sscanf(line, "tree_open=%d", &i) == 1)
+      prefs.tree_open = i != 0;
+    else if (std::sscanf(line, "aux_open=%d", &i) == 1)
+      prefs.aux_open = i != 0;
+    else if (std::sscanf(line, "aux_show_frustum=%d", &i) == 1)
+      prefs.aux_show_frustum = i != 0;
+    else if (std::sscanf(line, "aux_show_hidden_leaves=%d", &i) == 1)
+      prefs.aux_show_hidden_leaves = i != 0;
+    else if (std::sscanf(line, "aux_hidden_leaf_alpha=%f", &v) == 1)
+      prefs.aux_hidden_leaf_alpha = std::clamp(v, 0.05f, 0.85f);
+    else if (std::sscanf(line, "aux_hidden_leaf_color=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.aux_hidden_leaf_color = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "annotate_solid_faces=%d", &i) == 1)
+      prefs.annotate_solid_faces = i != 0;
+    else if (std::sscanf(line, "annotate_solid_cell=%d", &i) == 1)
+      prefs.annotate_solid_cell = i != 0;
+    else if (std::sscanf(line, "light_radius_m=%f", &v) == 1)
+      prefs.light_radius_m = v;
+    else if (std::sscanf(line, "light_intensity=%f", &v) == 1)
+      prefs.light_intensity = v;
+    else if (std::sscanf(line, "ambient=%f", &v) == 1)
+      prefs.ambient = v;
+    else if (std::sscanf(line, "grid_spacing_m=%f", &v) == 1)
+      prefs.grid_spacing_m = v;
+    else if (std::sscanf(line, "move_speed_mps=%f", &v) == 1)
+      prefs.move_speed_mps = v;
+    else if (std::sscanf(line, "clear_r=%f", &v) == 1)
+      prefs.clear_r = v;
+    else if (std::sscanf(line, "clear_g=%f", &v) == 1)
+      prefs.clear_g = v;
+    else if (std::sscanf(line, "clear_b=%f", &v) == 1)
+      prefs.clear_b = v;
+    else if (std::sscanf(line, "colors_open=%d", &i) == 1)
+      prefs.colors_open = i != 0;
+    else if (std::sscanf(line, "color_plane=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_plane = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_face=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_face = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_outline=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_outline = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_solid_cell=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_solid_cell = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_player_aabb=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_player_aabb = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_frustum=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_frustum = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_portal=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_portal = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_portal_tree=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_portal_tree = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_portal_look=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_portal_look = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_portal_initial=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_portal_initial = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "color_portal_outline=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.color_portal_outline = glm::vec3(r, g, b);
+  }
+  std::fclose(f);
+  return true;
+}
+
+bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& prefs)
+{
+  FILE* f = nullptr;
+#if defined(_MSC_VER)
+  if (fopen_s(&f, path.string().c_str(), "wb") != 0 || f == nullptr)
+    return false;
+#else
+  f = std::fopen(path.string().c_str(), "wb");
+  if (f == nullptr)
+    return false;
+#endif
+  std::fprintf(f, "collide=%d\n", prefs.collide ? 1 : 0);
+  std::fprintf(f, "use_leaf_view=%d\n", prefs.use_leaf_view ? 1 : 0);
+  std::fprintf(f, "color_by_leaf=%d\n", prefs.color_by_leaf ? 1 : 0);
+  std::fprintf(f, "show_clipped_portals=%d\n", prefs.show_clipped_portals ? 1 : 0);
+  std::fprintf(f, "show_initial_portals=%d\n", prefs.show_initial_portals ? 1 : 0);
+  std::fprintf(f, "use_bsp_order=%d\n", prefs.use_bsp_order ? 1 : 0);
+  std::fprintf(f, "back_face_cull=%d\n", prefs.back_face_cull ? 1 : 0);
+  std::fprintf(f, "edges=%d\n", prefs.edges ? 1 : 0);
+  std::fprintf(f, "lighting=%d\n", prefs.lighting ? 1 : 0);
+  std::fprintf(f, "depth_test=%d\n", prefs.depth_test ? 1 : 0);
+  std::fprintf(f, "grid=%d\n", prefs.grid ? 1 : 0);
+  std::fprintf(f, "tree_open=%d\n", prefs.tree_open ? 1 : 0);
+  std::fprintf(f, "aux_open=%d\n", prefs.aux_open ? 1 : 0);
+  std::fprintf(f, "aux_show_frustum=%d\n", prefs.aux_show_frustum ? 1 : 0);
+  std::fprintf(f, "aux_show_hidden_leaves=%d\n", prefs.aux_show_hidden_leaves ? 1 : 0);
+  std::fprintf(f, "aux_hidden_leaf_alpha=%.6f\n", prefs.aux_hidden_leaf_alpha);
+  std::fprintf(f, "aux_hidden_leaf_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_color.x, prefs.aux_hidden_leaf_color.y,
+               prefs.aux_hidden_leaf_color.z);
+  std::fprintf(f, "annotate_solid_faces=%d\n", prefs.annotate_solid_faces ? 1 : 0);
+  std::fprintf(f, "annotate_solid_cell=%d\n", prefs.annotate_solid_cell ? 1 : 0);
+  std::fprintf(f, "light_radius_m=%.6f\n", prefs.light_radius_m);
+  std::fprintf(f, "light_intensity=%.6f\n", prefs.light_intensity);
+  std::fprintf(f, "ambient=%.6f\n", prefs.ambient);
+  std::fprintf(f, "grid_spacing_m=%.6f\n", prefs.grid_spacing_m);
+  std::fprintf(f, "move_speed_mps=%.6f\n", prefs.move_speed_mps);
+  std::fprintf(f, "clear_r=%.6f\n", prefs.clear_r);
+  std::fprintf(f, "clear_g=%.6f\n", prefs.clear_g);
+  std::fprintf(f, "clear_b=%.6f\n", prefs.clear_b);
+  std::fprintf(f, "colors_open=%d\n", prefs.colors_open ? 1 : 0);
+  std::fprintf(f, "color_plane=%.6f,%.6f,%.6f\n", prefs.color_plane.x, prefs.color_plane.y, prefs.color_plane.z);
+  std::fprintf(f, "color_face=%.6f,%.6f,%.6f\n", prefs.color_face.x, prefs.color_face.y, prefs.color_face.z);
+  std::fprintf(f, "color_outline=%.6f,%.6f,%.6f\n", prefs.color_outline.x, prefs.color_outline.y, prefs.color_outline.z);
+  std::fprintf(f, "color_solid_cell=%.6f,%.6f,%.6f\n", prefs.color_solid_cell.x, prefs.color_solid_cell.y,
+               prefs.color_solid_cell.z);
+  std::fprintf(f, "color_player_aabb=%.6f,%.6f,%.6f\n", prefs.color_player_aabb.x, prefs.color_player_aabb.y,
+               prefs.color_player_aabb.z);
+  std::fprintf(f, "color_frustum=%.6f,%.6f,%.6f\n", prefs.color_frustum.x, prefs.color_frustum.y, prefs.color_frustum.z);
+  std::fprintf(f, "color_portal=%.6f,%.6f,%.6f\n", prefs.color_portal.x, prefs.color_portal.y, prefs.color_portal.z);
+  std::fprintf(f, "color_portal_tree=%.6f,%.6f,%.6f\n", prefs.color_portal_tree.x, prefs.color_portal_tree.y,
+               prefs.color_portal_tree.z);
+  std::fprintf(f, "color_portal_look=%.6f,%.6f,%.6f\n", prefs.color_portal_look.x, prefs.color_portal_look.y,
+               prefs.color_portal_look.z);
+  std::fprintf(f, "color_portal_initial=%.6f,%.6f,%.6f\n", prefs.color_portal_initial.x, prefs.color_portal_initial.y,
+               prefs.color_portal_initial.z);
+  std::fprintf(f, "color_portal_outline=%.6f,%.6f,%.6f\n", prefs.color_portal_outline.x, prefs.color_portal_outline.y,
+               prefs.color_portal_outline.z);
+  std::fclose(f);
+  return true;
+}
+#endif
+} // namespace

@@ -1,0 +1,29 @@
+# Cross-platform line endings: LF in the repository (see docs/code_style.md).
+* text=auto
+
+# Markdown
+*.md text eol=lf
+
+# Project-owned source (not third_party)
+src/** text eol=lf
+tests/** text eol=lf
+scripts/** text eol=lf
+cmake/** text eol=lf
+agents/** text eol=lf
+docs/** text eol=lf
+.github/** text eol=lf
+web/** text eol=lf
+
+CMakeLists.txt text eol=lf
+.clang-format text eol=lf
+.gitattributes text eol=lf
+
+# Binary assets (override path-based text rules above)
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.ttf binary
+*.wasm binary

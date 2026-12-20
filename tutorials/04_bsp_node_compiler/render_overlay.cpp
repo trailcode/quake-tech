@@ -1,0 +1,336 @@
+#include "render_overlay.h"
+
+#include <glm/gtc/matrix_inverse.hpp>
+
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+
+namespace
+{
+// Smallest and largest outline width (meters) and the width per meter of distance (about 3 pixels on screen).
+constexpr float c_outline_min_m     = 0.02f;
+constexpr float c_outline_max_m     = 0.3f;
+constexpr float c_outline_per_meter = 0.006f;
+// At a sharp corner the inset point runs far from the vertex; this floor on the divisor caps that.
+constexpr float c_min_miter_divisor = 0.25f;
+constexpr float c_min_edge_m        = 1e-6f;
+
+bool clip_to_front_(const Plane& plane, Convex_polygon& polygon);
+std::vector<glm::vec3> distinct_vertices_(const Convex_polygon& polygon);
+void append_mesh_(Mesh& dst, const Mesh& src);
+Convex_polygon plane_quad_(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max);
+} // namespace
+
+void polygon_bounds(const std::vector<Convex_polygon>& polygons, glm::vec3& box_min, glm::vec3& box_max)
+{
+  assert(!polygons.empty() && !polygons[0].vertices.empty() && "polygon_bounds needs at least one vertex");
+  box_min = polygons[0].vertices[0];
+  box_max = box_min;
+  for (const Convex_polygon& polygon : polygons)
+  {
+    for (const glm::vec3& v : polygon.vertices)
+    {
+      box_min = glm::min(box_min, v);
+      box_max = glm::max(box_max, v);
+    }
+  }
+}
+
+std::vector<Convex_polygon> overlay_lifted_polygons(const Convex_polygon& polygon, const glm::vec3& unit_normal,
+                                                    float lift_m)
+{
+  std::vector<Convex_polygon> out;
+  if (lift_m == 0.0f)
+    out.push_back(polygon);
+  else
+  {
+    Convex_polygon front = polygon;
+    Convex_polygon back  = polygon;
+    for (glm::vec3& p : front.vertices)
+      p += unit_normal * lift_m;
+    for (glm::vec3& p : back.vertices)
+      p -= unit_normal * lift_m;
+    out.push_back(front);
+    out.push_back(back);
+  }
+  return out;
+}
+
+Mesh plane_overlay_mesh(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max, const glm::vec3& color,
+                        float lift_m)
+{
+  // A basis (u, v) in the plane with u x v = normal, so the square below is counterclockwise seen from the front.
+  const glm::vec3 n      = plane.normal;
+  const glm::vec3 helper = std::fabs(n.z) < 0.9f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
+  const glm::vec3 u      = glm::normalize(glm::cross(helper, n));
+  const glm::vec3 v      = glm::cross(n, u);
+
+  // The square is centered on the box's center projected onto the plane. Projection never moves a point farther
+  // from the center, so a half-size equal to the box diagonal covers the box.
+  const glm::vec3 center = 0.5f * (box_min + box_max);
+  const glm::vec3 foot   = center - n * plane.signed_distance(center);
+  const float     half   = glm::length(box_max - box_min);
+  Convex_polygon  square;
+  square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
+                     foot - half * u + half * v};
+  square.color    = color;
+
+  // Clip to the box: each of its six faces is a half-space (the front side is inside).
+  for (int axis = 0; axis < 3; ++axis)
+  {
+    glm::vec3 e(0.0f);
+    e[axis] = 1.0f;
+    if (!clip_to_front_(Plane{e, box_min[axis]}, square) || !clip_to_front_(Plane{-e, -box_max[axis]}, square))
+      return Mesh{};
+  }
+  if (square.vertices.size() < 3 || square.area() < 1e-6f)
+    return Mesh{};
+  return build_mesh(overlay_lifted_polygons(square, n, lift_m));
+}
+
+Mesh face_overlay_mesh(const Convex_polygon& polygon, float lift_m, const glm::vec3& color)
+{
+  const std::vector<glm::vec3> points = distinct_vertices_(polygon);
+  if (points.size() < 3)
+    return Mesh{};
+
+  Convex_polygon lifted;
+  lifted.color           = color;
+  lifted.vertices        = points;
+  const glm::vec3 normal = lifted.normal();
+  for (glm::vec3& p : lifted.vertices)
+    p += normal * lift_m;
+  return build_mesh({lifted});
+}
+
+Mesh face_outline_mesh(const Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color)
+{
+  const std::vector<glm::vec3> p = distinct_vertices_(polygon);
+  const size_t                 n = p.size();
+  if (n < 3)
+    return Mesh{};
+
+  Convex_polygon shape;
+  shape.vertices         = p;
+  const glm::vec3 normal = shape.normal();
+
+  // Cap the width: a quarter of the inradius (twice the area over the perimeter, exact for a triangle or a tangential
+  // polygon, close for the rest).
+  float perimeter = 0.0f;
+  for (size_t i = 0; i < n; ++i)
+    perimeter += glm::length(p[(i + 1) % n] - p[i]);
+  const float width = std::min(width_m, 0.25f * 2.0f * shape.area() / perimeter);
+
+  // inward[i] is the in-plane unit direction from edge i (p[i] to p[i+1]) into the polygon: the interior is on the
+  // left of every edge because the vertices run counterclockwise seen from the front.
+  std::vector<glm::vec3> inward(n);
+  for (size_t i = 0; i < n; ++i)
+    inward[i] = glm::normalize(glm::cross(normal, p[(i + 1) % n] - p[i]));
+
+  // Vertices 0..n-1 are the polygon's own corners, n..2n-1 the matching inset corners. The inset corner sits where
+  // the two neighbouring edges' offset lines meet (a miter), so the band has an even width around the corner.
+  Mesh mesh;
+  mesh.vertices.resize(2 * n);
+  for (size_t i = 0; i < n; ++i)
+  {
+    const glm::vec3& before = inward[(i + n - 1) % n];
+    const glm::vec3& after  = inward[i];
+    const glm::vec3  miter  = width * (before + after) / std::max(1.0f + glm::dot(before, after), c_min_miter_divisor);
+    const glm::vec3  outer  = p[i] + normal * lift_m;
+    mesh.vertices[i]        = Vertex{outer, color, normal};
+    mesh.vertices[n + i]    = Vertex{outer + miter, color, normal};
+  }
+
+  // One quad per edge, two triangles, counterclockwise seen from the front.
+  for (size_t i = 0; i < n; ++i)
+  {
+    const uint32_t a = static_cast<uint32_t>(i);
+    const uint32_t b = static_cast<uint32_t>((i + 1) % n);
+    const uint32_t c = static_cast<uint32_t>(n + (i + 1) % n);
+    const uint32_t d = static_cast<uint32_t>(n + i);
+    mesh.triangle_indices.insert(mesh.triangle_indices.end(), {a, b, c, a, c, d});
+  }
+  return mesh;
+}
+
+float outline_width_m(float distance_m)
+{
+  return std::clamp(distance_m * c_outline_per_meter, c_outline_min_m, c_outline_max_m);
+}
+
+namespace
+{
+// Keep the part of `polygon` on the front side of `plane`. Returns false when nothing is left.
+bool clip_to_front_(const Plane& plane, Convex_polygon& polygon)
+{
+  const Polygon_class where = classify_polygon(plane, polygon);
+  if (where == Polygon_class::Back)
+    return false;
+  if (where == Polygon_class::Spanning)
+    polygon = split_polygon(plane, polygon).front;
+  return true;
+}
+
+void append_mesh_(Mesh& dst, const Mesh& src)
+{
+  const uint32_t base = static_cast<uint32_t>(dst.vertices.size());
+  dst.vertices.insert(dst.vertices.end(), src.vertices.begin(), src.vertices.end());
+  for (uint32_t index : src.triangle_indices)
+    dst.triangle_indices.push_back(base + index);
+  for (uint32_t index : src.edge_indices)
+    dst.edge_indices.push_back(base + index);
+}
+
+// Large quad on `plane` centered on the box, big enough to cover it before clipping.
+Convex_polygon plane_quad_(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
+{
+  const glm::vec3 n      = plane.normal;
+  const glm::vec3 helper = std::fabs(n.z) < 0.9f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
+  const glm::vec3 u      = glm::normalize(glm::cross(helper, n));
+  const glm::vec3 v      = glm::cross(n, u);
+  const glm::vec3 center = 0.5f * (box_min + box_max);
+  const glm::vec3 foot   = center - n * plane.signed_distance(center);
+  const float     half   = glm::length(box_max - box_min);
+  Convex_polygon  square;
+  square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
+                     foot - half * u + half * v};
+  return square;
+}
+} // namespace
+
+Mesh solid_cell_overlay_mesh(const Bsp_tree& tree, const std::vector<Bsp_path_step>& path, const glm::vec3& box_min,
+                             const glm::vec3& box_max, const glm::vec3& color, float lift_m)
+{
+  if (path.empty())
+    return Mesh{};
+
+  // Region = front of each keep-plane. Back steps flip the node plane; the AABB adds six inward faces.
+  std::vector<Plane> keep;
+  keep.reserve(path.size() + 6);
+  for (const Bsp_path_step& step : path)
+  {
+    const Bsp_node& node  = tree.nodes[static_cast<size_t>(step.node)];
+    const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
+    keep.push_back(step.went_back ? flip_plane(plane) : plane);
+  }
+  for (int axis = 0; axis < 3; ++axis)
+  {
+    glm::vec3 e(0.0f);
+    e[axis] = 1.0f;
+    keep.push_back(Plane{e, box_min[axis]});
+    keep.push_back(Plane{-e, -box_max[axis]});
+  }
+
+  Mesh out;
+  for (size_t i = 0; i < keep.size(); ++i)
+  {
+    Convex_polygon face = plane_quad_(keep[i], box_min, box_max);
+    face.color          = color;
+    bool ok             = true;
+    for (size_t j = 0; j < keep.size() && ok; ++j)
+    {
+      if (j == i)
+        continue;
+      ok = clip_to_front_(keep[j], face);
+    }
+    if (!ok || face.vertices.size() < 3 || face.area() < 1e-6f)
+      continue;
+    // Clip can flip winding; the face must agree with the keep-plane normal.
+    if (glm::dot(face.normal(), keep[i].normal) < 0.0f)
+      std::reverse(face.vertices.begin(), face.vertices.end());
+    append_mesh_(out, face_overlay_mesh(face, lift_m, color));
+  }
+  return out;
+}
+
+Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color)
+{
+  if (half_extents.x <= 0.0f || half_extents.y <= 0.0f || half_extents.z <= 0.0f)
+    return Mesh{};
+
+  const glm::vec3 lo = center - half_extents;
+  const glm::vec3 hi = center + half_extents;
+  const float     dx = hi.x - lo.x;
+  const float     dy = hi.y - lo.y;
+  const float     dz = hi.z - lo.z;
+
+  Mesh out;
+  auto add_face = [&](const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
+  {
+    Convex_polygon face;
+    face.color    = color;
+    face.vertices = {p0, p0 + a, p0 + a + b, p0 + b};
+    append_mesh_(out, build_mesh({face}));
+  };
+
+  // Winding: cross(a, b) points out of the box (into empty).
+  add_face({lo.x, lo.y, lo.z}, {dx, 0, 0}, {0, dy, 0}); // -Z
+  add_face({lo.x, lo.y, hi.z}, {0, dy, 0}, {dx, 0, 0}); // +Z
+  add_face({lo.x, lo.y, lo.z}, {0, 0, dz}, {dx, 0, 0}); // -Y
+  add_face({lo.x, hi.y, lo.z}, {dx, 0, 0}, {0, 0, dz}); // +Y
+  add_face({lo.x, lo.y, lo.z}, {0, dy, 0}, {0, 0, dz}); // -X
+  add_face({hi.x, lo.y, lo.z}, {0, 0, dz}, {0, dy, 0}); // +X
+  return out;
+}
+
+Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color)
+{
+  if (std::fabs(glm::determinant(view_proj)) < 1e-12f)
+    return Mesh{};
+
+  const glm::mat4 inv = glm::inverse(view_proj);
+  auto            corner = [&](float x, float y, float z, glm::vec3& out) -> bool
+  {
+    const glm::vec4 h = inv * glm::vec4(x, y, z, 1.0f);
+    if (!std::isfinite(h.w) || std::fabs(h.w) < 1e-8f)
+      return false;
+    out = glm::vec3(h) / h.w;
+    return std::isfinite(out.x) && std::isfinite(out.y) && std::isfinite(out.z);
+  };
+
+  // Clip: x/y in -1..1, WebGPU depth 0 (near) .. 1 (far).
+  glm::vec3 n00, n10, n11, n01, f00, f10, f11, f01;
+  if (!corner(-1.0f, -1.0f, 0.0f, n00) || !corner(1.0f, -1.0f, 0.0f, n10) || !corner(1.0f, 1.0f, 0.0f, n11) ||
+      !corner(-1.0f, 1.0f, 0.0f, n01) || !corner(-1.0f, -1.0f, 1.0f, f00) || !corner(1.0f, -1.0f, 1.0f, f10) ||
+      !corner(1.0f, 1.0f, 1.0f, f11) || !corner(-1.0f, 1.0f, 1.0f, f01))
+    return Mesh{};
+
+  Mesh out;
+  auto add_quad = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d)
+  {
+    Convex_polygon face;
+    face.color    = color;
+    face.vertices = {a, b, c, d};
+    append_mesh_(out, build_mesh({face}));
+    append_mesh_(out, face_outline_mesh(face, 0.03f, 0.0f, color));
+  };
+
+  add_quad(n00, n10, n11, n01); // near
+  add_quad(f00, f01, f11, f10); // far
+  add_quad(n00, n01, f01, f00); // left
+  add_quad(n10, f10, f11, n11); // right
+  add_quad(n00, f00, f10, n10); // bottom
+  add_quad(n01, n11, f11, f01); // top
+  return out;
+}
+
+
+namespace
+{
+
+// The polygon's vertices without any that repeats its predecessor (a zero-length edge has no direction).
+std::vector<glm::vec3> distinct_vertices_(const Convex_polygon& polygon)
+{
+  std::vector<glm::vec3> out;
+  out.reserve(polygon.vertices.size());
+  for (const glm::vec3& v : polygon.vertices)
+  {
+    if (out.empty() || glm::length(v - out.back()) > c_min_edge_m)
+      out.push_back(v);
+  }
+  if (out.size() > 1 && glm::length(out.front() - out.back()) <= c_min_edge_m)
+    out.pop_back();
+  return out;
+}
+} // namespace

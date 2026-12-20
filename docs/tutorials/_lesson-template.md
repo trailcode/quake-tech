@@ -1,0 +1,38 @@
+# Lesson template (for authors)
+
+Copy this structure when turning a stub into a full lesson. Do **not** paste agent Prompt blocks into the teaching body.
+
+## Goal
+
+One sentence.
+
+## Why
+
+1-2 short paragraphs. Link deeper docs; do not duplicate `src/doc/` wholesale.
+
+## You will build
+
+- Deliverable bullets
+
+## Concepts
+
+Diagrams, formulas, vocabulary. *Stub -> fill after implementation.*
+
+## Steps
+
+Numbered human-sized steps (add types -> test -> implement -> run). Snippets OK; avoid dumping whole files.
+
+## Check yourself
+
+Native build/test + manual checklist **and** WASM build/manual for the same behavior (see [agents/reproduce/_dual-target.md](../../agents/reproduce/_dual-target.md)).
+## Common mistakes
+
+3-6 bullets from real failures.
+
+## Stretch
+
+Optional work that the next lesson must not require.
+
+## Agent shortcut
+
+Link to the matching `agents/reproduce/NN-….md` only.

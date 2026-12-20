@@ -1,0 +1,71 @@
+# 08 - Portal clipping
+
+## Goal
+
+Trim every initial portal against the tree until only real openings between two empty leaves remain, and assign each surviving portal to its two leaves with duplicates removed.
+
+## Why
+
+The oversized portals from lesson 07 are wrong almost everywhere: they poke through walls and into solid space. Pushing them through the tree discards the bad parts and leaves the polygons through which light (and sight) can pass between neighboring leaves.
+
+**Solid-backed openings.** Clip drops fragments that end in solid. The test world uses a thick shared wall and a doorway tunnel, so empty meets empty only through the door: clipped portals are door-sized (the tunnel may be its own leaf, so you may see two portals in a chain). That matches Quake brushes (convex solids); lessons 12-13 make brushes the editor input.
+
+## You will build
+
+- `portal_build` part 2: clip a portal polygon against the plane of every ancestor node, then push the fragments down both sides of the tree
+- A four-way classification for portal-vs-plane (front, back, spanning, on plane) with a polygon split on spanning
+- Portal-to-leaf assignment, and duplicate detection and removal
+- Debug draw of the final portals, plus a per-leaf portal count in ImGui
+- Viewer: **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked; native persists ImGui windows and viewer checkboxes next to the exe. **Annotation colors** (View menu) includes clipped portal fill and edge colors, plus tree/look/initial portal accents.
+- Tests with hand-checked worlds (two rooms and one doorway has exactly one portal)
+
+## Concepts
+
+- **Clip to the node's ancestors first.** A portal on a node's plane must first be bounded by every ancestor plane so it stays inside that node's region of space.
+- **Push down the tree.** At each node below, classify the portal against the node's plane: front goes to the front child, back to the back child, spanning is split and both halves continue, on-plane needs a tie-break rule that matches the compiler's on-plane rule so the pieces are not lost or doubled.
+- **Where fragments end.** A fragment that reaches solid space is discarded. A fragment that comes to rest in an empty leaf on each side of its plane is a portal between those two leaves and is kept.
+- **Duplicates.** The same opening is reachable from more than one node's plane work. Detect equal polygons (same plane, same vertices within epsilon, either winding) and keep one.
+- **Cleanup.** Remove portals that collapsed to fewer than three vertices after clipping.
+- **Sanity checks.** Each kept portal has an empty leaf on both sides; the number of portals per leaf is small and usually at least one.
+- **Openings need volume.** A portal's shape is the cross-section of empty-empty adjacency on a plane. Solid wall volume (thick faces / brushes) is what keeps that cross-section to the doorway.
+
+## Steps
+
+1. Write `clip_portal_to_plane` (keep front / keep back) on top of lesson 03's split.
+2. Clip every initial portal by its ancestors.
+3. Push the result down the tree; discard solid fragments; gather portals that sit between two leaves.
+4. Detect and remove duplicates; remove degenerate polygons.
+5. Attach portals to the two leaves they connect; show a graph of connectivity.
+6. Test on small hand-built worlds; then on the lesson 02 test world.
+
+## Check yourself
+
+**Native**
+
+- [ ] `Portals` tests pass: counts for hand-built worlds, no portal in solid space, duplicates removed (two rooms + thick doorway -> door-sized portal(s))
+- [ ] Every non-solid leaf has at least one portal in the test world
+- [ ] L locks the current PVS draw set (collision off); L again unlocks; the checkbox matches
+- [ ] **Aux view** **Hidden leaves** draws culled leaves in one adjustable transparent color (default blue). Uncheck to hide. It does not draw in the main view
+
+**WASM**
+
+- [ ] Final portals draw the same shapes as native; leaf connectivity readout matches
+
+## Common mistakes
+
+- Different on-plane rule than the compiler (lost or duplicate portals)
+- Epsilon too tight in duplicate detection (near-duplicates survive)
+- Discarding fragments that touch solid on only one side
+- Mutating the master list while iterating it
+
+## Stretch
+
+Render the leaf graph and verify it is connected for a sealed level; a disconnected leaf is usually a compile or geometry bug.
+
+## Agent shortcut
+
+[agents/reproduce/08-portal-clipping.md](../../agents/reproduce/08-portal-clipping.md)
+
+## Next
+
+[09-pvs-theory.md](09-pvs-theory.md)
