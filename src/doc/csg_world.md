@@ -19,16 +19,24 @@ Brush CSG worlds for the application and lesson 13. Two-room script, a linear ro
 
 `Csg_gen_params` knobs (meters; defaults reproduce the original world):
 
-| Field                              | Default   | Meaning                                                                              |
-| ---------------------------------- | --------- | ------------------------------------------------------------------------------------ |
-| `room_count`, `seed`               | 2, 1      | Rooms (1..50) and RNG seed                                                           |
-| `room_min_m`, `room_max_m`         | 4, 6.5    | Room width and depth are drawn from this range (2..20)                               |
-| `hall_len_min_m`, `hall_len_max_m` | 0.75, 20  | Gap to every room is at least min; gap to the nearest room is at most max (0.75..60) |
-| `hall_width_m`                     | 1         | Hall and doorway width (0.5..3); rooms stay wide enough for a doorway                |
-| `room_height_m`, `hall_height_m`   | 2.5, 1.95 | Room ceiling above the floor (2..6); doorway top stays below it                      |
+| Field                              | Default    | Meaning                                                                              |
+| ---------------------------------- | ---------- | ------------------------------------------------------------------------------------ |
+| `room_count`, `seed`               | 2, 1       | Rooms (1..50) and RNG seed                                                           |
+| `room_min_m`, `room_max_m`         | 4, 6.5     | Room width and depth are drawn from this range (2..20)                               |
+| `hall_len_min_m`, `hall_len_max_m` | 0.75, 20   | Gap to every room is at least min; gap to the nearest room is at most max (0.75..60) |
+| `hall_width_m`                     | 1          | Hall and doorway width (0.5..3); rooms stay wide enough for a doorway                |
+| `room_height_m`, `hall_height_m`   | 2.5, 1.95  | Room ceiling above the floor (2..6); doorway top stays below it                      |
+| `levels`                           | 2          | Floor levels (1..4). 1 is the flat world                                             |
+| `level_rise_m`                     | 1.5        | Floor height difference between adjacent levels (1..4)                               |
+| `stair_chance`                     | 0.6        | Chance a new room is placed one level up or down from its neighbor (0..1)            |
+| `step_rise_m`, `step_run_m`        | 0.25, 0.30 | Riser height (0.1..0.4) and tread depth (0.2..1) of each step                        |
 
-Same parameters and seed rebuild the same random world. Rooms snap to 0.25 m. Placement scatters candidates in the build area; if none fits the hall-length range it attaches a room beside an existing one (mostly facing, so a straight hall fits; sometimes corner-offset for an L hall). Each room connects to the nearest earlier room with a hall. A hall meets each room with a full-width doorway on one wall, uses a straight run when the rooms face each other, and otherwise takes an L or Z route that stays out of the other rooms.
+Same parameters and seed rebuild the same random world. Rooms snap to 0.25 m. Placement scatters candidates in the build area; if none fits the hall-length range it attaches a room beside an existing one (mostly facing, so a straight hall fits; sometimes corner-offset for an L hall). Each room connects to the nearest earlier room with a hall.
+
+**Depth.** With `levels` > 1 each new room may sit one level up or down from the room it connects to (`stair_chance`). Its hall then carries a staircase: the leg with the longest straight run clear of both rooms and the other legs is cut as one cavity box per step (floor `step_rise_m` higher each step, ceiling `hall_height_m` above it), butted together; legs before it sit at the old floor and legs after it at the new one. If no leg is long enough the room stays on its neighbor's level. With more than one level every hall keeps at least one staircase length (`ceil(level_rise_m / step_rise_m) * step_run_m`) between rooms. Rooms still never overlap in plan, so levels are connected terraces, not stacked floors. `Csg_generated_world` reports `stair_count` and `level_count`; `spawn` and `look_target` sit at eye height above their room floors. The `(n, seed)` overloads build a flat world (`levels` 1).
+
+Carving does not rebuild a BSP of the growing solid for each cavity: every surface face is clipped to outside the new cavity, and each wall of the new cavity is kept only outside the earlier cavities (`carve_cavities_`). That keeps 50 rooms with stairs near 4 s. A hall meets each room with a full-width doorway on one wall, uses a straight run when the rooms face each other, and otherwise takes an L or Z route that stays out of the other rooms.
 
 ## Used by
 
-App viewer (`src/main.cpp` generates, compiles, and walks the result), tut13 viewer (scripted world), `WorldIo.RoundTripCsgRoomsWorld`, `Csg.ScriptedRoomsWorldIsSealedAndRoundTrips`, `Csg.GeneratedRoomsWorldIsSealed`, `Csg.RandomRoomsWorldIsSeededAndSealed`, `Csg.RandomRoomsSweepStaysSealed`, and `Csg.RandomRoomsFiveSeedOneHallsStayOnWalls`.
+App viewer (`src/main.cpp` generates, compiles, and walks the result), tut13 viewer (scripted world), `WorldIo.RoundTripCsgRoomsWorld`, `Csg.ScriptedRoomsWorldIsSealedAndRoundTrips`, `Csg.GeneratedRoomsWorldIsSealed`, `Csg.RandomRoomsWorldIsSeededAndSealed`, `Csg.RandomRoomsSweepStaysSealed`, `Csg.RandomRoomsFiveSeedOneHallsStayOnWalls`, `Csg.StairWorldsSealAndClimb`, `Csg.StairHallLiftsTheFloor`, `Csg.FlatLegacyOverloadStaysFlat`, and `Csg.ParallelStairsShareRiserPlanes`.

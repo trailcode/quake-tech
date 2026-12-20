@@ -138,6 +138,7 @@ struct Viewer_prefs
   bool      tree_open              = true;
   bool      aux_open               = true;
   bool      aux_show_frustum       = true;
+  bool      aux_follow_player = true;
   bool      aux_show_hidden_leaves = false;
   float     aux_hidden_leaf_alpha  = 0.35f;
   glm::vec3 aux_hidden_leaf_color  = glm::vec3(0.25f, 0.45f, 0.95f);
@@ -566,6 +567,7 @@ int main(int argc, char** argv)
       tree_view.open                 = prefs.tree_open;
       aux_view.open()                = prefs.aux_open;
       aux_view.show_frustum()        = prefs.aux_show_frustum;
+      aux_view.follow_player() = prefs.aux_follow_player;
       aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
       aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
       aux_view.hidden_leaf_color()   = prefs.aux_hidden_leaf_color;
@@ -1236,6 +1238,7 @@ int main(int argc, char** argv)
       ImGui::ShowDemoWindow(&show_demo);
 
     // Second pane: same mesh / PVS set / overlays as the main view; Earth navigation only (not in FPV).
+    aux_view.follow(camera.position);
     const bool aux_nav = !mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav,
                       [&](float sx, float sy, glm::vec3& out) -> bool
@@ -1460,6 +1463,7 @@ int main(int argc, char** argv)
     prefs.tree_open              = tree_view.open;
     prefs.aux_open               = aux_view.open();
     prefs.aux_show_frustum       = aux_view.show_frustum();
+    prefs.aux_follow_player = aux_view.follow_player();
     prefs.aux_show_hidden_leaves = aux_view.show_hidden_leaves();
     prefs.aux_hidden_leaf_alpha  = aux_view.hidden_leaf_alpha();
     prefs.aux_hidden_leaf_color  = aux_view.hidden_leaf_color();
@@ -1950,6 +1954,8 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_open = i != 0;
     else if (std::sscanf(line, "aux_show_frustum=%d", &i) == 1)
       prefs.aux_show_frustum = i != 0;
+    else if (std::sscanf(line, "aux_follow_player=%d", &i) == 1)
+      prefs.aux_follow_player = i != 0;
     else if (std::sscanf(line, "aux_show_hidden_leaves=%d", &i) == 1)
       prefs.aux_show_hidden_leaves = i != 0;
     else if (std::sscanf(line, "aux_hidden_leaf_alpha=%f", &v) == 1)
@@ -2030,6 +2036,7 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "tree_open=%d\n", prefs.tree_open ? 1 : 0);
   std::fprintf(f, "aux_open=%d\n", prefs.aux_open ? 1 : 0);
   std::fprintf(f, "aux_show_frustum=%d\n", prefs.aux_show_frustum ? 1 : 0);
+  std::fprintf(f, "aux_follow_player=%d\n", prefs.aux_follow_player ? 1 : 0);
   std::fprintf(f, "aux_show_hidden_leaves=%d\n", prefs.aux_show_hidden_leaves ? 1 : 0);
   std::fprintf(f, "aux_hidden_leaf_alpha=%.6f\n", prefs.aux_hidden_leaf_alpha);
   std::fprintf(f, "aux_hidden_leaf_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_color.x, prefs.aux_hidden_leaf_color.y,

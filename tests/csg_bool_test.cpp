@@ -504,3 +504,123 @@ TEST(Csg, RandomRoomsMaxCountBuildsAndSeals)
   EXPECT_FALSE(world.polygons.empty());
   EXPECT_TRUE(timings.sealed) << timings.validate_message;
 }
+
+TEST(Csg, StairWorldsSealAndClimb)
+{
+  int worlds_with_stairs = 0;
+  for (int n : {3, 5, 7})
+  {
+    for (uint32_t seed = 1; seed <= 6; ++seed)
+    {
+      Csg_gen_params p;
+      p.room_count   = n;
+      p.seed         = seed;
+      p.levels       = 3;
+      p.stair_chance = 1.0f;
+      Csg_world_timings         timings;
+      const Csg_generated_world world = csg_generate_random_world(p, timings);
+      EXPECT_FALSE(world.polygons.empty()) << "n=" << n << " seed=" << seed;
+      EXPECT_TRUE(timings.sealed) << "n=" << n << " seed=" << seed << " " << timings.validate_message;
+      EXPECT_GE(world.level_count, 1);
+      EXPECT_LE(world.level_count, 3);
+      if (world.stair_count > 0)
+      {
+        ++worlds_with_stairs;
+        EXPECT_GE(world.level_count, 2) << "n=" << n << " seed=" << seed;
+      }
+    }
+  }
+  EXPECT_GT(worlds_with_stairs, 0);
+}
+
+TEST(Csg, StairHallLiftsTheFloor)
+{
+  // Two rooms, one level apart: the first seed that builds a staircase must have spawn and look target
+  // at different heights, and the look target must sit in open space.
+  bool found = false;
+  for (uint32_t seed = 1; seed <= 30 && !found; ++seed)
+  {
+    Csg_gen_params p;
+    p.room_count   = 2;
+    p.seed         = seed;
+    p.levels       = 2;
+    p.stair_chance = 1.0f;
+    const Csg_generated_world world = csg_generate_random_world(p);
+    if (world.stair_count == 1)
+    {
+      found = true;
+      EXPECT_EQ(world.level_count, 2);
+      EXPECT_NE(world.spawn.z, world.look_target.z);
+      EXPECT_NEAR(std::abs(world.spawn.z - world.look_target.z), p.level_rise_m, 1.0e-3f);
+      const Bsp_leaf_tree tree = compile_bsp_leaf(world.polygons);
+      EXPECT_GE(bsp_find_leaf(tree, world.spawn), 0);
+      EXPECT_GE(bsp_find_leaf(tree, world.look_target), 0);
+      EXPECT_FALSE(classify_point_solid(tree, world.look_target));
+      EXPECT_FALSE(classify_point_solid(tree, world.spawn));
+    }
+  }
+  EXPECT_TRUE(found);
+}
+
+TEST(Csg, FlatLegacyOverloadStaysFlat)
+{
+  const Csg_generated_world world = csg_generate_random_world(5, 1u);
+  EXPECT_EQ(world.stair_count, 0);
+  EXPECT_EQ(world.level_count, 1);
+}
+
+// Two parallel staircases whose risers share planes. The faces on one plane face opposite ways, so a
+// polygon outside the first node's faces can still lie on a face stored behind it.
+TEST(Csg, ParallelStairsShareRiserPlanes)
+{
+  struct Box
+  {
+    float x0, x1, y0, y1, z0, z1;
+  };
+  const std::vector<Box> boxes = {
+    {22.25f, 26.5f, 9.25f, 13.75f, 0.25f, 2.75f},   {2.25f, 7.5f, 12.0f, 16.25f, 1.75f, 4.25f},
+    {14.0f, 18.75f, 15.25f, 19.25f, 1.75f, 4.25f},  {22.250f, 24.375f, 12.250f, 13.250f, 0.250f, 2.200f},
+    {21.950f, 22.250f, 12.250f, 13.250f, 0.500f, 2.450f}, {21.650f, 21.950f, 12.250f, 13.250f, 0.750f, 2.700f},
+    {21.350f, 21.650f, 12.250f, 13.250f, 1.000f, 2.950f}, {21.050f, 21.350f, 12.250f, 13.250f, 1.250f, 3.200f},
+    {20.750f, 21.050f, 12.250f, 13.250f, 1.500f, 3.450f}, {20.450f, 20.750f, 12.250f, 13.250f, 1.750f, 3.700f},
+    {4.875f, 20.450f, 12.250f, 13.250f, 1.750f, 3.700f},  {16.000f, 17.000f, 11.000f, 17.250f, 1.750f, 3.700f},
+    {22.250f, 24.375f, 11.000f, 12.000f, 0.250f, 2.200f}, {21.950f, 22.250f, 11.000f, 12.000f, 0.500f, 2.450f},
+    {21.650f, 21.950f, 11.000f, 12.000f, 0.750f, 2.700f}, {21.350f, 21.650f, 11.000f, 12.000f, 1.000f, 2.950f},
+    {21.050f, 21.350f, 11.000f, 12.000f, 1.250f, 3.200f}, {20.750f, 21.050f, 11.000f, 12.000f, 1.500f, 3.450f},
+    {20.450f, 20.750f, 11.000f, 12.000f, 1.750f, 3.700f}, {16.000f, 20.450f, 11.000f, 12.000f, 1.750f, 3.700f},
+  };
+
+  Csg_brush solid = csg_brush_box({0, 0, 0}, {30, 22, 6}, glm::mat4(1.0f), 0);
+  int       id    = 1;
+  for (const Box& b : boxes)
+  {
+    const Csg_brush             cavity = csg_brush_box({b.x0, b.y0, b.z0}, {b.x1, b.y1, b.z1}, glm::mat4(1.0f), id);
+    std::vector<Convex_polygon> faces;
+    for (const Csg_fragment& f : csg_clip(Csg_op::Difference, solid, cavity))
+      faces.push_back(f.polygon);
+    solid = csg_brush_from_faces(faces, glm::mat4(1.0f), 100 + id);
+    ++id;
+  }
+
+  // On the x = 20.75 plane between the two steps only the floor riser (z 1.5..1.75) and the ceiling riser
+  // (z 3.45..3.7) remain. Nothing may span the open overlap z 1.75..3.45.
+  int risers = 0;
+  for (const Convex_polygon& poly : solid.faces)
+  {
+    if (std::abs(poly.vertices[0].x - 20.75f) < 1.0e-3f && std::abs(poly.normal().x) > 0.9f)
+    {
+      ++risers;
+      float zmin = 1.0e9f;
+      float zmax = -1.0e9f;
+      for (const glm::vec3& v : poly.vertices)
+      {
+        zmin = std::min(zmin, v.z);
+        zmax = std::max(zmax, v.z);
+      }
+      const bool floor_riser   = zmin > 1.499f && zmax < 1.751f;
+      const bool ceiling_riser = zmin > 3.449f && zmax < 3.701f;
+      EXPECT_TRUE(floor_riser || ceiling_riser) << "z " << zmin << ".." << zmax;
+    }
+  }
+  EXPECT_EQ(risers, 4);
+}

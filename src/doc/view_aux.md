@@ -16,6 +16,8 @@ The main camera can sit in a leaf or FPV corridor while the aux camera orbits ou
 | `begin_pass` / `end_pass`                 | Clear color+depth render pass into the offscreen target                                                                            |
 | `view_proj` / `screen_ray`                | Aux camera matrices and a ray for a pixel inside the image                                                                         |
 | `open` / `hovered` / `camera`             | Window toggle, hover (for routing W/S away from the main Earth camera)                                                             |
+| `follow(player)`                          | Per frame: with **Follow player** on, moves the aux camera and pivot by the player's motion since the last call                    |
+| `follow_player`                           | Aux-pane **Follow player** checkbox (default on): the player stays in the same place in the pane; orbit, pan, zoom still work      |
 | `show_frustum`                            | Aux-pane **Camera frustum** checkbox; clip volume is drawn in this pass                                                            |
 | `show_active_portals`                     | Aux-pane **Active portals** checkbox; openings of the drawn leaf set                                                               |
 | `portal_edge_px`                          | Aux-pane **Edge px** slider; white portal edge width (default 2.5)                                                                 |

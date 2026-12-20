@@ -126,6 +126,35 @@ std::vector<Convex_polygon> clip_outside_planes_(const Convex_polygon& poly, con
 void clip_rec_(const Convex_polygon& poly, const Bsp_tree& tree, int32_t node, bool keep_inside, Csg_op op, bool from_a,
                std::vector<Convex_polygon>& out);
 
+// Gather the faces stored in nodes below `node` whose plane `poly` lies on. Follows only the branches `poly`
+// reaches, so the walk stays short.
+void collect_coplanar_faces_(const Bsp_tree& tree, int32_t node, const Convex_polygon& poly,
+                             std::vector<const Convex_polygon*>& out)
+{
+  if (node < 0)
+    return;
+  else
+  {
+    const Bsp_node&     bsp_node = tree.nodes[static_cast<size_t>(node)];
+    const Plane&        plane    = tree.planes[static_cast<size_t>(bsp_node.plane)];
+    const Polygon_class cls      = classify_polygon(plane, poly);
+    if (cls == Polygon_class::On)
+    {
+      for (uint32_t i = 0; i < bsp_node.polygon_count; ++i)
+        out.push_back(&tree.polygons[bsp_node.first_polygon + i]);
+    }
+    else if (cls == Polygon_class::Front)
+      collect_coplanar_faces_(tree, bsp_node.front, poly, out);
+    else if (cls == Polygon_class::Back)
+      collect_coplanar_faces_(tree, bsp_node.back, poly, out);
+    else
+    {
+      collect_coplanar_faces_(tree, bsp_node.front, poly, out);
+      collect_coplanar_faces_(tree, bsp_node.back, poly, out);
+    }
+  }
+}
+
 // Coplanar with a node: only the overlap with that node's face polygons uses coplanar policy.
 // The rest of the polygon (on the plane but outside those faces) is not on this boundary; the plane is not a
 // surface there, so the front and back subtrees agree and the front subtree classifies it.
@@ -135,9 +164,17 @@ void handle_coplanar_(const Convex_polygon& poly, const Bsp_tree& tree, const Bs
   std::vector<Convex_polygon> remainder;
   remainder.push_back(poly);
 
+  // Faces on this plane that face the other way were pushed behind the node at compile time. A polygon
+  // outside this node's own faces can still lie on one of them, so test those too.
+  std::vector<const Convex_polygon*> faces;
   for (uint32_t i = 0; i < bsp_node.polygon_count; ++i)
+    faces.push_back(&tree.polygons[bsp_node.first_polygon + i]);
+  collect_coplanar_faces_(tree, bsp_node.back, poly, faces);
+
+  for (const Convex_polygon* face_ptr : faces)
   {
-    const Convex_polygon&       face  = tree.polygons[bsp_node.first_polygon + i];
+    const Convex_polygon&       face  = *face_ptr;
+    const Plane                 face_plane{face.normal(), 0.0f};
     const std::vector<Plane>    edges = face_edge_planes_(face);
     std::vector<Convex_polygon> next_remainder;
     next_remainder.reserve(remainder.size());
@@ -150,7 +187,7 @@ void handle_coplanar_(const Convex_polygon& poly, const Bsp_tree& tree, const Bs
         const std::vector<Convex_polygon> overlap = clip_inside_planes_(piece, edges);
         for (const Convex_polygon& bit : overlap)
         {
-          if (usable_(bit) && keep_on_plane_(op, from_a, bit, plane))
+          if (usable_(bit) && keep_on_plane_(op, from_a, bit, face_plane))
             out.push_back(bit);
         }
         const std::vector<Convex_polygon> outside = clip_outside_planes_(piece, edges);

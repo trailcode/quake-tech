@@ -117,6 +117,7 @@ struct Viewer_prefs
   bool      tree_open            = true;
   bool      aux_open             = true;
   bool      aux_show_frustum     = true;
+  bool      aux_follow_player = true;
   bool      annotate_solid_faces = true;
   bool      annotate_solid_cell  = true;
   float     light_radius_m       = 12.0f;
@@ -413,6 +414,7 @@ int main(int argc, char** argv)
       tree_view.open                 = prefs.tree_open;
       aux_view.open()                = prefs.aux_open;
       aux_view.show_frustum()        = prefs.aux_show_frustum;
+      aux_view.follow_player() = prefs.aux_follow_player;
       tree_view.annotate_solid_faces = prefs.annotate_solid_faces;
       tree_view.annotate_solid_cell  = prefs.annotate_solid_cell;
       colors_open                    = prefs.colors_open;
@@ -866,6 +868,7 @@ int main(int argc, char** argv)
       ImGui::ShowDemoWindow(&show_demo);
 
     // Second pane: same mesh / overlays as the main view; Earth navigation only.
+    aux_view.follow(camera.position);
     const bool aux_nav = !mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav,
                       [&](float sx, float sy, glm::vec3& out) -> bool
@@ -1040,6 +1043,7 @@ int main(int argc, char** argv)
     prefs.tree_open            = tree_view.open;
     prefs.aux_open             = aux_view.open();
     prefs.aux_show_frustum     = aux_view.show_frustum();
+    prefs.aux_follow_player = aux_view.follow_player();
     prefs.annotate_solid_faces = tree_view.annotate_solid_faces;
     prefs.annotate_solid_cell  = tree_view.annotate_solid_cell;
     prefs.light_radius_m       = draw_opts.light_radius_m;
@@ -1458,6 +1462,8 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_open = i != 0;
     else if (std::sscanf(line, "aux_show_frustum=%d", &i) == 1)
       prefs.aux_show_frustum = i != 0;
+    else if (std::sscanf(line, "aux_follow_player=%d", &i) == 1)
+      prefs.aux_follow_player = i != 0;
     else if (std::sscanf(line, "annotate_solid_faces=%d", &i) == 1)
       prefs.annotate_solid_faces = i != 0;
     else if (std::sscanf(line, "annotate_solid_cell=%d", &i) == 1)
@@ -1518,6 +1524,7 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "tree_open=%d\n", prefs.tree_open ? 1 : 0);
   std::fprintf(f, "aux_open=%d\n", prefs.aux_open ? 1 : 0);
   std::fprintf(f, "aux_show_frustum=%d\n", prefs.aux_show_frustum ? 1 : 0);
+  std::fprintf(f, "aux_follow_player=%d\n", prefs.aux_follow_player ? 1 : 0);
   std::fprintf(f, "annotate_solid_faces=%d\n", prefs.annotate_solid_faces ? 1 : 0);
   std::fprintf(f, "annotate_solid_cell=%d\n", prefs.annotate_solid_cell ? 1 : 0);
   std::fprintf(f, "light_radius_m=%.6f\n", prefs.light_radius_m);

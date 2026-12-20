@@ -594,6 +594,19 @@ void append_center_hall_(std::vector<Hall_xy>& halls, float x0, float y0, float 
   halls.push_back(vertical);
 }
 
+// Run of one staircase between adjacent levels. Halls between rooms on different levels carry it, so
+// with more than one level every hall has at least this much straight gap.
+float stair_len_m_(const Csg_gen_params& p)
+{
+  if (p.levels > 1)
+    return std::ceil(p.level_rise_m / p.step_rise_m - 1.0e-4f) * p.step_run_m;
+  else
+    return 0.0f;
+}
+
+float hall_len_lo_(const Csg_gen_params& p) { return std::max(std::max(c_wall_m, p.hall_len_min_m), stair_len_m_(p)); }
+float hall_len_hi_(const Csg_gen_params& p) { return std::max(hall_len_lo_(p), p.hall_len_max_m); }
+
 // Manhattan gap between two room footprints: what the shortest hall between them has to span.
 float room_gap_(const Room_box& a, const Room_box& b)
 {
@@ -605,7 +618,7 @@ float room_gap_(const Room_box& a, const Room_box& b)
 // A candidate fits when it keeps `len_min` from every room and sits within `len_max` of the nearest one.
 bool room_fits_(const Room_box& cand, const std::vector<Room_box>& rooms, const Csg_gen_params& p)
 {
-  const float gap_min = std::max(c_wall_m, p.hall_len_min_m);
+  const float gap_min = hall_len_lo_(p);
   float       nearest = 1.0e9f;
   for (const Room_box& room : rooms)
   {
@@ -614,7 +627,7 @@ bool room_fits_(const Room_box& cand, const std::vector<Room_box>& rooms, const 
     else
       nearest = std::min(nearest, room_gap_(cand, room));
   }
-  return rooms.empty() || nearest <= p.hall_len_max_m + c_hall_eps_m;
+  return rooms.empty() || nearest <= hall_len_hi_(p) + c_hall_eps_m;
 }
 
 bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, float area, const Csg_gen_params& p, Room_box& out)
@@ -647,8 +660,8 @@ bool try_attach_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, con
   const float z0     = c_floor_z_m;
   const float z1     = c_floor_z_m + p.room_height_m;
   const float need   = p.hall_width_m + 2.0f * c_door_margin_m;
-  const float len_lo = std::max(c_wall_m, p.hall_len_min_m);
-  const float len_hi = std::max(len_lo, p.hall_len_max_m);
+  const float len_lo = hall_len_lo_(p);
+  const float len_hi = hall_len_hi_(p);
   for (int attempt = 0; attempt < c_place_tries; ++attempt)
   {
     const Room_box& anchor = rooms[static_cast<size_t>(rand_range_(rng, 0.0f, static_cast<float>(rooms.size()) - 0.001f))];
@@ -692,7 +705,7 @@ Room_box fallback_room_(const std::vector<Room_box>& rooms, const Csg_gen_params
 {
   float x0 = c_margin_m;
   for (const Room_box& room : rooms)
-    x0 = std::max(x0, room.max.x + std::max(c_wall_m, p.hall_len_min_m));
+    x0 = std::max(x0, room.max.x + hall_len_lo_(p));
   const float side = 0.5f * (p.room_min_m + p.room_max_m);
   return Room_box{{x0, c_margin_m, c_floor_z_m}, {x0 + side, c_margin_m + side, c_floor_z_m + p.room_height_m}};
 }
@@ -715,11 +728,228 @@ int nearest_room_(const std::vector<Room_box>& rooms, int index)
   return best;
 }
 
+// One hall cavity: a footprint plus its own floor and ceiling, so a staircase can step through it.
+struct Hall_box
+{
+  Hall_xy xy;
+  float   z0{0.0f};
+  float   z1{0.0f};
+};
+
+float level_floor_(const Csg_gen_params& p, int level) { return c_floor_z_m + static_cast<float>(level) * p.level_rise_m; }
+
+void push_flat_halls_(std::vector<Hall_box>& out, const std::vector<Hall_xy>& route, float floor_z, float height)
+{
+  for (const Hall_xy& xy : route)
+    out.push_back({xy, floor_z, floor_z + height});
+}
+
+bool hall_is_horizontal_(const Hall_xy& hall) { return hall.maxx - hall.minx >= hall.maxy - hall.miny; }
+
+float hall_lo_(const Hall_xy& hall, bool horizontal) { return horizontal ? hall.minx : hall.miny; }
+float hall_hi_(const Hall_xy& hall, bool horizontal) { return horizontal ? hall.maxx : hall.maxy; }
+
+// The leg's footprint restricted to [u0, u1] along its long axis.
+Hall_xy hall_span_(const Hall_xy& leg, bool horizontal, float u0, float u1)
+{
+  Hall_xy out = leg;
+  if (horizontal)
+  {
+    out.minx = u0;
+    out.maxx = u1;
+  }
+  else
+  {
+    out.miny = u0;
+    out.maxy = u1;
+  }
+  return out;
+}
+
+// Give the route a staircase from floor `fa` (room a side) to `fb` (room b side). The staircase goes in the
+// leg with the longest straight run clear of both rooms and the other legs. Legs before it sit at `fa`,
+// legs after it at `fb`. Each step is its own cavity box, butted against the next; the clipper resolves
+// the shared riser planes. Returns false (and writes nothing) when no leg is long enough.
+bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, const Room_box& b, float fa, float fb,
+                       const Csg_gen_params& p, std::vector<Hall_box>& out)
+{
+  const float dz = fb - fa;
+  const int   n  = std::max(1, static_cast<int>(std::ceil(std::abs(dz) / p.step_rise_m - 1.0e-4f)));
+  const float rise = dz / static_cast<float>(n);
+  const float length = static_cast<float>(n) * p.step_run_m;
+
+  int   best_leg  = -1;
+  float best_free = 0.0f;
+  float best_lo   = 0.0f;
+  float best_hi   = 0.0f;
+  for (size_t k = 0; k < route.size(); ++k)
+  {
+    const bool  horizontal = hall_is_horizontal_(route[k]);
+    const float leg_lo     = hall_lo_(route[k], horizontal);
+    const float leg_hi     = hall_hi_(route[k], horizontal);
+    const float mid        = 0.5f * (leg_lo + leg_hi);
+    float       lo         = leg_lo;
+    float       hi         = leg_hi;
+
+    std::vector<Hall_xy> blockers;
+    for (size_t j = 0; j < route.size(); ++j)
+    {
+      if (j != k)
+        blockers.push_back(route[j]);
+    }
+    const auto clip_to = [&](const Hall_xy& other)
+    {
+      const float o0 = hall_lo_(other, horizontal);
+      const float o1 = hall_hi_(other, horizontal);
+      if (0.5f * (o0 + o1) < mid)
+        lo = std::max(lo, o1);
+      else
+        hi = std::min(hi, o0);
+    };
+    for (const Hall_xy& other : blockers)
+    {
+      if (other.minx < route[k].maxx - c_hall_eps_m && other.maxx > route[k].minx + c_hall_eps_m &&
+          other.miny < route[k].maxy - c_hall_eps_m && other.maxy > route[k].miny + c_hall_eps_m)
+        clip_to(other);
+    }
+    for (const Room_box* room : {&a, &b})
+    {
+      const Hall_xy as_hall{room->min.x, room->min.y, room->max.x, room->max.y};
+      if (hall_overlaps_room_(route[k], *room))
+        clip_to(as_hall);
+    }
+
+    const float free_len = hi - lo;
+    if (free_len + c_hall_eps_m >= length && free_len > best_free)
+    {
+      best_leg  = static_cast<int>(k);
+      best_free = free_len;
+      best_lo   = lo;
+      best_hi   = hi;
+    }
+  }
+  if (best_leg < 0)
+    return false;
+
+  const Hall_xy& leg        = route[static_cast<size_t>(best_leg)];
+  const bool     horizontal = hall_is_horizontal_(leg);
+  const float    leg_lo     = hall_lo_(leg, horizontal);
+  const float    leg_hi     = hall_hi_(leg, horizontal);
+
+  // The a-side end is the one nearer the previous leg (or room a for the first leg).
+  glm::vec2 ref(0.5f * (a.min.x + a.max.x), 0.5f * (a.min.y + a.max.y));
+  if (best_leg > 0)
+  {
+    const Hall_xy& prev = route[static_cast<size_t>(best_leg) - 1];
+    ref                 = glm::vec2(0.5f * (prev.minx + prev.maxx), 0.5f * (prev.miny + prev.maxy));
+  }
+  const float ref_u = horizontal ? ref.x : ref.y;
+  const bool  up    = ref_u < 0.5f * (leg_lo + leg_hi); // a-side is the low end: the stair climbs toward +u
+
+  std::vector<Hall_box> boxes;
+  for (int k = 0; k < static_cast<int>(route.size()); ++k)
+  {
+    if (k < best_leg)
+      boxes.push_back({route[static_cast<size_t>(k)], fa, fa + p.hall_height_m});
+    else if (k > best_leg)
+      boxes.push_back({route[static_cast<size_t>(k)], fb, fb + p.hall_height_m});
+  }
+
+  const float s = up ? best_lo : best_hi; // where step 0 starts (a side of the stair)
+  const float e = up ? best_lo + length : best_hi - length;
+  const float dir = up ? 1.0f : -1.0f;
+
+  // Flat landing from the leg's a-side end up to the stair.
+  const float a_end = up ? leg_lo : leg_hi;
+  if (std::abs(s - a_end) > c_hall_eps_m)
+    boxes.push_back({hall_span_(leg, horizontal, std::min(a_end, s), std::max(a_end, s)),
+                     fa, fa + p.hall_height_m});
+
+  for (int i = 0; i < n; ++i)
+  {
+    const float u0    = s + dir * p.step_run_m * static_cast<float>(i);
+    const float u1    = s + dir * p.step_run_m * static_cast<float>(i + 1);
+    const float tread = fa + rise * static_cast<float>(i + 1);
+    boxes.push_back({hall_span_(leg, horizontal, std::min(u0, u1), std::max(u0, u1)), tread, tread + p.hall_height_m});
+  }
+
+  // Flat landing from the stair to the leg's b-side end.
+  const float b_end = up ? leg_hi : leg_lo;
+  if (std::abs(b_end - e) > c_hall_eps_m)
+    boxes.push_back({hall_span_(leg, horizontal, std::min(e, b_end), std::max(e, b_end)), fb, fb + p.hall_height_m});
+
+  for (const Hall_box& box : boxes)
+    out.push_back(box);
+  return true;
+}
+
+bool poly_overlaps_bounds_(const Convex_polygon& poly, const glm::vec3& bmin, const glm::vec3& bmax)
+{
+  glm::vec3 lo(1.0e9f);
+  glm::vec3 hi(-1.0e9f);
+  for (const glm::vec3& v : poly.vertices)
+  {
+    lo = glm::min(lo, v);
+    hi = glm::max(hi, v);
+  }
+  return csg_bounds_overlap(lo, hi, bmin, bmax);
+}
+
+Convex_polygon flip_winding_(Convex_polygon poly)
+{
+  std::reverse(poly.vertices.begin(), poly.vertices.end());
+  return poly;
+}
+
+// Hull minus every cavity, without rebuilding a BSP of the growing solid for each cut (that rebuild
+// dominated the generator once rooms were joined by staircases). Same result as subtracting one at a time:
+//   - each surface face is clipped to outside the new cavity (the cavity is a small tree), and
+//   - each wall of the new cavity survives only outside the earlier cavities, then faces into the cavity.
+// Coplanar walls shared with an earlier cavity are dropped from the later one, so each wall appears once.
+std::vector<Convex_polygon> carve_cavities_(const Csg_brush& hull, const std::vector<Csg_brush>& cavities)
+{
+  std::vector<Convex_polygon> surface = hull.faces;
+  for (size_t k = 0; k < cavities.size(); ++k)
+  {
+    const Csg_brush&            cut = cavities[k];
+    std::vector<Convex_polygon> next;
+    next.reserve(surface.size() + 8);
+    for (const Convex_polygon& face : surface)
+    {
+      if (!poly_overlaps_bounds_(face, cut.bounds_min, cut.bounds_max))
+        next.push_back(face);
+      else
+        csg_clip_poly_to_tree(face, cut.tree, cut.tree.root, false, Csg_op::Difference, true, next);
+    }
+
+    for (const Convex_polygon& wall : cut.faces)
+    {
+      std::vector<Convex_polygon> pieces{wall};
+      for (size_t j = 0; j < k && !pieces.empty(); ++j)
+      {
+        const Csg_brush&            prior = cavities[j];
+        std::vector<Convex_polygon> kept;
+        for (const Convex_polygon& piece : pieces)
+        {
+          if (!poly_overlaps_bounds_(piece, prior.bounds_min, prior.bounds_max))
+            kept.push_back(piece);
+          else
+            csg_clip_poly_to_tree(piece, prior.tree, prior.tree.root, false, Csg_op::Union, false, kept);
+        }
+        pieces.swap(kept);
+      }
+      for (const Convex_polygon& piece : pieces)
+        next.push_back(flip_winding_(piece));
+    }
+    surface.swap(next);
+  }
+  return surface;
+}
+
 Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_world_timings* timings)
 {
   const Csg_gen_params p = csg_gen_params_clamp(requested);
   g_hall_half_m          = 0.5f * p.hall_width_m;
-  const float door_z_m   = c_floor_z_m + p.hall_height_m;
   const float hull_z_m   = c_floor_z_m + p.room_height_m + 0.25f;
 
   Csg_generated_world out;
@@ -743,24 +973,60 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
       rooms.push_back(fallback_room_(rooms, p));
   }
 
-  std::vector<Hall_xy> halls;
+  // Level per room. A hall between rooms on different levels gets a staircase when one fits; otherwise
+  // the new room joins its neighbor's level. Flat worlds (levels 1) draw nothing extra from the RNG.
+  std::vector<int>      room_level(rooms.size(), 0);
+  std::vector<Hall_box> halls;
   halls.reserve(static_cast<size_t>(out.room_count * 3));
   for (int i = 1; i < out.room_count; ++i)
   {
     const int            prev = nearest_room_(rooms, i);
+    const int            lvl  = room_level[static_cast<size_t>(prev)];
     std::vector<Hall_xy> route;
-    if (route_hall_(rooms, prev, i, route))
+    const bool           routed = route_hall_(rooms, prev, i, route);
+    if (!routed)
     {
-      for (const Hall_xy& hall : route)
-        halls.push_back(hall);
-    }
-    else
-    {
+      route.clear();
       const glm::vec3 a = room_center_(rooms[static_cast<size_t>(prev)]);
       const glm::vec3 b = room_center_(rooms[static_cast<size_t>(i)]);
-      append_center_hall_(halls, a.x, a.y, b.x, b.y);
+      append_center_hall_(route, a.x, a.y, b.x, b.y);
     }
+
+    int  level   = lvl;
+    bool staired = false;
+    if (routed && p.levels > 1 && rand_range_(rng, 0.0f, 1.0f) < p.stair_chance)
+    {
+      const bool prefer_up = rand_range_(rng, 0.0f, 1.0f) < 0.5f;
+      for (int attempt = 0; attempt < 2 && !staired; ++attempt)
+      {
+        const int target = ((attempt == 0) == prefer_up) ? lvl + 1 : lvl - 1;
+        if (target >= 0 && target < p.levels)
+        {
+          staired = plan_stair_halls_(route, rooms[static_cast<size_t>(prev)], rooms[static_cast<size_t>(i)],
+                                      level_floor_(p, lvl), level_floor_(p, target), p, halls);
+          if (staired)
+          {
+            level = target;
+            ++out.stair_count;
+          }
+        }
+      }
+    }
+    if (!staired)
+      push_flat_halls_(halls, route, level_floor_(p, lvl), p.hall_height_m);
+    room_level[static_cast<size_t>(i)] = level;
   }
+
+  int level_min = room_level.front();
+  int level_max = room_level.front();
+  for (size_t i = 0; i < rooms.size(); ++i)
+  {
+    rooms[i].min.z = level_floor_(p, room_level[i]);
+    rooms[i].max.z = rooms[i].min.z + p.room_height_m;
+    level_min      = std::min(level_min, room_level[i]);
+    level_max      = std::max(level_max, room_level[i]);
+  }
+  out.level_count = level_max - level_min + 1;
 
   glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
   glm::vec3 hull_max(c_margin_m, c_margin_m, hull_z_m);
@@ -768,11 +1034,13 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   {
     hull_max.x = std::max(hull_max.x, room.max.x + c_margin_m);
     hull_max.y = std::max(hull_max.y, room.max.y + c_margin_m);
+    hull_max.z = std::max(hull_max.z, room.max.z + 0.25f);
   }
-  for (const Hall_xy& hall : halls)
+  for (const Hall_box& hall : halls)
   {
-    hull_max.x = std::max(hull_max.x, hall.maxx + c_margin_m);
-    hull_max.y = std::max(hull_max.y, hall.maxy + c_margin_m);
+    hull_max.x = std::max(hull_max.x, hall.xy.maxx + c_margin_m);
+    hull_max.y = std::max(hull_max.y, hall.xy.maxy + c_margin_m);
+    hull_max.z = std::max(hull_max.z, hall.z1 + 0.25f);
   }
 
   Csg_brush              solid = box_brush_(hull_min, hull_max, 0);
@@ -784,11 +1052,12 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
     cavities.push_back(box_brush_(room.min, room.max, id));
     ++id;
   }
-  for (const Hall_xy& hall : halls)
+  for (const Hall_box& box : halls)
   {
+    const Hall_xy& hall = box.xy;
     if (hall.maxx - hall.minx > c_hall_eps_m && hall.maxy - hall.miny > c_hall_eps_m)
     {
-      cavities.push_back(box_brush_({hall.minx, hall.miny, c_floor_z_m}, {hall.maxx, hall.maxy, door_z_m}, id));
+      cavities.push_back(box_brush_({hall.minx, hall.miny, box.z0}, {hall.maxx, hall.maxy, box.z1}, id));
       ++id;
     }
   }
@@ -796,10 +1065,10 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
     timings->brush_ms = ms_since_(t0);
 
   const auto t_clip = clock::now();
-  for (size_t i = 0; i < cavities.size(); ++i)
-    solid = subtract_(solid, cavities[i], id++);
+  Csg_brush  carved;
+  carved.faces = carve_cavities_(solid, cavities);
 
-  out.polygons = keep_interior_(solid, hull_min, hull_max);
+  out.polygons = keep_interior_(carved, hull_min, hull_max);
   if (timings != nullptr)
   {
     timings->clip_ms        = ms_since_(t_clip);
@@ -808,8 +1077,8 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
 
   const glm::vec3 first = room_center_(rooms.front());
   const glm::vec3 last  = room_center_(rooms.back());
-  out.spawn             = glm::vec3(first.x, first.y, c_eye_z_m);
-  out.look_target       = glm::vec3(last.x, last.y, c_eye_z_m);
+  out.spawn             = glm::vec3(first.x, first.y, rooms.front().min.z + (c_eye_z_m - c_floor_z_m));
+  out.look_target       = glm::vec3(last.x, last.y, rooms.back().min.z + (c_eye_z_m - c_floor_z_m));
   return out;
 }
 } // namespace
@@ -872,6 +1141,12 @@ Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params)
   p.hall_len_min_m = std::min(c_csg_hall_len_hi, std::max(c_csg_hall_len_lo, p.hall_len_min_m));
   p.hall_len_max_m = std::min(c_csg_hall_len_hi, std::max(p.hall_len_min_m, p.hall_len_max_m));
 
+  p.levels        = std::min(c_csg_levels_max, std::max(1, p.levels));
+  p.level_rise_m  = std::min(c_csg_level_rise_hi, std::max(c_csg_level_rise_lo, p.level_rise_m));
+  p.stair_chance  = std::min(1.0f, std::max(0.0f, p.stair_chance));
+  p.step_rise_m   = std::min(c_csg_step_rise_hi, std::max(c_csg_step_rise_lo, p.step_rise_m));
+  p.step_run_m    = std::min(c_csg_step_run_hi, std::max(c_csg_step_run_lo, p.step_run_m));
+
   // The doorway top stays below the ceiling.
   p.hall_height_m = std::min(p.room_height_m - 0.25f, std::max(1.50f, p.hall_height_m));
   return p;
@@ -895,6 +1170,7 @@ Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed)
   Csg_gen_params params;
   params.room_count = room_count;
   params.seed       = seed;
+  params.levels     = 1;
   return csg_generate_random_world(params);
 }
 
@@ -903,5 +1179,6 @@ Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg
   Csg_gen_params params;
   params.room_count = room_count;
   params.seed       = seed;
+  params.levels     = 1;
   return csg_generate_random_world(params, timings);
 }

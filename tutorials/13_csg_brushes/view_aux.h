@@ -22,6 +22,10 @@ class View_aux
   // Place the camera outside the world AABB looking toward its center.
   void reset_camera(const glm::vec3& world_min, const glm::vec3& world_max);
 
+  // Follow mode: call once per frame with the player position. The aux camera and its orbit pivot move by the
+  // player's motion, so the player stays at the same place in the pane. Moving the camera by hand still works.
+  void follow(const glm::vec3& player_position);
+
   // ImGui window: resize the offscreen target to the content region, show the last frame's color,
   // and apply Google Earth orbit / pan / zoom only while the pointer is over the image (not FPV).
   // pick_pivot (optional): on LMB click, map screen coords to a world pivot for orbit.
@@ -42,6 +46,8 @@ class View_aux
   const glm::vec3&  hidden_leaf_color() const { return m_hidden_leaf_color; }
   float&            hidden_leaf_alpha() { return m_hidden_leaf_alpha; }
   float             hidden_leaf_alpha() const { return m_hidden_leaf_alpha; }
+  bool  follow_player() const { return m_follow_player; }
+  bool& follow_player() { return m_follow_player; }
   bool              hovered() const { return m_hovered; }
   Camera&       camera() { return m_camera; }
   const Camera& camera() const { return m_camera; }
@@ -82,6 +88,12 @@ class View_aux
   float      m_orbit_last_y{0.0f};
 
   bool      m_open{true};
+
+  bool      m_follow_player{true};
+
+  bool      m_follow_valid{false};
+
+  glm::vec3 m_follow_last{0.0f};
   bool      m_show_frustum{true};
   bool      m_show_active_portals{true};
   float     m_portal_edge_px{2.5f};

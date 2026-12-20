@@ -156,6 +156,7 @@ struct Viewer_prefs
   bool      tree_open               = true;
   bool      aux_open                = true;
   bool      aux_show_frustum        = true;
+  bool      aux_follow_player = true;
   bool      aux_show_active_portals = true;
   float     aux_portal_edge_px      = 2.5f;
   bool      aux_show_hidden_leaves  = false;
@@ -698,6 +699,7 @@ int main(int argc, char** argv)
       tree_view.open                 = prefs.tree_open;
       aux_view.open()                = prefs.aux_open;
       aux_view.show_frustum()        = prefs.aux_show_frustum;
+      aux_view.follow_player() = prefs.aux_follow_player;
       aux_view.show_active_portals() = prefs.aux_show_active_portals;
       aux_view.portal_edge_px()      = prefs.aux_portal_edge_px;
       aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
@@ -1044,6 +1046,14 @@ int main(int argc, char** argv)
       ImGui::SliderFloat("Hall width (m)", &gen_params.hall_width_m, c_csg_hall_width_lo, c_csg_hall_width_hi, "%.2f");
       ImGui::SliderFloat("Room height (m)", &gen_params.room_height_m, c_csg_room_height_lo, c_csg_room_height_hi, "%.2f");
       ImGui::SliderFloat("Hall height (m)", &gen_params.hall_height_m, 1.5f, c_csg_room_height_hi - 0.25f, "%.2f");
+      ImGui::SeparatorText("Depth (stairs)");
+      ImGui::SliderInt("Levels", &gen_params.levels, 1, c_csg_levels_max);
+      ImGui::SliderFloat("Level rise (m)", &gen_params.level_rise_m, c_csg_level_rise_lo, c_csg_level_rise_hi, "%.2f");
+      ImGui::SliderFloat("Stair chance", &gen_params.stair_chance, 0.0f, 1.0f, "%.2f");
+      ImGui::SliderFloat("Step rise (m)", &gen_params.step_rise_m, c_csg_step_rise_lo, c_csg_step_rise_hi, "%.2f");
+      ImGui::SliderFloat("Step run (m)", &gen_params.step_run_m, c_csg_step_run_lo, c_csg_step_run_hi, "%.2f");
+      ImGui::TextDisabled("Rooms on other levels are joined by a staircase in the hall; with Levels > 1 halls");
+      ImGui::TextDisabled("keep at least one staircase length between rooms.");
       if (ImGui::Button("Reset generator"))
         gen_params = Csg_gen_params{};
       ImGui::SameLine();
@@ -1066,6 +1076,7 @@ int main(int argc, char** argv)
       camera.look_at(generated.look_target);
       los_target = generated.look_target;
     }
+    ImGui::Text("Levels used %d  staircases %d", generated.level_count, generated.stair_count);
     ImGui::Text("Brush %.2f ms  clip %.2f ms  faces %zu", csg_timings.brush_ms, csg_timings.clip_ms,
                 csg_timings.fragment_count);
     ImGui::Text("CSG compile leaf %.2f ms  portal %.2f ms  PVS %.2f ms", csg_timings.leaf_ms, csg_timings.portal_ms,
@@ -1472,6 +1483,7 @@ int main(int argc, char** argv)
       ImGui::ShowDemoWindow(&show_demo);
 
     // Second pane: same mesh / PVS set / overlays as the main view; Earth navigation only (not in FPV).
+    aux_view.follow(camera.position);
     const bool aux_nav = !mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav,
                       [&](float sx, float sy, glm::vec3& out) -> bool
@@ -1802,6 +1814,7 @@ int main(int argc, char** argv)
     prefs.tree_open               = tree_view.open;
     prefs.aux_open                = aux_view.open();
     prefs.aux_show_frustum        = aux_view.show_frustum();
+    prefs.aux_follow_player = aux_view.follow_player();
     prefs.aux_show_active_portals = aux_view.show_active_portals();
     prefs.aux_portal_edge_px      = aux_view.portal_edge_px();
     prefs.aux_show_hidden_leaves  = aux_view.show_hidden_leaves();
@@ -2309,6 +2322,8 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_open = i != 0;
     else if (std::sscanf(line, "aux_show_frustum=%d", &i) == 1)
       prefs.aux_show_frustum = i != 0;
+    else if (std::sscanf(line, "aux_follow_player=%d", &i) == 1)
+      prefs.aux_follow_player = i != 0;
     else if (std::sscanf(line, "aux_show_active_portals=%d", &i) == 1)
       prefs.aux_show_active_portals = i != 0;
     else if (std::sscanf(line, "aux_portal_edge_px=%f", &v) == 1)
@@ -2408,6 +2423,7 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "tree_open=%d\n", prefs.tree_open ? 1 : 0);
   std::fprintf(f, "aux_open=%d\n", prefs.aux_open ? 1 : 0);
   std::fprintf(f, "aux_show_frustum=%d\n", prefs.aux_show_frustum ? 1 : 0);
+  std::fprintf(f, "aux_follow_player=%d\n", prefs.aux_follow_player ? 1 : 0);
   std::fprintf(f, "aux_show_active_portals=%d\n", prefs.aux_show_active_portals ? 1 : 0);
   std::fprintf(f, "aux_portal_edge_px=%.6f\n", prefs.aux_portal_edge_px);
   std::fprintf(f, "aux_show_hidden_leaves=%d\n", prefs.aux_show_hidden_leaves ? 1 : 0);

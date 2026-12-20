@@ -38,8 +38,21 @@ void View_aux::reset_camera(const glm::vec3& world_min, const glm::vec3& world_m
   const glm::vec3 extent = world_max - world_min;
   const float     radius = 0.5f * glm::length(extent);
   m_orbit_pivot          = center;
+  m_follow_valid = false;
   m_camera.position      = center + glm::vec3(-radius * 1.6f, -radius * 1.2f, radius * 0.9f);
   m_camera.look_at(center);
+}
+
+void View_aux::follow(const glm::vec3& player_position)
+{
+  if (m_follow_player && m_follow_valid)
+  {
+    const glm::vec3 delta = player_position - m_follow_last;
+    m_camera.position += delta;
+    m_orbit_pivot += delta;
+  }
+  m_follow_last  = player_position;
+  m_follow_valid = true;
 }
 
 void View_aux::release_targets_()
@@ -196,6 +209,9 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     return;
   }
 
+  ImGui::Checkbox("Follow player", &m_follow_player);
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("Pan this view with the player so the player stays in the same place.");
   ImGui::Checkbox("Camera frustum", &m_show_frustum);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Main camera clip volume. Drawn only in this pane (the eye sits inside it).");

@@ -13,7 +13,7 @@ BSP tree clipper for brush CSG (lesson 13). Pushes polygons through another brus
 
 Boolean rules match `csg_bool` and the lesson-12 box fixtures (volume/area oracle in `csg_fixture`).
 
-A polygon coplanar with a node uses the coplanar policy only where it overlaps that node's face polygons. The rest of it (on the plane, outside those faces) continues down the front subtree, so a cavity wall that is flush with part of an earlier cut keeps its remainder. `src/` only; `tutorials/13_csg_brushes/csg_clip.*` stays the lesson snapshot.
+A polygon coplanar with a node uses the coplanar policy only where it overlaps that node's face polygons. Faces on that plane that face the other way sit behind the node (the compiler pushes opposite-facing polygons back), so the clipper also gathers those (`collect_coplanar_faces_`) and applies the coplanar policy to them. The rest of it (on the plane, outside every such face) continues down the front subtree, so a cavity wall that is flush with part of an earlier cut keeps its remainder. `src/` only; `tutorials/13_csg_brushes/csg_clip.*` stays the lesson snapshot.
 
 ## Used by
 

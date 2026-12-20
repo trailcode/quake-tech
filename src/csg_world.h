@@ -36,6 +36,8 @@ struct Csg_generated_world
   glm::vec3                   look_target{0.0f};
   uint32_t                    seed{1};
   int                         room_count{1};
+  int                         stair_count{0};   // staircases carved between rooms on different levels
+  int                         level_count{1};   // distinct floor levels actually used
 };
 
 constexpr int c_csg_rooms_min = 1;
@@ -60,6 +62,16 @@ struct Csg_gen_params
   float    hall_width_m{1.0f};
   float    room_height_m{2.5f};
   float    hall_height_m{1.95f};
+
+  // 3D depth: rooms sit on up to `levels` floors, `level_rise_m` apart. A hall between rooms on
+  // different levels carries a staircase (`step_rise_m` per step, `step_run_m` deep) inside its
+  // straight run, so those halls keep at least one staircase length between the rooms.
+  // `levels` 1 is the flat world.
+  int   levels{2};
+  float level_rise_m{1.5f};
+  float stair_chance{0.6f};
+  float step_rise_m{0.25f};
+  float step_run_m{0.30f};
 };
 
 constexpr float c_csg_room_size_lo   = 2.0f;
@@ -70,6 +82,13 @@ constexpr float c_csg_hall_width_lo  = 0.5f;
 constexpr float c_csg_hall_width_hi  = 3.0f;
 constexpr float c_csg_room_height_lo = 2.0f;
 constexpr float c_csg_room_height_hi = 6.0f;
+constexpr int   c_csg_levels_max     = 4;
+constexpr float c_csg_level_rise_lo  = 1.0f;
+constexpr float c_csg_level_rise_hi  = 4.0f;
+constexpr float c_csg_step_rise_lo   = 0.10f;
+constexpr float c_csg_step_rise_hi   = 0.40f;
+constexpr float c_csg_step_run_lo    = 0.20f;
+constexpr float c_csg_step_run_hi    = 1.00f;
 
 // Clamp every field to its legal range and keep min <= max. Idempotent.
 Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params);
@@ -87,6 +106,7 @@ std::vector<Convex_polygon> csg_generate_rooms_world(int room_count);
 std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings);
 
 // Seeded random rooms with L-corridors. Same seed and room count rebuild the same world.
+// These two overloads build a flat world (`levels` 1); pass `Csg_gen_params` for stairs.
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed);
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings);
 
