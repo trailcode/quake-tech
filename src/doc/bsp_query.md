@@ -4,23 +4,25 @@ Queries against a compiled solid node tree ([bsp_compile_node.md](bsp_compile_no
 
 ## API
 
-| Member                                  | Purpose                                                                     |
-| --------------------------------------- | --------------------------------------------------------------------------- |
-| `classify_point_solid(tree, p)`         | True if the point is in solid space                                         |
-| `line_of_sight_clear(tree, a, b)`       | True if nothing blocks the segment a -> b                                   |
-| `bsp_back_to_front(tree, eye, out)`     | Polygon indices (into `tree.polygons`), farthest first, for painter's order |
-| `bsp_find_path(tree, p, path)`          | Nodes a point visits (front or back per step); returns the terminator       |
-| `bsp_polygon_owners(tree)`              | Per polygon in `tree.polygons`, the owning node index                       |
-| `bsp_subtree_nodes(tree, node)`         | Per node, 1 for `node` and everything below it                              |
-| `bsp_nodes_in_view(tree, vp, eye, out)` | Per node, 1 if its polygons face the eye and are not frustum-culled         |
+| Member                                      | Purpose                                                                      |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `classify_point_solid(tree, p)`             | True if the point is in solid space                                          |
+| `line_of_sight_clear(tree, a, b)`           | True if nothing blocks the segment a -> b                                    |
+| `bsp_aabb_overlaps_solid(tree, mins, maxs)` | True if the box overlaps solid or a wall by more than 1 mm; touching is free |
+| `bsp_back_to_front(tree, eye, out)`         | Polygon indices (into `tree.polygons`), farthest first, for painter's order  |
+| `bsp_find_path(tree, p, path)`              | Nodes a point visits (front or back per step); returns the terminator        |
+| `bsp_polygon_owners(tree)`                  | Per polygon in `tree.polygons`, the owning node index                        |
+| `bsp_subtree_nodes(tree, node)`             | Per node, 1 for `node` and everything below it                               |
+| `bsp_nodes_in_view(tree, vp, eye, out)`     | Per node, 1 if its polygons face the eye and are not frustum-culled          |
 
 Leaf-tree overloads (lesson 06, `Bsp_leaf_tree`):
 
-| Member                            | Purpose                                                                  |
-| --------------------------------- | ------------------------------------------------------------------------ |
-| `bsp_find_leaf(tree, p)`          | The leaf that holds the point, or -1 when solid; iterative (no recursion) |
-| `classify_point_solid(tree, p)`   | True if the point is in solid space (same answer as the node tree)       |
-| `line_of_sight_clear(tree, a, b)` | True if nothing blocks the segment a -> b (same answer as the node tree) |
+| Member                                      | Purpose                                                                   |
+| ------------------------------------------- | ------------------------------------------------------------------------- |
+| `bsp_find_leaf(tree, p)`                    | The leaf that holds the point, or -1 when solid; iterative (no recursion) |
+| `classify_point_solid(tree, p)`             | True if the point is in solid space (same answer as the node tree)        |
+| `line_of_sight_clear(tree, a, b)`           | True if nothing blocks the segment a -> b (same answer as the node tree)  |
+| `bsp_aabb_overlaps_solid(tree, mins, maxs)` | Same box test as the node tree                                            |
 
 ## Rules
 
@@ -31,6 +33,7 @@ Leaf-tree overloads (lesson 06, `Bsp_leaf_tree`):
 - Recursion depth equals tree depth (the tree-viewer helpers are iterative).
 - `bsp_find_path` uses the same rule as `classify_point_solid` (on the plane goes front), so its terminator agrees with it.
 - `bsp_nodes_in_view` is a viewer aid, not a visibility algorithm: the eye must be strictly on the plane's front side (more than `c_plane_epsilon`), and a polygon counts unless all its vertices are outside the same clip plane (`x < -w`, `x > w`, `y < -w`, `y > w`, `z < 0`, `z > w`; WebGPU depth 0..1). Occlusion is ignored, which is the gap a PVS closes.
+- `bsp_aabb_overlaps_solid` is true when the box center is in solid space, or when any world polygon intersects the box by more than 1 mm (separating-axis test). A box that only touches a wall is not overlapping, so collision can slide along that wall.
 
 ### Leaf-tree rules (lesson 06)
 
@@ -41,4 +44,4 @@ Leaf-tree overloads (lesson 06, `Bsp_leaf_tree`):
 
 ## Used by
 
-`tutorials/04_bsp_node_compiler/main.cpp` (and later snapshots): painter's draw, the line-of-sight readout, and the viewer helpers that feed `ui_bsp_tree.*` ([ui_bsp_tree.md](ui_bsp_tree.md)). `tutorials/06_bsp_leaf_compiler/main.cpp` adds camera collision (axis-by-axis slide with a standing player probe: 0.25 m XY, 0.12 m up, 1.20 m down) and the leaf readouts on the leaf tree; the node tree's readouts stay as the oracle.
+`tutorials/04_bsp_node_compiler/main.cpp` (and later snapshots): painter's draw, the line-of-sight readout, and the viewer helpers that feed `ui_bsp_tree.*` ([ui_bsp_tree.md](ui_bsp_tree.md)). `tutorials/06_bsp_leaf_compiler/main.cpp` adds camera collision (axis-by-axis slide of the standing player box: 5 ft 9 in tall, 0.25 m XY, 0.11 m up, 1.64 m down) and the leaf readouts on the leaf tree; the node tree's readouts stay as the oracle.

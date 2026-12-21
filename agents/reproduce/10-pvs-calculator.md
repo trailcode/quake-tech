@@ -14,7 +14,7 @@ Read first:
 Goal:
 - clip_portal_points: polygon-vs-plane clip returning the kept part (copies only)
 - clip_to_anti_penumbra: repeated single-plane clip; discard when < 3 points remain
-- calc_portal_vis: recursion source portal -> neighbor leaf -> targets filtered by possible bits -> clipped target becomes new source; mark visible leaves in actual bits
+- calc_portal_vis: recursion source portal -> neighbor leaf -> targets filtered by possible bits and by the plane of the opening just crossed -> from the second opening on, clip the target to separators built from (source, pass) in both orders, never from the target itself; the root winding is also clipped to the back of each accepted portal; the clipped target becomes the new pass; mark visible leaves in actual bits
 - write_leaf_pvs: per-leaf union of owned portals' actual bits (leaf sees itself), RLE-encoded (phase 05 format)
 - render_world v3 uses the real PVS; ImGui shows PVS size, drawn leaves vs total, compile time
 - Progress callback and cancel; no pthreads on WASM (single thread; small levels or load a precompiled result)

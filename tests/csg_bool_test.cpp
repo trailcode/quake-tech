@@ -12,6 +12,7 @@
 #include "pvs_calc.h"
 #include "render_overlay.h"
 #include "world_io.h"
+#include "world_validate.h"
 
 #include <gtest/gtest.h>
 
@@ -493,6 +494,29 @@ TEST(Csg, RandomRoomsHonorSizeAndHallParams)
   }
 }
 
+TEST(Csg, ScaledStairWorldSealsWithoutAHairline)
+{
+  // 7 in / 11 in steps do not land on the 0.25 m wall grid. A step that misses a crossing wall by a
+  // fraction of a millimeter used to leave a hairline whose back sample was empty.
+  for (int rooms : {20, 50})
+  {
+    for (uint32_t seed = 1; seed <= 3; ++seed)
+    {
+      Csg_gen_params p;
+      p.room_count                    = rooms;
+      p.seed                          = seed;
+      const Csg_generated_world world = csg_generate_random_world(p);
+      ASSERT_FALSE(world.polygons.empty()) << "rooms=" << rooms << " seed=" << seed;
+      const Bsp_leaf_tree tree = compile_bsp_leaf(world.polygons);
+      glm::vec3           lo(0.0f);
+      glm::vec3           hi(1.0f);
+      polygon_bounds(world.polygons, lo, hi);
+      const World_check check = validate_compiled_world(tree, lo, hi);
+      EXPECT_TRUE(check.ok) << "rooms=" << rooms << " seed=" << seed << " " << check.message;
+    }
+  }
+}
+
 TEST(Csg, RandomRoomsMaxCountBuildsAndSeals)
 {
   Csg_gen_params p;
@@ -541,10 +565,10 @@ TEST(Csg, StairHallLiftsTheFloor)
   for (uint32_t seed = 1; seed <= 30 && !found; ++seed)
   {
     Csg_gen_params p;
-    p.room_count   = 2;
-    p.seed         = seed;
-    p.levels       = 2;
-    p.stair_chance = 1.0f;
+    p.room_count                    = 2;
+    p.seed                          = seed;
+    p.levels                        = 2;
+    p.stair_chance                  = 1.0f;
     const Csg_generated_world world = csg_generate_random_world(p);
     if (world.stair_count == 1)
     {
@@ -578,16 +602,16 @@ TEST(Csg, ParallelStairsShareRiserPlanes)
     float x0, x1, y0, y1, z0, z1;
   };
   const std::vector<Box> boxes = {
-    {22.25f, 26.5f, 9.25f, 13.75f, 0.25f, 2.75f},   {2.25f, 7.5f, 12.0f, 16.25f, 1.75f, 4.25f},
-    {14.0f, 18.75f, 15.25f, 19.25f, 1.75f, 4.25f},  {22.250f, 24.375f, 12.250f, 13.250f, 0.250f, 2.200f},
-    {21.950f, 22.250f, 12.250f, 13.250f, 0.500f, 2.450f}, {21.650f, 21.950f, 12.250f, 13.250f, 0.750f, 2.700f},
-    {21.350f, 21.650f, 12.250f, 13.250f, 1.000f, 2.950f}, {21.050f, 21.350f, 12.250f, 13.250f, 1.250f, 3.200f},
-    {20.750f, 21.050f, 12.250f, 13.250f, 1.500f, 3.450f}, {20.450f, 20.750f, 12.250f, 13.250f, 1.750f, 3.700f},
-    {4.875f, 20.450f, 12.250f, 13.250f, 1.750f, 3.700f},  {16.000f, 17.000f, 11.000f, 17.250f, 1.750f, 3.700f},
-    {22.250f, 24.375f, 11.000f, 12.000f, 0.250f, 2.200f}, {21.950f, 22.250f, 11.000f, 12.000f, 0.500f, 2.450f},
-    {21.650f, 21.950f, 11.000f, 12.000f, 0.750f, 2.700f}, {21.350f, 21.650f, 11.000f, 12.000f, 1.000f, 2.950f},
-    {21.050f, 21.350f, 11.000f, 12.000f, 1.250f, 3.200f}, {20.750f, 21.050f, 11.000f, 12.000f, 1.500f, 3.450f},
-    {20.450f, 20.750f, 11.000f, 12.000f, 1.750f, 3.700f}, {16.000f, 20.450f, 11.000f, 12.000f, 1.750f, 3.700f},
+      {22.25f, 26.5f, 9.25f, 13.75f, 0.25f, 2.75f},         {2.25f, 7.5f, 12.0f, 16.25f, 1.75f, 4.25f},
+      {14.0f, 18.75f, 15.25f, 19.25f, 1.75f, 4.25f},        {22.250f, 24.375f, 12.250f, 13.250f, 0.250f, 2.200f},
+      {21.950f, 22.250f, 12.250f, 13.250f, 0.500f, 2.450f}, {21.650f, 21.950f, 12.250f, 13.250f, 0.750f, 2.700f},
+      {21.350f, 21.650f, 12.250f, 13.250f, 1.000f, 2.950f}, {21.050f, 21.350f, 12.250f, 13.250f, 1.250f, 3.200f},
+      {20.750f, 21.050f, 12.250f, 13.250f, 1.500f, 3.450f}, {20.450f, 20.750f, 12.250f, 13.250f, 1.750f, 3.700f},
+      {4.875f, 20.450f, 12.250f, 13.250f, 1.750f, 3.700f},  {16.000f, 17.000f, 11.000f, 17.250f, 1.750f, 3.700f},
+      {22.250f, 24.375f, 11.000f, 12.000f, 0.250f, 2.200f}, {21.950f, 22.250f, 11.000f, 12.000f, 0.500f, 2.450f},
+      {21.650f, 21.950f, 11.000f, 12.000f, 0.750f, 2.700f}, {21.350f, 21.650f, 11.000f, 12.000f, 1.000f, 2.950f},
+      {21.050f, 21.350f, 11.000f, 12.000f, 1.250f, 3.200f}, {20.750f, 21.050f, 11.000f, 12.000f, 1.500f, 3.450f},
+      {20.450f, 20.750f, 11.000f, 12.000f, 1.750f, 3.700f}, {16.000f, 20.450f, 11.000f, 12.000f, 1.750f, 3.700f},
   };
 
   Csg_brush solid = csg_brush_box({0, 0, 0}, {30, 22, 6}, glm::mat4(1.0f), 0);
@@ -623,4 +647,122 @@ TEST(Csg, ParallelStairsShareRiserPlanes)
     }
   }
   EXPECT_EQ(risers, 4);
+}
+
+// Sloped stair ceilings add tilted faces; a flat roof keeps every face axis-aligned.
+TEST(Csg, StairCeilingModesSlopeOrStayFlat)
+{
+  const auto tilted_faces = [](const Csg_generated_world& world)
+  {
+    size_t tilted = 0;
+    for (const Convex_polygon& poly : world.polygons)
+    {
+      const glm::vec3 n = poly.normal();
+      if (std::abs(n.z) > 0.01f && std::abs(n.z) < 0.99f)
+        ++tilted;
+    }
+    return tilted;
+  };
+
+  int sloped_worlds = 0;
+  for (uint32_t seed = 1; seed <= 12; ++seed)
+  {
+    Csg_gen_params p;
+    p.room_count   = 3;
+    p.seed         = seed;
+    p.levels       = 2;
+    p.stair_chance = 1.0f;
+
+    p.stair_ceiling = c_csg_stair_ceiling_sloped;
+    Csg_world_timings         t_sloped;
+    const Csg_generated_world sloped = csg_generate_random_world(p, t_sloped);
+    EXPECT_TRUE(t_sloped.sealed) << "sloped seed=" << seed << " " << t_sloped.validate_message;
+
+    p.stair_ceiling = c_csg_stair_ceiling_flat;
+    Csg_world_timings         t_flat;
+    const Csg_generated_world flat = csg_generate_random_world(p, t_flat);
+    EXPECT_TRUE(t_flat.sealed) << "flat seed=" << seed << " " << t_flat.validate_message;
+    EXPECT_EQ(tilted_faces(flat), 0u) << "seed=" << seed;
+
+    if (sloped.stair_count > 0)
+    {
+      ++sloped_worlds;
+      EXPECT_GT(tilted_faces(sloped), 0u) << "seed=" << seed;
+    }
+  }
+  EXPECT_GT(sloped_worlds, 0);
+
+  Csg_gen_params random_mode;
+  random_mode.stair_ceiling = 99;
+  EXPECT_EQ(csg_gen_params_clamp(random_mode).stair_ceiling, c_csg_stair_ceiling_random);
+}
+
+// The standing box is 1.64 m below the eyes. A stair riser is shorter than that, so an eye-height ray
+// clears it; the box must still report the overlap.
+TEST(Csg, StairRiserOverlapsTheStandingBox)
+{
+  constexpr float c_half_xy  = 0.25f;
+  constexpr float c_below    = 1.6383f;
+  constexpr float c_above    = 0.1143f;
+  constexpr float c_eye_rise = 1.6383f;
+
+  bool found = false;
+  for (uint32_t seed = 1; seed <= 20 && !found; ++seed)
+  {
+    Csg_gen_params p;
+    p.room_count                    = 2;
+    p.seed                          = seed;
+    p.levels                        = 2;
+    p.stair_chance                  = 1.0f;
+    const Csg_generated_world world = csg_generate_random_world(p);
+    if (world.stair_count < 1)
+      continue;
+
+    const Bsp_leaf_tree tree = compile_bsp_leaf(world.polygons);
+    for (const Convex_polygon& poly : world.polygons)
+    {
+      const glm::vec3 n = poly.normal();
+      if (std::abs(n.z) > 0.1f || std::abs(n.x) + std::abs(n.y) < 0.9f)
+        continue;
+
+      float     z0 = poly.vertices[0].z;
+      float     z1 = z0;
+      glm::vec3 mid(0.0f);
+      for (const glm::vec3& v : poly.vertices)
+      {
+        z0 = std::min(z0, v.z);
+        z1 = std::max(z1, v.z);
+        mid += v;
+      }
+      mid /= static_cast<float>(poly.vertices.size());
+      if (z1 - z0 < 0.15f || z1 - z0 > 0.22f)
+        continue;
+      if (z1 > world.spawn.z - 0.05f)
+        continue; // the riser top is below the eyes, so an eye-height ray can miss it
+
+      const glm::vec3 eye_clear = glm::vec3(mid.x, mid.y, z0 + c_eye_rise) + n * (c_half_xy + 0.05f);
+      const glm::vec3 eye_hit   = glm::vec3(mid.x, mid.y, z0 + c_eye_rise) - n * 0.05f;
+      const glm::vec3 half(c_half_xy, c_half_xy, 0.5f * (c_below + c_above));
+      auto            box_of = [&](const glm::vec3& eye, glm::vec3& mins, glm::vec3& maxs)
+      {
+        glm::vec3 center = eye;
+        center.z         = eye.z + 0.5f * (c_above - c_below);
+        mins             = center - half;
+        maxs             = center + half;
+      };
+
+      glm::vec3 clear_min, clear_max, hit_min, hit_max;
+      box_of(eye_clear, clear_min, clear_max);
+      box_of(eye_hit, hit_min, hit_max);
+      if (classify_point_solid(tree, eye_clear) || classify_point_solid(tree, eye_hit))
+        continue;
+
+      found = true;
+      EXPECT_FALSE(bsp_aabb_overlaps_solid(tree, clear_min, clear_max)) << "seed=" << seed;
+      EXPECT_TRUE(bsp_aabb_overlaps_solid(tree, hit_min, hit_max)) << "seed=" << seed;
+      EXPECT_TRUE(line_of_sight_clear(tree, eye_clear, eye_hit)) << "seed=" << seed;
+      break;
+    }
+  }
+  EXPECT_TRUE(found);
 }

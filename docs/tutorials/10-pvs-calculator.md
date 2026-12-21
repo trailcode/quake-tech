@@ -22,8 +22,9 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
 
 ## Concepts
 
-- **The recursion.** Take a source portal. The leaf it faces is visible. For each portal in that leaf (target), skip any that are not possibly visible, clip the target polygon to the anti-penumbra of (source, target); if anything survives, mark that target's leaf visible and recurse with the clipped target as the new source. Stop when nothing survives.
-- **Tightening as you go.** Each recursion clips the source to what can still see the new target, so the anti-penumbra narrows and the search terminates quickly.
+- **The recursion.** Take a source portal. The leaf it faces is visible. For each portal in that leaf (target), skip any that are not possibly visible and any that lie in the plane of the opening you just crossed (beside it, not beyond it). From the second opening on, clip the target polygon to the separating planes of (source, pass) where *pass* is the opening you just crossed; if anything survives, mark that target's leaf visible and recurse with the clipped target as the new pass. Stop when nothing survives.
+- **Separators come from the earlier openings, not the target.** Planes built from a portal and the target itself cannot cut that target, so clipping to them does nothing. Build them from the source and the pass, and apply them to the target, in both orders (source, pass, target and pass, source, target) as Quake's `ClipToSeperators` does. Without this, a staircase of stacked steps keeps every path alive and the search explodes.
+- **Tightening as you go.** Each recursion also clips the source to the back of the portal it just accepted, so the separators narrow and the search terminates quickly.
 - **Polygon clipping.** Clipping against several planes is just repeated single-plane clipping, discarding the polygon when it has fewer than three points left. Work on copies; the master vertex lists stay untouched.
 - **Result per leaf.** A leaf can see everything any of its own portals can see (plus itself). Write that as one bit set per leaf and compress it.
 - **Cost.** The calculation is expensive and grows quickly with portal count. Run it offline natively, show progress, and allow cancel. In the browser, restrict it to small levels on one thread (no pthreads), or load a precompiled result.
@@ -58,6 +59,7 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
 - Freeing or editing master portal points while clipping
 - Forgetting to include a leaf in its own set
 - Recursing without the possible-bits pre-filter (exponential slowdown)
+- Clipping a target to separators built from that same target (a no-op: every path survives)
 - Treating a PVS that omits visible leaves as acceptable (visible popping)
 
 ## Stretch

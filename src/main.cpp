@@ -77,10 +77,10 @@ WGPUSurfaceConfiguration g_surface_config = {};
 int                      g_surface_width  = 1280;
 int                      g_surface_height = 800;
 
-// Player body: XY half-width matches the doorway probe (meters). Eyes sit near the top of the box.
+// Player body: 5 ft 9 in tall (1.7526 m), eyes 4.5 in below the top. XY half-width is 0.25 m.
 constexpr float c_camera_radius_m    = 0.25f;
-constexpr float c_player_below_eye_m = 1.20f;
-constexpr float c_player_above_eye_m = 0.12f;
+constexpr float c_player_below_eye_m = 1.6383f;
+constexpr float c_player_above_eye_m = 0.1143f;
 
 // Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
 const glm::vec3 c_def_plane_color          = glm::vec3(1.0f, 0.9f, 0.1f);
@@ -168,7 +168,7 @@ struct Viewer_prefs
   float     light_intensity         = 1.2f;
   float     ambient                 = 0.2f;
   float     grid_spacing_m          = 1.0f;
-  float     move_speed_mps          = 6.0f;
+  float     move_speed_mps          = 15.0f;
   float     clear_r                 = 0.12f;
   float     clear_g                 = 0.14f;
   float     clear_b                 = 0.18f;
@@ -207,10 +207,13 @@ int main(int argc, char** argv)
 
   // Start maximized on the primary monitor (native). WASM sizes to the screen but stays windowed:
   // the browser needs a user gesture for real fullscreen.
+  // glfwGetVideoMode returns null in the Emscripten GLFW port, so WASM keeps the default size.
+  #ifndef __EMSCRIPTEN__
   GLFWmonitor*       monitor = glfwGetPrimaryMonitor();
   const GLFWvidmode* mode    = glfwGetVideoMode(monitor);
   g_surface_width            = mode->width;
   g_surface_height           = mode->height;
+  #endif
 #ifndef __EMSCRIPTEN__
   glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
   GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "quake-tech", nullptr, nullptr);
@@ -959,7 +962,7 @@ int main(int argc, char** argv)
           }
         }
       }
-      ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
+      ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 75.0f);
       ImGui::BeginDisabled(lock_render_set);
       ImGui::Checkbox("Collide with walls", &collide);
       ImGui::EndDisabled();
@@ -1045,13 +1048,20 @@ int main(int argc, char** argv)
       ImGui::SliderFloat("Hall length max (m)", &gen_params.hall_len_max_m, c_csg_hall_len_lo, c_csg_hall_len_hi, "%.2f");
       ImGui::SliderFloat("Hall width (m)", &gen_params.hall_width_m, c_csg_hall_width_lo, c_csg_hall_width_hi, "%.2f");
       ImGui::SliderFloat("Room height (m)", &gen_params.room_height_m, c_csg_room_height_lo, c_csg_room_height_hi, "%.2f");
-      ImGui::SliderFloat("Hall height (m)", &gen_params.hall_height_m, 1.5f, c_csg_room_height_hi - 0.25f, "%.2f");
+      ImGui::SliderFloat("Hall height (m)", &gen_params.hall_height_m, 1.85f, c_csg_room_height_hi - 0.25f, "%.2f");
       ImGui::SeparatorText("Depth (stairs)");
       ImGui::SliderInt("Levels", &gen_params.levels, 1, c_csg_levels_max);
       ImGui::SliderFloat("Level rise (m)", &gen_params.level_rise_m, c_csg_level_rise_lo, c_csg_level_rise_hi, "%.2f");
       ImGui::SliderFloat("Stair chance", &gen_params.stair_chance, 0.0f, 1.0f, "%.2f");
       ImGui::SliderFloat("Step rise (m)", &gen_params.step_rise_m, c_csg_step_rise_lo, c_csg_step_rise_hi, "%.2f");
       ImGui::SliderFloat("Step run (m)", &gen_params.step_run_m, c_csg_step_run_lo, c_csg_step_run_hi, "%.2f");
+      {
+        const char* ceilings[] = {"Sloped", "Flat roof", "Random"};
+        ImGui::Combo("Stair ceiling", &gen_params.stair_ceiling, ceilings, 3);
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Over a staircase: a sloped plane parallel to the stairs, a flat roof at the upper\n"
+                            "landing's ceiling height, or one of the two at random per staircase.");
+      }
       ImGui::TextDisabled("Rooms on other levels are joined by a staircase in the hall; with Levels > 1 halls");
       ImGui::TextDisabled("keep at least one staircase length between rooms.");
       if (ImGui::Button("Reset generator"))
@@ -1994,30 +2004,33 @@ void tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, i
   }
 }
 
-// Move toward `wanted` one axis at a time; an axis step is dropped when the leaf tree says a wall is within the player probe
-// ahead, so the camera slides along walls instead of sticking to them.
+// Move toward `wanted` one axis at a time, in steps of at most 10 cm. A step is dropped when the standing
+// box would overlap solid space, so the camera slides along walls and stops at stair risers the eyes clear.
 glm::vec3 slide_move_(const Bsp_leaf_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
 {
-  glm::vec3 position = from;
+  constexpr float c_slide_step_m = 0.10f;
+  glm::vec3       position       = from;
   for (int axis = 0; axis < 3; ++axis)
   {
     const float delta = wanted[axis] - from[axis];
     if (delta != 0.0f)
     {
-      glm::vec3 next = position;
-      next[axis] += delta;
-      glm::vec3 probe  = next;
-      float     extent = radius;
-      if (axis == 2)
+      const int   steps = std::max(1, static_cast<int>(std::ceil(std::fabs(delta) / c_slide_step_m)));
+      const float step  = delta / static_cast<float>(steps);
+      for (int i = 0; i < steps; ++i)
       {
-        if (delta > 0.0f)
-          extent = c_player_above_eye_m;
+        glm::vec3 next = position;
+        next[axis] += step;
+        glm::vec3 center;
+        glm::vec3 half;
+        player_aabb_(next, center, half);
+        half.x = radius;
+        half.y = radius;
+        if (bsp_aabb_overlaps_solid(tree, center - half, center + half))
+          break;
         else
-          extent = c_player_below_eye_m;
+          position = next;
       }
-      probe[axis] += (delta > 0.0f) ? extent : -extent;
-      if (line_of_sight_clear(tree, position, probe))
-        position = next;
     }
   }
   return position;

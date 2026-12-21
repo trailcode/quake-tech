@@ -1,4 +1,4 @@
-﻿// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
+// pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
 // Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
 // Tutorial 01: scaffold (triangle + ImGui). The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
@@ -71,10 +71,13 @@ int main(int argc, char** argv)
 
   // Start maximized on the primary monitor (native). WASM sizes to the screen but stays windowed:
   // the browser needs a user gesture for real fullscreen.
+  // glfwGetVideoMode returns null in the Emscripten GLFW port, so WASM keeps the default size.
+  #ifndef __EMSCRIPTEN__
   GLFWmonitor*       monitor = glfwGetPrimaryMonitor();
   const GLFWvidmode* mode    = glfwGetVideoMode(monitor);
   g_surface_width            = mode->width;
   g_surface_height           = mode->height;
+  #endif
 #ifndef __EMSCRIPTEN__
   glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
   GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "pvs", nullptr, nullptr);

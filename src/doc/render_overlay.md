@@ -37,7 +37,7 @@ All meshes are triangles only (no edge list) and use the polygon's winding: coun
 
 ## Player AABB
 
-`aabb_overlay_mesh` builds six quads around `center` with the given half-extents (winding out of the box). The viewer appends it to the Face overlay as a green standing player box: XY half-extent `c_camera_radius_m` (0.25 m), 1.20 m below the eye and 0.12 m above, rebuilt whenever the camera moves. Face uses `depth_test = false` so the Aux view can see the box through walls. Lesson 11 draws `aabb_outline_mesh` (full-green hairlines ~2 px from the Aux eye) in `Frustum_edges` with the frustum, Aux only: from inside the box those edges would fill the main view.
+`aabb_overlay_mesh` builds six quads around `center` with the given half-extents (winding out of the box). The viewer appends it to the Face overlay as a green standing player box: 5 ft 9 in tall, XY half-extent `c_camera_radius_m` (0.25 m), 1.64 m below the eye and 0.11 m above, rebuilt whenever the camera moves. Face uses `depth_test = false` so the Aux view can see the box through walls. Lesson 11 draws `aabb_outline_mesh` (full-green hairlines ~2 px from the Aux eye) in `Frustum_edges` with the frustum, Aux only: from inside the box those edges would fill the main view.
 
 ## Camera frustum
 

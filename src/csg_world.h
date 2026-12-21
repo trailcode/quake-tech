@@ -55,40 +55,48 @@ struct Csg_gen_params
 {
   int      room_count{2};
   uint32_t seed{1};
-  float    room_min_m{4.0f};
-  float    room_max_m{6.5f};
+  float    room_min_m{10.0f};
+  float    room_max_m{16.25f};
   float    hall_len_min_m{0.75f};
-  float    hall_len_max_m{20.0f};
-  float    hall_width_m{1.0f};
-  float    room_height_m{2.5f};
-  float    hall_height_m{1.95f};
+  float    hall_len_max_m{50.0f};
+  float    hall_width_m{2.5f};
+  float    room_height_m{6.25f};
+  float    hall_height_m{4.875f};
 
   // 3D depth: rooms sit on up to `levels` floors, `level_rise_m` apart. A hall between rooms on
   // different levels carries a staircase (`step_rise_m` per step, `step_run_m` deep) inside its
   // straight run, so those halls keep at least one staircase length between the rooms.
   // `levels` 1 is the flat world.
   int   levels{2};
-  float level_rise_m{1.5f};
+  float level_rise_m{3.75f};
   float stair_chance{0.6f};
-  float step_rise_m{0.25f};
-  float step_run_m{0.30f};
+  float step_rise_m{0.1778f};
+  float step_run_m{0.2794f};
+
+  // Ceiling over a staircase: a sloped plane parallel to the stair pitch, a flat roof (the empty space is
+  // extended up to the upper landing's ceiling), or one of the two at random per staircase.
+  int stair_ceiling{2};
 };
 
+constexpr int c_csg_stair_ceiling_sloped = 0;
+constexpr int c_csg_stair_ceiling_flat   = 1;
+constexpr int c_csg_stair_ceiling_random = 2;
+
 constexpr float c_csg_room_size_lo   = 2.0f;
-constexpr float c_csg_room_size_hi   = 20.0f;
+constexpr float c_csg_room_size_hi   = 50.0f;
 constexpr float c_csg_hall_len_lo    = 0.75f;
-constexpr float c_csg_hall_len_hi    = 60.0f;
+constexpr float c_csg_hall_len_hi    = 150.0f;
 constexpr float c_csg_hall_width_lo  = 0.5f;
-constexpr float c_csg_hall_width_hi  = 3.0f;
+constexpr float c_csg_hall_width_hi  = 8.0f;
 constexpr float c_csg_room_height_lo = 2.0f;
-constexpr float c_csg_room_height_hi = 6.0f;
+constexpr float c_csg_room_height_hi = 15.0f;
 constexpr int   c_csg_levels_max     = 4;
 constexpr float c_csg_level_rise_lo  = 1.0f;
-constexpr float c_csg_level_rise_hi  = 4.0f;
+constexpr float c_csg_level_rise_hi  = 10.0f;
 constexpr float c_csg_step_rise_lo   = 0.10f;
-constexpr float c_csg_step_rise_hi   = 0.40f;
+constexpr float c_csg_step_rise_hi   = 1.00f;
 constexpr float c_csg_step_run_lo    = 0.20f;
-constexpr float c_csg_step_run_hi    = 1.00f;
+constexpr float c_csg_step_run_hi    = 2.50f;
 
 // Clamp every field to its legal range and keep min <= max. Idempotent.
 Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params);
@@ -106,7 +114,7 @@ std::vector<Convex_polygon> csg_generate_rooms_world(int room_count);
 std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings);
 
 // Seeded random rooms with L-corridors. Same seed and room count rebuild the same world.
-// These two overloads build a flat world (`levels` 1); pass `Csg_gen_params` for stairs.
+// These two overloads build the original compact flat world (`levels` 1, pre-scale sizes); pass `Csg_gen_params` for stairs.
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed);
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings);
 

@@ -96,10 +96,23 @@ bool possible_has_unmarked_(const Portal_vis& root, size_t leaf_count)
   return false;
 }
 
-// Recurse from a working source winding into `leaf`. `root` owns the possible/actual bit rows being filled.
-void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vector<glm::vec3>& source_points,
-                         const Plane& source_plane, int32_t source_opening, uint32_t leaf,
-                         std::vector<uint8_t>& in_stack, uint32_t depth)
+bool clip_winding_to_planes_(std::vector<glm::vec3>& points, const std::vector<Plane>& planes, bool keep_front)
+{
+  for (const Plane& plane : planes)
+  {
+    if (!clip_portal_points(points, plane, keep_front))
+      return false;
+  }
+  return points.size() >= 3;
+}
+
+// Recurse into `leaf`. `root` owns the possible/actual bit rows being filled. `view_points` is the root
+// portal, clipped to the back of each opening crossed. `pass_points` is the opening we entered `leaf`
+// through. Separators come from view and pass and clip the next portal. Clipping that next portal to
+// separators built from itself is a no-op, so a stair of coplanar steps would otherwise enumerate every path.
+void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vector<glm::vec3>& view_points,
+                         const std::vector<glm::vec3>& pass_points, const Plane& pass_plane, bool has_pass,
+                         int32_t pass_opening, uint32_t leaf, std::vector<uint8_t>& in_stack, uint32_t depth)
 {
   assert(depth <= c_max_vis_depth && "portal vis recursion exceeded debug limit");
   const size_t leaf_count = portals.by_leaf.size();
@@ -120,25 +133,54 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     if (target.neighbor_leaf < 0 || static_cast<size_t>(target.neighbor_leaf) >= leaf_count)
       continue;
     // Looking back through the same two-sided opening cannot see anything new.
-    if (source_opening >= 0 && target.source_portal == source_opening)
+    if (pass_opening >= 0 && target.source_portal == pass_opening)
       continue;
     if (!pvs_get_bit(root.possible, static_cast<size_t>(target.neighbor_leaf)))
       continue;
 
     // Working copy of the target; master points stay untouched.
     std::vector<glm::vec3> clipped = target.points;
-    if (!clip_portal_points(clipped, source_plane, true))
+    if (!clip_portal_points(clipped, pass_plane, true))
+      continue;
+    // A target that lies on the pass plane is beside this opening, not beyond it.
+    bool any_front = false;
+    for (const glm::vec3& point : clipped)
+    {
+      if (classify_point(pass_plane, point) == Side::Front)
+      {
+        any_front = true;
+        break;
+      }
+    }
+    if (!any_front)
       continue;
 
-    Portal_vis source_tmp;
-    source_tmp.points = source_points;
-    source_tmp.plane  = source_plane;
-    const std::vector<Plane> planes = build_anti_penumbra(source_tmp, target);
-    if (!clip_to_anti_penumbra(clipped, planes))
+    // The viewer must sit behind the target portal. Keep only that part of the root winding.
+    std::vector<glm::vec3> clipped_view = view_points;
+    if (!clip_portal_points(clipped_view, target.plane, false))
       continue;
+
+    if (has_pass)
+    {
+      Portal_vis view_vis;
+      view_vis.points = clipped_view;
+      Portal_vis pass_vis;
+      pass_vis.points = pass_points;
+      pass_vis.plane  = pass_plane;
+
+      // Source, pass, target: keep the target on the pass side of the separators.
+      const std::vector<Plane> forward = build_anti_penumbra(view_vis, pass_vis);
+      if (!clip_winding_to_planes_(clipped, forward, true))
+        continue;
+
+      // Pass, source, target: the other family of separators, target kept on the far side of the pass.
+      const std::vector<Plane> reverse = build_anti_penumbra(pass_vis, view_vis);
+      if (!clip_winding_to_planes_(clipped, reverse, false))
+        continue;
+    }
 
     in_stack[qi] = 1;
-    recurse_portal_vis_(portals, root, clipped, target.plane, target.source_portal,
+    recurse_portal_vis_(portals, root, clipped_view, clipped, target.plane, true, target.source_portal,
                         static_cast<uint32_t>(target.neighbor_leaf), in_stack, depth + 1);
     in_stack[qi] = 0;
   }
@@ -336,8 +378,9 @@ void calc_portal_vis(Pvs_portals& portals, size_t source_index)
 
   std::vector<uint8_t> in_stack(portals.portals.size(), 0);
   in_stack[source_index] = 1;
-  // Working copy of the root winding; master points stay untouched.
-  recurse_portal_vis_(portals, src, src.points, src.plane, src.source_portal,
+  // Working copies; master points stay untouched. The first hop has no earlier pass, so separators start
+  // on the next portal.
+  recurse_portal_vis_(portals, src, src.points, src.points, src.plane, false, src.source_portal,
                       static_cast<uint32_t>(src.neighbor_leaf), in_stack, 1);
   src.status = Portal_vis_status::Done;
 }

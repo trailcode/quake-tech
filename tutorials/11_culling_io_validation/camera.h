@@ -46,7 +46,7 @@ class Camera
   // Shift camera and `pivot` together in the view plane (Google Earth pan).
   void pan_along_view(glm::vec3& pivot, float dx_px, float dy_px, float meters_per_pixel);
 
-  glm::vec3 position{2.0f, 3.0f, 1.6f};
+  glm::vec3 position{2.0f, 3.0f, 1.64f};
   float     yaw_rad{0.0f};   // 0 looks along +X
   float     pitch_rad{0.0f}; // clamped to +-89 degrees by update()
 

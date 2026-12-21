@@ -217,3 +217,31 @@ TEST(BspLeafQuery, ClosedBoxInteriorIsSolidAndOutsideIsEmpty)
   EXPECT_FALSE(line_of_sight_clear(leaves, glm::vec3(-1.0f, 1.5f, 2.0f), glm::vec3(3.0f, 1.5f, 2.0f)));
   EXPECT_TRUE(line_of_sight_clear(leaves, glm::vec3(-1.0f, -1.0f, 2.0f), glm::vec3(3.0f, -1.0f, 2.0f)));
 }
+
+TEST(BspLeafQuery, StandingBoxStopsAtWallsAndClearsTheDoorway)
+{
+  const std::vector<Convex_polygon> world  = build_test_world();
+  const Bsp_leaf_tree               leaves = leaf_tree_(world, 0.5f);
+  const glm::vec3                   half(0.25f, 0.25f, 0.66f);
+
+  // Room A, well clear of the shared wall at x = 6.
+  const glm::vec3 open(3.0f, 3.0f, 1.5f);
+  EXPECT_FALSE(bsp_aabb_overlaps_solid(leaves, open - half, open + half));
+
+  // The box crosses the solid part of the shared wall (y = 1 is below the doorway).
+  const glm::vec3 in_wall(5.90f, 1.0f, 1.5f);
+  EXPECT_TRUE(bsp_aabb_overlaps_solid(leaves, in_wall - half, in_wall + half));
+
+  // Touching the wall face is not an overlap.
+  const glm::vec3 touch(5.75f, 1.0f, 1.5f);
+  EXPECT_FALSE(bsp_aabb_overlaps_solid(leaves, touch - half, touch + half));
+
+  // Through the doorway tunnel the same box stays in empty space.
+  const glm::vec3 door(6.10f, 3.0f, 1.0f);
+  EXPECT_FALSE(bsp_aabb_overlaps_solid(leaves, door - half, door + half));
+
+  // Entirely inside the solid wall slab: the center is solid even though no face cuts the box.
+  const glm::vec3 buried(6.12f, 1.0f, 1.0f);
+  const glm::vec3 small(0.04f, 0.04f, 0.04f);
+  EXPECT_TRUE(bsp_aabb_overlaps_solid(leaves, buried - small, buried + small));
+}

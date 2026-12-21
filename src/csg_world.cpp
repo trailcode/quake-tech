@@ -27,7 +27,7 @@ constexpr float c_ceil_z_m  = 2.75f;
 constexpr float c_door_z_m  = 2.20f;
 constexpr float c_door_y0_m = 2.50f;
 constexpr float c_door_y1_m = 3.50f;
-constexpr float c_eye_z_m   = 1.50f;
+constexpr float c_eye_z_m   = 1.8883f;
 
 float ms_since_(clock::time_point start) { return std::chrono::duration<float, std::milli>(clock::now() - start).count(); }
 
@@ -729,14 +729,71 @@ int nearest_room_(const std::vector<Room_box>& rooms, int index)
 }
 
 // One hall cavity: a footprint plus its own floor and ceiling, so a staircase can step through it.
+// A sloped box keeps a flat floor `z0` and a ceiling that runs from `z1` at the low end of its long axis
+// to `z1_hi` at the high end (`along_x` picks the axis), so a staircase can have a sloped ceiling.
 struct Hall_box
 {
   Hall_xy xy;
   float   z0{0.0f};
   float   z1{0.0f};
+  float   z1_hi{0.0f};
+  bool    sloped{false};
+  bool    along_x{true};
 };
 
 float level_floor_(const Csg_gen_params& p, int level) { return c_floor_z_m + static_cast<float>(level) * p.level_rise_m; }
+
+// A step edge can land a fraction of a millimeter off a room or hall wall. CSG then keeps a hairline of
+// solid, and the validator's sample behind that face lands in empty space. Pull the new coordinate onto
+// an existing one when they are within 1 mm.
+void snap_coord_(float& value, std::vector<float>& anchors)
+{
+  for (float anchor : anchors)
+  {
+    if (std::abs(value - anchor) <= c_hall_eps_m)
+    {
+      value = anchor;
+      return;
+    }
+  }
+  anchors.push_back(value);
+}
+
+void weld_cavity_planes_(const std::vector<Room_box>& rooms, std::vector<Hall_box>& halls)
+{
+  std::vector<float> xs;
+  std::vector<float> ys;
+  for (const Room_box& room : rooms)
+  {
+    xs.push_back(room.min.x);
+    xs.push_back(room.max.x);
+    ys.push_back(room.min.y);
+    ys.push_back(room.max.y);
+  }
+  for (Hall_box& hall : halls)
+  {
+    const bool  along_x = hall.along_x;
+    const float u0      = along_x ? hall.xy.minx : hall.xy.miny;
+    const float u1      = along_x ? hall.xy.maxx : hall.xy.maxy;
+    const float z0      = hall.z1;
+    const float z1      = hall.z1_hi;
+
+    snap_coord_(hall.xy.minx, xs);
+    snap_coord_(hall.xy.maxx, xs);
+    snap_coord_(hall.xy.miny, ys);
+    snap_coord_(hall.xy.maxy, ys);
+
+    // Moving a step edge onto a nearby wall must keep the ceiling on the same slope, or the wall top
+    // and the ceiling miss each other by a fraction of a millimeter.
+    if (hall.sloped && std::abs(u1 - u0) > c_hall_eps_m)
+    {
+      const float v0 = along_x ? hall.xy.minx : hall.xy.miny;
+      const float v1 = along_x ? hall.xy.maxx : hall.xy.maxy;
+      hall.z1        = z0 + (z1 - z0) * (v0 - u0) / (u1 - u0);
+      hall.z1_hi     = z0 + (z1 - z0) * (v1 - u0) / (u1 - u0);
+    }
+  }
+}
 
 void push_flat_halls_(std::vector<Hall_box>& out, const std::vector<Hall_xy>& route, float floor_z, float height)
 {
@@ -771,7 +828,7 @@ Hall_xy hall_span_(const Hall_xy& leg, bool horizontal, float u0, float u1)
 // legs after it at `fb`. Each step is its own cavity box, butted against the next; the clipper resolves
 // the shared riser planes. Returns false (and writes nothing) when no leg is long enough.
 bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, const Room_box& b, float fa, float fb,
-                       const Csg_gen_params& p, std::vector<Hall_box>& out)
+                       const Csg_gen_params& p, bool flat_roof, std::vector<Hall_box>& out)
 {
   const float dz = fb - fa;
   const int   n  = std::max(1, static_cast<int>(std::ceil(std::abs(dz) / p.step_rise_m - 1.0e-4f)));
@@ -855,32 +912,89 @@ bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, con
       boxes.push_back({route[static_cast<size_t>(k)], fb, fb + p.hall_height_m});
   }
 
-  const float s = up ? best_lo : best_hi; // where step 0 starts (a side of the stair)
-  const float e = up ? best_lo + length : best_hi - length;
-  const float dir = up ? 1.0f : -1.0f;
+  float s = up ? best_lo : best_hi; // where step 0 starts (a side of the stair)
+  float e = up ? best_lo + length : best_hi - length;
+  const float a_end = up ? leg_lo : leg_hi;
+  const float b_end = up ? leg_hi : leg_lo;
+  // A leftover shorter than 1 mm cannot be its own landing. Leaving it uncut leaves a hairline of solid,
+  // and the validator then sees the back of that face as empty. Absorb the leftover into the stair.
+  if (std::abs(s - a_end) <= c_hall_eps_m)
+    s = a_end;
+  if (std::abs(e - b_end) <= c_hall_eps_m)
+    e = b_end;
+  const float run = (e - s) / static_cast<float>(n);
+  const auto  ceiling_at = [&](float u) { return fa + p.hall_height_m + dz * (u - s) / (e - s); };
 
   // Flat landing from the leg's a-side end up to the stair.
-  const float a_end = up ? leg_lo : leg_hi;
   if (std::abs(s - a_end) > c_hall_eps_m)
     boxes.push_back({hall_span_(leg, horizontal, std::min(a_end, s), std::max(a_end, s)),
                      fa, fa + p.hall_height_m});
 
   for (int i = 0; i < n; ++i)
   {
-    const float u0    = s + dir * p.step_run_m * static_cast<float>(i);
-    const float u1    = s + dir * p.step_run_m * static_cast<float>(i + 1);
+    const float u0    = s + run * static_cast<float>(i);
+    const float u1    = s + run * static_cast<float>(i + 1);
     const float tread = fa + rise * static_cast<float>(i + 1);
-    boxes.push_back({hall_span_(leg, horizontal, std::min(u0, u1), std::max(u0, u1)), tread, tread + p.hall_height_m});
+    Hall_box    step{hall_span_(leg, horizontal, std::min(u0, u1), std::max(u0, u1)), tread, 0.0f};
+    if (flat_roof)
+    {
+      // One flat roof over the whole stair, at the top landing's ceiling height.
+      step.z1    = std::max(fa, fb) + p.hall_height_m;
+      step.z1_hi = step.z1;
+    }
+    else
+    {
+      // Ceiling plane parallel to the stair pitch: it meets the lower landing's ceiling at the stair start and
+      // the upper landing's at the stair end.
+      const float c0 = ceiling_at(u0);
+      const float c1 = ceiling_at(u1);
+      step.sloped    = true;
+      step.along_x   = horizontal;
+      step.z1        = u0 < u1 ? c0 : c1;
+      step.z1_hi     = u0 < u1 ? c1 : c0;
+    }
+    boxes.push_back(step);
   }
 
   // Flat landing from the stair to the leg's b-side end.
-  const float b_end = up ? leg_hi : leg_lo;
   if (std::abs(b_end - e) > c_hall_eps_m)
     boxes.push_back({hall_span_(leg, horizontal, std::min(e, b_end), std::max(e, b_end)), fb, fb + p.hall_height_m});
 
   for (const Hall_box& box : boxes)
     out.push_back(box);
   return true;
+}
+
+// A box with a flat floor and a sloped ceiling: `c_lo` at the low end of the long axis, `c_hi` at the high end.
+// Convex, six faces, wound outward (checked against the centroid so the corner order cannot get them wrong).
+Csg_brush wedge_brush_(const Hall_xy& xy, float z0, float c_lo, float c_hi, bool along_x, int32_t id)
+{
+  const glm::vec3 a0(xy.minx, xy.miny, z0);
+  const glm::vec3 a1(xy.maxx, xy.miny, z0);
+  const glm::vec3 a2(xy.maxx, xy.maxy, z0);
+  const glm::vec3 a3(xy.minx, xy.maxy, z0);
+  const glm::vec3 b0(xy.minx, xy.miny, c_lo);
+  const glm::vec3 b1(xy.maxx, xy.miny, along_x ? c_hi : c_lo);
+  const glm::vec3 b2(xy.maxx, xy.maxy, c_hi);
+  const glm::vec3 b3(xy.minx, xy.maxy, along_x ? c_lo : c_hi);
+
+  const glm::vec3 center = 0.125f * (a0 + a1 + a2 + a3 + b0 + b1 + b2 + b3);
+  const std::vector<std::vector<glm::vec3>> quads = {
+    {a0, a1, a2, a3}, {b0, b1, b2, b3}, {a0, a1, b1, b0}, {a1, a2, b2, b1}, {a2, a3, b3, b2}, {a3, a0, b0, b3}};
+
+  std::vector<Convex_polygon> faces;
+  for (const std::vector<glm::vec3>& quad : quads)
+  {
+    Convex_polygon poly;
+    poly.vertices = quad;
+    glm::vec3 mid(0.0f);
+    for (const glm::vec3& v : quad)
+      mid += 0.25f * v;
+    if (glm::dot(poly.normal(), mid - center) < 0.0f)
+      std::reverse(poly.vertices.begin(), poly.vertices.end());
+    faces.push_back(poly);
+  }
+  return csg_brush_from_faces(faces, glm::mat4(1.0f), id);
 }
 
 bool poly_overlaps_bounds_(const Convex_polygon& poly, const glm::vec3& bmin, const glm::vec3& bmax)
@@ -997,13 +1111,16 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
     if (routed && p.levels > 1 && rand_range_(rng, 0.0f, 1.0f) < p.stair_chance)
     {
       const bool prefer_up = rand_range_(rng, 0.0f, 1.0f) < 0.5f;
+      bool       flat_roof = p.stair_ceiling == c_csg_stair_ceiling_flat;
+      if (p.stair_ceiling == c_csg_stair_ceiling_random)
+        flat_roof = rand_range_(rng, 0.0f, 1.0f) < 0.5f;
       for (int attempt = 0; attempt < 2 && !staired; ++attempt)
       {
         const int target = ((attempt == 0) == prefer_up) ? lvl + 1 : lvl - 1;
         if (target >= 0 && target < p.levels)
         {
           staired = plan_stair_halls_(route, rooms[static_cast<size_t>(prev)], rooms[static_cast<size_t>(i)],
-                                      level_floor_(p, lvl), level_floor_(p, target), p, halls);
+                                      level_floor_(p, lvl), level_floor_(p, target), p, flat_roof, halls);
           if (staired)
           {
             level = target;
@@ -1027,6 +1144,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
     level_max      = std::max(level_max, room_level[i]);
   }
   out.level_count = level_max - level_min + 1;
+  weld_cavity_planes_(rooms, halls);
 
   glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
   glm::vec3 hull_max(c_margin_m, c_margin_m, hull_z_m);
@@ -1040,7 +1158,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   {
     hull_max.x = std::max(hull_max.x, hall.xy.maxx + c_margin_m);
     hull_max.y = std::max(hull_max.y, hall.xy.maxy + c_margin_m);
-    hull_max.z = std::max(hull_max.z, hall.z1 + 0.25f);
+    hull_max.z = std::max(hull_max.z, std::max(hall.z1, hall.sloped ? hall.z1_hi : hall.z1) + 0.25f);
   }
 
   Csg_brush              solid = box_brush_(hull_min, hull_max, 0);
@@ -1057,7 +1175,10 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
     const Hall_xy& hall = box.xy;
     if (hall.maxx - hall.minx > c_hall_eps_m && hall.maxy - hall.miny > c_hall_eps_m)
     {
-      cavities.push_back(box_brush_({hall.minx, hall.miny, box.z0}, {hall.maxx, hall.maxy, box.z1}, id));
+      if (box.sloped)
+        cavities.push_back(wedge_brush_(hall, box.z0, box.z1, box.z1_hi, box.along_x, id));
+      else
+        cavities.push_back(box_brush_({hall.minx, hall.miny, box.z0}, {hall.maxx, hall.maxy, box.z1}, id));
       ++id;
     }
   }
@@ -1146,9 +1267,10 @@ Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params)
   p.stair_chance  = std::min(1.0f, std::max(0.0f, p.stair_chance));
   p.step_rise_m   = std::min(c_csg_step_rise_hi, std::max(c_csg_step_rise_lo, p.step_rise_m));
   p.step_run_m    = std::min(c_csg_step_run_hi, std::max(c_csg_step_run_lo, p.step_run_m));
+  p.stair_ceiling = std::min(c_csg_stair_ceiling_random, std::max(c_csg_stair_ceiling_sloped, p.stair_ceiling));
 
   // The doorway top stays below the ceiling.
-  p.hall_height_m = std::min(p.room_height_m - 0.25f, std::max(1.50f, p.hall_height_m));
+  p.hall_height_m = std::min(p.room_height_m - 0.25f, std::max(1.85f, p.hall_height_m));
   return p;
 }
 
@@ -1165,20 +1287,30 @@ Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_
   return world;
 }
 
-Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed)
+// The (count, seed) overloads keep the original compact flat world (the pre-scale defaults).
+static Csg_gen_params legacy_params_(int room_count, uint32_t seed)
 {
   Csg_gen_params params;
-  params.room_count = room_count;
-  params.seed       = seed;
-  params.levels     = 1;
+  params.room_count     = room_count;
+  params.seed           = seed;
+  params.room_min_m     = 4.0f;
+  params.room_max_m     = 6.5f;
+  params.hall_len_max_m = 20.0f;
+  params.hall_width_m   = 1.0f;
+  params.room_height_m  = 2.5f;
+  params.hall_height_m  = 1.95f;
+  params.levels         = 1;
+  return params;
+}
+
+Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed)
+{
+  const Csg_gen_params params = legacy_params_(room_count, seed);
   return csg_generate_random_world(params);
 }
 
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings)
 {
-  Csg_gen_params params;
-  params.room_count = room_count;
-  params.seed       = seed;
-  params.levels     = 1;
+  const Csg_gen_params params = legacy_params_(room_count, seed);
   return csg_generate_random_world(params, timings);
 }

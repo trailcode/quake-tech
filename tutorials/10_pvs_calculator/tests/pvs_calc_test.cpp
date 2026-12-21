@@ -328,3 +328,86 @@ TEST(Pvs, AntiPenumbraEmptyWhenPortalsAreCoplanar)
   target.neighbor_leaf = 2;
   EXPECT_TRUE(build_anti_penumbra(source, target).empty());
 }
+
+TEST(Pvs, SidePortalBeyondAPassageIsClippedAway)
+{
+  // Source and the first doorway are aligned. The next leaf has an aligned portal and one off to the side.
+  // Separators from the source and the doorway must keep the aligned leaf and drop the side leaf.
+  Pvs_portals portals;
+  portals.portals.resize(3);
+  portals.by_leaf.resize(5);
+
+  Portal_vis& source   = portals.portals[0];
+  source.points        = {glm::vec3(0, 0, 0), glm::vec3(1, 0, 0), glm::vec3(1, 0, 1), glm::vec3(0, 0, 1)};
+  source.plane         = plane_from_point_normal(source.points[0], glm::vec3(0, 1, 0));
+  source.owner_leaf    = 0;
+  source.neighbor_leaf = 1;
+  source.source_portal = 0;
+  source.possible      = {0x1f};
+  portals.by_leaf[0].push_back(0);
+
+  Portal_vis& pass   = portals.portals[1];
+  pass.points        = {glm::vec3(0, 2, 0), glm::vec3(1, 2, 0), glm::vec3(1, 2, 1), glm::vec3(0, 2, 1)};
+  pass.plane         = plane_from_point_normal(pass.points[0], glm::vec3(0, 1, 0));
+  pass.owner_leaf    = 1;
+  pass.neighbor_leaf = 2;
+  pass.source_portal = 1;
+  pass.possible      = {0x1f};
+  portals.by_leaf[1].push_back(1);
+
+  Portal_vis& aligned   = portals.portals[2];
+  aligned.points        = {glm::vec3(0, 4, 0), glm::vec3(1, 4, 0), glm::vec3(1, 4, 1), glm::vec3(0, 4, 1)};
+  aligned.plane         = plane_from_point_normal(aligned.points[0], glm::vec3(0, 1, 0));
+  aligned.owner_leaf    = 2;
+  aligned.neighbor_leaf = 3;
+  aligned.source_portal = 2;
+  aligned.possible      = {0x1f};
+  portals.by_leaf[2].push_back(2);
+
+  Portal_vis side;
+  side.points        = {glm::vec3(5, 4, 0), glm::vec3(6, 4, 0), glm::vec3(6, 4, 1), glm::vec3(5, 4, 1)};
+  side.plane         = plane_from_point_normal(side.points[0], glm::vec3(0, 1, 0));
+  side.owner_leaf    = 2;
+  side.neighbor_leaf = 4;
+  side.source_portal = 3;
+  side.possible      = {0x1f};
+  portals.by_leaf[2].push_back(3);
+  portals.portals.push_back(side);
+
+  calc_portal_vis(portals, 0);
+  EXPECT_TRUE(pvs_get_bit(portals.portals[0].actual, 1));
+  EXPECT_TRUE(pvs_get_bit(portals.portals[0].actual, 2));
+  EXPECT_TRUE(pvs_get_bit(portals.portals[0].actual, 3));
+  EXPECT_FALSE(pvs_get_bit(portals.portals[0].actual, 4));
+}
+
+TEST(Pvs, CoplanarStackedPortalIsNotAPassage)
+{
+  // Two openings stacked in one plane. Looking through the upper opening must not walk through the lower one:
+  // anti-penumbra builds no planes for that coplanar pair, and the lower leaf is not beyond the upper portal.
+  Pvs_portals portals;
+  portals.portals.resize(2);
+  portals.by_leaf.resize(3);
+
+  Portal_vis& upper   = portals.portals[0];
+  upper.points        = {glm::vec3(0, 0, 1), glm::vec3(1, 0, 1), glm::vec3(1, 0, 2), glm::vec3(0, 0, 2)};
+  upper.plane         = plane_from_point_normal(upper.points[0], glm::vec3(0, 1, 0));
+  upper.owner_leaf    = 0;
+  upper.neighbor_leaf = 1;
+  upper.source_portal = 0;
+  upper.possible      = {0x07}; // leaves 0, 1, 2 so the coplanar neighbor is not filtered out early
+  portals.by_leaf[0].push_back(0);
+
+  Portal_vis& lower   = portals.portals[1];
+  lower.points        = {glm::vec3(0, 0, 0), glm::vec3(1, 0, 0), glm::vec3(1, 0, 1), glm::vec3(0, 0, 1)};
+  lower.plane         = plane_from_point_normal(lower.points[0], glm::vec3(0, 1, 0));
+  lower.owner_leaf    = 1;
+  lower.neighbor_leaf = 2;
+  lower.source_portal = 1;
+  lower.possible      = {0x07};
+  portals.by_leaf[1].push_back(1);
+
+  calc_portal_vis(portals, 0);
+  EXPECT_TRUE(pvs_get_bit(portals.portals[0].actual, 1));
+  EXPECT_FALSE(pvs_get_bit(portals.portals[0].actual, 2));
+}

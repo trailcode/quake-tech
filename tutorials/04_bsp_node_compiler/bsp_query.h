@@ -22,6 +22,10 @@ bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point);
 // merely lies in a wall's plane is not blocked.
 bool line_of_sight_clear(const Bsp_tree& tree, const glm::vec3& a, const glm::vec3& b);
 
+// True if the axis-aligned box [mins, maxs] overlaps solid space or a wall face by more than 1 mm.
+// Touching a wall does not count, so the box can rest against a wall and slide along it.
+bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const glm::vec3& mins, const glm::vec3& maxs);
+
 // Painter's order for `eye`: polygon indices (into tree.polygons), farthest first. At each node the far
 // subtree is emitted, then the node's own polygons, then the near subtree, so a later polygon can never be
 // hidden behind an earlier one. `order` is cleared first.

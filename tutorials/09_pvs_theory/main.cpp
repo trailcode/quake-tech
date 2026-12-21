@@ -74,10 +74,10 @@ WGPUSurfaceConfiguration g_surface_config = {};
 int                      g_surface_width  = 1280;
 int                      g_surface_height = 800;
 
-// Player body: XY half-width matches the doorway probe (meters). Eyes sit near the top of the box.
+// Player body: 5 ft 9 in tall (1.7526 m), eyes 4.5 in below the top. XY half-width is 0.25 m.
 constexpr float c_camera_radius_m    = 0.25f;
-constexpr float c_player_below_eye_m = 1.20f;
-constexpr float c_player_above_eye_m = 0.12f;
+constexpr float c_player_below_eye_m = 1.6383f;
+constexpr float c_player_above_eye_m = 0.1143f;
 
 // Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
 const glm::vec3 c_def_plane_color          = glm::vec3(1.0f, 0.9f, 0.1f); // yellow: the hovered node's plane
@@ -182,10 +182,13 @@ int main(int argc, char** argv)
 
   // Start maximized on the primary monitor (native). WASM sizes to the screen but stays windowed:
   // the browser needs a user gesture for real fullscreen.
+  // glfwGetVideoMode returns null in the Emscripten GLFW port, so WASM keeps the default size.
+  #ifndef __EMSCRIPTEN__
   GLFWmonitor*       monitor = glfwGetPrimaryMonitor();
   const GLFWvidmode* mode    = glfwGetVideoMode(monitor);
   g_surface_width            = mode->width;
   g_surface_height           = mode->height;
+  #endif
 #ifndef __EMSCRIPTEN__
   glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
   GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "pvs", nullptr, nullptr);
@@ -474,7 +477,7 @@ int main(int argc, char** argv)
   };
 
   Camera camera;
-  camera.position = glm::vec3(3.0f, 8.0f, 1.6f); // west room, looking +X into the hub
+  camera.position = glm::vec3(3.0f, 8.0f, 1.64f); // west room, looking +X into the hub
   aux_view.reset_camera(world_min, world_max);
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
@@ -1601,30 +1604,33 @@ void tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, i
   }
 }
 
-// Move toward `wanted` one axis at a time; an axis step is dropped when the leaf tree says a wall is within the player probe
-// ahead, so the camera slides along walls instead of sticking to them.
+// Move toward `wanted` one axis at a time, in steps of at most 10 cm. A step is dropped when the standing
+// box would overlap solid space, so the camera slides along walls and stops at stair risers the eyes clear.
 glm::vec3 slide_move_(const Bsp_leaf_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
 {
-  glm::vec3 position = from;
+  constexpr float c_slide_step_m = 0.10f;
+  glm::vec3       position       = from;
   for (int axis = 0; axis < 3; ++axis)
   {
     const float delta = wanted[axis] - from[axis];
     if (delta != 0.0f)
     {
-      glm::vec3 next = position;
-      next[axis] += delta;
-      glm::vec3 probe  = next;
-      float     extent = radius;
-      if (axis == 2)
+      const int   steps = std::max(1, static_cast<int>(std::ceil(std::fabs(delta) / c_slide_step_m)));
+      const float step  = delta / static_cast<float>(steps);
+      for (int i = 0; i < steps; ++i)
       {
-        if (delta > 0.0f)
-          extent = c_player_above_eye_m;
+        glm::vec3 next = position;
+        next[axis] += step;
+        glm::vec3 center;
+        glm::vec3 half;
+        player_aabb_(next, center, half);
+        half.x = radius;
+        half.y = radius;
+        if (bsp_aabb_overlaps_solid(tree, center - half, center + half))
+          break;
         else
-          extent = c_player_below_eye_m;
+          position = next;
       }
-      probe[axis] += (delta > 0.0f) ? extent : -extent;
-      if (line_of_sight_clear(tree, position, probe))
-        position = next;
     }
   }
   return position;
