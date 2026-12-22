@@ -3,6 +3,7 @@
 #include "imgui.h"
 
 #include <glm/gtc/matrix_inverse.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -11,6 +12,30 @@
 namespace
 {
 constexpr WGPUTextureFormat c_depth_format = WGPUTextureFormat_Depth32Float;
+
+// Near/far from the world AABB in view space so zooming out does not clip the rooms.
+void clip_range_for_bounds_(const glm::mat4& view, const glm::vec3& bmin, const glm::vec3& bmax, float& near_m, float& far_m)
+{
+  float zmin = 1.0e30f;
+  float zmax = -1.0e30f;
+  for (int i = 0; i < 8; ++i)
+  {
+    const glm::vec3 p((i & 1) != 0 ? bmax.x : bmin.x, (i & 2) != 0 ? bmax.y : bmin.y, (i & 4) != 0 ? bmax.z : bmin.z);
+    const float     z = -(view * glm::vec4(p, 1.0f)).z;
+    zmin              = std::min(zmin, z);
+    zmax              = std::max(zmax, z);
+  }
+  const float span = std::max(zmax - zmin, 1.0f);
+  const float pad  = std::max(1.0f, 0.08f * span);
+  if (zmax <= 0.05f)
+  {
+    near_m = 0.05f;
+    far_m  = 500.0f;
+    return;
+  }
+  near_m = (zmin > 0.10f) ? std::max(0.05f, 0.5f * zmin) : 0.05f;
+  far_m  = std::max(near_m + 1.0f, zmax + pad);
+}
 }
 
 bool View_aux::init(WGPUDevice device, WGPUTextureFormat color_format, std::string& error)
@@ -34,6 +59,8 @@ void View_aux::shutdown()
 
 void View_aux::reset_camera(const glm::vec3& world_min, const glm::vec3& world_max)
 {
+  m_world_min            = world_min;
+  m_world_max            = world_max;
   const glm::vec3 center = 0.5f * (world_min + world_max);
   const glm::vec3 extent = world_max - world_min;
   const float     radius = 0.5f * glm::length(extent);
@@ -162,8 +189,12 @@ bool View_aux::resize_targets_(uint32_t width, uint32_t height, std::string& err
 
 glm::mat4 View_aux::view_proj() const
 {
-  const float aspect = (m_height > 0) ? static_cast<float>(m_width) / static_cast<float>(m_height) : 1.0f;
-  return m_camera.projection(aspect) * m_camera.view();
+  const float     aspect = (m_height > 0) ? static_cast<float>(m_width) / static_cast<float>(m_height) : 1.0f;
+  const glm::mat4 view   = m_camera.view();
+  float           near_m = m_camera.near_m;
+  float           far_m  = m_camera.far_m;
+  clip_range_for_bounds_(view, m_world_min, m_world_max, near_m, far_m);
+  return glm::perspectiveRH_ZO(glm::radians(m_camera.fov_y_deg), aspect, near_m, far_m) * view;
 }
 
 bool View_aux::screen_ray(float screen_x, float screen_y, glm::vec3& origin, glm::vec3& direction) const
@@ -239,6 +270,20 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     ImGui::SameLine();
     ImGui::SetNextItemWidth(110.0f);
     ImGui::SliderFloat("Alpha", &m_hidden_leaf_alpha, 0.05f, 0.85f, "%.2f");
+    ImGui::Checkbox("Hidden leaf outlines", &m_show_hidden_leaf_outlines);
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("Screen-space edges of the hidden leaves. This pane only.");
+    if (m_show_hidden_leaf_outlines)
+    {
+      ImGui::SameLine();
+      ImGui::SetNextItemWidth(140.0f);
+      ImGui::ColorEdit3("##hidden_leaf_outline_color", &m_hidden_leaf_outline_color.x, ImGuiColorEditFlags_NoInputs);
+      ImGui::SameLine();
+      ImGui::SetNextItemWidth(110.0f);
+      ImGui::SliderFloat("Outline px", &m_hidden_leaf_outline_px, 0.5f, 8.0f, "%.1f");
+      if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("Hidden-leaf edge width, in pixels (default 2).");
+    }
   }
 
   const ImVec2   content = ImGui::GetContentRegionAvail();

@@ -10,6 +10,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -41,7 +42,7 @@ struct Csg_generated_world
 };
 
 constexpr int c_csg_rooms_min = 1;
-constexpr int c_csg_rooms_max = 50;
+constexpr int c_csg_rooms_max = 100;
 
 // The linear chain (`csg_generate_rooms_world`) is a fixed-size baseline: it clamps to 1..8.
 constexpr int c_csg_chain_max = 8;
@@ -53,7 +54,7 @@ int csg_rooms_clamp_count(int room_count);
 // retries to honor it, then falls back to attaching beside an existing room.
 struct Csg_gen_params
 {
-  int      room_count{2};
+  int      room_count{25};
   uint32_t seed{1};
   float    room_min_m{10.0f};
   float    room_max_m{16.25f};
@@ -67,7 +68,7 @@ struct Csg_gen_params
   // different levels carries a staircase (`step_rise_m` per step, `step_run_m` deep) inside its
   // straight run, so those halls keep at least one staircase length between the rooms.
   // `levels` 1 is the flat world.
-  int   levels{2};
+  int   levels{4};
   float level_rise_m{3.75f};
   float stair_chance{0.6f};
   float step_rise_m{0.1778f};
@@ -90,7 +91,7 @@ constexpr float c_csg_hall_width_lo  = 0.5f;
 constexpr float c_csg_hall_width_hi  = 8.0f;
 constexpr float c_csg_room_height_lo = 2.0f;
 constexpr float c_csg_room_height_hi = 15.0f;
-constexpr int   c_csg_levels_max     = 4;
+constexpr int   c_csg_levels_max     = 10;
 constexpr float c_csg_level_rise_lo  = 1.0f;
 constexpr float c_csg_level_rise_hi  = 10.0f;
 constexpr float c_csg_step_rise_lo   = 0.10f;
@@ -118,6 +119,14 @@ std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_t
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed);
 Csg_generated_world csg_generate_random_world(int room_count, uint32_t seed, Csg_world_timings& timings);
 
+// Stage name and 0..1 fraction. Empty / default skips reports.
+using Csg_progress_fn = std::function<void(const char* stage, float fraction)>;
+
 // Same, with every knob. Parameters are clamped first (`csg_gen_params_clamp`).
+// The two-argument timings overload also compiles leaves, portals, and PVS for the validator.
+// The progress+timings overload only fills brush/clip timings (the viewer compiles itself).
 Csg_generated_world csg_generate_random_world(const Csg_gen_params& params);
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, const Csg_progress_fn& progress);
 Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_world_timings& timings);
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_world_timings& timings,
+                                              const Csg_progress_fn& progress);

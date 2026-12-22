@@ -4,21 +4,22 @@ CPU-only geometry for the highlights the viewer draws over the scene: a node's s
 
 ## API
 
-| Member                                           | Purpose                                                                      |
-| ------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `polygon_bounds(polygons, lo, hi)`               | Axis-aligned box around every polygon vertex                                 |
-| `plane_overlay_mesh(plane, lo, hi, color, lift)` | Plane clipped to `[lo, hi]`; empty if it misses. See lift note below         |
-| `overlay_lifted_polygons(poly, n, lift)`         | Zero lift: one copy. Else two copies at `+/- lift` along `n`                 |
-| `face_overlay_mesh(polygon, lift_m, color)`      | The polygon moved `lift_m` along its normal, as a fan of triangles           |
-| `face_outline_mesh(polygon, width_m, lift_m, c)` | A band of triangles just inside every edge, moved `lift_m` along the normal  |
-| `outline_width_m(distance_m)`                    | An outline width that looks about the same on screen at any distance         |
-| `hairline_width_m(distance_m, pixels=1)`         | About `pixels` on screen at `distance_m` (default one pixel per face)        |
-| `aabb_overlay_mesh(center, half, color)`         | Six faces of an AABB; empty if any half-extent is not positive               |
-| `aabb_outline_mesh(center, half, color, width)`  | Edge bands of that AABB; empty if extents or width are not positive          |
-| `frustum_overlay_mesh(view_proj, color)`         | Clip volume fill (six faces); empty if `view_proj` is singular               |
-| `frustum_outline_mesh(vp, color, viewer)`        | Hairline edges of that volume; empty if `view_proj` is singular              |
-| `active_portal_overlay_mesh(...)`                | Drawn-leaf portal fills; optional view-cone color split; empty if none match |
-| `active_portal_outline_mesh(...)`                | Opaque hairline edges of those portals; same optional split                  |
+| Member                                           | Purpose                                                                       |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `polygon_bounds(polygons, lo, hi)`               | Axis-aligned box around every polygon vertex                                  |
+| `plane_overlay_mesh(plane, lo, hi, color, lift)` | Plane clipped to `[lo, hi]`; empty if it misses. See lift note below          |
+| `overlay_lifted_polygons(poly, n, lift)`         | Zero lift: one copy. Else two copies at `+/- lift` along `n`                  |
+| `face_overlay_mesh(polygon, lift_m, color)`      | The polygon moved `lift_m` along its normal, as a fan of triangles            |
+| `face_outline_mesh(polygon, width_m, lift_m, c)` | A band of triangles just inside every edge, moved `lift_m` along the normal   |
+| `outline_width_m(distance_m)`                    | An outline width that looks about the same on screen at any distance          |
+| `hairline_width_m(distance_m, pixels=1)`         | About `pixels` on screen at `distance_m` (default one pixel per face)         |
+| `aabb_overlay_mesh(center, half, color)`         | Six faces of an AABB; empty if any half-extent is not positive                |
+| `aabb_outline_mesh(center, half, color, width)`  | Edge bands of that AABB; empty if extents or width are not positive           |
+| `frustum_overlay_mesh(view_proj, color)`         | Clip volume fill (six faces); empty if `view_proj` is singular                |
+| `frustum_outline_mesh(vp, color, viewer)`        | Hairline edges of that volume; empty if `view_proj` is singular               |
+| `active_portal_overlay_mesh(...)`                | Drawn-leaf portal fills; optional view-cone color split; empty if none match  |
+| `active_portal_outline_mesh(...)`                | Opaque hairline edges of those portals; same optional split                   |
+| `hidden_leaf_outline_mesh(...)`                  | Opaque hairline edges of hidden-leaf polygons; `edge_pixels` from the Aux eye |
 
 All meshes are triangles only (no edge list) and use the polygon's winding: counterclockwise seen from the front. Non-zero plane/portal `lift` clears coplanar walls from either side; face overlays lift one way only.
 

@@ -450,6 +450,28 @@ Mesh active_portal_outline_mesh(const std::vector<Portal>& portals, const std::v
   return out;
 }
 
+Mesh hidden_leaf_outline_mesh(const std::vector<Convex_polygon>& polygons, const glm::vec3& viewer_pos, float edge_pixels,
+                              const glm::vec3& color, float lift_m)
+{
+  Mesh out;
+  if (edge_pixels <= 0.0f)
+    return out;
+
+  for (const Convex_polygon& polygon : polygons)
+  {
+    if (polygon.vertices.size() < 3)
+      continue;
+
+    glm::vec3 centroid(0.0f);
+    for (const glm::vec3& v : polygon.vertices)
+      centroid += v;
+    centroid *= 1.0f / static_cast<float>(polygon.vertices.size());
+    append_mesh_(out, face_outline_mesh(polygon, hairline_width_m(glm::length(centroid - viewer_pos), edge_pixels), lift_m,
+                                        color));
+  }
+  return out;
+}
+
 namespace
 {
 

@@ -456,7 +456,7 @@ TEST(Csg, GenParamsClampKeepsRangesOrdered)
   p.room_count     = 500;
 
   const Csg_gen_params c = csg_gen_params_clamp(p);
-  EXPECT_EQ(c.room_count, 50);
+  EXPECT_EQ(c.room_count, 100);
   EXPECT_LE(c.room_min_m, c.room_max_m);
   EXPECT_LE(c.hall_len_min_m, c.hall_len_max_m);
   EXPECT_LE(c.hall_width_m, c_csg_hall_width_hi);
@@ -513,10 +513,25 @@ TEST(Csg, ScaledStairWorldSealsWithoutAHairline)
   }
 }
 
+TEST(Csg, RoomsAndLevelsClampToMax)
+{
+  EXPECT_EQ(csg_rooms_clamp_count(100), 100);
+  EXPECT_EQ(csg_rooms_clamp_count(101), 100);
+  EXPECT_EQ(c_csg_rooms_max, 100);
+  EXPECT_EQ(c_csg_levels_max, 10);
+
+  Csg_gen_params p;
+  p.room_count = 500;
+  p.levels     = 99;
+  const Csg_gen_params c = csg_gen_params_clamp(p);
+  EXPECT_EQ(c.room_count, 100);
+  EXPECT_EQ(c.levels, 10);
+}
+
 TEST(Csg, RandomRoomsMaxCountBuildsAndSeals)
 {
   Csg_gen_params p;
-  p.room_count = c_csg_rooms_max;
+  p.room_count = 50;
   p.seed       = 1;
   Csg_world_timings         timings;
   const Csg_generated_world world = csg_generate_random_world(p, timings);

@@ -46,6 +46,12 @@ class View_aux
   const glm::vec3&  hidden_leaf_color() const { return m_hidden_leaf_color; }
   float&            hidden_leaf_alpha() { return m_hidden_leaf_alpha; }
   float             hidden_leaf_alpha() const { return m_hidden_leaf_alpha; }
+  bool              show_hidden_leaf_outlines() const { return m_show_hidden_leaf_outlines; }
+  bool&             show_hidden_leaf_outlines() { return m_show_hidden_leaf_outlines; }
+  glm::vec3&        hidden_leaf_outline_color() { return m_hidden_leaf_outline_color; }
+  const glm::vec3&  hidden_leaf_outline_color() const { return m_hidden_leaf_outline_color; }
+  float&            hidden_leaf_outline_px() { return m_hidden_leaf_outline_px; }
+  float             hidden_leaf_outline_px() const { return m_hidden_leaf_outline_px; }
   bool  follow_player() const { return m_follow_player; }
   bool& follow_player() { return m_follow_player; }
   bool              hovered() const { return m_hovered; }
@@ -100,6 +106,11 @@ class View_aux
   bool      m_show_hidden_leaves{false};
   glm::vec3 m_hidden_leaf_color{0.25f, 0.45f, 0.95f};
   float     m_hidden_leaf_alpha{0.35f};
+  bool      m_show_hidden_leaf_outlines{false};
+  glm::vec3 m_hidden_leaf_outline_color{0.70f, 0.88f, 1.00f};
+  float     m_hidden_leaf_outline_px{2.0f};
+  glm::vec3 m_world_min{0.0f};
+  glm::vec3 m_world_max{1.0f, 1.0f, 1.0f};
   bool      m_hovered{false};
   float     m_image_min_x{0.0f};
   float     m_image_min_y{0.0f};

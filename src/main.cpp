@@ -32,11 +32,13 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -162,6 +164,9 @@ struct Viewer_prefs
   bool      aux_show_hidden_leaves  = false;
   float     aux_hidden_leaf_alpha   = 0.35f;
   glm::vec3 aux_hidden_leaf_color   = glm::vec3(0.25f, 0.45f, 0.95f);
+  bool      aux_show_hidden_leaf_outlines = false;
+  glm::vec3 aux_hidden_leaf_outline_color = glm::vec3(0.70f, 0.88f, 1.00f);
+  float     aux_hidden_leaf_outline_px    = 2.0f;
   bool      annotate_solid_faces    = true;
   bool      annotate_solid_cell     = true;
   float     light_radius_m          = 12.0f;
@@ -376,7 +381,7 @@ int main(int argc, char** argv)
 
   // Brush CSG rooms world, compiled twice from the same polygons: the solid node tree (the oracle
   // and the painter's order) and the solid leaf tree, drawn through the clipped PVS.
-  int                         gen_rooms = 2;
+  int                         gen_rooms = 25;
   int                         gen_seed  = 1;
   Csg_gen_params              gen_params; // room size, hall length and so on; rooms and seed come from the two ints
   Csg_world_timings           csg_timings;
@@ -387,7 +392,13 @@ int main(int argc, char** argv)
     out.seed           = static_cast<uint32_t>(std::max(gen_seed, 0));
     return out;
   };
-  Csg_generated_world         generated = csg_generate_random_world(gen_params_now(), csg_timings);
+  Csg_generated_world         generated;
+  {
+    Csg_gen_params stub = gen_params_now();
+    stub.room_count     = 1;
+    stub.levels         = 1;
+    generated           = csg_generate_random_world(stub, csg_timings);
+  }
   std::vector<Convex_polygon> world     = generated.polygons;
   Bsp_options                 bsp_options;
   Bsp_tree                    tree = compile_bsp_node(world, bsp_options);
@@ -414,6 +425,8 @@ int main(int argc, char** argv)
   size_t                   pvs_rle_bytes        = 0;
   size_t                   pvs_visible_pairs    = 0;
   bool                     pvs_cancel_requested = false;
+  std::function<void(const char*, float)> gen_progress;
+  bool                     gen_pending          = true;
   Portal_set               portal_set;
   Pvs_portals              pvs_portals;
   int32_t                  debug_one_way_portal = -1; // index into pvs_portals.portals; -1: none
@@ -491,11 +504,16 @@ int main(int argc, char** argv)
       pvs_stats                      = calculate_pvs(pvs_portals,
                                                      [&](const Pvs_progress& progress)
                                                      {
-                                  // Pump input so Esc can cancel on long compiles (native and WASM).
+                                  if (gen_progress && progress.portals_total > 0)
+                                  {
+                                    const float frac =
+                                        0.62f + 0.30f * static_cast<float>(progress.portals_done) /
+                                                    static_cast<float>(progress.portals_total);
+                                    gen_progress("Calculating PVS...", frac);
+                                  }
                                   glfwPollEvents();
                                   if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
                                     pvs_cancel_requested = true;
-                                  (void)progress;
                                   return !pvs_cancel_requested;
                                 });
       const Pvs_leaf_output leaf_out = write_leaf_pvs(pvs_portals, leaf_tree.leaves.size());
@@ -559,18 +577,29 @@ int main(int argc, char** argv)
   Bsp_tree_view_state   tree_view;
   auto                  rebuild_csg_world = [&]()
   {
+    auto report = [&](const char* stage, float frac)
+    {
+      if (gen_progress)
+        gen_progress(stage, frac);
+    };
     gen_rooms = csg_rooms_clamp_count(gen_rooms);
     if (gen_seed < 0)
       gen_seed = 0;
     gen_params = csg_gen_params_clamp(gen_params);
-    generated  = csg_generate_random_world(gen_params_now(), csg_timings);
-    world     = generated.polygons;
-    shown     = world;
+    using clock = std::chrono::steady_clock;
+    generated   = csg_generate_random_world(gen_params_now(), csg_timings, report);
+    world       = generated.polygons;
+    shown       = world;
     polygon_bounds(world, world_min, world_max);
+    report("Compiling node tree...", 0.42f);
     tree                        = compile_bsp_node(world, bsp_options);
     layout                      = compute_bsp_layout(tree);
     leaf_options.balance_weight = bsp_options.balance_weight;
+    report("Compiling leaves...", 0.50f);
+    const auto t_leaf           = clock::now();
     leaf_tree                   = compile_bsp_leaf(world, leaf_options);
+    csg_timings.leaf_ms         = std::chrono::duration<float, std::milli>(clock::now() - t_leaf).count();
+    csg_timings.leaf_count      = leaf_tree.leaves.size();
     leaf_skeleton               = leaf_skeleton_tree_(leaf_tree);
     leaf_layout                 = compute_bsp_layout(leaf_skeleton);
     tree_view.pinned_node       = -1;
@@ -578,6 +607,14 @@ int main(int argc, char** argv)
     shown_face                  = -2;
     mesh_dirty                  = true;
     rebuild_leaf_mesh();
+    csg_timings.portal_ms         = 0.0f;
+    csg_timings.pvs_ms            = static_cast<float>(pvs_stats.seconds * 1000.0);
+    csg_timings.portal_count      = portal_set.portals.size();
+    csg_timings.pvs_visible_pairs = pvs_visible_pairs;
+    csg_timings.fragment_count    = world.size();
+    csg_timings.sealed            = world_check.ok;
+    csg_timings.validate_message  = world_check.message;
+    report("Done", 1.0f);
     aux_view.reset_camera(world_min, world_max);
   };
   auto apply_loaded_world = [&](Compiled_world loaded, const std::string& src_path)
@@ -627,6 +664,89 @@ int main(int argc, char** argv)
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
+  };
+
+  auto present_progress = [&](const char* stage, float frac)
+  {
+    glfwPollEvents();
+#ifdef __EMSCRIPTEN__
+    emscripten_sleep(0);
+#endif
+    int width = 0;
+    int height = 0;
+    glfwGetFramebufferSize(window, &width, &height);
+    if (width <= 0 || height <= 0)
+      return;
+    if (width != g_surface_width || height != g_surface_height)
+      resize_all(width, height);
+
+    WGPUSurfaceTexture surface_texture;
+    wgpuSurfaceGetCurrentTexture(g_surface, &surface_texture);
+    if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
+      return;
+    if (ImGui_ImplWGPU_IsSurfaceStatusSubOptimal(surface_texture.status))
+    {
+      if (surface_texture.texture)
+        wgpuTextureRelease(surface_texture.texture);
+      return;
+    }
+
+    WGPUTextureView texture_view = wgpuTextureCreateView(surface_texture.texture, nullptr);
+    ImGui_ImplWGPU_NewFrame();
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+    ImGui::OpenPopup("Generating world");
+    const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+    ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    if (ImGui::BeginPopupModal("Generating world", nullptr,
+                               ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove |
+                                   ImGuiWindowFlags_NoSavedSettings))
+    {
+      ImGui::TextUnformatted(stage);
+      ImGui::ProgressBar(std::clamp(frac, 0.0f, 1.0f), ImVec2(320.0f, 0.0f));
+      ImGui::TextDisabled("Esc cancels PVS. Generate keeps going until PVS.");
+      ImGui::EndPopup();
+    }
+    ImGui::Render();
+
+    WGPUCommandEncoderDescriptor enc_desc = {};
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(g_device, &enc_desc);
+    WGPURenderPassColorAttachment ui_color = {};
+    ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+    ui_color.loadOp                        = WGPULoadOp_Clear;
+    ui_color.storeOp                       = WGPUStoreOp_Store;
+    ui_color.clearValue                    = {0.08f, 0.09f, 0.11f, 1.0f};
+    ui_color.view                          = texture_view;
+    WGPURenderPassDescriptor ui_desc       = {};
+    ui_desc.colorAttachmentCount           = 1;
+    ui_desc.colorAttachments               = &ui_color;
+    WGPURenderPassEncoder pass             = wgpuCommandEncoderBeginRenderPass(encoder, &ui_desc);
+    ImGui_ImplWGPU_RenderDrawData(ImGui::GetDrawData(), pass);
+    wgpuRenderPassEncoderEnd(pass);
+
+    WGPUCommandBufferDescriptor cmd_desc = {};
+    WGPUCommandBuffer           cmd      = wgpuCommandEncoderFinish(encoder, &cmd_desc);
+    wgpuQueueSubmit(g_queue, 1, &cmd);
+#ifndef __EMSCRIPTEN__
+    wgpuSurfacePresent(g_surface);
+#endif
+    wgpuTextureViewRelease(texture_view);
+    wgpuRenderPassEncoderRelease(pass);
+    wgpuCommandEncoderRelease(encoder);
+    wgpuCommandBufferRelease(cmd);
+    if (surface_texture.texture)
+      wgpuTextureRelease(surface_texture.texture);
+  };
+
+  auto last_progress_at = std::chrono::steady_clock::time_point{};
+  gen_progress          = [&](const char* stage, float frac)
+  {
+    const auto now = std::chrono::steady_clock::now();
+    if (frac < 0.999f && last_progress_at.time_since_epoch().count() != 0 &&
+        (now - last_progress_at) < std::chrono::milliseconds(80))
+      return;
+    last_progress_at = now;
+    present_progress(stage, frac);
   };
 
   Camera camera;
@@ -705,9 +825,12 @@ int main(int argc, char** argv)
       aux_view.follow_player() = prefs.aux_follow_player;
       aux_view.show_active_portals() = prefs.aux_show_active_portals;
       aux_view.portal_edge_px()      = prefs.aux_portal_edge_px;
-      aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
-      aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
-      aux_view.hidden_leaf_color()   = prefs.aux_hidden_leaf_color;
+      aux_view.show_hidden_leaves()          = prefs.aux_show_hidden_leaves;
+      aux_view.hidden_leaf_alpha()            = prefs.aux_hidden_leaf_alpha;
+      aux_view.hidden_leaf_color()            = prefs.aux_hidden_leaf_color;
+      aux_view.show_hidden_leaf_outlines()    = prefs.aux_show_hidden_leaf_outlines;
+      aux_view.hidden_leaf_outline_color()    = prefs.aux_hidden_leaf_outline_color;
+      aux_view.hidden_leaf_outline_px()       = prefs.aux_hidden_leaf_outline_px;
       tree_view.annotate_solid_faces = prefs.annotate_solid_faces;
       tree_view.annotate_solid_cell  = prefs.annotate_solid_cell;
       colors_open                    = prefs.colors_open;
@@ -740,6 +863,15 @@ int main(int argc, char** argv)
 #endif
   {
     glfwPollEvents();
+    if (gen_pending)
+    {
+      rebuild_csg_world();
+      camera.position = generated.spawn;
+      camera.look_at(generated.look_target);
+      los_target      = generated.look_target;
+      orbit_pivot     = 0.5f * (world_min + world_max);
+      gen_pending     = false;
+    }
     if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0)
     {
       ImGui_ImplGlfw_Sleep(10);
@@ -1070,22 +1202,16 @@ int main(int argc, char** argv)
       ImGui::TextDisabled("Applied on Generate / New seed.");
       ImGui::TreePop();
     }
+    ImGui::BeginDisabled(gen_pending);
     if (ImGui::Button("Generate CSG world"))
-    {
-      rebuild_csg_world();
-      camera.position = generated.spawn;
-      camera.look_at(generated.look_target);
-      los_target = generated.look_target;
-    }
+      gen_pending = true;
     ImGui::SameLine();
     if (ImGui::Button("New seed"))
     {
       gen_seed += 1;
-      rebuild_csg_world();
-      camera.position = generated.spawn;
-      camera.look_at(generated.look_target);
-      los_target = generated.look_target;
+      gen_pending = true;
     }
+    ImGui::EndDisabled();
     ImGui::Text("Levels used %d  staircases %d", generated.level_count, generated.stair_count);
     ImGui::Text("Brush %.2f ms  clip %.2f ms  faces %zu", csg_timings.brush_ms, csg_timings.clip_ms,
                 csg_timings.fragment_count);
@@ -1703,14 +1829,18 @@ int main(int argc, char** argv)
       }
       else
         renderer.set_overlay(Overlay_slot::Active_portals, Mesh{});
-      renderer.set_overlay(Overlay_slot::Frustum_edges, camera_lines, true);
+      std::vector<Convex_polygon> hidden;
       if (use_leaf_view && aux_view.show_hidden_leaves())
       {
-        renderer.set_overlay(
-            Overlay_slot::Hidden_leaves,
-            build_mesh(hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color())), true,
-            aux_view.hidden_leaf_alpha());
+        hidden = hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color());
+        if (aux_view.show_hidden_leaf_outlines())
+          append_mesh_(camera_lines, hidden_leaf_outline_mesh(hidden, aux_view.camera().position,
+                                                              aux_view.hidden_leaf_outline_px(),
+                                                              aux_view.hidden_leaf_outline_color(), c_face_lift_m));
       }
+      renderer.set_overlay(Overlay_slot::Frustum_edges, camera_lines, true);
+      if (use_leaf_view && aux_view.show_hidden_leaves())
+        renderer.set_overlay(Overlay_slot::Hidden_leaves, build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
       else
         renderer.set_overlay(Overlay_slot::Hidden_leaves, Mesh{});
     }
@@ -1826,8 +1956,11 @@ int main(int argc, char** argv)
     prefs.aux_show_active_portals = aux_view.show_active_portals();
     prefs.aux_portal_edge_px      = aux_view.portal_edge_px();
     prefs.aux_show_hidden_leaves  = aux_view.show_hidden_leaves();
-    prefs.aux_hidden_leaf_alpha   = aux_view.hidden_leaf_alpha();
-    prefs.aux_hidden_leaf_color   = aux_view.hidden_leaf_color();
+    prefs.aux_hidden_leaf_alpha           = aux_view.hidden_leaf_alpha();
+    prefs.aux_hidden_leaf_color           = aux_view.hidden_leaf_color();
+    prefs.aux_show_hidden_leaf_outlines   = aux_view.show_hidden_leaf_outlines();
+    prefs.aux_hidden_leaf_outline_color   = aux_view.hidden_leaf_outline_color();
+    prefs.aux_hidden_leaf_outline_px      = aux_view.hidden_leaf_outline_px();
     prefs.annotate_solid_faces    = tree_view.annotate_solid_faces;
     prefs.annotate_solid_cell     = tree_view.annotate_solid_cell;
     prefs.light_radius_m          = draw_opts.light_radius_m;
@@ -2345,6 +2478,12 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_hidden_leaf_alpha = std::clamp(v, 0.05f, 0.85f);
     else if (std::sscanf(line, "aux_hidden_leaf_color=%f,%f,%f", &r, &g, &b) == 3)
       prefs.aux_hidden_leaf_color = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "aux_show_hidden_leaf_outlines=%d", &i) == 1)
+      prefs.aux_show_hidden_leaf_outlines = i != 0;
+    else if (std::sscanf(line, "aux_hidden_leaf_outline_color=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.aux_hidden_leaf_outline_color = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "aux_hidden_leaf_outline_px=%f", &v) == 1)
+      prefs.aux_hidden_leaf_outline_px = std::clamp(v, 0.5f, 8.0f);
     else if (std::sscanf(line, "annotate_solid_faces=%d", &i) == 1)
       prefs.annotate_solid_faces = i != 0;
     else if (std::sscanf(line, "annotate_solid_cell=%d", &i) == 1)
@@ -2441,6 +2580,10 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "aux_hidden_leaf_alpha=%.6f\n", prefs.aux_hidden_leaf_alpha);
   std::fprintf(f, "aux_hidden_leaf_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_color.x, prefs.aux_hidden_leaf_color.y,
                prefs.aux_hidden_leaf_color.z);
+  std::fprintf(f, "aux_show_hidden_leaf_outlines=%d\n", prefs.aux_show_hidden_leaf_outlines ? 1 : 0);
+  std::fprintf(f, "aux_hidden_leaf_outline_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_outline_color.x,
+               prefs.aux_hidden_leaf_outline_color.y, prefs.aux_hidden_leaf_outline_color.z);
+  std::fprintf(f, "aux_hidden_leaf_outline_px=%.6f\n", prefs.aux_hidden_leaf_outline_px);
   std::fprintf(f, "annotate_solid_faces=%d\n", prefs.annotate_solid_faces ? 1 : 0);
   std::fprintf(f, "annotate_solid_cell=%d\n", prefs.annotate_solid_cell ? 1 : 0);
   std::fprintf(f, "light_radius_m=%.6f\n", prefs.light_radius_m);

@@ -31,6 +31,12 @@ constexpr float c_eye_z_m   = 1.8883f;
 
 float ms_since_(clock::time_point start) { return std::chrono::duration<float, std::milli>(clock::now() - start).count(); }
 
+void report_progress_(const Csg_progress_fn& progress, const char* stage, float fraction)
+{
+  if (progress)
+    progress(stage, fraction);
+}
+
 Csg_brush box_brush_(const glm::vec3& min, const glm::vec3& max, int32_t id)
 {
   return csg_brush_box(min, max, glm::mat4(1.0f), id);
@@ -82,8 +88,10 @@ std::vector<Convex_polygon> keep_interior_(const Csg_brush& carved, const glm::v
   return polys;
 }
 
-void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_timings& timings)
+void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_timings& timings,
+                           const Csg_progress_fn& progress)
 {
+  report_progress_(progress, "Compiling leaves...", 0.45f);
   const auto    t_leaf = clock::now();
   Bsp_leaf_tree tree   = compile_bsp_leaf(polys);
   timings.leaf_ms      = ms_since_(t_leaf);
@@ -94,11 +102,13 @@ void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_t
   if (!polys.empty())
     polygon_bounds(polys, lo, hi);
 
+  report_progress_(progress, "Building portals...", 0.58f);
   const auto t_portal  = clock::now();
   Portal_set portals   = build_portals(tree, lo, hi);
   timings.portal_ms    = ms_since_(t_portal);
   timings.portal_count = portals.portals.size();
 
+  report_progress_(progress, "Calculating PVS...", 0.70f);
   const auto  t_pvs       = clock::now();
   Pvs_portals pvs_portals = make_one_way_portals(portals);
   calculate_pvs(pvs_portals);
@@ -116,6 +126,7 @@ void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_t
   }
   timings.pvs_visible_pairs = visible;
 
+  report_progress_(progress, "Validating...", 0.92f);
   const auto        t_val  = clock::now();
   const World_check check  = validate_compiled_world(tree, lo, hi);
   timings.validate_ms      = ms_since_(t_val);
@@ -1018,11 +1029,14 @@ Convex_polygon flip_winding_(Convex_polygon poly)
 //   - each surface face is clipped to outside the new cavity (the cavity is a small tree), and
 //   - each wall of the new cavity survives only outside the earlier cavities, then faces into the cavity.
 // Coplanar walls shared with an earlier cavity are dropped from the later one, so each wall appears once.
-std::vector<Convex_polygon> carve_cavities_(const Csg_brush& hull, const std::vector<Csg_brush>& cavities)
+std::vector<Convex_polygon> carve_cavities_(const Csg_brush& hull, const std::vector<Csg_brush>& cavities,
+                                            const Csg_progress_fn& progress)
 {
   std::vector<Convex_polygon> surface = hull.faces;
+  const float                 n       = static_cast<float>(std::max<size_t>(cavities.size(), 1));
   for (size_t k = 0; k < cavities.size(); ++k)
   {
+    report_progress_(progress, "Carving CSG...", 0.08f + 0.32f * static_cast<float>(k) / n);
     const Csg_brush&            cut = cavities[k];
     std::vector<Convex_polygon> next;
     next.reserve(surface.size() + 8);
@@ -1058,7 +1072,8 @@ std::vector<Convex_polygon> carve_cavities_(const Csg_brush& hull, const std::ve
   return surface;
 }
 
-Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_world_timings* timings)
+Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_world_timings* timings,
+                                        const Csg_progress_fn& progress)
 {
   const Csg_gen_params p = csg_gen_params_clamp(requested);
   g_hall_half_m          = 0.5f * p.hall_width_m;
@@ -1074,6 +1089,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   const float area = 12.0f + 7.0f * static_cast<float>(out.room_count);
 
   const auto t0 = clock::now();
+  report_progress_(progress, "Placing rooms...", 0.02f);
   for (int i = 0; i < out.room_count; ++i)
   {
     Room_box room;
@@ -1185,7 +1201,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
 
   const auto t_clip = clock::now();
   Csg_brush  carved;
-  carved.faces = carve_cavities_(solid, cavities);
+  carved.faces = carve_cavities_(solid, cavities, progress);
 
   out.polygons = keep_interior_(carved, hull_min, hull_max);
   if (timings != nullptr)
@@ -1231,7 +1247,7 @@ std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
 {
   timings                           = Csg_world_timings{};
   std::vector<Convex_polygon> polys = build_scripted_polys_(&timings);
-  fill_compile_timings_(polys, timings);
+  fill_compile_timings_(polys, timings, {});
   return polys;
 }
 
@@ -1241,7 +1257,7 @@ std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_t
 {
   timings                           = Csg_world_timings{};
   std::vector<Convex_polygon> polys = build_generated_polys_(room_count, &timings);
-  fill_compile_timings_(polys, timings);
+  fill_compile_timings_(polys, timings, {});
   return polys;
 }
 
@@ -1274,15 +1290,27 @@ Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params)
 
 Csg_generated_world csg_generate_random_world(const Csg_gen_params& params)
 {
-  return build_random_world_(params, nullptr);
+  return build_random_world_(params, nullptr, {});
+}
+
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, const Csg_progress_fn& progress)
+{
+  return build_random_world_(params, nullptr, progress);
 }
 
 Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_world_timings& timings)
 {
   timings                   = Csg_world_timings{};
-  Csg_generated_world world = build_random_world_(params, &timings);
-  fill_compile_timings_(world.polygons, timings);
+  Csg_generated_world world = build_random_world_(params, &timings, {});
+  fill_compile_timings_(world.polygons, timings, {});
   return world;
+}
+
+Csg_generated_world csg_generate_random_world(const Csg_gen_params& params, Csg_world_timings& timings,
+                                              const Csg_progress_fn& progress)
+{
+  timings = Csg_world_timings{};
+  return build_random_world_(params, &timings, progress);
 }
 
 // The (count, seed) overloads keep the original compact flat world (the pre-scale defaults).

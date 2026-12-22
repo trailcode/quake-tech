@@ -79,6 +79,8 @@ class View_aux
   bool   m_show_frustum{true};
   bool   m_show_active_portals{true};
   float  m_portal_edge_px{2.5f};
+  glm::vec3 m_world_min{0.0f};
+  glm::vec3 m_world_max{1.0f, 1.0f, 1.0f};
   bool   m_hovered{false};
   float  m_image_min_x{0.0f};
   float  m_image_min_y{0.0f};

@@ -141,7 +141,10 @@ struct Viewer_prefs
   bool      aux_follow_player = true;
   bool      aux_show_hidden_leaves = false;
   float     aux_hidden_leaf_alpha  = 0.35f;
-  glm::vec3 aux_hidden_leaf_color  = glm::vec3(0.25f, 0.45f, 0.95f);
+  glm::vec3 aux_hidden_leaf_color          = glm::vec3(0.25f, 0.45f, 0.95f);
+  bool      aux_show_hidden_leaf_outlines = false;
+  glm::vec3 aux_hidden_leaf_outline_color = glm::vec3(0.70f, 0.88f, 1.00f);
+  float     aux_hidden_leaf_outline_px    = 2.0f;
   bool      annotate_solid_faces   = true;
   bool      annotate_solid_cell    = true;
   float     light_radius_m         = 12.0f;
@@ -573,7 +576,10 @@ int main(int argc, char** argv)
       aux_view.follow_player() = prefs.aux_follow_player;
       aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
       aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
-      aux_view.hidden_leaf_color()   = prefs.aux_hidden_leaf_color;
+      aux_view.hidden_leaf_color()            = prefs.aux_hidden_leaf_color;
+      aux_view.show_hidden_leaf_outlines()    = prefs.aux_show_hidden_leaf_outlines;
+      aux_view.hidden_leaf_outline_color()    = prefs.aux_hidden_leaf_outline_color;
+      aux_view.hidden_leaf_outline_px()       = prefs.aux_hidden_leaf_outline_px;
       tree_view.annotate_solid_faces = prefs.annotate_solid_faces;
       tree_view.annotate_solid_cell  = prefs.annotate_solid_cell;
       colors_open                    = prefs.colors_open;
@@ -1366,9 +1372,26 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
     if (aux_view.open() && use_leaf_view && aux_view.show_hidden_leaves())
     {
-      renderer.set_overlay(Overlay_slot::Hidden_leaves,
-                           build_mesh(hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color())),
-                           true, aux_view.hidden_leaf_alpha());
+      const std::vector<Convex_polygon> hidden =
+          hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color());
+      Mesh hidden_mesh = build_mesh(hidden);
+      if (aux_view.show_hidden_leaf_outlines())
+      {
+        for (const Convex_polygon& poly : hidden)
+        {
+          if (poly.vertices.size() < 3)
+            continue;
+          glm::vec3 centroid(0.0f);
+          for (const glm::vec3& v : poly.vertices)
+            centroid += v;
+          centroid *= 1.0f / static_cast<float>(poly.vertices.size());
+          const float dist = glm::length(centroid - aux_view.camera().position);
+          const float px   = aux_view.hidden_leaf_outline_px();
+          const float w    = std::clamp(dist * 0.002f * px, 0.001f * px, 0.04f * px);
+          append_mesh_(hidden_mesh, face_outline_mesh(poly, w, c_face_lift_m, aux_view.hidden_leaf_outline_color()));
+        }
+      }
+      renderer.set_overlay(Overlay_slot::Hidden_leaves, hidden_mesh, true, aux_view.hidden_leaf_alpha());
     }
     else
       renderer.set_overlay(Overlay_slot::Hidden_leaves, Mesh{});
@@ -1469,7 +1492,10 @@ int main(int argc, char** argv)
     prefs.aux_follow_player = aux_view.follow_player();
     prefs.aux_show_hidden_leaves = aux_view.show_hidden_leaves();
     prefs.aux_hidden_leaf_alpha  = aux_view.hidden_leaf_alpha();
-    prefs.aux_hidden_leaf_color  = aux_view.hidden_leaf_color();
+    prefs.aux_hidden_leaf_color           = aux_view.hidden_leaf_color();
+    prefs.aux_show_hidden_leaf_outlines   = aux_view.show_hidden_leaf_outlines();
+    prefs.aux_hidden_leaf_outline_color   = aux_view.hidden_leaf_outline_color();
+    prefs.aux_hidden_leaf_outline_px      = aux_view.hidden_leaf_outline_px();
     prefs.annotate_solid_faces   = tree_view.annotate_solid_faces;
     prefs.annotate_solid_cell    = tree_view.annotate_solid_cell;
     prefs.light_radius_m         = draw_opts.light_radius_m;
@@ -1968,6 +1994,12 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_hidden_leaf_alpha = std::clamp(v, 0.05f, 0.85f);
     else if (std::sscanf(line, "aux_hidden_leaf_color=%f,%f,%f", &r, &g, &b) == 3)
       prefs.aux_hidden_leaf_color = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "aux_show_hidden_leaf_outlines=%d", &i) == 1)
+      prefs.aux_show_hidden_leaf_outlines = i != 0;
+    else if (std::sscanf(line, "aux_hidden_leaf_outline_color=%f,%f,%f", &r, &g, &b) == 3)
+      prefs.aux_hidden_leaf_outline_color = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "aux_hidden_leaf_outline_px=%f", &v) == 1)
+      prefs.aux_hidden_leaf_outline_px = std::clamp(v, 0.5f, 8.0f);
     else if (std::sscanf(line, "annotate_solid_faces=%d", &i) == 1)
       prefs.annotate_solid_faces = i != 0;
     else if (std::sscanf(line, "annotate_solid_cell=%d", &i) == 1)
@@ -2047,6 +2079,10 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "aux_hidden_leaf_alpha=%.6f\n", prefs.aux_hidden_leaf_alpha);
   std::fprintf(f, "aux_hidden_leaf_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_color.x, prefs.aux_hidden_leaf_color.y,
                prefs.aux_hidden_leaf_color.z);
+  std::fprintf(f, "aux_show_hidden_leaf_outlines=%d\n", prefs.aux_show_hidden_leaf_outlines ? 1 : 0);
+  std::fprintf(f, "aux_hidden_leaf_outline_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_outline_color.x,
+               prefs.aux_hidden_leaf_outline_color.y, prefs.aux_hidden_leaf_outline_color.z);
+  std::fprintf(f, "aux_hidden_leaf_outline_px=%.6f\n", prefs.aux_hidden_leaf_outline_px);
   std::fprintf(f, "annotate_solid_faces=%d\n", prefs.annotate_solid_faces ? 1 : 0);
   std::fprintf(f, "annotate_solid_cell=%d\n", prefs.annotate_solid_cell ? 1 : 0);
   std::fprintf(f, "light_radius_m=%.6f\n", prefs.light_radius_m);

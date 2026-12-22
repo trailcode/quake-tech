@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
+
 TEST(ViewAux, FollowPlayerPansWithThePlayerAndKeepsItInPlace)
 {
   View_aux aux;
@@ -46,4 +48,27 @@ TEST(ViewAux, ResetCameraResyncsFollowAfterARespawn)
   const glm::vec3 eye = aux.camera().position;
   aux.follow(glm::vec3(100.0f, 100.0f, 0.0f));
   EXPECT_EQ(aux.camera().position, eye);
+}
+
+TEST(ViewAux, AutoClipKeepsWorldWhenZoomedOut)
+{
+  View_aux        aux;
+  const glm::vec3 lo(0.0f);
+  const glm::vec3 hi(40.0f, 40.0f, 10.0f);
+  aux.reset_camera(lo, hi);
+  const glm::vec3 center = 0.5f * (lo + hi);
+  aux.camera().zoom_toward(center, 40.0f);
+
+  const glm::mat4 vp   = aux.view_proj();
+  const glm::vec4 clip = vp * glm::vec4(center, 1.0f);
+  ASSERT_GT(std::abs(clip.w), 1.0e-5f);
+  const float ndc_z = clip.z / clip.w;
+  EXPECT_GE(ndc_z, 0.0f);
+  EXPECT_LE(ndc_z, 1.0f);
+
+  const glm::vec4 corner = vp * glm::vec4(hi, 1.0f);
+  ASSERT_GT(std::abs(corner.w), 1.0e-5f);
+  const float cz = corner.z / corner.w;
+  EXPECT_GE(cz, 0.0f);
+  EXPECT_LE(cz, 1.0f);
 }

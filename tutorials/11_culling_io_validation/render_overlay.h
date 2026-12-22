@@ -78,3 +78,6 @@ Mesh active_portal_outline_mesh(const std::vector<Portal>& portals, const std::v
                                 const glm::vec3& color, float lift_m, const glm::vec3& viewer_pos, float edge_pixels,
                                 const std::array<Plane, c_frustum_plane_count>* frustum    = nullptr,
                                 const glm::vec3&                                miss_color = glm::vec3(1.0f, 0.55f, 0.15f));
+
+Mesh hidden_leaf_outline_mesh(const std::vector<Convex_polygon>& polygons, const glm::vec3& viewer_pos, float edge_pixels,
+                              const glm::vec3& color, float lift_m);

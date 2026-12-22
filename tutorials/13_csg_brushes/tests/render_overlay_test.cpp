@@ -502,3 +502,23 @@ TEST(RenderOverlay, ActivePortalOverlaySplitsColorsByViewConeWhenFrustumIsSet)
   for (const Vertex& v : close_fill.vertices)
     EXPECT_EQ(v.color, hit);
 }
+
+TEST(RenderOverlay, HiddenLeafOutlineIsEmptyWhenPixelsAreZero)
+{
+  Convex_polygon poly;
+  poly.vertices = {glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f)};
+  EXPECT_TRUE(hidden_leaf_outline_mesh({poly}, glm::vec3(0.0f, 0.0f, 5.0f), 0.0f, glm::vec3(1.0f), 0.0f)
+                  .triangle_indices.empty());
+}
+
+TEST(RenderOverlay, HiddenLeafOutlineHasTrianglesAndColor)
+{
+  Convex_polygon poly;
+  poly.vertices     = {glm::vec3(0.0f), glm::vec3(2.0f, 0.0f, 0.0f), glm::vec3(0.0f, 2.0f, 0.0f)};
+  const glm::vec3 c = glm::vec3(1.0f, 0.2f, 0.1f);
+  const Mesh      mesh =
+      hidden_leaf_outline_mesh({poly}, glm::vec3(0.0f, 0.0f, 5.0f), 2.0f, c, 0.0f);
+  EXPECT_FALSE(mesh.triangle_indices.empty());
+  for (const Vertex& v : mesh.vertices)
+    EXPECT_EQ(v.color, c);
+}
