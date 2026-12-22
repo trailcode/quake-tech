@@ -1,6 +1,6 @@
 # Coding style
 
-Use this style when editing or adding C/C++ code in this project (files under `src/` and `tests/`, not `third_party/` or build output).
+Use this style when editing or adding C/C++ code in this project (files under `src/`, `tests/`, and `tutorials/`, not `third_party/` or build output).
 
 ## Headers
 
@@ -16,7 +16,7 @@ Use this style when editing or adding C/C++ code in this project (files under `s
 - **Enums**: PascalCase; enum values either PascalCase or descriptive with underscores (e.g. `Full`, `_count` for sentinel).
 - **Member variables**: `m_` prefix (e.g. `m_device`, `m_pipeline`). Static members: `s_` prefix.
 - Prefer clear domain prefixes for related member groups (e.g. `m_surface_*`) instead of mixed short forms.
-- **Source file stems** under `src/` / `tests/`: broad kind then detail (`decoder_imagery`, not `imagery_decoder`). See [agents/conventions/file-naming.md](../agents/conventions/file-naming.md).
+- **Source file stems** under `src/` / `tests/` / `tutorials/`: broad kind then detail (`decoder_imagery`, not `imagery_decoder`). See [agents/conventions/file-naming.md](../agents/conventions/file-naming.md).
 - **Constants** (e.g. lookup arrays for enums): `c_` prefix.
 - **Functions / methods**: snake_case (e.g. `create_pipeline`, `resize_surface`).
 - **Private methods** and **file-local helpers** (anonymous-namespace free functions in a `.cpp`): snake_case with trailing underscore (e.g. `request_adapter_`, `wait_future_`).
@@ -27,14 +27,14 @@ Use this style when editing or adding C/C++ code in this project (files under `s
 
 ### Line endings
 
-- Use **LF** (`\n`) for all project-owned text files: `src/`, `tests/`, `scripts/`, `cmake/`, `docs/`, `agents/`, and other project paths listed in **`.gitattributes`**.
+- Use **LF** (`\n`) for all project-owned text files: `src/`, `tests/`, `tutorials/`, `scripts/`, `cmake/`, `docs/`, `agents/`, and other project paths listed in **`.gitattributes`**.
 - Do **not** mix CRLF and LF in the same file; mixed endings trigger editor warnings and noisy diffs.
 - **`third_party/`** is vendored upstream code and is not normalized by this rule.
-- On Windows, configure your editor to **LF** for C++. Prefer `git config core.autocrlf false` in this repo so Git does not reintroduce CRLF on checkout. Git applies the rules in `.gitattributes` on commit.
+- On Windows, configure your editor to **LF** for C++ (Visual Studio: *File > Advanced Save Options*, or normalize when prompted). In this repo, run `git config core.autocrlf false` so Git does not reintroduce CRLF on checkout. Git applies the rules in `.gitattributes` on commit.
 
 ### clang-format
 
-Root **`.clang-format`** is the style source of truth. Anything not listed inherits **`BasedOnStyle: LLVM`**.
+Root **`.clang-format`** is the style source of truth; the settings below match that file. Anything not listed inherits **`BasedOnStyle: LLVM`** (e.g. spaces not tabs, short loops not collapsed to one line).
 
 **Bulk format (discouraged for multi-person or mature projects):**
 
@@ -44,115 +44,171 @@ Root **`.clang-format`** is the style source of truth. Anything not listed inher
 .\scripts\format-src.cmd
 ```
 
-That rewrites every `*.cpp` / `*.h` / `*.hpp` / `*.inl` under `src/` and `tests/`. Use it only early (solo / young project) or on an agreed cleanup branch. On a shared or mature tree, prefer formatting **only files you touch** (`clang-format -i path`) or matching the surrounding file by hand — mass runs create noisy diffs and merge pain. See the header comment in `scripts/format-src.ps1`.
+That rewrites every `*.cpp` / `*.h` / `*.hpp` / `*.inl` under `src/` and `tests/`. Use it only early (solo / young project) or on an agreed cleanup branch. On a shared or mature tree, prefer formatting **only files you touch** (`clang-format -i path`) or matching the surrounding file by hand - mass runs create noisy diffs and merge pain. See the header comment in `scripts/format-src.ps1`.
 
-Settings (must stay in sync with `.clang-format`):
+Settings:
 
-- **`BasedOnStyle: LLVM`**
-- **`IndentWidth: 2`** / **`TabWidth: 2`** — 2 spaces; no tabs
-- **`ColumnLimit: 128`**
-- **`BreakBeforeBraces: Allman`** — opening `{` on the next line
-- **`BreakConstructorInitializers: BeforeComma`**
-- **`AccessModifierOffset: -1`**
-- **`PointerAlignment: Left`** — `int* p`, `const Renderer& r`
-- **`AlignConsecutiveDeclarations: true`**
-- **`AlignConsecutiveAssignments: true`**
-- **`AllowShortIfStatementsOnASingleLine: false`**
-- **`AllowShortLambdasOnASingleLine: Inline`**
-- **`IndentCaseLabels: false`**
-- **`SortIncludes: false`** — follow **Headers** above manually
+- **`BasedOnStyle: LLVM`** - Start from the LLVM preset; only the options below override it.
+- **`IndentWidth: 2`** / **`TabWidth: 2`** - Indent with **2 spaces**; do not use tab characters.
+- **`ColumnLimit: 128`** - Prefer wrapping before column 128.
+- **`BreakBeforeBraces: Allman`** - Opening `{` on the **next line** for classes, structs, functions, control statements, namespaces, and enums.
+- **`BreakConstructorInitializers: BeforeComma`** - Constructor initializer lists break **before** each comma (comma starts the continuation line).
+- **`AccessModifierOffset: -1`** - Access specifiers are outdented one space: `` ` public:` ``, `` ` private:` ``, `` ` protected:` `` (one leading space).
+- **`PointerAlignment: Left`** - Attach `*` / `&` to the type: `int* p`, `const Renderer& r`.
+- **`AlignConsecutiveDeclarations: true`** - Align types and names across consecutive declarations in the same block when it helps readability.
+- **`AlignConsecutiveAssignments: true`** - Align `=` across consecutive assignments in the same block when it helps readability.
+- **`AllowShortIfStatementsOnASingleLine: false`** - Do not put an entire `if` (condition + body) on one line; condition and statement stay on separate lines. You may still omit braces for a single-statement body.
+- **`AllowShortLambdasOnASingleLine: Inline`** - Very short **inline** lambdas may stay on one line; longer lambdas break across lines.
+- **`IndentCaseLabels: false`** - `case` / `default` labels align with the surrounding `switch`, not extra-indented under it.
+- **`SortIncludes: false`** - clang-format does **not** reorder `#include` lines. Follow **Headers** above manually (own header first in `.cpp`, project `"..."` before `<...>`).
 
 Use **`// clang-format off`** / **`// clang-format on`** only around regions where layout must be preserved. Prefer formatting the file normally; do **not** wrap an entire translation unit.
 
 ### Tabular layout (clang-format off)
 
-When a block is naturally a **table** (parallel keys/values, assignments, or short `switch` cases), align columns by hand and wrap **only that block**:
+When a block is naturally a **table** (parallel keys/values, assignments, call arguments, or short `switch` cases), align columns by hand and wrap **only that block**:
 
 ```cpp
 // clang-format off
-out.clear_r = b("clear_r", defaults.clear_r);
-out.clear_g = b("clear_g", defaults.clear_g);
-out.clear_b = b("clear_b", defaults.clear_b);
+out.clear_r  = b("clear_r",  defaults.clear_r);
+out.show_aux = b("show_aux", defaults.show_aux);
+out.pan_aux  = b("pan_aux",  defaults.pan_aux);
 // clang-format on
 ```
 
+```cpp
+// clang-format off
+return nlohmann::json{
+    {"room_min", s.room_min},
+    {"room_max", s.room_max},
+    {"hall_len", s.hall_len},
+};
+// clang-format on
+```
+
+```cpp
+// clang-format off
+switch (side)
+{
+case Side::Front:    ++result.front_count;    break;
+case Side::Back:     ++result.back_count;     break;
+case Side::On:       ++result.on_count;       break;
+case Side::Straddle: ++result.straddle_count; break;
+default:             ++result.other_count;    break;
+}
+// clang-format on
+```
+
+- Put the comma **immediately after** the key (`{"key",  value}`), then pad spaces so the value column lines up.
+- Use one entry per line for object/map-like initializers when aligning.
+- For a **`switch` of short, parallel cases**, put each `case`/`default` on **one line** and align the label, statement(s), and trailing `break;` into columns. Keep `IndentCaseLabels: false` (labels align with `switch`), and prefer this only when every case is a simple one-liner. An arm whose body spans more than one line takes a blank line before the next arm (see **Vertical rhythm**).
 - Keep `off`/`on` tight to the table; leave surrounding code under normal clang-format.
+
+`AlignConsecutiveDeclarations` / `AlignConsecutiveAssignments` already help many declaration and assignment runs; use explicit `off`/`on` when clang-format would still break a hand-aligned key/value or argument table.
 
 ### Vertical rhythm (blank lines)
 
 Not enforced by clang-format. Treat each **logical beat** as its own short paragraph:
 
-- Put a **blank line between consecutive `if` statements** that have no `else`.
+- Put a **blank line between consecutive `if` statements** that have no `else` (each is its own block).
+- After an `if` with no `else` whose then-body **exits** (`return` / `continue` / `break`), put a blank line before the next statement in the same block (the success path).
+- After a **`switch` arm whose body spans more than one line**, put a blank line before the next `case` or `default`. Keep a one-line body adjacent to the next arm, including a column-aligned table and fall-through labels whose statement sits on the last label's line (`case A:` / `case B: foo(); break;`). A single statement on the line after its label (`case Kind::A:` / `return x;`) is still a one-line body.
 - After a **local lambda or helper** closes (`};`), put a blank line before the first use or following statement.
 - Inside a short helper, separate **setup**, **early return**, and **main body** with blank lines when each is a distinct step.
-- Before a final **`return`**, put a blank line when the function already performed a side effect above.
-- Between sequential but distinct ImGui actions, prefer a blank line so the chain does not read as one run-on block.
+- After a multi-statement `if { ... }` (or single-statement `if` that mutates state), put a blank line before trailing same-row UI such as `ImGui::SameLine`.
+- After a **lookup table / constexpr array**, put a blank line before the locals or code that use it.
+- Before a final **`return`**, put a blank line when the function already performed a side effect (e.g. save) above.
+- Between sequential but distinct ImGui actions (e.g. `TextWrapped` / `TextDisabled`, then `Spacing`; or one `Button` then `SameLine` / next `Button`), prefer a blank line so the chain does not read as one run-on block.
 
-Do not sprinkle blank lines inside a tight expression or a one-line `if` body; the goal is readable beats, not sparse files.
+Separate a multi-line arm from the next arm:
+
+```cpp
+// clang-format off
+switch (action)
+{
+case Action::Rebuild:
+  if (std::string error; !world.rebuild(error))
+    show_message(error);
+  break;
+
+case Action::Reset:      world.reset();  break;
+case Action::Toggle_aux: m_aux = !m_aux; break;
+}
+// clang-format on
+```
+
+Do not sprinkle blank lines inside a tight expression, a one-line `if` body, or a run of one-line `case` bodies; the goal is readable beats, not sparse files.
+
+Optional local check: `python scripts/code_style_check.py`. After C++ edits, run `python scripts/agent_check.py <touched paths>` for ASCII only.
 
 ### Control flow polarity
 
-**More improbable events first — no other way.** When one branch is rare/special and the other is usual, test the uncommon case in the `if`; put the usual path in the `else` (or after the `if`). Do not invert this for "happy-path first," early-return style, or personal taste.
+When both branches are short and one is the normal success path, prefer **happy-path first**:
 
 ```cpp
-// Common case is a clean split (no straddlers). Improbable case in if; usual path in else.
-if (!straddlers.empty())
-{
-  for (const Convex_polygon& poly : straddlers)
-    split_polygon_(poly, plane, front_list, back_list);
-}
-else
-  place_polygons_(polygons, front_list, back_list);
-```
-
-Wrong: `if (straddlers.empty()) { ... } else { /* split every straddler */ }`.
-
-Same rule for success/failure:
-
-```cpp
-if (!error.empty())
-  show_message("Failed...");
-else
+if (!content.empty())
 {
   // apply / succeed
 }
+else
+  show_message("Failed...");
 ```
 
-Wrong: success work in the `if` and failure in the `else`.
+rather than leading with the failure `if` and putting the main work in `else`, unless an early-return failure keeps the success path flatter.
 
-**Skip vs work (`continue`):** when one branch only skips and the other does the work, put the work in the `if` and the skip in the `else`. Prefer a "do the work" test (`!covered`) over skip-first. This wins over "improbable `if`" for that pair.
+**Skip vs work (`continue`):** when a loop iteration is skipped under some condition, skip first with an early `continue` and keep the work flat after it (blank line between them; see **Vertical rhythm**). Do not wrap the work in an `if` just to hang `else continue;` on it.
 
 ```cpp
-if (!covered)
+for (const Candidate& cand : candidates)
 {
+  if (is_covered_(cand, keep))
+    continue;
+
   keep.insert(cand);
   descendants.push_back(cand);
 }
-else
-  continue;
 ```
 
 Wrong:
 
 ```cpp
-if (covered)
-  continue;
-else
+for (const Candidate& cand : candidates)
 {
-  keep.insert(cand);
-  descendants.push_back(cand);
+  if (!is_covered_(cand, keep))
+  {
+    keep.insert(cand);
+    descendants.push_back(cand);
+  }
+  else
+    continue;
 }
 ```
+
+An `else continue;` as the last statement of a loop body is redundant; omit it.
 
 ### Other conventions (not enforced by clang-format)
 
 - Brace-initialize members (`bool ok {false};`).
 - Declare locals close to first use.
 - Omit braces on single-statement `if`/`for`/`while` bodies when clear.
+- When a `for` or `while` body is only a declaration and an `if` that tests that name, fold it into an if-with-initializer and drop the loop braces:
+
+```cpp
+for (Convex_polygon& poly : polygons)
+  if (Leaf_info* leaf = find_leaf_(poly.leaf_id); leaf != nullptr)
+  {
+    leaf->area += poly.area();
+    leaf->count += 1;
+  }
+```
+
+Keep the loop braces when the loop is the unbraced then-branch of an `if` that has an `else`: dropping them would bind `else` to the inner `if`.
+
+Optional local check: `python scripts/code_style_check.py --rule if-initializer`.
 
 ## Documentation
 
-User-facing Markdown is covered in **[doc_style.md](doc_style.md)**. This file is for **`src/` / `tests/` C++ only**.
+User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the style guides) is covered in **[doc_style.md](doc_style.md)**. This file is for **`src/` / `tests/` / `tutorials/` C++ only**.
 
 ## Code organization
 
@@ -164,23 +220,27 @@ User-facing Markdown is covered in **[doc_style.md](doc_style.md)**. This file i
 ## Don't Repeat Yourself (DRY)
 
 - DRY is important, but it is guidance, not a strict rule.
-- Prefer a self-contained workflow you can read top-to-bottom over distant abstractions whose only win is deleting a few repeated lines.
+- **Reader-first pairing**: Pragmatic DRY matches **Reader-first order** in **Code organization** above. Prefer a self-contained workflow or UI pane you can read top-to-bottom over distant abstractions whose only win is deleting a few repeated lines.
 - Avoid hasty abstractions: do not generalize too early before patterns are stable.
+- Too much DRY can increase coupling by forcing unrelated code through one shared abstraction.
 - Prefer readability over clever reuse when repetition is small and explicit code is clearer.
-- **Rule of thumb**: extract when the behavior is **the same and stable**; wait when the pattern is still moving. If you extract, prefer a **file-local helper at the bottom of the `.cpp`**.
+- **When duplication is acceptable**: a few lines repeated across nearby UI or glue code can beat a shared helper if call sites are likely to diverge (different tooltips, widths, or disabled logic) or if extracting would scatter one screen across many symbols. Prefer **locality**: keep a small block self-contained so a reader does not jump to understand one pane. Tutorial snapshots under `tutorials/` intentionally repeat code from `src/`.
+- **Rule of thumb**: extract when the behavior is **the same and stable** (or when a bug fix must touch N copies); wait when the pattern is still moving. If you extract, prefer a **file-local helper at the bottom of the `.cpp`** (see **Code organization**) over a generic framework.
+- Context matters: stronger DRY is often good in monolith/shared-library code; some duplication can be healthier in fast-changing or separated systems.
+- Balance DRY with KISS, YAGNI, and overall cognitive load.
 
 ## Fail fast
 
-Use **fail fast**: detect problems as early as possible. Do not hide programmer mistakes with silent fallbacks unless that behavior is an explicit, documented product decision.
+This project uses **fail fast**: detect problems as early as possible. Do not hide programmer mistakes with silent fallbacks (e.g. substituting empty defaults when a required dependency is missing) unless that behavior is an explicit, documented product decision.
 
 Separate **who is responsible** for the fault:
 
 ### Programmer errors (use asserts)
 
-Use asserts for conditions that must hold if the code and call patterns are correct:
+Use **`assert`** for conditions that must hold if the code and call patterns are correct:
 
-- Preconditions that callers are required to satisfy.
-- Internal invariants, impossible `else` branches after exhaustive handling.
+- Preconditions that callers are required to satisfy (e.g. an object that is always constructed before use in normal app flow).
+- Internal invariants, impossible `else` branches after exhaustive handling, index bounds that prove from prior logic.
 - "This should never happen" after a switch or state machine where all cases were meant to be covered.
 
 These are **not** expected at runtime in correct usage; they signal a bug to fix. Do not use asserts for user input, files, or the operating system.
@@ -189,13 +249,16 @@ These are **not** expected at runtime in correct usage; they signal a bug to fix
 
 Use explicit error paths (`std::string& error`, `bool` returns, status types) for faults that can happen in **valid** programs:
 
-- Missing GPU adapter/device, surface configure failure, shader compile errors.
-- File missing, disk full, permission denied — return or propagate failure; surface a message. **Never** assert on these.
+- **User errors**: invalid input or parameters (e.g. an impossible room-size range) - return a clear message.
+- **OS, I/O, and GPU**: file missing, **disk full**, permission denied, missing GPU adapter/device, surface configure failure, shader compile errors - return or propagate failure; log or surface a message as the UI already does elsewhere. **Never** assert on these.
+- **Geometry / compile stages**: a world that fails sealing, portal, or PVS checks - report through the stage's error string and the existing validation results.
 
-| Kind of problem                                   | Mechanism                                      |
-| ------------------------------------------------- | ---------------------------------------------- |
-| Bug, contract violation, impossible branch        | Assert                                         |
-| User error, I/O, OS, recoverable external failure | Explicit error return / status                 |
+### Quick reference
+
+| Kind of problem                                   | Mechanism                                                      |
+| ------------------------------------------------- | -------------------------------------------------------------- |
+| Bug, contract violation, impossible branch        | `assert`                                                       |
+| User error, I/O, OS, recoverable external failure | `std::string& error`, `bool` return, status type, early return |
 
 ## Comments
 
@@ -205,12 +268,13 @@ Use explicit error paths (`std::string& error`, `bool` returns, status types) fo
 
 ## Source encoding (ASCII only)
 
-- **Comments, string literals, and documentation** in `src/` and `tests/` must be **7-bit ASCII** only (code points U+0000 through U+007F). Do not use Unicode punctuation or symbols (e.g. en dash, em dash, ellipsis, arrows) or curly/smart apostrophes.
+- **Comments, string literals, and documentation** in `src/`, `tests/`, and `tutorials/` must be **7-bit ASCII** only (code points U+0000 through U+007F), including no UTF-8 byte-order mark. Do not use Unicode punctuation or symbols (e.g. en dash, em dash, ellipsis, arrows, multiplication sign, middle dot, math letters like theta) or curly/smart apostrophes.
 - Use ASCII substitutes instead, for example:
   - Ranges: `0-255`, `1-9` (hyphen), not en dash.
   - Punctuation in prose: `-` for dash; `...` for ellipsis; `->` for "maps to" / arrows in comments; plain `'` for apostrophes.
-  - Math in comments: spell out (`sqrt(2)`, `theta`) or use ASCII operators.
-- For AI tools: the same rule is summarized in `agents/conventions/ascii-source.md`. Verify with `.\scripts\check-nonascii-src.ps1` (or `.cmd`); exits non-zero on any hit.
+  - Math in comments: spell out (`sqrt(2)`, `theta`) or use ASCII operators (`x` for cross-product context, `*` for multiply).
+- After editing `src/`, `tests/`, or `tutorials/`, run `python scripts/agent_check.py <touched paths>` (ASCII). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
+- For AI tools: the same rule is summarized in `agents/conventions/ascii-source.md`.
 
 ## C++ usage
 

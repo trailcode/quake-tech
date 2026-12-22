@@ -4,12 +4,12 @@ Solid node BSP compiler: a polygon list in, a flat-array tree out. Lesson: [04-b
 
 ## API
 
-| Member                                 | Purpose                                                                       |
-| -------------------------------------- | ----------------------------------------------------------------------------- |
-| `compile_bsp_node(polygons, options)`  | Build a `Bsp_tree`; the input is not modified                                 |
-| `Bsp_options::balance_weight`          | Splitter score weight (see below); default 0.5                                |
-| `score_splitter(splits, f, b, weight)` | `splits + weight * abs(f - b)`; lower wins                                    |
-| `validate_bsp(tree, error)`            | Structural checks (indices, reachability, polygon ownership, planes, stats)   |
+| Member                                 | Purpose                                                                     |
+| -------------------------------------- | --------------------------------------------------------------------------- |
+| `compile_bsp_node(polygons, options)`  | Build a `Bsp_tree`; the input is not modified                               |
+| `Bsp_options::balance_weight`          | Splitter score weight (see below); default 0.5                              |
+| `score_splitter(splits, f, b, weight)` | `splits + weight * abs(f - b)`; lower wins                                  |
+| `validate_bsp(tree, error)`            | Structural checks (indices, reachability, polygon ownership, planes, stats) |
 
 `Bsp_tree` holds `nodes`, `planes`, `polygons` (after splitting, grouped per node), `root`, and `stats`.
 

@@ -157,26 +157,24 @@ TEST(BspLeafQuery, LineOfSightAgreesWithNodeTreeOnRandomSegments)
       // An endpoint lying on a wall is a degenerate call: the node tree treats it as the front side, the leaf tree
       // sees it touch the wall. Both answers are defensible there, so such samples are skipped, not compared.
       const bool degenerate = near_any_plane_(wall_planes, a) || near_any_plane_(wall_planes, b);
-      if (!degenerate)
-      {
-        ++compared;
-        const bool leaf_clear = line_of_sight_clear(leaves, a, b);
-        const bool node_clear = line_of_sight_clear(nodes, a, b);
-        if (!leaf_clear)
-          ++blocked;
-        if (leaf_clear != node_clear)
-        {
-          if (mismatches == 0)
-          {
-            first_bad = "a=(" + std::to_string(a.x) + "," + std::to_string(a.y) + "," + std::to_string(a.z) + ") b=(" +
-                        std::to_string(b.x) + "," + std::to_string(b.y) + "," + std::to_string(b.z) + ") leaf_clear=" +
-                        std::to_string(leaf_clear) + " node_clear=" + std::to_string(node_clear);
-          }
-          ++mismatches;
-        }
-      }
-      else
+      if (degenerate)
         continue;
+
+      ++compared;
+      const bool leaf_clear = line_of_sight_clear(leaves, a, b);
+      const bool node_clear = line_of_sight_clear(nodes, a, b);
+      if (!leaf_clear)
+        ++blocked;
+      if (leaf_clear != node_clear)
+      {
+        if (mismatches == 0)
+        {
+          first_bad = "a=(" + std::to_string(a.x) + "," + std::to_string(a.y) + "," + std::to_string(a.z) + ") b=(" +
+                      std::to_string(b.x) + "," + std::to_string(b.y) + "," + std::to_string(b.z) + ") leaf_clear=" +
+                      std::to_string(leaf_clear) + " node_clear=" + std::to_string(node_clear);
+        }
+        ++mismatches;
+      }
     }
     EXPECT_EQ(mismatches, 0) << "weight " << weight << ", first: " << first_bad;
     EXPECT_GT(compared, 2500);

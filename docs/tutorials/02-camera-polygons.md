@@ -40,13 +40,13 @@ This lesson also makes two decisions that are expensive to change later:
 
 ### Coordinate system (decided here)
 
-| Property          | Choice                                                         |
-| ----------------- | -------------------------------------------------------------- |
-| Up                | +Z                                                             |
-| Handedness        | Right-handed (`glm::lookAtRH`, `glm::perspectiveRH_ZO`)        |
-| Units             | Meters                                                         |
-| Yaw               | Rotation about +Z; yaw 0 looks along +X                        |
-| Pitch             | Rotation about the camera's right axis; clamp to plus or minus 89 degrees |
+| Property   | Choice                                                                    |
+| ---------- | ------------------------------------------------------------------------- |
+| Up         | +Z                                                                        |
+| Handedness | Right-handed (`glm::lookAtRH`, `glm::perspectiveRH_ZO`)                   |
+| Units      | Meters                                                                    |
+| Yaw        | Rotation about +Z; yaw 0 looks along +X                                   |
+| Pitch      | Rotation about the camera's right axis; clamp to plus or minus 89 degrees |
 
 Record these in `src/geom_polygon.h` as a comment and in [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md). Later lessons assume them.
 
@@ -99,14 +99,14 @@ Movement uses `io.DeltaTime` from ImGui so speed is frame-rate independent. Mous
 
 **Keyboard like Doom and Quake.** The arrow keys also fly the camera, and they work whenever ImGui is not editing text, with or without mouse capture:
 
-| Key                    | Action                                              |
-| ---------------------- | --------------------------------------------------- |
-| Up / Down              | Move forward / back (same as W / S)                 |
-| Left / Right           | Turn left / right at 120 degrees per second         |
-| Alt + Left / Right     | Strafe (Doom); `,` and `.` strafe too (Quake)       |
-| Page Up / Page Down    | Look up / down at 90 degrees per second             |
-| End                    | Level the view (pitch 0)                            |
-| Shift                  | 4x move speed, 2x turn and look rate                |
+| Key                 | Action                                        |
+| ------------------- | --------------------------------------------- |
+| Up / Down           | Move forward / back (same as W / S)           |
+| Left / Right        | Turn left / right at 120 degrees per second   |
+| Alt + Left / Right  | Strafe (Doom); `,` and `.` strafe too (Quake) |
+| Page Up / Page Down | Look up / down at 90 degrees per second       |
+| End                 | Level the view (pitch 0)                      |
+| Shift               | 4x move speed, 2x turn and look rate          |
 
 Add the keyboard state to the camera input (`turn_right`, `look_up_key`, `center_pitch`), keep the rates as camera members, and clamp the summed move input to 1 so WASD plus arrows does not double the speed.
 
@@ -134,12 +134,12 @@ Attribute 0 is position at offset 0, attribute 1 is color at offset 12, attribut
 
 Two rooms joined by a **thick** shared wall (solid-leaf input: empty in front of every face, solid behind). Coordinates in meters:
 
-| Region   | Extent                                      | Notes                                      |
-| -------- | ------------------------------------------- | ------------------------------------------ |
-| Room A   | x 0..6, y 0..6, z 0..3                       | empty cavity, inward normals               |
-| Wall     | x 6..6.25                                    | solid except the doorway tunnel            |
-| Room B   | x 6.25..12.25, y 0..6, z 0..3                | empty cavity, inward normals               |
-| Doorway  | x 6..6.25, y 2.5..3.5, z 0..2.2              | empty tunnel (floor, jambs, soffit)        |
+| Region  | Extent                          | Notes                               |
+| ------- | ------------------------------- | ----------------------------------- |
+| Room A  | x 0..6, y 0..6, z 0..3          | empty cavity, inward normals        |
+| Wall    | x 6..6.25                       | solid except the doorway tunnel     |
+| Room B  | x 6.25..12.25, y 0..6, z 0..3   | empty cavity, inward normals        |
+| Doorway | x 6..6.25, y 2.5..3.5, z 0..2.2 | empty tunnel (floor, jambs, soffit) |
 
 Lesson 04 adds two closed solid pillars in room B, yawed about Z (~40 deg and ~-50 deg), six faces each with normals into empty.
 

@@ -4,13 +4,13 @@ Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)
 
 ## API
 
-| Member                      | Purpose                                                              |
-| --------------------------- | -------------------------------------------------------------------- |
-| `compute_bsp_layout(tree)`  | Returns a `Bsp_layout`                                               |
-| `Bsp_layout::node_pos`      | Per node `(slot, row)`, indexed like `Bsp_tree::nodes`               |
-| `Bsp_layout::terminators`   | Left to right: `pos`, `parent`, `is_back`, `solid`                   |
-| `Bsp_layout::width_slots`   | Slots used, which equals the number of terminators                   |
-| `Bsp_layout::rows`          | Rows used, terminators included (`max_depth + 1`)                    |
+| Member                     | Purpose                                                |
+| -------------------------- | ------------------------------------------------------ |
+| `compute_bsp_layout(tree)` | Returns a `Bsp_layout`                                 |
+| `Bsp_layout::node_pos`     | Per node `(slot, row)`, indexed like `Bsp_tree::nodes` |
+| `Bsp_layout::terminators`  | Left to right: `pos`, `parent`, `is_back`, `solid`     |
+| `Bsp_layout::width_slots`  | Slots used, which equals the number of terminators     |
+| `Bsp_layout::rows`         | Rows used, terminators included (`max_depth + 1`)      |
 
 ## Rules
 

@@ -4,18 +4,18 @@ Brush CSG worlds for the application and lesson 13. Two-room script, a linear ro
 
 ## API
 
-| Member                              | Purpose                                                                   |
-| ----------------------------------- | ------------------------------------------------------------------------- |
-| `csg_scripted_rooms_world()`        | Lesson-13 two-room polygon list                                           |
-| `csg_scripted_rooms_world(t)`       | Same, plus leaf/portal/PVS timings and validator result in `t`            |
-| `csg_generate_rooms_world(n)`       | Linear chain of `n` rooms (clamped 1..8) with doorways                    |
-| `csg_generate_rooms_world(n, t)`    | Same, plus timings and validator result                                   |
+| Member                              | Purpose                                                               |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| `csg_scripted_rooms_world()`        | Lesson-13 two-room polygon list                                       |
+| `csg_scripted_rooms_world(t)`       | Same, plus leaf/portal/PVS timings and validator result in `t`        |
+| `csg_generate_rooms_world(n)`       | Linear chain of `n` rooms (clamped 1..8) with doorways                |
+| `csg_generate_rooms_world(n, t)`    | Same, plus timings and validator result                               |
 | `csg_generate_random_world(n, s)`   | Seeded random rooms and routed halls; spawn and look target filled in |
-| `csg_generate_random_world(n,s,t)`  | Same, plus timings and validator result                                   |
-| `csg_generate_random_world(p[, t])` | Same with every knob in `Csg_gen_params` (clamped first)                  |
-| `csg_gen_params_clamp`              | Clamp every knob to its range, keep min <= max; idempotent                |
-| `csg_rooms_clamp_count`             | Clamp room count to 1..50 (`c_csg_rooms_max`)                             |
-| `csg_rooms_spawn` / `look_target`   | Linear-chain first-room spawn and last-room LOS target                    |
+| `csg_generate_random_world(n,s,t)`  | Same, plus timings and validator result                               |
+| `csg_generate_random_world(p[, t])` | Same with every knob in `Csg_gen_params` (clamped first)              |
+| `csg_gen_params_clamp`              | Clamp every knob to its range, keep min <= max; idempotent            |
+| `csg_rooms_clamp_count`             | Clamp room count to 1..50 (`c_csg_rooms_max`)                         |
+| `csg_rooms_spawn` / `look_target`   | Linear-chain first-room spawn and last-room LOS target                |
 
 `Csg_gen_params` knobs (meters; defaults reproduce the original world):
 

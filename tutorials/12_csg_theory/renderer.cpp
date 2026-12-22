@@ -446,32 +446,30 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
     const bool aux_only = slot == static_cast<size_t>(Overlay_slot::Active_portals) ||
                           slot == static_cast<size_t>(Overlay_slot::Frustum) ||
                           slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
-    if (!aux_only || bank == Uniform_bank::Aux)
-    {
-      const Overlay_buffers& overlay = m_overlays[slot];
-      if (overlay.vertex && overlay.index_count > 0)
-      {
-        const float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum))          ? 0.18f
-                            : (slot == static_cast<size_t>(Overlay_slot::Active_portals)) ? 0.40f
-                            : (slot == static_cast<size_t>(Overlay_slot::Portals))        ? 0.45f
-                            : (slot == static_cast<size_t>(Overlay_slot::Csg))            ? 0.55f
-                                                                                          : 0.35f;
-        write_uniforms_(bank, view_proj, camera_pos, options, alpha);
-        WGPURenderPipeline pipeline = m_overlay_pipeline;
-        if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
-          pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
-        else if (slot == static_cast<size_t>(Overlay_slot::Frustum))
-          pipeline = overlay.depth_test ? m_overlay_add_pipeline : m_overlay_add_nodepth_pipeline;
-        else if (!overlay.depth_test)
-          pipeline = m_overlay_nodepth_pipeline;
-        wgpuRenderPassEncoderSetPipeline(pass, pipeline);
-        wgpuRenderPassEncoderSetVertexBuffer(pass, 0, overlay.vertex, 0, WGPU_WHOLE_SIZE);
-        wgpuRenderPassEncoderSetIndexBuffer(pass, overlay.index, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
-        wgpuRenderPassEncoderDrawIndexed(pass, overlay.index_count, 1, 0, 0, 0);
-      }
-    }
-    else
+    if (!(!aux_only || bank == Uniform_bank::Aux))
       continue;
+
+    const Overlay_buffers& overlay = m_overlays[slot];
+    if (overlay.vertex && overlay.index_count > 0)
+    {
+      const float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum))          ? 0.18f
+                          : (slot == static_cast<size_t>(Overlay_slot::Active_portals)) ? 0.40f
+                          : (slot == static_cast<size_t>(Overlay_slot::Portals))        ? 0.45f
+                          : (slot == static_cast<size_t>(Overlay_slot::Csg))            ? 0.55f
+                                                                                        : 0.35f;
+      write_uniforms_(bank, view_proj, camera_pos, options, alpha);
+      WGPURenderPipeline pipeline = m_overlay_pipeline;
+      if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
+        pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
+      else if (slot == static_cast<size_t>(Overlay_slot::Frustum))
+        pipeline = overlay.depth_test ? m_overlay_add_pipeline : m_overlay_add_nodepth_pipeline;
+      else if (!overlay.depth_test)
+        pipeline = m_overlay_nodepth_pipeline;
+      wgpuRenderPassEncoderSetPipeline(pass, pipeline);
+      wgpuRenderPassEncoderSetVertexBuffer(pass, 0, overlay.vertex, 0, WGPU_WHOLE_SIZE);
+      wgpuRenderPassEncoderSetIndexBuffer(pass, overlay.index, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+      wgpuRenderPassEncoderDrawIndexed(pass, overlay.index_count, 1, 0, 0, 0);
+    }
   }
 }
 

@@ -4,15 +4,15 @@ CPU-only helpers that turn a solid leaf tree into per-leaf draw data, and (lesso
 
 ## API
 
-| Member                                 | Purpose                                                                            |
-| -------------------------------------- | ---------------------------------------------------------------------------------- |
-| `leaf_index_ranges(tree)`              | One `Index_range` (first index, count) per leaf, in leaf order                     |
-| `leaf_polygons(tree, color_by_leaf)`   | Copy of `tree.polygons`; with `color_by_leaf`, each leaf is one flat color         |
-| `leaf_debug_color(leaf)`               | Color for a leaf number; neighbouring numbers get far-apart hues                   |
-| `leaf_ranges_visible(all, pvs, leaf)`  | Ranges for the leaves `leaf` can see; empty when `leaf` is solid or out of range   |
-| `leaf_ranges_visible_frustum(...)`     | Same, then drop leaves whose AABB is outside the view frustum (lesson 11)          |
-| `leaf_ranges_keep_portal_frustum(...)` | Keep camera/PVS leaf or a leaf with a portal that meets the view cone              |
-| `hidden_leaf_polygons(...)`            | Polygons of leaves not in the visible range list, all one color                    |
+| Member                                 | Purpose                                                                          |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `leaf_index_ranges(tree)`              | One `Index_range` (first index, count) per leaf, in leaf order                   |
+| `leaf_polygons(tree, color_by_leaf)`   | Copy of `tree.polygons`; with `color_by_leaf`, each leaf is one flat color       |
+| `leaf_debug_color(leaf)`               | Color for a leaf number; neighbouring numbers get far-apart hues                 |
+| `leaf_ranges_visible(all, pvs, leaf)`  | Ranges for the leaves `leaf` can see; empty when `leaf` is solid or out of range |
+| `leaf_ranges_visible_frustum(...)`     | Same, then drop leaves whose AABB is outside the view frustum (lesson 11)        |
+| `leaf_ranges_keep_portal_frustum(...)` | Keep camera/PVS leaf or a leaf with a portal that meets the view cone            |
+| `hidden_leaf_polygons(...)`            | Polygons of leaves not in the visible range list, all one color                  |
 
 ## Layout rule
 

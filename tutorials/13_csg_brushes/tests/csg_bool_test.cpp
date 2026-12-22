@@ -55,8 +55,6 @@ float sampled_volume_(const Csg_box& a, const Csg_box& b, Csg_op op)
                                            (static_cast<float>(iz) + 0.5f) * d.z / static_cast<float>(c_grid));
         if (result_solid_(a, b, op, p))
           ++hits;
-        else
-          continue;
       }
     }
   }
@@ -144,13 +142,11 @@ TEST(Csg, CornerOverlapFixturesMatchIndependentVolumeAndArea)
   int                             flipped = 0;
   for (const Csg_fragment& frag : diff)
   {
-    if (frag.flipped)
-    {
-      EXPECT_EQ(frag.source, Csg_brush_id::B);
-      ++flipped;
-    }
-    else
+    if (!frag.flipped)
       continue;
+
+    EXPECT_EQ(frag.source, Csg_brush_id::B);
+    ++flipped;
   }
   EXPECT_EQ(flipped, 3);
 }

@@ -4,15 +4,15 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## API
 
-| Member                                       | Purpose                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `Portal`                                     | `polygon`, `plane`, `node`, `leaf_a` / `leaf_b` (empty leaves on the front / back of `plane`)   |
-| `Portal_set`                                 | Final `portals` plus `by_leaf` (per-leaf index lists into `portals`)                            |
-| `portal_large_quad(plane, lo, hi)`           | Oversized square on `plane` covering the box with margin                                       |
-| `build_initial_portals(tree, lo, hi)`        | One oversized portal per leaf-tree node                                                        |
-| `clip_portal_to_plane(plane, poly, front)`   | Keep the front or back piece of a portal polygon (lesson 03 split)                             |
-| `build_portals(tree, lo, hi)`                | Clip initials from the root, keep two-leaf openings, dedupe, attach to leaves                  |
-| `pick_portal(portals, origin, dir, dist)`    | Nearest portal hit from either side                                                            |
+| Member                                     | Purpose                                                                                       |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `Portal`                                   | `polygon`, `plane`, `node`, `leaf_a` / `leaf_b` (empty leaves on the front / back of `plane`) |
+| `Portal_set`                               | Final `portals` plus `by_leaf` (per-leaf index lists into `portals`)                          |
+| `portal_large_quad(plane, lo, hi)`         | Oversized square on `plane` covering the box with margin                                      |
+| `build_initial_portals(tree, lo, hi)`      | One oversized portal per leaf-tree node                                                       |
+| `clip_portal_to_plane(plane, poly, front)` | Keep the front or back piece of a portal polygon (lesson 03 split)                            |
+| `build_portals(tree, lo, hi)`              | Clip initials from the root, keep two-leaf openings, dedupe, attach to leaves                 |
+| `pick_portal(portals, origin, dir, dist)`  | Nearest portal hit from either side                                                           |
 
 ## Rules
 

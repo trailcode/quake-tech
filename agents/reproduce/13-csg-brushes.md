@@ -29,9 +29,9 @@ Stop when native AND WASM Verify pass. Do not git commit/push.
 
 ## Scope
 
-| In                                      | Out                          |
-| --------------------------------------- | ---------------------------- |
-| Brushes, clipper, scripted world        | Application, textures        |
+| In                               | Out                   |
+| -------------------------------- | --------------------- |
+| Brushes, clipper, scripted world | Application, textures |
 
 ## Verify
 

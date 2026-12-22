@@ -20,14 +20,14 @@ This repo already contains the result: the reference code is in `tutorials/01_sc
 
 ## Prerequisites
 
-| Tool               | Why                                                   | Check                                         |
-| ------------------ | ----------------------------------------------------- | --------------------------------------------- |
-| Visual Studio 2026 | Native compiler for generator `Visual Studio 18 2026` | Listed under Generators in `cmake --help`     |
-| CMake >= 3.22      | Build system; must know the VS 2026 generator         | `cmake --version`                             |
-| NuGet on `PATH`    | CMake fetches GLFW through it                         | `nuget help`                                  |
-| Git                | FetchContent clones WebGPU-distribution, googletest   | `git --version`                               |
-| emsdk >= 4.0.10    | WASM build (`C:\src\emsdk`)                           | `emcc --version` after `emsdk_env.ps1`        |
-| Python >= 3.10     | emsdk and the local web server                        | `python --version`                            |
+| Tool               | Why                                                   | Check                                     |
+| ------------------ | ----------------------------------------------------- | ----------------------------------------- |
+| Visual Studio 2026 | Native compiler for generator `Visual Studio 18 2026` | Listed under Generators in `cmake --help` |
+| CMake >= 3.22      | Build system; must know the VS 2026 generator         | `cmake --version`                         |
+| NuGet on `PATH`    | CMake fetches GLFW through it                         | `nuget help`                              |
+| Git                | FetchContent clones WebGPU-distribution, googletest   | `git --version`                           |
+| emsdk >= 4.0.10    | WASM build (`C:\src\emsdk`)                           | `emcc --version` after `emsdk_env.ps1`    |
+| Python >= 3.10     | emsdk and the local web server                        | `python --version`                        |
 
 If `cmake` does not list `Visual Studio 18 2026`, update CMake or fix the VS install before going on. See [windows-build.md](../../agents/conventions/windows-build.md) for the MSB8020 trap (VS 2022 MSBuild cannot build v145 trees).
 
@@ -84,14 +84,14 @@ Two rules fall out of this: **ImGui is drawn last into the same pass as the scen
 
 ### Native vs WASM differences you can see in `main.cpp`
 
-| Concern        | Native                                  | WASM                                              |
-| -------------- | --------------------------------------- | ------------------------------------------------- |
-| Loop           | `while (!glfwWindowShouldClose)`        | `EMSCRIPTEN_MAINLOOP_BEGIN/END`                   |
-| Surface        | `create_wgpu_surface_` from the HWND    | canvas selector `#canvas`                         |
-| Present        | `wgpuSurfacePresent`                    | automatic                                         |
-| Font           | Searched on disk (exe dir, `EMGUI_FONT_DIR`) | `--preload-file` as `/DroidSans.ttf`         |
-| ImGui ini      | `imgui.ini` next to the exe (window pos/size); later lessons also write `viewer.ini` for checkboxes | disabled (`io.IniFilename = nullptr`)             |
-| HiDPI          | Content scale from the monitor          | `main_scale = 1.0`; DPR comes via the framebuffer scale |
+| Concern   | Native                                                                                              | WASM                                                    |
+| --------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Loop      | `while (!glfwWindowShouldClose)`                                                                    | `EMSCRIPTEN_MAINLOOP_BEGIN/END`                         |
+| Surface   | `create_wgpu_surface_` from the HWND                                                                | canvas selector `#canvas`                               |
+| Present   | `wgpuSurfacePresent`                                                                                | automatic                                               |
+| Font      | Searched on disk (exe dir, `EMGUI_FONT_DIR`)                                                        | `--preload-file` as `/DroidSans.ttf`                    |
+| ImGui ini | `imgui.ini` next to the exe (window pos/size); later lessons also write `viewer.ini` for checkboxes | disabled (`io.IniFilename = nullptr`)                   |
+| HiDPI     | Content scale from the monitor                                                                      | `main_scale = 1.0`; DPR comes via the framebuffer scale |
 
 ### The renderer in one paragraph
 

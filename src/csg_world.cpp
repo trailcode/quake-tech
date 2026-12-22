@@ -383,19 +383,17 @@ void door_centers_(float lo, float hi, float prefer, std::vector<float>& out)
   for (float v = lo; v <= hi + c_hall_eps_m; v += c_snap_m)
   {
     const float s = snap_m_(v);
-    if (s + c_hall_eps_m >= lo && s - c_hall_eps_m <= hi)
-    {
-      bool seen = false;
-      for (float e : out)
-      {
-        if (std::abs(e - s) < c_hall_eps_m)
-          seen = true;
-      }
-      if (!seen)
-        out.push_back(s);
-    }
-    else
+    if (!(s + c_hall_eps_m >= lo && s - c_hall_eps_m <= hi))
       continue;
+
+    bool seen = false;
+    for (float e : out)
+    {
+      if (std::abs(e - s) < c_hall_eps_m)
+        seen = true;
+    }
+    if (!seen)
+      out.push_back(s);
   }
 }
 

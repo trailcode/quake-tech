@@ -25,9 +25,9 @@ Stop when native AND WASM Verify pass. Do not start phase 06. Do not git commit/
 
 ## Scope
 
-| In                                        | Out              |
-| ----------------------------------------- | ---------------- |
-| Leaf-tree types, RLE codec, plan update   | Compiler         |
+| In                                      | Out      |
+| --------------------------------------- | -------- |
+| Leaf-tree types, RLE codec, plan update | Compiler |
 
 ## Verify
 

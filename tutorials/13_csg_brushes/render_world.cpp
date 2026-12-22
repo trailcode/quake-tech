@@ -109,19 +109,15 @@ std::vector<Index_range> leaf_ranges_visible_frustum(const std::vector<Index_ran
   out.reserve(visible.size());
   for (uint32_t leaf : visible)
   {
-    if (leaf < all_ranges.size() && leaf < tree.leaves.size())
-    {
-      const Bsp_leaf& info = tree.leaves[leaf];
-      if (aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
-      {
-        out.push_back(all_ranges[leaf]);
-        ++out_stats.frustum_count;
-      }
-      else
-        continue;
-    }
-    else
+    if (!(leaf < all_ranges.size() && leaf < tree.leaves.size()))
       continue;
+
+    const Bsp_leaf& info = tree.leaves[leaf];
+    if (!aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
+      continue;
+
+    out.push_back(all_ranges[leaf]);
+    ++out_stats.frustum_count;
   }
   out_stats.portal_count = out_stats.frustum_count;
   return out;
@@ -149,8 +145,6 @@ bool leaf_portal_in_frustum_(const Portal_set& portal_set, int32_t leaf,
   {
     if (pi < portal_set.portals.size() && polygon_in_frustum(portal_set.portals[pi].polygon, frustum))
       return true;
-    else
-      continue;
   }
   return false;
 }
@@ -170,8 +164,6 @@ std::vector<Index_range> leaf_ranges_keep_portal_frustum(const std::vector<Index
       continue;
     if (leaf == keep_leaf || leaf == keep_pvs_leaf || leaf_portal_in_frustum_(portal_set, leaf, frustum))
       out.push_back(range);
-    else
-      continue;
   }
   return out;
 }
@@ -186,14 +178,12 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
     {
       for (size_t leaf = 0; leaf < all_ranges.size(); ++leaf)
       {
-        if (all_ranges[leaf].first == range.first && all_ranges[leaf].count == range.count)
-        {
-          if (leaf < drawn.size())
-            drawn[leaf] = 1;
-          break;
-        }
-        else
+        if (!(all_ranges[leaf].first == range.first && all_ranges[leaf].count == range.count))
           continue;
+
+        if (leaf < drawn.size())
+          drawn[leaf] = 1;
+        break;
       }
     }
   }
@@ -207,14 +197,12 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {
       const size_t pi = static_cast<size_t>(info.first_polygon) + k;
-      if (pi < tree.polygons.size())
-      {
-        Convex_polygon poly = tree.polygons[pi];
-        poly.color          = color;
-        polygons.push_back(std::move(poly));
-      }
-      else
+      if (!(pi < tree.polygons.size()))
         continue;
+
+      Convex_polygon poly = tree.polygons[pi];
+      poly.color          = color;
+      polygons.push_back(std::move(poly));
     }
   }
   return polygons;

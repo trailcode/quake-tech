@@ -41,11 +41,11 @@ Stop when native AND WASM Verify pass. Do not start phase 05. Do not git commit/
 
 ## Scope
 
-| In                                         | Out               |
-| ------------------------------------------ | ----------------- |
-| Node compiler, queries, painter's draw     | Leaf compiler     |
-| Splitter scoring, X-wall test geometry     | PVS               |
-| Collision probe in the viewer              | Physics           |
+| In                                     | Out           |
+| -------------------------------------- | ------------- |
+| Node compiler, queries, painter's draw | Leaf compiler |
+| Splitter scoring, X-wall test geometry | PVS           |
+| Collision probe in the viewer          | Physics       |
 
 ## Verify
 

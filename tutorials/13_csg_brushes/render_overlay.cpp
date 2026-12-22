@@ -419,14 +419,12 @@ Mesh active_portal_overlay_mesh(const std::vector<Portal>& portals, const std::v
   Mesh out;
   for (const Portal& portal : portals)
   {
-    if (portal_drawn_(portal, drawn_leaf))
-    {
-      Convex_polygon poly = portal.polygon;
-      poly.color          = portal_split_color_(portal, color, frustum, miss_color);
-      append_mesh_(out, build_mesh(overlay_lifted_polygons(poly, portal.plane.normal, lift_m)));
-    }
-    else
+    if (!portal_drawn_(portal, drawn_leaf))
       continue;
+
+    Convex_polygon poly = portal.polygon;
+    poly.color          = portal_split_color_(portal, color, frustum, miss_color);
+    append_mesh_(out, build_mesh(overlay_lifted_polygons(poly, portal.plane.normal, lift_m)));
   }
   return out;
 }
@@ -438,18 +436,16 @@ Mesh active_portal_outline_mesh(const std::vector<Portal>& portals, const std::v
   Mesh out;
   for (const Portal& portal : portals)
   {
-    if (portal_drawn_(portal, drawn_leaf))
-    {
-      glm::vec3 centroid(0.0f);
-      for (const glm::vec3& v : portal.polygon.vertices)
-        centroid += v;
-      centroid *= 1.0f / static_cast<float>(portal.polygon.vertices.size());
-      const glm::vec3 edge = portal_split_color_(portal, color, frustum, miss_color);
-      append_mesh_(out, face_outline_mesh(portal.polygon, hairline_width_m(glm::length(centroid - viewer_pos), edge_pixels),
-                                          lift_m, edge));
-    }
-    else
+    if (!portal_drawn_(portal, drawn_leaf))
       continue;
+
+    glm::vec3 centroid(0.0f);
+    for (const glm::vec3& v : portal.polygon.vertices)
+      centroid += v;
+    centroid *= 1.0f / static_cast<float>(portal.polygon.vertices.size());
+    const glm::vec3 edge = portal_split_color_(portal, color, frustum, miss_color);
+    append_mesh_(out, face_outline_mesh(portal.polygon, hairline_width_m(glm::length(centroid - viewer_pos), edge_pixels),
+                                        lift_m, edge));
   }
   return out;
 }

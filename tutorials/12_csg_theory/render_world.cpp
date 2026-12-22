@@ -108,19 +108,15 @@ std::vector<Index_range> leaf_ranges_visible_frustum(const std::vector<Index_ran
   out.reserve(visible.size());
   for (uint32_t leaf : visible)
   {
-    if (leaf < all_ranges.size() && leaf < tree.leaves.size())
-    {
-      const Bsp_leaf& info = tree.leaves[leaf];
-      if (aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
-      {
-        out.push_back(all_ranges[leaf]);
-        ++out_stats.frustum_count;
-      }
-      else
-        continue;
-    }
-    else
+    if (!(leaf < all_ranges.size() && leaf < tree.leaves.size()))
       continue;
+
+    const Bsp_leaf& info = tree.leaves[leaf];
+    if (!aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
+      continue;
+
+    out.push_back(all_ranges[leaf]);
+    ++out_stats.frustum_count;
   }
   out_stats.portal_count = out_stats.frustum_count;
   return out;
@@ -148,8 +144,6 @@ bool leaf_portal_in_frustum_(const Portal_set& portal_set, int32_t leaf,
   {
     if (pi < portal_set.portals.size() && polygon_in_frustum(portal_set.portals[pi].polygon, frustum))
       return true;
-    else
-      continue;
   }
   return false;
 }
@@ -170,8 +164,6 @@ std::vector<Index_range> leaf_ranges_keep_portal_frustum(const std::vector<Index
       continue;
     if (leaf == keep_leaf || leaf == keep_pvs_leaf || leaf_portal_in_frustum_(portal_set, leaf, frustum))
       out.push_back(range);
-    else
-      continue;
   }
   return out;
 }

@@ -69,40 +69,38 @@ size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float b
   float  best_score = std::numeric_limits<float>::max();
   for (size_t i = 0; i < polygons.size(); ++i)
   {
-    if (!polygons[i].used_as_splitter && duplicate[i] == 0)
+    if (!(!polygons[i].used_as_splitter && duplicate[i] == 0))
+      continue;
+
+    size_t splits = 0, front = 0, back = 0;
+    for (size_t j = 0; j < polygons.size(); ++j)
     {
-      size_t splits = 0, front = 0, back = 0;
-      for (size_t j = 0; j < polygons.size(); ++j)
+      switch (classify_polygon(planes[i], polygons[j]))
       {
-        switch (classify_polygon(planes[i], polygons[j]))
-        {
-        case Polygon_class::Front:
-          ++front;
-          break;
-        case Polygon_class::Back:
+      case Polygon_class::Front:
+        ++front;
+        break;
+      case Polygon_class::Back:
+        ++back;
+        break;
+      case Polygon_class::Spanning:
+        ++splits;
+        ++front;
+        ++back;
+        break;
+      case Polygon_class::On:
+        // Same facing stays in front; opposite facing goes behind (the same rule the compiler applies).
+        if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)
           ++back;
-          break;
-        case Polygon_class::Spanning:
-          ++splits;
-          ++front;
-          ++back;
-          break;
-        case Polygon_class::On:
-          // Same facing stays in front; opposite facing goes behind (the same rule the compiler applies).
-          if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)
-            ++back;
-          break;
-        }
-      }
-      const float score = score_splitter(splits, front, back, balance_weight);
-      if (score < best_score)
-      {
-        best_score = score;
-        best       = i;
+        break;
       }
     }
-    else
-      continue;
+    const float score = score_splitter(splits, front, back, balance_weight);
+    if (score < best_score)
+    {
+      best_score = score;
+      best       = i;
+    }
   }
   return best;
 }

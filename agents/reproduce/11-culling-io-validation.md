@@ -29,9 +29,9 @@ Stop when native AND WASM Verify pass. Do not start phase 12. Do not git commit/
 
 ## Scope
 
-| In                                           | Out    |
-| -------------------------------------------- | ------ |
-| Frustum cull, world file, validator          | CSG    |
+| In                                  | Out |
+| ----------------------------------- | --- |
+| Frustum cull, world file, validator | CSG |
 
 ## Verify
 

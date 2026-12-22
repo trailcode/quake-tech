@@ -205,18 +205,18 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 Each tutorial is a self-contained snapshot of the code at the end of that lesson, so you can diff lesson N against N-1. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
 
-| Folder                            | Executable                | Tests                           | Lesson                                       |
-| --------------------------------- | ------------------------- | ------------------------------- | -------------------------------------------- |
-| `tutorials/01_scaffold/`          | `tut01_scaffold`          | `tut01_scaffold_tests`          | [01](docs/tutorials/01-scaffold.md)          |
-| `tutorials/02_camera_polygons/`   | `tut02_camera_polygons`   | `tut02_camera_polygons_tests`   | [02](docs/tutorials/02-camera-polygons.md)   |
-| `tutorials/03_bsp_node_theory/`   | `tut03_bsp_node_theory`   | `tut03_bsp_node_theory_tests`   | [03](docs/tutorials/03-bsp-node-theory.md)   |
-| `tutorials/04_bsp_node_compiler/` | `tut04_bsp_node_compiler` | `tut04_bsp_node_compiler_tests` | [04](docs/tutorials/04-bsp-node-compiler.md) |
-| `tutorials/05_bsp_leaf_theory/`   | `tut05_bsp_leaf_theory`   | `tut05_bsp_leaf_theory_tests`   | [05](docs/tutorials/05-bsp-leaf-theory.md)   |
-| `tutorials/06_bsp_leaf_compiler/` | `tut06_bsp_leaf_compiler` | `tut06_bsp_leaf_compiler_tests` | [06](docs/tutorials/06-bsp-leaf-compiler.md) |
-| `tutorials/07_portal_generation/` | `tut07_portal_generation` | `tut07_portal_generation_tests` | [07](docs/tutorials/07-portal-generation.md) |
-| `tutorials/08_portal_clipping/`   | `tut08_portal_clipping`   | `tut08_portal_clipping_tests`   | [08](docs/tutorials/08-portal-clipping.md)   |
-| `tutorials/09_pvs_theory/`        | `tut09_pvs_theory`        | `tut09_pvs_theory_tests`        | [09](docs/tutorials/09-pvs-theory.md)        |
-| `tutorials/10_pvs_calculator/`    | `tut10_pvs_calculator`    | `tut10_pvs_calculator_tests`    | [10](docs/tutorials/10-pvs-calculator.md)    |
+| Folder                                | Executable                    | Tests                               | Lesson                                           |
+| ------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |
+| `tutorials/01_scaffold/`              | `tut01_scaffold`              | `tut01_scaffold_tests`              | [01](docs/tutorials/01-scaffold.md)              |
+| `tutorials/02_camera_polygons/`       | `tut02_camera_polygons`       | `tut02_camera_polygons_tests`       | [02](docs/tutorials/02-camera-polygons.md)       |
+| `tutorials/03_bsp_node_theory/`       | `tut03_bsp_node_theory`       | `tut03_bsp_node_theory_tests`       | [03](docs/tutorials/03-bsp-node-theory.md)       |
+| `tutorials/04_bsp_node_compiler/`     | `tut04_bsp_node_compiler`     | `tut04_bsp_node_compiler_tests`     | [04](docs/tutorials/04-bsp-node-compiler.md)     |
+| `tutorials/05_bsp_leaf_theory/`       | `tut05_bsp_leaf_theory`       | `tut05_bsp_leaf_theory_tests`       | [05](docs/tutorials/05-bsp-leaf-theory.md)       |
+| `tutorials/06_bsp_leaf_compiler/`     | `tut06_bsp_leaf_compiler`     | `tut06_bsp_leaf_compiler_tests`     | [06](docs/tutorials/06-bsp-leaf-compiler.md)     |
+| `tutorials/07_portal_generation/`     | `tut07_portal_generation`     | `tut07_portal_generation_tests`     | [07](docs/tutorials/07-portal-generation.md)     |
+| `tutorials/08_portal_clipping/`       | `tut08_portal_clipping`       | `tut08_portal_clipping_tests`       | [08](docs/tutorials/08-portal-clipping.md)       |
+| `tutorials/09_pvs_theory/`            | `tut09_pvs_theory`            | `tut09_pvs_theory_tests`            | [09](docs/tutorials/09-pvs-theory.md)            |
+| `tutorials/10_pvs_calculator/`        | `tut10_pvs_calculator`        | `tut10_pvs_calculator_tests`        | [10](docs/tutorials/10-pvs-calculator.md)        |
 | `tutorials/11_culling_io_validation/` | `tut11_culling_io_validation` | `tut11_culling_io_validation_tests` | [11](docs/tutorials/11-culling-io-validation.md) |
 | `tutorials/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
 | `tutorials/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |

@@ -4,11 +4,11 @@ BSP tree clipper for brush CSG (lesson 13). Pushes polygons through another brus
 
 ## API
 
-| Member                   | Purpose                                                                      |
-| ------------------------ | ---------------------------------------------------------------------------- |
-| `csg_invert_polys`       | Reverse winding (difference cavity walls)                                    |
-| `csg_clip_poly_to_tree`  | Clip one polygon; append kept pieces                                         |
-| `csg_clip_polys_to_tree` | Deleted-flag batch: retire inputs, append survivors                          |
+| Member                   | Purpose                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `csg_invert_polys`       | Reverse winding (difference cavity walls)                                     |
+| `csg_clip_poly_to_tree`  | Clip one polygon; append kept pieces                                          |
+| `csg_clip_polys_to_tree` | Deleted-flag batch: retire inputs, append survivors                           |
 | `csg_clip(op, a, b)`     | Union / intersection / difference of two brushes; returns `Csg_fragment` list |
 
 Boolean rules match `csg_bool` and the lesson-12 box fixtures (volume/area oracle in `csg_fixture`).

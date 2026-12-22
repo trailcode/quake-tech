@@ -26,8 +26,6 @@ bool csg_point_in_brush2d(const std::vector<Plane>& inward, const glm::vec2& p)
   {
     if (plane.signed_distance(q) < -c_plane_epsilon)
       return false;
-    else
-      continue;
   }
   return true;
 }
@@ -39,8 +37,6 @@ std::vector<Csg_seg2> csg_clip_segment_inside(const std::vector<Plane>& inward, 
   {
     if (!clip_inside_plane_(plane, cur))
       return {};
-    else
-      continue;
   }
   if (csg_seg2_length(cur) <= c_plane_epsilon)
     return {};

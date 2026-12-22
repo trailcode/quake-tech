@@ -24,18 +24,18 @@ Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux vie
 
 ## Lesson beats (short)
 
-| Lesson | Show this                                                                 | Do not claim                                      |
-| ------ | ------------------------------------------------------------------------- | ------------------------------------------------- |
-| 02     | Depth, back-face cull, headlamp, grid; FPV through the two-room world     | BSP order or visibility                           |
-| 03     | Plane cut debug view; pieces tinted by side                               | A compiled tree                                   |
-| 04     | Painter order with depth off; BSP tree hover/pin; Aux camera frustum      | Leaf PVS                                          |
-| 05     | Same viewer as 04; theory and RLE tests are the lesson                    | New draw behavior                                 |
-| 06     | Leaf view, Color by leaf, L lock render set                               | Portal clipping                                   |
-| 07     | Camera leaf id; initial portal sheets; placeholder PVS draws every leaf   | Real visibility                                   |
-| 08     | Clipped doorway-sized portals; per-leaf portal counts                     | PVS flood                                         |
-| 09-10  | Four-room hub; PVS leaf count drops versus all-ones; Aux shows that set   | Frustum culling (that is lesson 11)               |
-| 11     | PVS then frustum counts; save/load; Aux frustum and Active portals        | That portal frustum cull is a full portal-chain clip |
-| 12     | Flat floor; Object A/B shapes and CSG ops                                    | A hub, PVS, or the lesson-13 tree clipper         |
+| Lesson | Show this                                                               | Do not claim                                         |
+| ------ | ----------------------------------------------------------------------- | ---------------------------------------------------- |
+| 02     | Depth, back-face cull, headlamp, grid; FPV through the two-room world   | BSP order or visibility                              |
+| 03     | Plane cut debug view; pieces tinted by side                             | A compiled tree                                      |
+| 04     | Painter order with depth off; BSP tree hover/pin; Aux camera frustum    | Leaf PVS                                             |
+| 05     | Same viewer as 04; theory and RLE tests are the lesson                  | New draw behavior                                    |
+| 06     | Leaf view, Color by leaf, L lock render set                             | Portal clipping                                      |
+| 07     | Camera leaf id; initial portal sheets; placeholder PVS draws every leaf | Real visibility                                      |
+| 08     | Clipped doorway-sized portals; per-leaf portal counts                   | PVS flood                                            |
+| 09-10  | Four-room hub; PVS leaf count drops versus all-ones; Aux shows that set | Frustum culling (that is lesson 11)                  |
+| 11     | PVS then frustum counts; save/load; Aux frustum and Active portals      | That portal frustum cull is a full portal-chain clip |
+| 12     | Flat floor; Object A/B shapes and CSG ops                               | A hub, PVS, or the lesson-13 tree clipper            |
 
 ## Tut11: PVS and leaf AABB frustum
 

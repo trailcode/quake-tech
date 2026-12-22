@@ -4,11 +4,11 @@ The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the came
 
 ## API
 
-| Member                               | Purpose                                                                                  |
-| ------------------------------------ | ---------------------------------------------------------------------------------------- |
-| `draw_bsp_tree_window(state, frame)` | Draws the window; returns the node to highlight (hover, else pin, else -1)               |
+| Member                               | Purpose                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `draw_bsp_tree_window(state, frame)` | Draws the window; returns the node to highlight (hover, else pin, else -1)                |
 | `Bsp_tree_view_state`                | `open`, `zoom`, `pinned_node`, `highlight_kind` (Node geom / Portal); owned by the caller |
-| `Bsp_tree_view_frame`                | Pointers to the tree, layout, camera path, camera terminator, in-view flags, eye         |
+| `Bsp_tree_view_frame`                | Pointers to the tree, layout, camera path, camera terminator, in-view flags, eye          |
 
 ## Rules
 

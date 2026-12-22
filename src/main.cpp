@@ -1682,13 +1682,11 @@ int main(int argc, char** argv)
           {
             for (size_t leaf = 0; leaf < leaf_ranges.size(); ++leaf)
             {
-              if (leaf_ranges[leaf].first == range.first && leaf_ranges[leaf].count == range.count)
-              {
-                drawn_leaf[leaf] = 1;
-                break;
-              }
-              else
+              if (!(leaf_ranges[leaf].first == range.first && leaf_ranges[leaf].count == range.count))
                 continue;
+
+              drawn_leaf[leaf] = 1;
+              break;
             }
           }
         }

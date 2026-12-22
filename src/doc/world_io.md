@@ -10,11 +10,11 @@ Load never asserts on file bytes: truncated, huge, or inconsistent data returns 
 
 ## API
 
-| Member                                      | Purpose                                              |
-| ------------------------------------------- | ---------------------------------------------------- |
-| `save_world(world, bytes, error)`           | Encode `Compiled_world` (leaf tree + `Pvs_set`)      |
-| `load_world(data, size, world, error)`      | Decode; validates counts and indices                 |
-| `save_world_file` / `load_world_file`       | Same, through a path (native filesystem / WASM FS)   |
+| Member                                 | Purpose                                            |
+| -------------------------------------- | -------------------------------------------------- |
+| `save_world(world, bytes, error)`      | Encode `Compiled_world` (leaf tree + `Pvs_set`)    |
+| `load_world(data, size, world, error)` | Decode; validates counts and indices               |
+| `save_world_file` / `load_world_file`  | Same, through a path (native filesystem / WASM FS) |
 
 ## Used by
 

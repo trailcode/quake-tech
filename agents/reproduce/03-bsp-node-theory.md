@@ -31,10 +31,10 @@ Stop when native AND WASM Verify pass. Do not start phase 04. Do not git commit/
 
 ## Scope
 
-| In                                        | Out                  |
-| ----------------------------------------- | -------------------- |
-| Planes, classification, splitting         | Splitter selection   |
-| Debug visualization                       | Tree storage         |
+| In                                | Out                |
+| --------------------------------- | ------------------ |
+| Planes, classification, splitting | Splitter selection |
+| Debug visualization               | Tree storage       |
 
 ## Verify
 

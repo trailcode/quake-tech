@@ -58,10 +58,10 @@ No LERC, SQLite, or HTTP stack: this project has no streamed data. World files a
 
 ## Oracle vs greenfield
 
-| Situation                           | Use                                                                     |
-| ----------------------------------- | ----------------------------------------------------------------------- |
-| Rebuilding beside this repo         | Read the listed `src/doc/` pages; reuse fixtures and tests              |
-| Empty tree / no earlier phases      | Follow README + these phases; write equivalent tests per gate           |
+| Situation                      | Use                                                           |
+| ------------------------------ | ------------------------------------------------------------- |
+| Rebuilding beside this repo    | Read the listed `src/doc/` pages; reuse fixtures and tests    |
+| Empty tree / no earlier phases | Follow README + these phases; write equivalent tests per gate |
 
 Reference test file: [tests/smoke_test.cpp](../../tests/smoke_test.cpp). Phase gates name suites (`Geometry`, `Bsp`, `BspLeaf`, `Portals`, `Pvs`, `Cull`, `WorldIo`, `Validate`, `Csg`); greenfield agents add equivalent coverage.
 

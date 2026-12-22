@@ -31,11 +31,11 @@ Stop when native AND WASM Verify pass. Do not start phase 02. Do not git commit/
 
 ## Scope
 
-| In                                               | Out                      |
-| ------------------------------------------------ | ------------------------ |
-| `CMakeLists.txt`, dual-target main loop          | camera, polygons, BSP    |
-| Vendored ImGui/GLM/stb + WebGPU FetchContent     | file formats             |
-| Native test executable stub                      | feature tests            |
+| In                                           | Out                   |
+| -------------------------------------------- | --------------------- |
+| `CMakeLists.txt`, dual-target main loop      | camera, polygons, BSP |
+| Vendored ImGui/GLM/stb + WebGPU FetchContent | file formats          |
+| Native test executable stub                  | feature tests         |
 
 ## Preferred reading
 

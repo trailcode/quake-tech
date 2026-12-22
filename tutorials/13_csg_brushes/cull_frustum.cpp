@@ -79,25 +79,21 @@ bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c
   Convex_polygon poly = polygon;
   for (size_t i = 0; i < planes.size(); ++i)
   {
-    if (i != static_cast<size_t>(Frustum_plane::Near))
-    {
-      const Plane&        plane = planes[i];
-      const Polygon_class cls   = classify_polygon(plane, poly);
-      if (cls == Polygon_class::Back)
-        return false;
-      else if (cls == Polygon_class::Spanning)
-      {
-        const Polygon_split split = split_polygon(plane, poly);
-        if (split.front.vertices.size() < 3)
-          return false;
-        else
-          poly = split.front;
-      }
-      else
-        continue;
-    }
-    else
+    if (!(i != static_cast<size_t>(Frustum_plane::Near)))
       continue;
+
+    const Plane&        plane = planes[i];
+    const Polygon_class cls   = classify_polygon(plane, poly);
+    if (cls == Polygon_class::Back)
+      return false;
+    else if (cls == Polygon_class::Spanning)
+    {
+      const Polygon_split split = split_polygon(plane, poly);
+      if (split.front.vertices.size() < 3)
+        return false;
+      else
+        poly = split.front;
+    }
   }
   return poly.vertices.size() >= 3;
 }

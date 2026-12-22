@@ -36,36 +36,36 @@ camera position -> find leaf (walk tree)
 
 Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_detail`). Names are targets, not commitments; the lesson that introduces a module may refine them.
 
-| Module (stem)      | Role                                                                | Lesson | Status  |
-| ------------------ | ------------------------------------------------------------------- | ------ | ------- |
-| `main`             | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists  |
-| `renderer`         | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists  |
-| `camera`           | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | exists  |
-| `geom_polygon`     | Convex polygon, normal, fan triangles, edge list, mesh build        | 02-03  | exists  |
-| `world_test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | exists  |
-| `geom_plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | exists  |
-| `bsp_compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | exists  |
-| `bsp_query`        | Point solid test, line of sight, painter's order, leaf-tree queries | 04-06  | exists  |
-| `bsp_layout`       | Tidy diagram layout of the node tree (pure math, tested)            | 04     | exists  |
-| `ui_bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | exists  |
-| `bsp_compile_leaf` | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists  |
-| `portal_build`     | Initial portal per node, clip to tree, duplicates                   | 07-08  | exists  |
-| `pvs_set`          | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | exists  |
-| `pvs_calc`         | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 09-10  | exists  |
-| `pvs_encode_rle`   | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | exists  |
-| `bsp_leaf_tree`    | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | exists  |
-| `cull_frustum`     | Frustum planes, AABB vs frustum                                     | 11     | exists  |
-| `world_io`         | Save / load the compiled world                                      | 11     | exists  |
-| `world_validate`   | Sealed-geometry and illegal-geometry checks                         | 11     | exists  |
-| `csg_brush`        | Convex brush volumes (faces, bounds, transform, own tree)           | 13     | exists  |
-| `csg_clip`         | Tree clipper: union / intersection / difference                     | 13     | exists  |
-| `csg_world`        | Scripted rooms/corridors from brush CSG                             | 13     | exists  |
-| `render_world`     | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists  |
-| `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists  |
-| `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists  |
-| `view_aux`         | Dockable Earth-only second view of the main draw set                | 04     | exists  |
-| `render_sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | exists  |
-| `ui_nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | exists  |
+| Module (stem)      | Role                                                                | Lesson | Status |
+| ------------------ | ------------------------------------------------------------------- | ------ | ------ |
+| `main`             | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists |
+| `renderer`         | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists |
+| `camera`           | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | exists |
+| `geom_polygon`     | Convex polygon, normal, fan triangles, edge list, mesh build        | 02-03  | exists |
+| `world_test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | exists |
+| `geom_plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | exists |
+| `bsp_compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | exists |
+| `bsp_query`        | Point solid test, line of sight, painter's order, leaf-tree queries | 04-06  | exists |
+| `bsp_layout`       | Tidy diagram layout of the node tree (pure math, tested)            | 04     | exists |
+| `ui_bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | exists |
+| `bsp_compile_leaf` | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |
+| `portal_build`     | Initial portal per node, clip to tree, duplicates                   | 07-08  | exists |
+| `pvs_set`          | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | exists |
+| `pvs_calc`         | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 09-10  | exists |
+| `pvs_encode_rle`   | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | exists |
+| `bsp_leaf_tree`    | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | exists |
+| `cull_frustum`     | Frustum planes, AABB vs frustum                                     | 11     | exists |
+| `world_io`         | Save / load the compiled world                                      | 11     | exists |
+| `world_validate`   | Sealed-geometry and illegal-geometry checks                         | 11     | exists |
+| `csg_brush`        | Convex brush volumes (faces, bounds, transform, own tree)           | 13     | exists |
+| `csg_clip`         | Tree clipper: union / intersection / difference                     | 13     | exists |
+| `csg_world`        | Scripted rooms/corridors from brush CSG                             | 13     | exists |
+| `render_world`     | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
+| `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists |
+| `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists |
+| `view_aux`         | Dockable Earth-only second view of the main draw set                | 04     | exists |
+| `render_sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | exists |
+| `ui_nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | exists |
 
 ## Threading rules
 

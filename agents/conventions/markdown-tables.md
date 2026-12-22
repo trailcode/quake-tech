@@ -20,6 +20,16 @@ Rules:
 - Leave a blank line before and after the table; do not indent table rows (indentation can turn them into a code block).
 - Skip tables inside fenced code blocks (examples stay as authored).
 
+## Helper script
+
+```powershell
+python scripts/agent_check.py docs/doc_style.md
+python scripts/align_md_tables.py
+python scripts/align_md_tables.py --check
+```
+
+After editing tables, agents should run `python scripts/agent_check.py <md files>` (check only). Use `align_md_tables.py` without `--check` to write aligned files. Fenced code blocks and `third_party` / `build*` trees are skipped.
+
 ## Wide tables and editor word wrap
 
 Aligned pipe rows are **one long line per row**. Pretty/preview mode reflows cells; source/"code" mode does not. If the editor **word-wraps**, column `|` alignment looks broken even though the Markdown is fine.

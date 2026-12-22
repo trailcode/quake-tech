@@ -26,9 +26,9 @@ Stop when native AND WASM Verify pass. Do not start phase 13. Do not git commit/
 
 ## Scope
 
-| In                                      | Out                    |
-| --------------------------------------- | ---------------------- |
-| Rules, fixtures, design note            | Production clipper     |
+| In                           | Out                |
+| ---------------------------- | ------------------ |
+| Rules, fixtures, design note | Production clipper |
 
 ## Verify
 

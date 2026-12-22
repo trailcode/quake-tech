@@ -28,9 +28,9 @@ Stop when native AND WASM Verify pass. Do not start phase 09. Do not git commit/
 
 ## Scope
 
-| In                                   | Out               |
-| ------------------------------------ | ----------------- |
-| Portal clip, dedupe, leaf attachment | PVS               |
+| In                                   | Out |
+| ------------------------------------ | --- |
+| Portal clip, dedupe, leaf attachment | PVS |
 
 ## Verify
 

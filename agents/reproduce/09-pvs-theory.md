@@ -28,10 +28,10 @@ Stop when native AND WASM Verify pass. Do not start phase 10. Do not git commit/
 
 ## Scope
 
-| In                                         | Out                 |
-| ------------------------------------------ | ------------------- |
-| One-way portals, records, anti-penumbra    | Recursive clipping  |
-| Initial vis, flood skeleton                | PVS output / save   |
+| In                                      | Out                |
+| --------------------------------------- | ------------------ |
+| One-way portals, records, anti-penumbra | Recursive clipping |
+| Initial vis, flood skeleton             | PVS output / save  |
 
 ## Verify
 

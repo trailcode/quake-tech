@@ -28,9 +28,9 @@ Stop when native AND WASM Verify pass. Do not start phase 11. Do not git commit/
 
 ## Scope
 
-| In                                       | Out                      |
-| ---------------------------------------- | ------------------------ |
-| Recursive vis, PVS output, renderer use  | File format, culling     |
+| In                                      | Out                  |
+| --------------------------------------- | -------------------- |
+| Recursive vis, PVS output, renderer use | File format, culling |
 
 ## Verify
 

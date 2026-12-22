@@ -22,11 +22,11 @@ agents/drafts/
 
 ## Naming (GitHub-first)
 
-| Situation             | Filename pattern                                     | Example                                     |
-| --------------------- | ---------------------------------------------------- | ------------------------------------------- |
-| Issue filed on GitHub | `gh-NNN-short-slug.md`                               | `gh-12-webgpu-surface-resize.md`            |
-| PR filed on GitHub    | `gh-NNN-short-slug.md` (use **PR** number in `prs/`) | `gh-13-webgpu-surface-resize.md`            |
-| Not yet filed         | `draft-short-slug.md`                                | `draft-renderer-uniform-buffer.md`          |
+| Situation             | Filename pattern                                     | Example                            |
+| --------------------- | ---------------------------------------------------- | ---------------------------------- |
+| Issue filed on GitHub | `gh-NNN-short-slug.md`                               | `gh-12-webgpu-surface-resize.md`   |
+| PR filed on GitHub    | `gh-NNN-short-slug.md` (use **PR** number in `prs/`) | `gh-13-webgpu-surface-resize.md`   |
+| Not yet filed         | `draft-short-slug.md`                                | `draft-renderer-uniform-buffer.md` |
 
 Use lowercase kebab-case slugs. Keep slugs short but recognizable.
 

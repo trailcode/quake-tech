@@ -100,14 +100,12 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
     {
       for (size_t leaf = 0; leaf < all_ranges.size(); ++leaf)
       {
-        if (all_ranges[leaf].first == range.first && all_ranges[leaf].count == range.count)
-        {
-          if (leaf < drawn.size())
-            drawn[leaf] = 1;
-          break;
-        }
-        else
+        if (!(all_ranges[leaf].first == range.first && all_ranges[leaf].count == range.count))
           continue;
+
+        if (leaf < drawn.size())
+          drawn[leaf] = 1;
+        break;
       }
     }
   }
@@ -121,14 +119,12 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {
       const size_t pi = static_cast<size_t>(info.first_polygon) + k;
-      if (pi < tree.polygons.size())
-      {
-        Convex_polygon poly = tree.polygons[pi];
-        poly.color          = color;
-        polygons.push_back(std::move(poly));
-      }
-      else
+      if (!(pi < tree.polygons.size()))
         continue;
+
+      Convex_polygon poly = tree.polygons[pi];
+      poly.color          = color;
+      polygons.push_back(std::move(poly));
     }
   }
   return polygons;

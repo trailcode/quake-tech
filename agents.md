@@ -12,7 +12,9 @@ Pointer for AI coding assistants. Details live in [agents/README.md](agents/READ
 
 - [agents/conventions/ascii-source.md](agents/conventions/ascii-source.md) for `src/`, `tests/`, `tutorials/`
 - [agents/conventions/file-naming.md](agents/conventions/file-naming.md) for `src/` / `tests/` / `tutorials/` stems (`kind_detail`)
-- [docs/code_style.md](docs/code_style.md) for C++ style (improbable `if` / usual `else`; skip/`continue` in `else` not in `if`)
+- [docs/code_style.md](docs/code_style.md) for C++ style (happy-path `if` first; skip with early `continue`, no `else continue`)
+
+- After creating or editing C++ (`src/`, `tests/`, `tutorials/`) or Markdown tables: `python scripts/agent_check.py <touched paths>` (ASCII; table alignment for `.md`). Optional local style: `python scripts/code_style_check.py`.
 
 ## When needed
 

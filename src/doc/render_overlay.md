@@ -12,7 +12,7 @@ CPU-only geometry for the highlights the viewer draws over the scene: a node's s
 | `face_overlay_mesh(polygon, lift_m, color)`      | The polygon moved `lift_m` along its normal, as a fan of triangles           |
 | `face_outline_mesh(polygon, width_m, lift_m, c)` | A band of triangles just inside every edge, moved `lift_m` along the normal  |
 | `outline_width_m(distance_m)`                    | An outline width that looks about the same on screen at any distance         |
-| `hairline_width_m(distance_m, pixels=1)`          | About `pixels` on screen at `distance_m` (default one pixel per face)        |
+| `hairline_width_m(distance_m, pixels=1)`         | About `pixels` on screen at `distance_m` (default one pixel per face)        |
 | `aabb_overlay_mesh(center, half, color)`         | Six faces of an AABB; empty if any half-extent is not positive               |
 | `aabb_outline_mesh(center, half, color, width)`  | Edge bands of that AABB; empty if extents or width are not positive          |
 | `frustum_overlay_mesh(view_proj, color)`         | Clip volume fill (six faces); empty if `view_proj` is singular               |

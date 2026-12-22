@@ -1,6 +1,6 @@
 #include "camera.h"
 
-#include <glm/gtc/constants.hpp>
+//#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>

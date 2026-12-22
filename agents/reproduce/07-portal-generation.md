@@ -26,9 +26,9 @@ Stop when native AND WASM Verify pass. Do not start phase 08. Do not git commit/
 
 ## Scope
 
-| In                                       | Out               |
-| ---------------------------------------- | ----------------- |
-| Leaf finder, PVS container, initial quads| Portal clipping   |
+| In                                        | Out             |
+| ----------------------------------------- | --------------- |
+| Leaf finder, PVS container, initial quads | Portal clipping |
 
 ## Verify
 

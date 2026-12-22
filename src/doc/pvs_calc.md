@@ -4,20 +4,20 @@ PVS calculator for lessons 09-10. Lesson: [10-pvs-calculator.md](../../docs/tuto
 
 ## API
 
-| Member                                         | Purpose                                                                 |
-| ---------------------------------------------- | ----------------------------------------------------------------------- |
-| `Portal_vis`                                   | One-way portal: master `points`, `plane` (normal into neighbor), owner/neighbor leaves, `possible` / `actual` bit rows, status |
-| `Pvs_portals`                                  | All one-way portals plus `by_leaf` owner lists                          |
-| `make_one_way_portals(set)`                    | Two directed copies per clipped portal                                  |
-| `build_anti_penumbra(source, target)`          | Separating planes from source edges x target vertices                   |
-| `clip_portal_points(points, plane, keep_front)`| Polygon-vs-plane clip on a working vertex list (copies only)            |
-| `clip_to_anti_penumbra(points, planes)`        | Repeated front-side clip; false when fewer than 3 points remain         |
-| `initial_portal_vis(portals)`                  | Fill `possible` bits (reject-only)                                      |
-| `calc_portal_vis(portals, source_index)`       | Recursive clipped flow into one portal's `actual` bits                  |
-| `flood_portal_vis_skeleton(portals)`           | Lesson 09 unclipped flood (comparison / tests)                          |
-| `calculate_pvs(portals, progress)`             | initial then `calc_portal_vis` for every portal; optional cancel        |
-| `pvs_from_portal_vis(portals, leaf_count)`     | Union per-leaf portal `actual` bits (+ self) into a `Pvs_set`           |
-| `write_leaf_pvs(portals, leaf_count)`          | Same union plus concatenated RLE rows (lesson 05 format)                |
+| Member                                          | Purpose                                                                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `Portal_vis`                                    | One-way portal: master `points`, `plane` (normal into neighbor), owner/neighbor leaves, `possible` / `actual` bit rows, status |
+| `Pvs_portals`                                   | All one-way portals plus `by_leaf` owner lists                                                                                 |
+| `make_one_way_portals(set)`                     | Two directed copies per clipped portal                                                                                         |
+| `build_anti_penumbra(source, target)`           | Separating planes from source edges x target vertices                                                                          |
+| `clip_portal_points(points, plane, keep_front)` | Polygon-vs-plane clip on a working vertex list (copies only)                                                                   |
+| `clip_to_anti_penumbra(points, planes)`         | Repeated front-side clip; false when fewer than 3 points remain                                                                |
+| `initial_portal_vis(portals)`                   | Fill `possible` bits (reject-only)                                                                                             |
+| `calc_portal_vis(portals, source_index)`        | Recursive clipped flow into one portal's `actual` bits                                                                         |
+| `flood_portal_vis_skeleton(portals)`            | Lesson 09 unclipped flood (comparison / tests)                                                                                 |
+| `calculate_pvs(portals, progress)`              | initial then `calc_portal_vis` for every portal; optional cancel                                                               |
+| `pvs_from_portal_vis(portals, leaf_count)`      | Union per-leaf portal `actual` bits (+ self) into a `Pvs_set`                                                                  |
+| `write_leaf_pvs(portals, leaf_count)`           | Same union plus concatenated RLE rows (lesson 05 format)                                                                       |
 
 ## Rules
 

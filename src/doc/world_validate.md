@@ -4,11 +4,11 @@ Sealed-level and illegal-geometry checks after a leaf compile. Lesson: [11-culli
 
 ## Checks
 
-| Function                     | Rule                                                                                          |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| `validate_world_sealed`      | Points a short step outside the polygon AABB must be solid. Failure names the empty point     |
-| `validate_world_faces`       | Each leaf face: 2 cm in front is empty, 2 cm behind is solid                                  |
-| `validate_compiled_world`    | Sealed first, then faces                                                                      |
+| Function                  | Rule                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `validate_world_sealed`   | Points a short step outside the polygon AABB must be solid. Failure names the empty point |
+| `validate_world_faces`    | Each leaf face: 2 cm in front is empty, 2 cm behind is solid                              |
+| `validate_compiled_world` | Sealed first, then faces                                                                  |
 
 A leak is empty space that reaches outside the hull. Illegal geometry is a front face that does not bound solid on its back (a thin shelf, an overhang): the compiler cannot decide solid vs empty there.
 

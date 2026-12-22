@@ -35,10 +35,10 @@ Stop when native AND WASM Verify pass. Do not start phase 03. Do not git commit/
 
 ## Scope
 
-| In                                       | Out                   |
-| ---------------------------------------- | --------------------- |
-| Depth buffer, camera, polygon type       | Plane classification  |
-| Test world + flat-color draw             | Splitting, trees      |
+| In                                 | Out                  |
+| ---------------------------------- | -------------------- |
+| Depth buffer, camera, polygon type | Plane classification |
+| Test world + flat-color draw       | Splitting, trees     |
 
 ## Verify
 
