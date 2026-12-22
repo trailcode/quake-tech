@@ -1,5 +1,7 @@
 # 06 - BSP leaf compiler
 
+<img src="../images/06-bsp-leaf-compiler.png" alt="06 - BSP leaf compiler: the world drawn leaf by leaf" width="768">
+
 ## Goal
 
 Compile polygons into a solid leaf BSP tree, query it, and draw it leaf by leaf with WebGPU.

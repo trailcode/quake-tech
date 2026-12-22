@@ -1,5 +1,7 @@
 # 09 - PVS theory
 
+<img src="../images/09-pvs-theory.png" alt="09 - PVS theory: the four-room hub world" width="768">
+
 ## Goal
 
 Understand portal flow and the anti-penumbra, and build the scaffolding of the PVS calculator: one-way portals, initial visibility, and the outer flood.

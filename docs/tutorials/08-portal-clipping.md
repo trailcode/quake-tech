@@ -1,5 +1,7 @@
 # 08 - Portal clipping
 
+<img src="../images/08-portal-clipping.png" alt="08 - Portal clipping: a clipped portal between rooms" width="768">
+
 ## Goal
 
 Trim every initial portal against the tree until only real openings between two empty leaves remain, and assign each surviving portal to its two leaves with duplicates removed.

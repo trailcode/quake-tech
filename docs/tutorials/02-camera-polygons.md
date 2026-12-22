@@ -1,5 +1,7 @@
 # 02 - Camera and polygon viewer
 
+<img src="../images/02-camera-polygons.png" alt="02 - Camera and polygon viewer: a room with a doorway" width="768">
+
 You cannot trust a BSP compiler you cannot look at.
 
 Reference code: `tutorials/02_camera_polygons/` (Visual Studio project **tut02_camera_polygons**, tests `tut02_camera_polygons_tests`). It is a snapshot of lesson 01 plus this lesson. File paths below are relative to that folder, so `renderer.cpp` means `tutorials/02_camera_polygons/renderer.cpp`.

@@ -1,5 +1,7 @@
 # 07 - Portal generation
 
+<img src="../images/07-portal-generation.png" alt="07 - Portal generation: the leaf world" width="768">
+
 ## Goal
 
 Render using a leaf's visibility set (with a placeholder PVS), and build the first half of portal generation: an initial, oversized portal on every node's plane.

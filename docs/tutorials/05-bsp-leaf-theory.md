@@ -1,5 +1,7 @@
 # 05 - BSP leaf theory
 
+<img src="../images/05-bsp-leaf-theory.png" alt="05 - BSP leaf theory: the world in the overview" width="768">
+
 ## Goal
 
 Understand leaf-based BSP trees, why a **solid leaf** tree is the form a PVS needs, how a PVS is used when drawing, and how its bit sets are compressed.
