@@ -86,6 +86,7 @@ Portal_set build_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, co
     {
       if (piece.leaf_count != 2)
         continue;
+
       if (piece.polygon.vertices.size() < 3 || piece.polygon.area() < 1e-6f)
         continue;
 
@@ -105,6 +106,7 @@ Portal_set build_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, co
       {
         if (!same_leaf_pair_(out.portals[i].leaf_a, out.portals[i].leaf_b, candidate.leaf_a, candidate.leaf_b))
           continue;
+
         if (candidate.polygon.area() > out.portals[i].polygon.area())
           replace = i;
         else
@@ -167,6 +169,7 @@ bool clip_polygon_keep_(const Plane& plane, Convex_polygon& polygon, bool keep_f
   {
     if (where == Polygon_class::Back)
       return false;
+
     if (where == Polygon_class::Spanning)
       polygon = split_polygon(plane, polygon).front;
     return polygon.vertices.size() >= 3;
@@ -174,6 +177,7 @@ bool clip_polygon_keep_(const Plane& plane, Convex_polygon& polygon, bool keep_f
 
   if (where == Polygon_class::Front)
     return false;
+
   if (where == Polygon_class::Spanning)
     polygon = split_polygon(plane, polygon).back;
   return polygon.vertices.size() >= 3;
@@ -183,6 +187,7 @@ void add_leaf_owner_(Fragment_& frag, int32_t leaf)
 {
   if (frag.leaf_count >= 2)
     return;
+
   for (int i = 0; i < frag.leaf_count; ++i)
   {
     if (frag.leaves[i] == leaf)

@@ -84,6 +84,7 @@ TEST(Portals, LeafFinderMatchesSolidClassificationAndLeafFaces)
       glm::vec3(-1.0f, 3.0f, 1.5f), // outside: solid
       glm::vec3(5.0f, 5.0f, 5.0f),  // above the ceiling: solid
   };
+
   for (const glm::vec3& p : samples)
   {
     const int32_t found = bsp_find_leaf(tree, p);

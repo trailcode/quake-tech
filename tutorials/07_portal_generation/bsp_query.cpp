@@ -94,6 +94,7 @@ bool path_to_terminator_walk_(const Bsp_tree& tree, int32_t node, int32_t parent
     path.push_back({parent, is_back});
     return true;
   }
+
   if (node < 0)
     return false;
 
@@ -103,13 +104,16 @@ bool path_to_terminator_walk_(const Bsp_tree& tree, int32_t node, int32_t parent
     stack.push_back({node, false});
     if (path_to_terminator_walk_(tree, n.front, parent, is_back, stack, path))
       return true;
+
     stack.pop_back();
   }
+
   if (n.back >= 0)
   {
     stack.push_back({node, true});
     if (path_to_terminator_walk_(tree, n.back, parent, is_back, stack, path))
       return true;
+
     stack.pop_back();
   }
   return false;
@@ -132,6 +136,7 @@ bool bsp_path_to_terminator(const Bsp_tree& tree, int32_t parent, bool is_back, 
     path.push_back({parent, is_back});
     return true;
   }
+
   if (tree.root < 0)
     return false;
 
@@ -165,6 +170,7 @@ std::vector<uint8_t> bsp_subtree_nodes(const Bsp_tree& tree, int32_t node)
     const Bsp_node& nd            = tree.nodes[static_cast<size_t>(n)];
     if (nd.front >= 0)
       stack.push_back(nd.front);
+
     if (nd.back >= 0)
       stack.push_back(nd.back);
   }
@@ -286,6 +292,7 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
 {
   if (child == c_child_solid)
     return true;
+
   if (child == c_child_empty)
     return false;
 
@@ -297,6 +304,7 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
   // Both ends on the front side (or touching the plane): the whole segment lives in front.
   if (da >= -c_plane_epsilon && db >= -c_plane_epsilon)
     return segment_blocked_(tree, node.front, a, b);
+
   if (da <= c_plane_epsilon && db <= c_plane_epsilon)
     return segment_blocked_(tree, node.back, a, b);
 
@@ -312,6 +320,7 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
 
   if (da > 0.0f)
     return segment_blocked_(tree, node.front, a, mid) || segment_blocked_(tree, node.back, mid, b);
+
   return segment_blocked_(tree, node.back, a, mid) || segment_blocked_(tree, node.front, mid, b);
 }
 
@@ -364,6 +373,7 @@ bool segment_hits_face_(const Convex_polygon& face, const glm::vec3& a, const gl
     const float t = da / (da - db);
     return polygon_contains_point(face, a + t * (b - a));
   }
+
   return false;
 }
 
@@ -371,6 +381,7 @@ bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, co
 {
   if (child.kind == Bsp_child_kind::solid)
     return true;
+
   if (child.kind == Bsp_child_kind::leaf)
   {
     // Inside one leaf: the segment is blocked if it crosses one of the leaf's faces (the leaf's walls).
@@ -391,6 +402,7 @@ bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, co
   // Both ends on the front side (or touching the plane): the whole segment lives in front.
   if (da >= -c_plane_epsilon && db >= -c_plane_epsilon)
     return leaf_segment_blocked_(tree, node.front, a, b);
+
   if (da <= c_plane_epsilon && db <= c_plane_epsilon)
     return leaf_segment_blocked_(tree, node.back, a, b);
 
@@ -399,6 +411,7 @@ bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, co
   const glm::vec3 mid = a + t * (b - a);
   if (da > 0.0f)
     return leaf_segment_blocked_(tree, node.front, a, mid) || leaf_segment_blocked_(tree, node.back, mid, b);
+
   return leaf_segment_blocked_(tree, node.back, a, mid) || leaf_segment_blocked_(tree, node.front, mid, b);
 }
 } // namespace

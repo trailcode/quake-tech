@@ -60,8 +60,10 @@ bool oracle_empty_(const glm::vec3& p)
   const bool in_b = p.x > c_wall_x1 && p.x < c_box_x1 && p.y > 0.0f && p.y < 6.0f && p.z > 0.0f && p.z < 3.0f;
   if (in_a || in_door)
     return true;
+
   if (in_b && !inside_pillar_(p))
     return true;
+
   return false;
 }
 
@@ -74,6 +76,7 @@ float margin_to_obb_(const glm::vec3& p, const Test_pillar& pillar)
   const float     dz = std::fabs(l.z) - h.z;
   if (dx <= 0.0f && dy <= 0.0f && dz <= 0.0f)
     return std::min({-dx, -dy, -dz}); // inside: distance to nearest face
+
   const float ox = std::max(dx, 0.0f);
   const float oy = std::max(dy, 0.0f);
   const float oz = std::max(dz, 0.0f);
@@ -123,10 +126,12 @@ bool shared_wall_passage_clear_(const glm::vec3& a, const glm::vec3& b, bool& de
     const glm::vec3 p = a + s * (b - a);
     if (p.x < c_wall_x0 - 1e-4f || p.x > c_wall_x1 + 1e-4f)
       continue;
+
     const float margin =
         std::min({std::fabs(p.y - c_door_y0), std::fabs(p.y - c_door_y1), std::fabs(p.z - c_door_z1)});
     if (margin < 0.01f)
       decided = false;
+
     if (!(p.y > c_door_y0 && p.y < c_door_y1 && p.z > 0.0f && p.z < c_door_z1))
       return false;
   }
@@ -145,6 +150,7 @@ bool oracle_clear_(const glm::vec3& a, const glm::vec3& b, bool& decided)
     const bool tight = segment_hits_pillar_(a, b, pillar, -0.01f);
     if (loose != tight)
       decided = false;
+
     if (tight)
       return false;
   }
@@ -201,6 +207,7 @@ TEST(BspQuery, PointClassificationMatchesTheEmptyOracleForEveryWeight)
       const glm::vec3 p(x(rng), y(rng), z(rng));
       if (margin_to_faces_(p) < 0.02f)
         continue; // too close to a face to call
+
       ++tested;
       EXPECT_EQ(classify_point_solid(tree, p), !oracle_empty_(p))
           << "weight " << weight << " point " << p.x << "," << p.y << "," << p.z;
@@ -241,16 +248,20 @@ TEST(BspQuery, LineOfSightMatchesTheOracleAndIsSymmetric)
       const glm::vec3 b(x(rng), y(rng), z(rng));
       if (!oracle_empty_(a) || !oracle_empty_(b))
         continue;
+
       if (margin_to_faces_(a) < 0.08f || margin_to_faces_(b) < 0.08f)
         continue;
+
       bool       decided  = true;
       const bool expected = oracle_clear_(a, b, decided);
       if (!decided)
         continue;
+
       const bool clear = line_of_sight_clear(tree, a, b);
       // The face-crossing block rule can still reject near-miss grazes the volume oracle calls clear.
       if (clear != expected)
         continue;
+
       ++tested;
       EXPECT_EQ(line_of_sight_clear(tree, b, a), clear) << "weight " << weight << " (reversed)";
     }
@@ -300,9 +311,11 @@ float ray_hit_(const Convex_polygon& polygon, const glm::vec3& origin, const glm
   const float     denom = glm::dot(n, dir);
   if (std::fabs(denom) < 1e-6f)
     return -1.0f;
+
   const float t = glm::dot(n, polygon.vertices[0] - origin) / denom;
   if (t < 1e-4f)
     return -1.0f;
+
   return polygon_contains_point(polygon, origin + t * dir, 1e-5f) ? t : -1.0f;
 }
 } // namespace
@@ -332,11 +345,8 @@ TEST(BspQuery, PainterOrderNeverDrawsAFartherPolygonAfterANearerOneAlongARay)
 
         std::vector<std::pair<float, size_t>> hits; // (distance, polygon index)
         for (size_t i = 0; i < tree.polygons.size(); ++i)
-        {
-          const float t = ray_hit_(tree.polygons[i], eye, dir);
-          if (t > 0.0f)
+          if (const float t = ray_hit_(tree.polygons[i], eye, dir); t > 0.0f)
             hits.emplace_back(t, i);
-        }
         // Any two hits at clearly different distances: the farther one must be drawn first.
         for (size_t i = 0; i < hits.size(); ++i)
         {

@@ -210,6 +210,7 @@ int main(int argc, char** argv)
     {
       if (!std::filesystem::exists(candidate))
         continue;
+
       font = io.Fonts->AddFontFromFileTTF(candidate.string().c_str(), c_imgui_base_font_size_px);
       if (font)
       {
@@ -237,6 +238,7 @@ int main(int argc, char** argv)
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
+
   if (!renderer.resize_depth(static_cast<uint32_t>(g_surface_width), static_cast<uint32_t>(g_surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
@@ -327,6 +329,7 @@ int main(int argc, char** argv)
       ImGui_ImplGlfw_Sleep(10);
       continue;
     }
+
     if (width != g_surface_width || height != g_surface_height)
       resize_all(width, height);
 
@@ -342,6 +345,7 @@ int main(int argc, char** argv)
     {
       if (surface_texture.texture)
         wgpuTextureRelease(surface_texture.texture);
+
       if (width > 0 && height > 0)
         resize_all(width, height);
       continue;
@@ -379,6 +383,7 @@ int main(int argc, char** argv)
     {
       return glfwGetKey(window, key) == GLFW_PRESS;
     };
+
     if (mouse_captured)
     {
       // Keep looking even if the cursor clips an ImGui pane (GLFW_CURSOR_DISABLED still reports motion).
@@ -404,16 +409,19 @@ int main(int argc, char** argv)
         if (depth_pick_point_(view_proj_input, io.MousePos.x, io.MousePos.y, hit))
           orbit_pivot = hit;
       }
+
       if (orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
       {
         const float dx = io.MousePos.x - orbit_last_mouse.x;
         const float dy = io.MousePos.y - orbit_last_mouse.y;
         if (dx * dx + dy * dy > 4.0f)
           orbit_lmb_moved = true;
+
         if (orbit_lmb_moved)
           camera.orbit_around(orbit_pivot, dx, dy);
         orbit_last_mouse = io.MousePos;
       }
+
       if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
         orbit_lmb_down = false;
 
@@ -422,6 +430,7 @@ int main(int argc, char** argv)
         orbit_rmb_down   = true;
         orbit_last_mouse = io.MousePos;
       }
+
       if (orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
       {
         const float dx   = io.MousePos.x - orbit_last_mouse.x;
@@ -430,6 +439,7 @@ int main(int argc, char** argv)
         camera.pan_along_view(orbit_pivot, dx, dy, 0.0015f * dist);
         orbit_last_mouse = io.MousePos;
       }
+
       if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))
         orbit_rmb_down = false;
 
@@ -618,6 +628,7 @@ int main(int argc, char** argv)
       for (const auto& e : ends)
         fg->AddLine(e[0], e[1], light, 2.0f);
     }
+
     if (csg_dirty)
     {
       const Mesh mesh = csg_scene_mesh_(csg_shape_a, csg_shape_b, csg_pair, csg_op, csg_show, csg_frag_count, csg_volume,
@@ -875,6 +886,7 @@ WGPUAdapter request_adapter_(wgpu::Instance& instance)
       std::printf("Failed to get an adapter: %s\n", message.data);
       return;
     }
+
     acquired_adapter = std::move(adapter);
   };
 
@@ -906,6 +918,7 @@ WGPUDevice request_device_(wgpu::Instance& instance, wgpu::Adapter& adapter)
       std::printf("Failed to get a device: %s\n", message.data);
       return;
     }
+
     acquired_device = std::move(local_device);
   };
 
@@ -1048,6 +1061,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
     create_info.RawSurface = (void*)glfwGetWaylandWindow(window);
     return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
   }
+
 #elif defined(GLFW_EXPOSE_NATIVE_X11)
   if (glfwGetPlatform() == GLFW_PLATFORM_X11)
   {
@@ -1056,6 +1070,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
     create_info.RawDisplay = (void*)glfwGetX11Display();
     return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
   }
+
 #elif defined(GLFW_EXPOSE_NATIVE_WIN32)
   create_info.System      = "win32";
   create_info.RawWindow   = (void*)glfwGetWin32Window(window);
@@ -1076,6 +1091,7 @@ std::filesystem::path exe_directory_(int argc, char** argv)
     const DWORD n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
     if (n > 0 && n < MAX_PATH)
       return std::filesystem::path(module_path).parent_path();
+
 #endif
     if (argc > 0 && argv[0] != nullptr)
     {

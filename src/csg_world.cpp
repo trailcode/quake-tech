@@ -357,6 +357,7 @@ bool halls_connect_(const std::vector<Hall_xy>& halls, const std::vector<Room_bo
 
     if (hall_opens_room_(a, hall, margin))
       open_a = true;
+
     if (hall_opens_room_(b, hall, margin))
       open_b = true;
   }
@@ -474,10 +475,13 @@ bool try_l_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
       std::vector<Hall_xy> halls;
       if (std::abs(ac.x - bx) > c_hall_eps_m)
         halls.push_back(hall_h_(ac.x, bx, ay));
+
       if (std::abs(ay - bc.y) > c_hall_eps_m)
         halls.push_back(hall_v_(ay, bc.y, bx));
+
       if (halls.size() == 2)
         cover_joint_(halls[0], halls[1]);
+
       if (!halls.empty() && halls_connect_(halls, rooms, ia, ib, margin))
       {
         out = halls;
@@ -493,10 +497,13 @@ bool try_l_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
       std::vector<Hall_xy> halls;
       if (std::abs(ac.y - by) > c_hall_eps_m)
         halls.push_back(hall_v_(ac.y, by, ax));
+
       if (std::abs(ax - bc.x) > c_hall_eps_m)
         halls.push_back(hall_h_(ax, bc.x, by));
+
       if (halls.size() == 2)
         cover_joint_(halls[1], halls[0]);
+
       if (!halls.empty() && halls_connect_(halls, rooms, ia, ib, margin))
       {
         out = halls;
@@ -872,6 +879,7 @@ bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, con
       else
         hi = std::min(hi, o0);
     };
+
     for (const Hall_xy& other : blockers)
     {
       if (other.minx < route[k].maxx - c_hall_eps_m && other.maxx > route[k].minx + c_hall_eps_m &&
@@ -929,6 +937,7 @@ bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, con
   // and the validator then sees the back of that face as empty. Absorb the leftover into the stair.
   if (std::abs(s - a_end) <= c_hall_eps_m)
     s = a_end;
+
   if (std::abs(e - b_end) <= c_hall_eps_m)
     e = b_end;
   const float run = (e - s) / static_cast<float>(n);
@@ -1129,9 +1138,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
       if (p.stair_ceiling == c_csg_stair_ceiling_random)
         flat_roof = rand_range_(rng, 0.0f, 1.0f) < 0.5f;
       for (int attempt = 0; attempt < 2 && !staired; ++attempt)
-      {
-        const int target = ((attempt == 0) == prefer_up) ? lvl + 1 : lvl - 1;
-        if (target >= 0 && target < p.levels)
+        if (const int target = ((attempt == 0) == prefer_up) ? lvl + 1 : lvl - 1; target >= 0 && target < p.levels)
         {
           staired = plan_stair_halls_(route, rooms[static_cast<size_t>(prev)], rooms[static_cast<size_t>(i)],
                                       level_floor_(p, lvl), level_floor_(p, target), p, flat_roof, halls);
@@ -1141,8 +1148,8 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
             ++out.stair_count;
           }
         }
-      }
     }
+
     if (!staired)
       push_flat_halls_(halls, route, level_floor_(p, lvl), p.hall_height_m);
     room_level[static_cast<size_t>(i)] = level;
@@ -1185,9 +1192,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
     ++id;
   }
   for (const Hall_box& box : halls)
-  {
-    const Hall_xy& hall = box.xy;
-    if (hall.maxx - hall.minx > c_hall_eps_m && hall.maxy - hall.miny > c_hall_eps_m)
+    if (const Hall_xy& hall = box.xy; hall.maxx - hall.minx > c_hall_eps_m && hall.maxy - hall.miny > c_hall_eps_m)
     {
       if (box.sloped)
         cavities.push_back(wedge_brush_(hall, box.z0, box.z1, box.z1_hi, box.along_x, id));
@@ -1195,7 +1200,6 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
         cavities.push_back(box_brush_({hall.minx, hall.miny, box.z0}, {hall.maxx, hall.maxy, box.z1}, id));
       ++id;
     }
-  }
   if (timings != nullptr)
     timings->brush_ms = ms_since_(t0);
 

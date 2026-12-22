@@ -194,46 +194,55 @@ void Renderer::shutdown()
     wgpuRenderPipelineRelease(m_composite_pipeline);
     m_composite_pipeline = nullptr;
   }
+
   if (m_blur_pipeline)
   {
     wgpuRenderPipelineRelease(m_blur_pipeline);
     m_blur_pipeline = nullptr;
   }
+
   if (m_ssao_pipeline)
   {
     wgpuRenderPipelineRelease(m_ssao_pipeline);
     m_ssao_pipeline = nullptr;
   }
+
   if (m_composite_layout)
   {
     wgpuPipelineLayoutRelease(m_composite_layout);
     m_composite_layout = nullptr;
   }
+
   if (m_blur_layout)
   {
     wgpuPipelineLayoutRelease(m_blur_layout);
     m_blur_layout = nullptr;
   }
+
   if (m_ssao_layout)
   {
     wgpuPipelineLayoutRelease(m_ssao_layout);
     m_ssao_layout = nullptr;
   }
+
   if (m_composite_bgl)
   {
     wgpuBindGroupLayoutRelease(m_composite_bgl);
     m_composite_bgl = nullptr;
   }
+
   if (m_blur_bgl)
   {
     wgpuBindGroupLayoutRelease(m_blur_bgl);
     m_blur_bgl = nullptr;
   }
+
   if (m_ssao_bgl)
   {
     wgpuBindGroupLayoutRelease(m_ssao_bgl);
     m_ssao_bgl = nullptr;
   }
+
   if (m_ssao_uniform)
   {
     wgpuBufferRelease(m_ssao_uniform);
@@ -245,11 +254,13 @@ void Renderer::shutdown()
     wgpuBufferRelease(m_edge_index_buffer);
     m_edge_index_buffer = nullptr;
   }
+
   if (m_triangle_index_buffer)
   {
     wgpuBufferRelease(m_triangle_index_buffer);
     m_triangle_index_buffer = nullptr;
   }
+
   if (m_vertex_buffer)
   {
     wgpuBufferRelease(m_vertex_buffer);
@@ -265,31 +276,37 @@ void Renderer::shutdown()
     wgpuRenderPipelineRelease(m_outline_nodepth_pipeline);
     m_outline_nodepth_pipeline = nullptr;
   }
+
   if (m_outline_pipeline)
   {
     wgpuRenderPipelineRelease(m_outline_pipeline);
     m_outline_pipeline = nullptr;
   }
+
   if (m_overlay_add_nodepth_pipeline)
   {
     wgpuRenderPipelineRelease(m_overlay_add_nodepth_pipeline);
     m_overlay_add_nodepth_pipeline = nullptr;
   }
+
   if (m_overlay_add_pipeline)
   {
     wgpuRenderPipelineRelease(m_overlay_add_pipeline);
     m_overlay_add_pipeline = nullptr;
   }
+
   if (m_overlay_door_pipeline)
   {
     wgpuRenderPipelineRelease(m_overlay_door_pipeline);
     m_overlay_door_pipeline = nullptr;
   }
+
   if (m_overlay_nodepth_pipeline)
   {
     wgpuRenderPipelineRelease(m_overlay_nodepth_pipeline);
     m_overlay_nodepth_pipeline = nullptr;
   }
+
   if (m_overlay_pipeline)
   {
     wgpuRenderPipelineRelease(m_overlay_pipeline);
@@ -301,21 +318,25 @@ void Renderer::shutdown()
     wgpuRenderPipelineRelease(m_fill_nocull_nodepth_pipeline);
     m_fill_nocull_nodepth_pipeline = nullptr;
   }
+
   if (m_fill_cull_nodepth_pipeline)
   {
     wgpuRenderPipelineRelease(m_fill_cull_nodepth_pipeline);
     m_fill_cull_nodepth_pipeline = nullptr;
   }
+
   if (m_edge_pipeline)
   {
     wgpuRenderPipelineRelease(m_edge_pipeline);
     m_edge_pipeline = nullptr;
   }
+
   if (m_fill_nocull_pipeline)
   {
     wgpuRenderPipelineRelease(m_fill_nocull_pipeline);
     m_fill_nocull_pipeline = nullptr;
   }
+
   if (m_fill_cull_pipeline)
   {
     wgpuRenderPipelineRelease(m_fill_cull_pipeline);
@@ -329,6 +350,7 @@ void Renderer::shutdown()
       wgpuBindGroupRelease(m_bind_group[i]);
       m_bind_group[i] = nullptr;
     }
+
     if (m_uniform_buffer[i])
     {
       wgpuBufferRelease(m_uniform_buffer[i]);
@@ -352,51 +374,61 @@ void Renderer::release_scene_targets_()
     wgpuBindGroupRelease(m_composite_bg);
     m_composite_bg = nullptr;
   }
+
   if (m_blur_bg)
   {
     wgpuBindGroupRelease(m_blur_bg);
     m_blur_bg = nullptr;
   }
+
   if (m_ssao_bg)
   {
     wgpuBindGroupRelease(m_ssao_bg);
     m_ssao_bg = nullptr;
   }
+
   if (m_ssao_blur_view)
   {
     wgpuTextureViewRelease(m_ssao_blur_view);
     m_ssao_blur_view = nullptr;
   }
+
   if (m_ssao_blur_texture)
   {
     wgpuTextureRelease(m_ssao_blur_texture);
     m_ssao_blur_texture = nullptr;
   }
+
   if (m_ssao_view)
   {
     wgpuTextureViewRelease(m_ssao_view);
     m_ssao_view = nullptr;
   }
+
   if (m_ssao_texture)
   {
     wgpuTextureRelease(m_ssao_texture);
     m_ssao_texture = nullptr;
   }
+
   if (m_scene_color_view)
   {
     wgpuTextureViewRelease(m_scene_color_view);
     m_scene_color_view = nullptr;
   }
+
   if (m_scene_color_texture)
   {
     wgpuTextureRelease(m_scene_color_texture);
     m_scene_color_texture = nullptr;
   }
+
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
     m_depth_view = nullptr;
   }
+
   if (m_depth_texture)
   {
     wgpuTextureRelease(m_depth_texture);
@@ -452,6 +484,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
                              "Failed to create depth texture");
   if (!m_depth_texture)
     return false;
+
   m_depth_view = make_view(m_depth_texture, c_depth_format, WGPUTextureAspect_DepthOnly, "Failed to create depth texture view");
   if (!m_depth_view)
   {
@@ -466,6 +499,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     release_scene_targets_();
     return false;
   }
+
   m_scene_color_view =
       make_view(m_scene_color_texture, m_surface_format, WGPUTextureAspect_All, "Failed to create scene color view");
   if (!m_scene_color_view)
@@ -481,6 +515,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     release_scene_targets_();
     return false;
   }
+
   m_ssao_view = make_view(m_ssao_texture, c_ssao_format, WGPUTextureAspect_All, "Failed to create SSAO view");
   if (!m_ssao_view)
   {
@@ -495,6 +530,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     release_scene_targets_();
     return false;
   }
+
   m_ssao_blur_view = make_view(m_ssao_blur_texture, c_ssao_format, WGPUTextureAspect_All, "Failed to create SSAO blur view");
   if (!m_ssao_blur_view)
   {
@@ -509,6 +545,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     release_scene_targets_();
     return false;
   }
+
   return true;
 }
 
@@ -534,8 +571,10 @@ void Renderer::set_mesh(const Mesh& mesh)
 
   if (m_edge_index_buffer)
     wgpuBufferRelease(m_edge_index_buffer);
+
   if (m_triangle_index_buffer)
     wgpuBufferRelease(m_triangle_index_buffer);
+
   if (m_vertex_buffer)
     wgpuBufferRelease(m_vertex_buffer);
   m_edge_index_buffer     = nullptr;
@@ -682,8 +721,10 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
   {
     if (ssao_shader)
       wgpuShaderModuleRelease(ssao_shader);
+
     if (blur_shader)
       wgpuShaderModuleRelease(blur_shader);
+
     if (comp_shader)
       wgpuShaderModuleRelease(comp_shader);
     error = "Failed to create SSAO WGSL shader module";
@@ -773,6 +814,7 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
     error = "Failed to create SSAO pipeline resources";
     return false;
   }
+
   return true;
 }
 
@@ -783,11 +825,13 @@ bool Renderer::rebuild_ssao_bind_groups_(std::string& error)
     wgpuBindGroupRelease(m_composite_bg);
     m_composite_bg = nullptr;
   }
+
   if (m_blur_bg)
   {
     wgpuBindGroupRelease(m_blur_bg);
     m_blur_bg = nullptr;
   }
+
   if (m_ssao_bg)
   {
     wgpuBindGroupRelease(m_ssao_bg);
@@ -840,6 +884,7 @@ bool Renderer::rebuild_ssao_bind_groups_(std::string& error)
     error = "Failed to create SSAO bind groups";
     return false;
   }
+
   return true;
 }
 
@@ -908,6 +953,7 @@ void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, c
   WGPURenderPassEncoder composite_pass = begin_color(dest, WGPULoadOp_Clear);
   if (!composite_pass)
     return;
+
   wgpuRenderPassEncoderSetPipeline(composite_pass, m_composite_pipeline);
   wgpuRenderPassEncoderSetBindGroup(composite_pass, 0, m_composite_bg, 0, nullptr);
   wgpuRenderPassEncoderDraw(composite_pass, 3, 1, 0, 0);
@@ -1313,6 +1359,7 @@ void release_overlay_(Overlay_buffers& overlay)
 {
   if (overlay.index)
     wgpuBufferRelease(overlay.index);
+
   if (overlay.vertex)
     wgpuBufferRelease(overlay.vertex);
   overlay = Overlay_buffers{};

@@ -63,11 +63,10 @@ namespace
 int32_t owner_node_(const Bsp_tree& tree, size_t polygon_index)
 {
   for (size_t n = 0; n < tree.nodes.size(); ++n)
-  {
-    const Bsp_node& node = tree.nodes[n];
-    if (polygon_index >= node.first_polygon && polygon_index < static_cast<size_t>(node.first_polygon) + node.polygon_count)
+    if (const Bsp_node& node = tree.nodes[n];
+        polygon_index >= node.first_polygon && polygon_index < static_cast<size_t>(node.first_polygon) + node.polygon_count)
       return static_cast<int32_t>(n);
-  }
+
   assert(false && "every polygon belongs to a node");
   return -1;
 }

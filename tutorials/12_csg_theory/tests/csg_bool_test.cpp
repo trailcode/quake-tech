@@ -40,13 +40,11 @@ float sampled_volume_(const Csg_box& a, const Csg_box& b, Csg_op op)
     for (int iy = 0; iy < c_grid; ++iy)
     {
       for (int ix = 0; ix < c_grid; ++ix)
-      {
-        const glm::vec3 p = lo + glm::vec3((static_cast<float>(ix) + 0.5f) * d.x / static_cast<float>(c_grid),
-                                           (static_cast<float>(iy) + 0.5f) * d.y / static_cast<float>(c_grid),
-                                           (static_cast<float>(iz) + 0.5f) * d.z / static_cast<float>(c_grid));
-        if (result_solid_(a, b, op, p))
+        if (const glm::vec3 p = lo + glm::vec3((static_cast<float>(ix) + 0.5f) * d.x / static_cast<float>(c_grid),
+                                               (static_cast<float>(iy) + 0.5f) * d.y / static_cast<float>(c_grid),
+                                               (static_cast<float>(iz) + 0.5f) * d.z / static_cast<float>(c_grid));
+            result_solid_(a, b, op, p))
           ++hits;
-      }
     }
   }
   return static_cast<float>(hits) * cell;

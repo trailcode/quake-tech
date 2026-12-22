@@ -197,6 +197,7 @@ int main(int argc, char** argv)
     {
       if (!std::filesystem::exists(candidate))
         continue;
+
       font = io.Fonts->AddFontFromFileTTF(candidate.string().c_str(), c_imgui_base_font_size_px);
       if (font)
       {
@@ -259,6 +260,7 @@ int main(int argc, char** argv)
     {
       if (surface_texture.texture)
         wgpuTextureRelease(surface_texture.texture);
+
       if (width > 0 && height > 0)
         resize_surface_(width, height);
       continue;
@@ -416,6 +418,7 @@ WGPUAdapter request_adapter_(wgpu::Instance& instance)
       std::printf("Failed to get an adapter: %s\n", message.data);
       return;
     }
+
     acquired_adapter = std::move(adapter);
   };
 
@@ -447,6 +450,7 @@ WGPUDevice request_device_(wgpu::Instance& instance, wgpu::Adapter& adapter)
       std::printf("Failed to get a device: %s\n", message.data);
       return;
     }
+
     acquired_device = std::move(local_device);
   };
 
@@ -589,6 +593,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
     create_info.RawSurface = (void*)glfwGetWaylandWindow(window);
     return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
   }
+
 #elif defined(GLFW_EXPOSE_NATIVE_X11)
   if (glfwGetPlatform() == GLFW_PLATFORM_X11)
   {
@@ -597,6 +602,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
     create_info.RawDisplay = (void*)glfwGetX11Display();
     return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
   }
+
 #elif defined(GLFW_EXPOSE_NATIVE_WIN32)
   create_info.System      = "win32";
   create_info.RawWindow   = (void*)glfwGetWin32Window(window);
@@ -617,6 +623,7 @@ std::filesystem::path exe_directory_(int argc, char** argv)
     const DWORD n                 = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
     if (n > 0 && n < MAX_PATH)
       return std::filesystem::path(module_path).parent_path();
+
 #endif
     if (argc > 0 && argv[0] != nullptr)
     {

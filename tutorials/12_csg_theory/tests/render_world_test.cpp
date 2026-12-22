@@ -199,6 +199,7 @@ TEST(RenderWorld, PortalFrustumDropsALeafWhoseOpeningsMissTheView)
     const int32_t camera_leaf = bsp_find_leaf(tree, eye);
     if (camera_leaf < 0)
       continue;
+
     for (int yaw_deg = 0; yaw_deg < 360; yaw_deg += 15)
     {
       Camera cam;

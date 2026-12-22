@@ -89,6 +89,7 @@ Mesh plane_overlay_mesh(const Plane& plane, const glm::vec3& box_min, const glm:
   }
   if (square.vertices.size() < 3 || square.area() < 1e-6f)
     return Mesh{};
+
   return build_mesh(overlay_lifted_polygons(square, n, lift_m));
 }
 
@@ -178,6 +179,7 @@ bool clip_to_front_(const Plane& plane, Convex_polygon& polygon)
   const Polygon_class where = classify_polygon(plane, polygon);
   if (where == Polygon_class::Back)
     return false;
+
   if (where == Polygon_class::Spanning)
     polygon = split_polygon(plane, polygon).front;
   return true;
@@ -243,10 +245,12 @@ Mesh solid_cell_overlay_mesh(const Bsp_tree& tree, const std::vector<Bsp_path_st
     {
       if (j == i)
         continue;
+
       ok = clip_to_front_(keep[j], face);
     }
     if (!ok || face.vertices.size() < 3 || face.area() < 1e-6f)
       continue;
+
     // Clip can flip winding; the face must agree with the keep-plane normal.
     if (glm::dot(face.normal(), keep[i].normal) < 0.0f)
       std::reverse(face.vertices.begin(), face.vertices.end());
@@ -326,11 +330,13 @@ bool frustum_corners_(const glm::mat4& view_proj, glm::vec3 out[8])
       {-1.0f, -1.0f, 0.0f}, {1.0f, -1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, 0.0f},
       {-1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f},
   };
+
   for (int i = 0; i < 8; ++i)
   {
     const glm::vec4 h = inv * glm::vec4(ndc[i][0], ndc[i][1], ndc[i][2], 1.0f);
     if (!std::isfinite(h.w) || std::fabs(h.w) < 1e-8f)
       return false;
+
     out[i] = glm::vec3(h) / h.w;
     if (!std::isfinite(out[i].x) || !std::isfinite(out[i].y) || !std::isfinite(out[i].z))
       return false;
@@ -352,6 +358,7 @@ void frustum_quads_(const glm::vec3 c[8], const glm::vec3& color, Convex_polygon
       {n00, n10, n11, n01}, {f00, f01, f11, f10}, {n00, n01, f01, f00},
       {n10, f10, f11, n11}, {n00, f00, f10, n10}, {n01, n11, f11, f01},
   };
+
   for (int i = 0; i < 6; ++i)
   {
     out[i].color    = color;

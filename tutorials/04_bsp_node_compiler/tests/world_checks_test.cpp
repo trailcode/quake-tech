@@ -88,8 +88,10 @@ TEST(WorldTest, SharedWallHasThickness)
     const glm::vec3 c = centroid(poly);
     if (std::abs(n.x) < 0.5f)
       continue;
+
     if (std::abs(c.x - 6.0f) < 1e-4f && n.x < 0.0f)
       ++facing_a;
+
     if (std::abs(c.x - (6.0f + c_wall_thickness_m)) < 1e-4f && n.x > 0.0f)
       ++facing_b;
   }

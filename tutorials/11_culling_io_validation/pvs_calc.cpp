@@ -80,6 +80,7 @@ bool plane_from_edge_point_(const glm::vec3& a, const glm::vec3& b, const glm::v
   const float     len = glm::length(n);
   if (len < 1.0e-8f)
     return false;
+
   out = plane_from_point_normal(a, n / len);
   return true;
 }
@@ -132,9 +133,11 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     const Portal_vis& target = portals.portals[qi];
     if (target.neighbor_leaf < 0 || static_cast<size_t>(target.neighbor_leaf) >= leaf_count)
       continue;
+
     // Looking back through the same two-sided opening cannot see anything new.
     if (pass_opening >= 0 && target.source_portal == pass_opening)
       continue;
+
     if (!pvs_get_bit(root.possible, static_cast<size_t>(target.neighbor_leaf)))
       continue;
 
@@ -142,6 +145,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     std::vector<glm::vec3> clipped = target.points;
     if (!clip_portal_points(clipped, pass_plane, true))
       continue;
+
     // A target that lies on the pass plane is beside this opening, not beyond it.
     bool any_front = false;
     for (const glm::vec3& point : clipped)
@@ -238,20 +242,19 @@ void append_separating_planes_(const std::vector<glm::vec3>& edge_pts, const std
       bool has_front = false;
       bool has_back  = false;
       for (const glm::vec3& p : back_side)
-      {
-        const Side s = classify_point(cand, p);
-        if (s == Side::Front)
+        if (const Side s = classify_point(cand, p); s == Side::Front)
           has_front = true;
         else if (s == Side::Back)
           has_back = true;
-      }
       if (has_front && has_back)
         continue;
+
       if (has_front)
         cand = flip_plane(cand);
 
       if (!entirely_back_or_on_(cand, back_side))
         continue;
+
       if (!entirely_front_or_on_(cand, front_side))
         continue;
 
@@ -299,6 +302,7 @@ bool clip_portal_points(std::vector<glm::vec3>& points, const Plane& plane, bool
       points.clear();
       return false;
     }
+
     if (where == Polygon_class::Spanning)
       poly = split_polygon(plane, poly).front;
   }
@@ -309,6 +313,7 @@ bool clip_portal_points(std::vector<glm::vec3>& points, const Plane& plane, bool
       points.clear();
       return false;
     }
+
     if (where == Polygon_class::Spanning)
       poly = split_polygon(plane, poly).back;
   }
@@ -319,6 +324,7 @@ bool clip_portal_points(std::vector<glm::vec3>& points, const Plane& plane, bool
     points.clear();
     return false;
   }
+
   return true;
 }
 
@@ -350,11 +356,13 @@ void initial_portal_vis(Pvs_portals& portals)
       // never enters possible and the unclipped flood cannot reach it.
       if (entirely_back_or_on_(p.plane, q.points))
         continue;
+
       if (entirely_back_or_on_(q.plane, p.points))
         continue;
 
       if (q.owner_leaf >= 0 && static_cast<size_t>(q.owner_leaf) < leaf_count)
         pvs_set_bit(p.possible, static_cast<size_t>(q.owner_leaf));
+
       if (q.neighbor_leaf >= 0 && static_cast<size_t>(q.neighbor_leaf) < leaf_count)
         pvs_set_bit(p.possible, static_cast<size_t>(q.neighbor_leaf));
     }
@@ -417,8 +425,10 @@ void flood_portal_vis_skeleton(Pvs_portals& portals)
         const Portal_vis& q = portals.portals[qi];
         if (q.neighbor_leaf < 0 || static_cast<size_t>(q.neighbor_leaf) >= leaf_count)
           continue;
+
         if (!pvs_get_bit(src.possible, static_cast<size_t>(q.neighbor_leaf)))
           continue;
+
         if (pvs_get_bit(src.actual, static_cast<size_t>(q.neighbor_leaf)))
           continue;
 

@@ -162,6 +162,7 @@ std::vector<Index_range> leaf_ranges_keep_portal_frustum(const std::vector<Index
     const int32_t leaf = leaf_of_range_(all_ranges, range);
     if (leaf < 0)
       continue;
+
     if (leaf == keep_leaf || leaf == keep_pvs_leaf || leaf_portal_in_frustum_(portal_set, leaf, frustum))
       out.push_back(range);
   }

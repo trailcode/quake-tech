@@ -81,6 +81,7 @@ TEST(BspLayout, TestWorldLayoutIsConsistentForEveryBalanceWeight)
       ADD_FAILURE() << "terminator not found";
       return glm::vec2(0.0f);
     };
+
     for (size_t n = 0; n < tree.nodes.size(); ++n)
     {
       const Bsp_node& node = tree.nodes[n];

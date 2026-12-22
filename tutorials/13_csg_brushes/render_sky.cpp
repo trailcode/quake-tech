@@ -247,6 +247,7 @@ bool Sky_renderer::init(WGPUDevice device, WGPUTextureFormat color_format, std::
     error = "Sky: WGPUDevice is null";
     return false;
   }
+
   m_device = device;
   m_queue  = wgpuDeviceGetQueue(m_device);
 
@@ -343,6 +344,7 @@ bool Sky_renderer::init(WGPUDevice device, WGPUTextureFormat color_format, std::
     shutdown();
     return false;
   }
+
   return true;
 }
 
@@ -353,6 +355,7 @@ void Sky_renderer::shutdown()
     wgpuRenderPipelineRelease(m_pipeline);
     m_pipeline = nullptr;
   }
+
   if (m_layout)
   {
     wgpuPipelineLayoutRelease(m_layout);
@@ -365,6 +368,7 @@ void Sky_renderer::shutdown()
       wgpuBindGroupRelease(m_bind_group[i]);
       m_bind_group[i] = nullptr;
     }
+
     if (m_uniform[i])
     {
       wgpuBufferRelease(m_uniform[i]);
@@ -376,6 +380,7 @@ void Sky_renderer::shutdown()
     wgpuBindGroupLayoutRelease(m_bgl);
     m_bgl = nullptr;
   }
+
   if (m_queue)
   {
     wgpuQueueRelease(m_queue);

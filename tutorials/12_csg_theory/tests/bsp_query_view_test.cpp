@@ -30,11 +30,10 @@ Bsp_tree compile_world_(float weight)
 int32_t find_node_by_plane_(const Bsp_tree& tree, const glm::vec3& normal, float distance)
 {
   for (size_t n = 0; n < tree.nodes.size(); ++n)
-  {
-    const Plane& plane = tree.planes[static_cast<size_t>(tree.nodes[n].plane)];
-    if (glm::dot(plane.normal, normal) > 0.999f && std::fabs(plane.distance - distance) < 1e-3f)
+    if (const Plane& plane = tree.planes[static_cast<size_t>(tree.nodes[n].plane)];
+        glm::dot(plane.normal, normal) > 0.999f && std::fabs(plane.distance - distance) < 1e-3f)
       return static_cast<int32_t>(n);
-  }
+
   return -1;
 }
 
@@ -108,6 +107,7 @@ TEST(BspQueryView, SubtreeFlagsCoverTheNodeAndItsDescendantsOnly)
     size_t expected = 1;
     if (node.front >= 0)
       expected += count_flags_(bsp_subtree_nodes(tree, node.front));
+
     if (node.back >= 0)
       expected += count_flags_(bsp_subtree_nodes(tree, node.back));
     EXPECT_EQ(count_flags_(sub), expected) << "node " << n;

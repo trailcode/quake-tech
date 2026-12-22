@@ -45,6 +45,7 @@ bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& poin
     const float      len  = glm::length(edge);
     if (len < 1e-6f)
       continue; // duplicate vertex: no edge to test
+
     // For counterclockwise winding seen from the normal, the polygon interior is to the left of each edge.
     const glm::vec3 inward = glm::cross(n, edge) / len;
     if (glm::dot(inward, point - a) < -epsilon)
@@ -71,21 +72,21 @@ Polygon_class classify_polygon(const Plane& plane, const Convex_polygon& polygon
   size_t front = 0;
   size_t back  = 0;
   for (const glm::vec3& v : polygon.vertices)
-  {
-    const Side side = classify_point(plane, v, epsilon);
-    if (side == Side::Front)
+    if (const Side side = classify_point(plane, v, epsilon); side == Side::Front)
       ++front;
     else if (side == Side::Back)
       ++back;
-  }
 
   // Vertices that are on the plane count for neither side.
   if (front == 0 && back == 0)
     return Polygon_class::On;
+
   if (back == 0)
     return Polygon_class::Front;
+
   if (front == 0)
     return Polygon_class::Back;
+
   return Polygon_class::Spanning;
 }
 
@@ -146,12 +147,15 @@ Polygon_partition partition_polygons(const Plane& plane, const std::vector<Conve
       case Polygon_class::Front:
         out.front.push_back(polygon);
         break;
+
       case Polygon_class::Back:
         out.back.push_back(polygon);
         break;
+
       case Polygon_class::On:
         out.on.push_back(polygon);
         break;
+
       case Polygon_class::Spanning:
       {
         Polygon_split split = split_polygon(plane, polygon, epsilon);
@@ -171,6 +175,7 @@ Side side_of_(float signed_distance, float epsilon)
 {
   if (std::abs(signed_distance) <= epsilon)
     return Side::On;
+
   return signed_distance > 0.0f ? Side::Front : Side::Back;
 }
 } // namespace

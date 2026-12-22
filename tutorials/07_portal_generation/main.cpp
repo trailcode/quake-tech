@@ -308,6 +308,7 @@ int main(int argc, char** argv)
     {
       if (!std::filesystem::exists(candidate))
         continue;
+
       font = io.Fonts->AddFontFromFileTTF(candidate.string().c_str(), c_imgui_base_font_size_px);
       if (font)
       {
@@ -335,6 +336,7 @@ int main(int argc, char** argv)
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
+
   if (!renderer.resize_depth(static_cast<uint32_t>(g_surface_width), static_cast<uint32_t>(g_surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
@@ -387,6 +389,7 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Portals, Mesh{});
       return;
     }
+
     // Initial portals are intentionally oversized (lesson 08 clips them). Default draw is edge frames only so
     // the world stays readable; fill the accented portal, or every sheet when "Fill all" is on.
     Mesh mesh;
@@ -413,6 +416,7 @@ int main(int argc, char** argv)
     }
     renderer.set_overlay(Overlay_slot::Portals, mesh);
   };
+
   auto rebuild_leaf_mesh = [&]()
   {
     leaf_mesh   = build_mesh(leaf_polygons(leaf_tree, color_by_leaf));
@@ -428,6 +432,7 @@ int main(int argc, char** argv)
     locked_leaf     = -1;
     locked_visible.clear();
   };
+
   rebuild_leaf_mesh();
 
   bool                    use_leaf_view = true;  // draw the leaf tree through the PVS
@@ -570,6 +575,7 @@ int main(int argc, char** argv)
       ImGui_ImplGlfw_Sleep(10);
       continue;
     }
+
     if (width != g_surface_width || height != g_surface_height)
       resize_all(width, height);
 
@@ -585,6 +591,7 @@ int main(int argc, char** argv)
     {
       if (surface_texture.texture)
         wgpuTextureRelease(surface_texture.texture);
+
       if (width > 0 && height > 0)
         resize_all(width, height);
       continue;
@@ -622,6 +629,7 @@ int main(int argc, char** argv)
     {
       return glfwGetKey(window, key) == GLFW_PRESS;
     };
+
     if (mouse_captured)
     {
       // Keep looking even if the cursor clips an ImGui pane (GLFW_CURSOR_DISABLED still reports motion).
@@ -647,16 +655,19 @@ int main(int argc, char** argv)
         if (depth_pick_point_(view_proj_input, io.MousePos.x, io.MousePos.y, hit))
           orbit_pivot = hit;
       }
+
       if (orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
       {
         const float dx = io.MousePos.x - orbit_last_mouse.x;
         const float dy = io.MousePos.y - orbit_last_mouse.y;
         if (dx * dx + dy * dy > 4.0f)
           orbit_lmb_moved = true;
+
         if (orbit_lmb_moved)
           camera.orbit_around(orbit_pivot, dx, dy);
         orbit_last_mouse = io.MousePos;
       }
+
       if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
         orbit_lmb_down = false;
 
@@ -665,6 +676,7 @@ int main(int argc, char** argv)
         orbit_rmb_down   = true;
         orbit_last_mouse = io.MousePos;
       }
+
       if (orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
       {
         const float dx   = io.MousePos.x - orbit_last_mouse.x;
@@ -673,6 +685,7 @@ int main(int argc, char** argv)
         camera.pan_along_view(orbit_pivot, dx, dy, 0.0015f * dist);
         orbit_last_mouse = io.MousePos;
       }
+
       if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))
         orbit_rmb_down = false;
 
@@ -776,6 +789,7 @@ int main(int argc, char** argv)
       if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         ImGui::SetTooltip("Detect walls with the leaf tree and slide along them instead of passing through.\n"
                           "Only in FPV (Camera mode). Off while the render set is locked (L).");
+
       if (lock_render_set)
         ImGui::TextDisabled("  Collision: off (render set locked, press L)");
       else if (!collide)
@@ -845,8 +859,10 @@ int main(int argc, char** argv)
     ImGui::Checkbox("Draw the leaf tree (PVS leaves)", &use_leaf_view);
     if (ImGui::Checkbox("Color by leaf", &color_by_leaf))
       rebuild_leaf_mesh();
+
     if (ImGui::Checkbox("Show initial portals", &show_portals))
       upload_portal_overlay(shown_portal_tree, shown_portal_look);
+
     if (show_portals)
     {
       if (ImGui::Checkbox("Fill all portal sheets", &fill_all_initial_portals))
@@ -854,6 +870,7 @@ int main(int argc, char** argv)
       ImGui::TextDisabled("Initial portals are oversized node planes (lesson 08 clips them). Edges by default;");
       ImGui::TextDisabled("tree/FPV highlight fills one portal. Fill-all shows the stacked cyan sheets.");
     }
+
     if (use_leaf_view)
       ImGui::TextDisabled("Leaves are convex, so the depth test alone orders them. No sorting is needed.");
 
@@ -929,6 +946,7 @@ int main(int argc, char** argv)
           locked_visible.clear();
         }
       }
+
       if (lock_render_set)
       {
         if (locked_leaf >= 0)
@@ -966,6 +984,7 @@ int main(int argc, char** argv)
         ImGui::Combo("Door pattern", &door.pattern, "Bayer 4x4\0Checker\0Bars\0");
         if (ImGui::Button("Reset door"))
           door = Door_options{};
+
         if (ImGui::Button("Reset"))
         {
           c_plane_color       = c_def_plane_color;
@@ -980,6 +999,7 @@ int main(int argc, char** argv)
           c_portal_look_color = c_def_portal_look_color;
           changed             = true;
         }
+
         if (changed)
         {
           shown_plane       = -1;
@@ -1070,6 +1090,7 @@ int main(int argc, char** argv)
     int32_t tree_portal = -1;
     if (portal_hl && highlight >= 0 && static_cast<size_t>(highlight) < portals.size())
       tree_portal = highlight;
+
     if (tree_portal != shown_portal_tree || look_portal != shown_portal_look)
       upload_portal_overlay(tree_portal, look_portal);
 
@@ -1099,6 +1120,7 @@ int main(int argc, char** argv)
           append_mesh_(outlines, face_outline_mesh(face, width, c_face_lift_m, c_outline_color));
         }
       }
+
       if (annotate_cell)
       {
         const Bsp_layout_terminator& term = ui_layout.terminators[static_cast<size_t>(cell_term)];
@@ -1269,6 +1291,7 @@ int main(int argc, char** argv)
         {
           if (poly.vertices.size() < 3)
             continue;
+
           glm::vec3 centroid(0.0f);
           for (const glm::vec3& v : poly.vertices)
             centroid += v;
@@ -1290,6 +1313,7 @@ int main(int argc, char** argv)
       WGPURenderPassEncoder aux_pass = aux_view.begin_pass(encoder, cc);
       if (aux_pass)
         renderer.draw_sky(aux_pass, aux_vp, 1);
+
       if (aux_pass)
       {
         Draw_options aux_opts = use_leaf_view ? leaf_opts : draw_opts;
@@ -1525,6 +1549,7 @@ Bsp_tree leaf_skeleton_tree_(const Bsp_leaf_tree& leaf)
         out.nodes[static_cast<size_t>(node.front)].depth = node.depth + 1;
         stack.push_back(node.front);
       }
+
       if (node.back >= 0)
       {
         out.nodes[static_cast<size_t>(node.back)].depth = node.depth + 1;
@@ -1542,13 +1567,10 @@ void tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, i
   const std::vector<int32_t> owners  = bsp_polygon_owners(tree);
   const std::vector<uint8_t> subtree = bsp_subtree_nodes(tree, node);
   for (size_t i = 0; i < order.size() && i < shown.size(); ++i)
-  {
-    const int32_t owner = owners[order[i]];
-    if (owner == node)
+    if (const int32_t owner = owners[order[i]]; owner == node)
       shown[i].color = glm::mix(shown[i].color, glm::vec3(1.0f, 0.9f, 0.1f), 0.85f);
     else if (owner >= 0 && subtree[static_cast<size_t>(owner)])
       shown[i].color = glm::mix(shown[i].color, glm::vec3(0.2f, 0.85f, 1.0f), 0.45f);
-  }
 }
 
 // Move toward `wanted` one axis at a time, in steps of at most 10 cm. A step is dropped when the standing
@@ -1558,9 +1580,7 @@ glm::vec3 slide_move_(const Bsp_leaf_tree& tree, const glm::vec3& from, const gl
   constexpr float c_slide_step_m = 0.10f;
   glm::vec3       position       = from;
   for (int axis = 0; axis < 3; ++axis)
-  {
-    const float delta = wanted[axis] - from[axis];
-    if (delta != 0.0f)
+    if (const float delta = wanted[axis] - from[axis]; delta != 0.0f)
     {
       const int   steps = std::max(1, static_cast<int>(std::ceil(std::fabs(delta) / c_slide_step_m)));
       const float step  = delta / static_cast<float>(steps);
@@ -1579,7 +1599,6 @@ glm::vec3 slide_move_(const Bsp_leaf_tree& tree, const glm::vec3& from, const gl
           position = next;
       }
     }
-  }
   return position;
 }
 
@@ -1610,6 +1629,7 @@ WGPUAdapter request_adapter_(wgpu::Instance& instance)
       std::printf("Failed to get an adapter: %s\n", message.data);
       return;
     }
+
     acquired_adapter = std::move(adapter);
   };
 
@@ -1641,6 +1661,7 @@ WGPUDevice request_device_(wgpu::Instance& instance, wgpu::Adapter& adapter)
       std::printf("Failed to get a device: %s\n", message.data);
       return;
     }
+
     acquired_device = std::move(local_device);
   };
 
@@ -1783,6 +1804,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
     create_info.RawSurface = (void*)glfwGetWaylandWindow(window);
     return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
   }
+
 #elif defined(GLFW_EXPOSE_NATIVE_X11)
   if (glfwGetPlatform() == GLFW_PLATFORM_X11)
   {
@@ -1791,6 +1813,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
     create_info.RawDisplay = (void*)glfwGetX11Display();
     return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
   }
+
 #elif defined(GLFW_EXPOSE_NATIVE_WIN32)
   create_info.System      = "win32";
   create_info.RawWindow   = (void*)glfwGetWin32Window(window);
@@ -1811,6 +1834,7 @@ std::filesystem::path exe_directory_(int argc, char** argv)
     const DWORD n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
     if (n > 0 && n < MAX_PATH)
       return std::filesystem::path(module_path).parent_path();
+
 #endif
     if (argc > 0 && argv[0] != nullptr)
     {
@@ -1831,10 +1855,12 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
 #if defined(_MSC_VER)
   if (fopen_s(&f, path.string().c_str(), "rb") != 0 || f == nullptr)
     return false;
+
 #else
   f = std::fopen(path.string().c_str(), "rb");
   if (f == nullptr)
     return false;
+
 #endif
   char line[256];
   while (std::fgets(line, static_cast<int>(sizeof(line)), f) != nullptr)
@@ -1939,10 +1965,12 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
 #if defined(_MSC_VER)
   if (fopen_s(&f, path.string().c_str(), "wb") != 0 || f == nullptr)
     return false;
+
 #else
   f = std::fopen(path.string().c_str(), "wb");
   if (f == nullptr)
     return false;
+
 #endif
   std::fprintf(f, "collide=%d\n", prefs.collide ? 1 : 0);
   std::fprintf(f, "use_leaf_view=%d\n", prefs.use_leaf_view ? 1 : 0);

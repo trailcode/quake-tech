@@ -126,6 +126,7 @@ void Renderer::shutdown()
     wgpuTextureViewRelease(m_depth_view);
     m_depth_view = nullptr;
   }
+
   if (m_depth_texture)
   {
     wgpuTextureRelease(m_depth_texture);
@@ -137,11 +138,13 @@ void Renderer::shutdown()
     wgpuBufferRelease(m_edge_index_buffer);
     m_edge_index_buffer = nullptr;
   }
+
   if (m_triangle_index_buffer)
   {
     wgpuBufferRelease(m_triangle_index_buffer);
     m_triangle_index_buffer = nullptr;
   }
+
   if (m_vertex_buffer)
   {
     wgpuBufferRelease(m_vertex_buffer);
@@ -155,11 +158,13 @@ void Renderer::shutdown()
     wgpuRenderPipelineRelease(m_edge_pipeline);
     m_edge_pipeline = nullptr;
   }
+
   if (m_fill_nocull_pipeline)
   {
     wgpuRenderPipelineRelease(m_fill_nocull_pipeline);
     m_fill_nocull_pipeline = nullptr;
   }
+
   if (m_fill_cull_pipeline)
   {
     wgpuRenderPipelineRelease(m_fill_cull_pipeline);
@@ -171,6 +176,7 @@ void Renderer::shutdown()
     wgpuBindGroupRelease(m_bind_group);
     m_bind_group = nullptr;
   }
+
   if (m_uniform_buffer)
   {
     wgpuBufferRelease(m_uniform_buffer);
@@ -196,6 +202,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     wgpuTextureViewRelease(m_depth_view);
     m_depth_view = nullptr;
   }
+
   if (m_depth_texture)
   {
     wgpuTextureRelease(m_depth_texture);
@@ -235,6 +242,7 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     error = "Failed to create depth texture view";
     return false;
   }
+
   return true;
 }
 
@@ -260,8 +268,10 @@ void Renderer::set_mesh(const Mesh& mesh)
 
   if (m_edge_index_buffer)
     wgpuBufferRelease(m_edge_index_buffer);
+
   if (m_triangle_index_buffer)
     wgpuBufferRelease(m_triangle_index_buffer);
+
   if (m_vertex_buffer)
     wgpuBufferRelease(m_vertex_buffer);
   m_edge_index_buffer     = nullptr;

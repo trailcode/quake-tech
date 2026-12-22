@@ -74,14 +74,17 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
       error = "node " + std::to_string(index) + " is reachable more than once";
       return false;
     }
+
     const Bsp_node& node = tree.nodes[static_cast<size_t>(index)];
     if (!child_ok(node.front) || !child_ok(node.back))
     {
       error = "node " + std::to_string(index) + " has a child index out of range";
       return false;
     }
+
     if (node.front >= 0)
       stack.push_back(node.front);
+
     if (node.back >= 0)
       stack.push_back(node.back);
   }
@@ -104,16 +107,19 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
       error = "node " + std::to_string(i) + " has a plane index out of range";
       return false;
     }
+
     if (node.polygon_count == 0)
     {
       error = "node " + std::to_string(i) + " has no polygons";
       return false;
     }
+
     if (static_cast<size_t>(node.first_polygon) + node.polygon_count > tree.polygons.size())
     {
       error = "node " + std::to_string(i) + " polygon range is out of bounds";
       return false;
     }
+
     const Plane& plane = tree.planes[static_cast<size_t>(node.plane)];
     for (uint32_t k = 0; k < node.polygon_count; ++k)
     {
@@ -149,6 +155,7 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
     error = "stats disagree with the arrays";
     return false;
   }
+
   return true;
 }
 
@@ -198,14 +205,17 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
       case Polygon_class::Front:
         ++front;
         break;
+
       case Polygon_class::Back:
         ++back;
         break;
+
       case Polygon_class::Spanning:
         ++splits;
         ++front;
         ++back;
         break;
+
       case Polygon_class::On:
         // Same facing stays in the node; opposite facing goes behind it.
         if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)

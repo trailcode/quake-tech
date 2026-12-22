@@ -18,4 +18,4 @@ python scripts/agent_check.py <touched paths>
 
 Standalone ASCII only: `.\scripts\check-nonascii-src.ps1` (or `.cmd`).
 
-Optional style check (vertical rhythm, if-initializer; not a gate): `python scripts/code_style_check.py [paths]` or `python scripts/agent_check.py --style <paths>`.
+Style check (vertical rhythm, if-initializer): required after C++ edits via `python scripts/agent_check.py --style <paths>` (or `python scripts/code_style_check.py [paths]`). Fix findings on lines you wrote or touched; lambda bodies are checked too. `python scripts/code_style_check.py --fix <paths>` auto-fixes blank lines and simple if-initializer folds.

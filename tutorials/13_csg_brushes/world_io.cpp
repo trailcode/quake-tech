@@ -49,6 +49,7 @@ struct Reader_
   {
     if (i + 4 > n)
       return fail_("world file: truncated");
+
     v = static_cast<uint32_t>(p[i]) | (static_cast<uint32_t>(p[i + 1]) << 8) | (static_cast<uint32_t>(p[i + 2]) << 16) |
         (static_cast<uint32_t>(p[i + 3]) << 24);
     i += 4;
@@ -60,6 +61,7 @@ struct Reader_
     uint32_t bits = 0;
     if (!u32(bits))
       return false;
+
     std::memcpy(&v, &bits, sizeof(v));
     return true;
   }
@@ -71,8 +73,10 @@ struct Reader_
     uint32_t raw = 0;
     if (!u32(raw))
       return false;
+
     if (raw > 2)
       return fail_("world file: invalid child kind");
+
     k = static_cast<Bsp_child_kind>(raw);
     return true;
   }
@@ -111,6 +115,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
     error = "world file: PVS leaf count does not match the tree";
     return false;
   }
+
   if (tree.nodes.size() > c_max_count || tree.planes.size() > c_max_count || tree.leaves.size() > c_max_count ||
       tree.polygons.size() > c_max_count)
   {
@@ -169,6 +174,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
     error = "world file: PVS bit buffer size does not match the leaf count";
     return false;
   }
+
   std::vector<uint32_t> offsets(leaf_count + 1, 0);
   std::vector<uint8_t>  rle;
   for (size_t leaf = 0; leaf < leaf_count; ++leaf)
@@ -205,11 +211,13 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     error = in.err;
     return false;
   }
+
   if (magic != c_world_file_magic)
   {
     error = "world file: bad magic";
     return false;
   }
+
   if (version != c_world_file_version)
   {
     error = "world file: unsupported version";
@@ -222,6 +230,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     error = in.err;
     return false;
   }
+
   if (node_count > c_max_count || plane_count > c_max_count || leaf_count > c_max_count || polygon_count > c_max_count)
   {
     error = "world file: count too large";
@@ -234,6 +243,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     error = in.err;
     return false;
   }
+
   uint32_t polygons_in = 0, polygons_out = 0, split_count = 0, solid_terminators = 0, max_depth = 0;
   if (!in.u32(polygons_in) || !in.u32(polygons_out) || !in.u32(split_count) || !in.u32(solid_terminators) ||
       !in.u32(max_depth))
@@ -241,6 +251,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     error = in.err;
     return false;
   }
+
   tree.stats.polygons_in       = polygons_in;
   tree.stats.polygons_out      = polygons_out;
   tree.stats.split_count       = split_count;
@@ -269,11 +280,13 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
       error = in.err.empty() ? "world file: truncated at nodes" : in.err;
       return false;
     }
+
     if (node.plane >= plane_count)
     {
       error = "world file: node plane index out of range";
       return false;
     }
+
     if (!child_ok_(node.front.kind, node.front.index, node_count, leaf_count, error) ||
         !child_ok_(node.back.kind, node.back.index, node_count, leaf_count, error))
       return false;
@@ -290,12 +303,14 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
       error = in.err.empty() ? "world file: truncated at leaves" : in.err;
       return false;
     }
+
     const uint64_t end = static_cast<uint64_t>(leaf.first_polygon) + leaf.polygon_count;
     if (end > polygon_count)
     {
       error = "world file: leaf polygon range out of range";
       return false;
     }
+
     if (leaf.pvs_row != c_no_pvs_row && leaf.pvs_row >= leaf_count)
     {
       error = "world file: leaf PVS row out of range";
@@ -312,11 +327,13 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
       error = in.err.empty() ? "world file: truncated at polygons" : in.err;
       return false;
     }
+
     if (vertex_count < 3 || vertex_count > 1024)
     {
       error = "world file: polygon vertex count is invalid";
       return false;
     }
+
     poly.used_as_splitter = used != 0;
     poly.vertices.resize(vertex_count);
     for (glm::vec3& v : poly.vertices)
@@ -344,6 +361,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     error = "world file: PVS RLE offsets do not match the remaining bytes";
     return false;
   }
+
   for (size_t leaf = 0; leaf < leaf_count; ++leaf)
   {
     if (offsets[leaf] > offsets[leaf + 1] || offsets[leaf + 1] > rle_bytes)
@@ -368,6 +386,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
       error = "world file: corrupt PVS RLE row";
       return false;
     }
+
     std::memcpy(world.pvs.bits.data() + leaf * stride, row.data(), stride);
   }
 
@@ -387,12 +406,14 @@ bool save_world_file(const std::string& path, const Compiled_world& world, std::
     error = "world file: could not open for write: " + path;
     return false;
   }
+
   out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
   if (!out)
   {
     error = "world file: write failed: " + path;
     return false;
   }
+
   return true;
 }
 
@@ -404,6 +425,7 @@ bool load_world_file(const std::string& path, Compiled_world& world, std::string
     error = "world file: could not open for read: " + path;
     return false;
   }
+
   in.seekg(0, std::ios::end);
   const std::streamoff len = in.tellg();
   if (len < 0)
@@ -411,14 +433,17 @@ bool load_world_file(const std::string& path, Compiled_world& world, std::string
     error = "world file: could not read size: " + path;
     return false;
   }
+
   in.seekg(0, std::ios::beg);
   std::vector<uint8_t> bytes(static_cast<size_t>(len));
   if (len > 0)
     in.read(reinterpret_cast<char*>(bytes.data()), len);
+
   if (!in)
   {
     error = "world file: read failed: " + path;
     return false;
   }
+
   return load_world(bytes.data(), bytes.size(), world, error);
 }

@@ -118,15 +118,12 @@ TEST(RenderOverlay, PlaneOverlayLiftClearsBothSidesOfThePlane)
   bool saw_front = false;
   bool saw_back  = false;
   for (const Vertex& v : mesh.vertices)
-  {
-    const float d = plane.signed_distance(v.position);
-    if (std::fabs(d - lift_m) < 1e-4f)
+    if (const float d = plane.signed_distance(v.position); std::fabs(d - lift_m) < 1e-4f)
       saw_front = true;
     else if (std::fabs(d + lift_m) < 1e-4f)
       saw_back = true;
     else
       FAIL() << "vertex not at +/- lift: " << d;
-  }
   EXPECT_TRUE(saw_front);
   EXPECT_TRUE(saw_back);
 }
@@ -294,9 +291,7 @@ TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
   int32_t parent = -1;
   bool    is_back = false;
   for (size_t n = 0; n < tree.nodes.size() && parent < 0; ++n)
-  {
-    const Bsp_node& node = tree.nodes[n];
-    if (node.back == c_child_solid)
+    if (const Bsp_node& node = tree.nodes[n]; node.back == c_child_solid)
     {
       parent  = static_cast<int32_t>(n);
       is_back = true;
@@ -306,7 +301,6 @@ TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
       parent  = static_cast<int32_t>(n);
       is_back = false;
     }
-  }
   ASSERT_GE(parent, 0);
 
   std::vector<Bsp_path_step> path;
@@ -363,6 +357,7 @@ TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)
       {-1.0f, -1.0f, 0.0f}, {1.0f, -1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, 0.0f},
       {-1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f},
   };
+
   for (const float* c : corners)
   {
     bool found = false;

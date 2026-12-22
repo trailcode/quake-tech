@@ -75,6 +75,7 @@ World_check validate_world_faces(const Bsp_leaf_tree& tree)
         check.message = point_msg_("illegal geometry: front of a face is solid", front);
         return check;
       }
+
       if (!classify_point_solid(tree, back))
       {
         World_check check;
@@ -92,5 +93,6 @@ World_check validate_compiled_world(const Bsp_leaf_tree& tree, const glm::vec3& 
   const World_check sealed = validate_world_sealed(tree, world_min, world_max);
   if (!sealed.ok)
     return sealed;
+
   return validate_world_faces(tree);
 }

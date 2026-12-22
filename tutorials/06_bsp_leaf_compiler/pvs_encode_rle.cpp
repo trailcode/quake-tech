@@ -64,6 +64,7 @@ bool pvs_decode_rle(const std::vector<uint8_t>& encoded, size_t row_bytes, std::
     {
       if (row.size() >= row_bytes)
         return corrupt_(row);
+
       row.push_back(encoded[i]);
       ++i;
     }
@@ -75,6 +76,7 @@ bool pvs_decode_rle(const std::vector<uint8_t>& encoded, size_t row_bytes, std::
       const size_t count = encoded[i + 1];
       if (count == 0 || row.size() + count > row_bytes)
         return corrupt_(row);
+
       row.insert(row.end(), count, uint8_t{0});
       i += 2;
     }
@@ -82,5 +84,6 @@ bool pvs_decode_rle(const std::vector<uint8_t>& encoded, size_t row_bytes, std::
 
   if (row.size() != row_bytes)
     return corrupt_(row);
+
   return true;
 }

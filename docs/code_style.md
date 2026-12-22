@@ -139,7 +139,7 @@ case Action::Toggle_aux: m_aux = !m_aux; break;
 
 Do not sprinkle blank lines inside a tight expression, a one-line `if` body, or a run of one-line `case` bodies; the goal is readable beats, not sparse files.
 
-Optional local check: `python scripts/code_style_check.py`. After C++ edits, run `python scripts/agent_check.py <touched paths>` for ASCII only.
+Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tutorials/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. After C++ edits, run `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
 
 ### Control flow polarity
 
@@ -273,7 +273,7 @@ Use explicit error paths (`std::string& error`, `bool` returns, status types) fo
   - Ranges: `0-255`, `1-9` (hyphen), not en dash.
   - Punctuation in prose: `-` for dash; `...` for ellipsis; `->` for "maps to" / arrows in comments; plain `'` for apostrophes.
   - Math in comments: spell out (`sqrt(2)`, `theta`) or use ASCII operators (`x` for cross-product context, `*` for multiply).
-- After editing `src/`, `tests/`, or `tutorials/`, run `python scripts/agent_check.py <touched paths>` (ASCII). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
+- After editing `src/`, `tests/`, or `tutorials/`, run `python scripts/agent_check.py --style <touched paths>` (ASCII and style). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
 - For AI tools: the same rule is summarized in `agents/conventions/ascii-source.md`.
 
 ## C++ usage

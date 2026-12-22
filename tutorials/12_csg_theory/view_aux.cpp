@@ -33,6 +33,7 @@ void clip_range_for_bounds_(const glm::mat4& view, const glm::vec3& bmin, const 
     far_m  = 500.0f;
     return;
   }
+
   near_m = (zmin > 0.10f) ? std::max(0.05f, 0.5f * zmin) : 0.05f;
   far_m  = std::max(near_m + 1.0f, zmax + pad);
 }
@@ -45,6 +46,7 @@ bool View_aux::init(WGPUDevice device, WGPUTextureFormat color_format, std::stri
     error = "WGPUDevice is null";
     return false;
   }
+
   m_device       = device;
   m_color_format = color_format;
   return true;
@@ -76,16 +78,19 @@ void View_aux::release_targets_()
     wgpuTextureViewRelease(m_color_view);
     m_color_view = nullptr;
   }
+
   if (m_color_texture)
   {
     wgpuTextureRelease(m_color_texture);
     m_color_texture = nullptr;
   }
+
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
     m_depth_view = nullptr;
   }
+
   if (m_depth_texture)
   {
     wgpuTextureRelease(m_depth_texture);
@@ -102,11 +107,13 @@ bool View_aux::resize_targets_(uint32_t width, uint32_t height, std::string& err
     error = "View_aux not initialized";
     return false;
   }
+
   if (width == 0 || height == 0)
   {
     release_targets_();
     return true;
   }
+
   if (width == m_width && height == m_height && m_color_view && m_depth_view)
     return true;
 
@@ -188,6 +195,7 @@ bool View_aux::screen_ray(float screen_x, float screen_y, glm::vec3& origin, glm
 {
   if (m_image_size_x <= 0.0f || m_image_size_y <= 0.0f)
     return false;
+
   if (screen_x < m_image_min_x || screen_y < m_image_min_y || screen_x > m_image_min_x + m_image_size_x ||
       screen_y > m_image_min_y + m_image_size_y)
     return false;
@@ -230,11 +238,13 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
   ImGui::Checkbox("Camera frustum", &m_show_frustum);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Main camera clip volume. Drawn only in this pane (the eye sits inside it).");
+
   ImGui::SameLine();
   ImGui::Checkbox("Active portals", &m_show_active_portals);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Portals of the leaves the main camera is drawing. This pane only.\n"
                       "With Portal frustum cull on: blue/white meet the view cone; orange miss it.");
+
   ImGui::SameLine();
   ImGui::BeginDisabled(!m_show_active_portals);
   ImGui::SetNextItemWidth(110.0f);
@@ -291,17 +301,20 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     if (pick_pivot && pick_pivot(io.MousePos.x, io.MousePos.y, hit))
       m_orbit_pivot = hit;
   }
+
   if (m_orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
   {
     const float dx = io.MousePos.x - m_orbit_last_x;
     const float dy = io.MousePos.y - m_orbit_last_y;
     if (dx * dx + dy * dy > 4.0f)
       m_orbit_lmb_moved = true;
+
     if (m_orbit_lmb_moved)
       m_camera.orbit_around(m_orbit_pivot, dx, dy);
     m_orbit_last_x = io.MousePos.x;
     m_orbit_last_y = io.MousePos.y;
   }
+
   if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
     m_orbit_lmb_down = false;
 
@@ -311,6 +324,7 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     m_orbit_last_x   = io.MousePos.x;
     m_orbit_last_y   = io.MousePos.y;
   }
+
   if (m_orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
   {
     const float dx   = io.MousePos.x - m_orbit_last_x;
@@ -320,6 +334,7 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     m_orbit_last_x = io.MousePos.x;
     m_orbit_last_y = io.MousePos.y;
   }
+
   if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))
     m_orbit_rmb_down = false;
 
@@ -360,6 +375,7 @@ void View_aux::end_pass(WGPURenderPassEncoder pass)
 {
   if (!pass)
     return;
+
   wgpuRenderPassEncoderEnd(pass);
   wgpuRenderPassEncoderRelease(pass);
 }

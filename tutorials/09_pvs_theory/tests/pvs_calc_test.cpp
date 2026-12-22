@@ -33,6 +33,7 @@ glm::vec3 leaf_centroid_(const Bsp_leaf_tree& tree, uint32_t leaf)
   }
   if (n == 0)
     return glm::vec3(0.0f);
+
   return sum / static_cast<float>(n);
 }
 
@@ -162,9 +163,11 @@ TEST(Pvs, FloodActualIsSubsetOfPossibleAndSupersetOfSamples)
     {
       if (a == b)
         continue;
+
       const glm::vec3 pb = leaf_centroid_(tree, b);
       if (!line_of_sight_clear(tree, pa, pb))
         continue;
+
       EXPECT_TRUE(pvs_sees(pvs, a, b)) << "leaf " << a << " should see " << b << " (centroid LOS)";
     }
   }

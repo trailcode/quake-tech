@@ -78,6 +78,7 @@ bool plane_from_edge_point_(const glm::vec3& a, const glm::vec3& b, const glm::v
   const float     len = glm::length(n);
   if (len < 1.0e-8f)
     return false;
+
   out = plane_from_point_normal(a, n / len);
   return true;
 }
@@ -136,21 +137,20 @@ std::vector<Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vi
       bool source_has_front = false;
       bool source_has_back  = false;
       for (const glm::vec3& p : source.points)
-      {
-        const Side s = classify_point(cand, p);
-        if (s == Side::Front)
+        if (const Side s = classify_point(cand, p); s == Side::Front)
           source_has_front = true;
         else if (s == Side::Back)
           source_has_back = true;
-      }
       if (source_has_front && source_has_back)
         continue; // source straddles: not a separating plane from this edge
+
       if (source_has_front)
         cand = flip_plane(cand);
 
       // After orientation, source is entirely back/on. Target must be entirely front/on (and not all on).
       if (!entirely_back_or_on_(cand, source.points))
         continue;
+
       if (!entirely_front_or_on_(cand, target.points))
         continue;
 
@@ -190,11 +190,13 @@ void initial_portal_vis(Pvs_portals& portals)
       // never enters possible and the unclipped flood cannot reach it.
       if (entirely_back_or_on_(p.plane, q.points))
         continue;
+
       if (entirely_back_or_on_(q.plane, p.points))
         continue;
 
       if (q.owner_leaf >= 0 && static_cast<size_t>(q.owner_leaf) < leaf_count)
         pvs_set_bit(p.possible, static_cast<size_t>(q.owner_leaf));
+
       if (q.neighbor_leaf >= 0 && static_cast<size_t>(q.neighbor_leaf) < leaf_count)
         pvs_set_bit(p.possible, static_cast<size_t>(q.neighbor_leaf));
     }
@@ -234,8 +236,10 @@ void flood_portal_vis_skeleton(Pvs_portals& portals)
         const Portal_vis& q = portals.portals[qi];
         if (q.neighbor_leaf < 0 || static_cast<size_t>(q.neighbor_leaf) >= leaf_count)
           continue;
+
         if (!pvs_get_bit(src.possible, static_cast<size_t>(q.neighbor_leaf)))
           continue;
+
         if (pvs_get_bit(src.actual, static_cast<size_t>(q.neighbor_leaf)))
           continue;
 

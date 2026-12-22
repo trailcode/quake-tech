@@ -206,16 +206,13 @@ float csg_fragments_volume(const std::vector<Csg_fragment>& fragments)
 {
   float vol = 0.0f;
   for (const Csg_fragment& frag : fragments)
-  {
-    const std::vector<glm::vec3>& v = frag.polygon.vertices;
-    if (v.size() < 3)
+    if (const std::vector<glm::vec3>& v = frag.polygon.vertices; v.size() < 3)
       continue;
     else
     {
       for (size_t i = 1; i + 1 < v.size(); ++i)
         vol += glm::dot(v[0], glm::cross(v[i], v[i + 1]));
     }
-  }
   return vol / 6.0f;
 }
 

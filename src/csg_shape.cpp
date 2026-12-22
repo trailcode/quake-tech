@@ -54,6 +54,7 @@ std::vector<glm::vec3> icosa_verts_()
       {-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t}, {0, -1, -t}, {0, 1, -t},
       {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1},
   };
+
   for (glm::vec3& p : v)
     p = glm::normalize(p);
   return v;
@@ -113,6 +114,7 @@ std::vector<Convex_polygon> sphere_faces_(const glm::vec3& mn, const glm::vec3& 
       {11, 10, 2}, {10, 7, 6}, {7, 1, 8},  {3, 9, 4},  {3, 4, 2},  {3, 2, 6}, {3, 6, 8},
       {3, 8, 9},  {4, 9, 5},  {2, 4, 11}, {6, 2, 10}, {8, 6, 7},  {9, 8, 1},
   };
+
   for (int i = 0; i < c_csg_sphere_subdivs; ++i)
     subdivide_sphere_(faces, verts);
 

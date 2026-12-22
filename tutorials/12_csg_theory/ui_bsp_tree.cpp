@@ -115,9 +115,11 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
       ImGui::SameLine();
       if (ImGui::RadioButton("Node geom", &kind, static_cast<int>(Bsp_tree_highlight_kind::Node_geom)))
         state.highlight_kind = Bsp_tree_highlight_kind::Node_geom;
+
       ImGui::SameLine();
       if (ImGui::RadioButton("Portal", &kind, static_cast<int>(Bsp_tree_highlight_kind::Portal)))
         state.highlight_kind = Bsp_tree_highlight_kind::Portal;
+
       if (state.highlight_kind != previous)
         state.pinned_node = -1; // node numbers belong to the other tree
     }
@@ -195,11 +197,9 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
             {
               const float pad = term_h + 2.0f;
               for (size_t t = 0; t < layout.terminators.size(); ++t)
-              {
-                const ImVec2 c = to_screen_(origin, layout.terminators[t].pos, slot_px, row_px, margin);
-                if (mouse.x >= c.x - pad && mouse.x <= c.x + pad && mouse.y >= c.y - pad && mouse.y <= c.y + pad)
+                if (const ImVec2 c = to_screen_(origin, layout.terminators[t].pos, slot_px, row_px, margin);
+                    mouse.x >= c.x - pad && mouse.x <= c.x + pad && mouse.y >= c.y - pad && mouse.y <= c.y + pad)
                   hovered_term = static_cast<int32_t>(t);
-              }
             }
           }
         }
@@ -247,6 +247,7 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
           {
             if (kids[side] < 0)
               continue;
+
             const bool on = link_on_path(static_cast<int32_t>(n), side == 1);
             dl->AddLine(node_screen(n), node_screen(static_cast<size_t>(kids[side])), on ? c_col_path : c_col_edge, on ? 3.0f : 1.5f);
           }
@@ -267,8 +268,10 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
           dl->AddRectFilled(lo, hi, t.solid ? c_col_solid : c_col_empty, 2.0f);
           if (t.parent >= 0 && link_on_path(t.parent, t.is_back))
             dl->AddRect(lo, hi, c_col_path, 2.0f, 0, 3.0f);
+
           if (static_cast<int32_t>(ti) == hovered_term)
             dl->AddRect(ImVec2(lo.x - 2.0f, lo.y - 2.0f), ImVec2(hi.x + 2.0f, hi.y + 2.0f), c_col_highlight, 2.0f, 0, 2.5f);
+
           if (labels)
           {
             const char*  s  = t.solid ? "S" : "E";
@@ -285,10 +288,13 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
           dl->AddCircleFilled(c, node_r, in_view ? c_col_node_view : c_col_node);
           if (on_path[n])
             dl->AddCircle(c, node_r, c_col_path, 0, 3.0f);
+
           if (!subtree.empty() && subtree[n])
             dl->AddCircle(c, node_r + 3.0f, static_cast<int32_t>(n) == highlight ? c_col_highlight : c_col_subtree, 0, 2.0f);
+
           if (static_cast<int32_t>(n) == f.picked_node)
             dl->AddCircle(c, node_r + 6.0f, c_col_pick, 0, 2.5f);
+
           if (labels)
           {
             char label[16];

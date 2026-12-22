@@ -118,6 +118,7 @@ TEST(WorldIo, RejectsHugeCount)
     bytes.push_back(static_cast<uint8_t>(v >> 16));
     bytes.push_back(static_cast<uint8_t>(v >> 24));
   };
+
   put_u32(c_world_file_magic);
   put_u32(c_world_file_version);
   put_u32(2'000'000u); // node_count

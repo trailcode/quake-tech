@@ -80,14 +80,17 @@ size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float b
       case Polygon_class::Front:
         ++front;
         break;
+
       case Polygon_class::Back:
         ++back;
         break;
+
       case Polygon_class::Spanning:
         ++splits;
         ++front;
         ++back;
         break;
+
       case Polygon_class::On:
         // Same facing stays in front; opposite facing goes behind (the same rule the compiler applies).
         if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)
@@ -137,6 +140,7 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
     error = "root index out of range";
     return false;
   }
+
   for (size_t i = 0; i < node_count; ++i)
   {
     if (tree.nodes[i].plane >= tree.planes.size())
@@ -167,6 +171,7 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
       }
       break;
     }
+
     case Bsp_child_kind::node:
     {
       if (++node_visits[child.index] > 1)
@@ -218,11 +223,13 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
       error = "leaf " + std::to_string(i) + " polygon range is out of bounds";
       return false;
     }
+
     if (leaf.polygon_count == 0 && !tree.polygons.empty())
     {
       error = "leaf " + std::to_string(i) + " has no polygons";
       return false;
     }
+
     for (uint32_t k = 0; k < leaf.polygon_count; ++k)
     {
       const size_t pi = leaf.first_polygon + k;
@@ -271,6 +278,7 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
     error = "stats disagree with the arrays";
     return false;
   }
+
   return true;
 }
 

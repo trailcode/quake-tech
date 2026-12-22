@@ -115,6 +115,7 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
   {
     if (drawn[leaf] != 0)
       continue;
+
     const Bsp_leaf& info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {

@@ -592,8 +592,63 @@ def parse_statements(src: Source, start: int, end: int) -> list[Stmt]:
         inner: tuple[tuple[int, int], ...] = ()
         if kind == "typedef" or _looks_like_function_body(src, stmt_start, i):
             inner = _outer_brace_span(src, stmt_start, i)
+        else:
+            inner = _lambda_body_spans(src, stmt_start, i)
         stmts.append(Stmt(kind, stmt_start, i, bodies=inner))
     return stmts
+
+
+LAMBDA_SPECIFIERS = frozenset({"mutable", "noexcept", "constexpr", "consteval"})
+
+
+def _is_lambda_brace(masked: str, brace_at: int, start: int) -> bool:
+    """True when the `{` at `brace_at` opens a lambda body: `[..]{`, `[..](..){`, with optional specifiers."""
+    j = brace_at - 1
+    while True:
+        while j >= start and masked[j] in " \t\n\r":
+            j -= 1
+        if j < start:
+            return False
+        if masked[j] not in IDENT_CONT:
+            break
+        k = j
+        while k >= start and masked[k] in IDENT_CONT:
+            k -= 1
+        if masked[k + 1 : j + 1] not in LAMBDA_SPECIFIERS:
+            return False
+        j = k
+    if masked[j] == "]":
+        return True
+    if masked[j] != ")":
+        return False
+    depth = 0
+    while j >= start:
+        if masked[j] == ")":
+            depth += 1
+        elif masked[j] == "(":
+            depth -= 1
+            if depth == 0:
+                break
+        j -= 1
+    j -= 1
+    while j >= start and masked[j] in " \t\n\r":
+        j -= 1
+    return j >= start and masked[j] == "]"
+
+
+def _lambda_body_spans(src: Source, start: int, end: int) -> tuple[tuple[int, int], ...]:
+    """Bodies of lambdas inside a statement (`auto f = [&]() { ... };`), outermost only."""
+    spans: list[tuple[int, int]] = []
+    i = start
+    while i < end:
+        if src.masked[i] == "{" and _is_lambda_brace(src.masked, i, start):
+            close = skip_balanced(src.masked, i, end, "{", "}")
+            if close > i + 1:
+                spans.append((i + 1, close - 1))
+            i = close
+            continue
+        i += 1
+    return tuple(spans)
 
 
 def _control_bodies(src: Source, start: int, end: int) -> tuple[tuple[int, int], ...]:
@@ -1014,14 +1069,35 @@ _DECL_QUALIFIERS = frozenset(
 )
 
 
+@dataclass
+class IfInitCandidate:
+    loop: Stmt
+    decl: Stmt
+    if_stmt: Stmt
+
+
 def check_if_initializer(src: Source) -> list[Finding]:
-    findings: list[Finding] = []
-    _check_if_initializer_span(src, 0, len(src.masked), findings, None)
-    return findings
+    return [
+        Finding(
+            src.path,
+            src.line_of(c.loop.start),
+            "if-initializer",
+            "loop body is a declaration plus if; prefer "
+            "for/while (...) if (Type name = init; condition) { ... } "
+            "(no braces around the loop)",
+        )
+        for c in if_initializer_candidates(src)
+    ]
+
+
+def if_initializer_candidates(src: Source) -> list[IfInitCandidate]:
+    out: list[IfInitCandidate] = []
+    _check_if_initializer_span(src, 0, len(src.masked), out, None)
+    return out
 
 
 def _check_if_initializer_span(
-    src: Source, start: int, end: int, findings: list[Finding], parent: Stmt | None
+    src: Source, start: int, end: int, findings: list[IfInitCandidate], parent: Stmt | None
 ) -> None:
     if start >= end:
         return
@@ -1046,16 +1122,7 @@ def _check_if_initializer_span(
         name = _init_decl_name(src, body[0])
         if not name or not _ident_in_if_condition(src, body[1], name):
             continue
-        findings.append(
-            Finding(
-                src.path,
-                src.line_of(stmt.start),
-                "if-initializer",
-                "loop body is a declaration plus if; prefer "
-                "for/while (...) if (Type name = init; condition) { ... } "
-                "(no braces around the loop)",
-            )
-        )
+        findings.append(IfInitCandidate(stmt, body[0], body[1]))
 
 
 def _unbraced_then_of_if_else(src: Source, loop: Stmt, parent: Stmt | None) -> bool:
@@ -1230,6 +1297,142 @@ def collect_findings(files: list[Path], rule_names: list[str] | None = None) -> 
     return findings
 
 
+def _insert_before_line(lines: list[str], line_no: int) -> int:
+    """Insert a blank line before 1-based `line_no`, hoisting above attached `//` comments and `#` lines."""
+    idx = line_no - 1
+    while idx > 0:
+        prev = lines[idx - 1].strip()
+        if prev.startswith("//") or prev.startswith("#"):
+            idx -= 1
+            continue
+        break
+    return idx
+
+
+def fix_vertical_rhythm(files: list[Path]) -> int:
+    """Insert the missing blank lines reported by vertical-rhythm. Returns the number of lines inserted."""
+    total = 0
+    for path in files:
+        raw = path.read_bytes().decode("utf-8", errors="replace")
+        eol = "\r\n" if "\r\n" in raw else "\n"
+        text = raw
+        for _ in range(6):
+            src = Source(path, text)
+            targets = sorted({f.line for f in check_vertical_rhythm(src)}, reverse=True)
+            if not targets:
+                break
+            lines = text.split("\n")
+            inserted: set[int] = set()
+            for ln in targets:
+                idx = _insert_before_line(lines, ln)
+                if idx in inserted or idx <= 0 or not lines[idx - 1].strip():
+                    continue
+                inserted.add(idx)
+                lines.insert(idx, "\r" if eol == "\r\n" else "")
+                total += 1
+            if not inserted:
+                break
+            text = "\n".join(lines)
+        if text != raw:
+            path.write_bytes(text.encode("utf-8"))
+    return total
+
+
+COLUMN_LIMIT = 128
+_NO_IF_INIT_LEADS = frozenset({"static", "extern", "thread_local", "register"})
+
+
+def _plan_if_initializer_fix(src: Source, lines: list[str], cand: IfInitCandidate) -> dict | None:
+    """Edit plan for one candidate, or None when the layout is not the simple Allman shape."""
+    masked, text = src.masked, src.text
+    loop, decl, ifs = cand.loop, cand.decl, cand.if_stmt
+
+    i = skip_ident(masked, loop.start, loop.end)
+    i = skip_ws(masked, i, loop.end)
+    if i >= loop.end or masked[i] != "(":
+        return None
+    i = skip_balanced(masked, i, loop.end, "(", ")")
+    i = skip_ws_and_pp(masked, i, loop.end)
+    if i >= loop.end or masked[i] != "{":
+        return None
+    open_idx = i
+    close_idx = skip_balanced(masked, open_idx, loop.end, "{", "}") - 1
+
+    decl_text = text[decl.start : decl.end].strip()
+    if "\n" in decl_text or not decl_text.endswith(";") or decl_text.endswith(";;"):
+        return None
+    if peek_ident(masked, skip_ws(masked, decl.start, decl.end), decl.end) in _NO_IF_INIT_LEADS:
+        return None
+
+    p = skip_ws_and_pp(masked, ifs.start, ifs.end)
+    if peek_ident(masked, p, ifs.end) != "if":
+        return None
+    p = skip_ws(masked, skip_ident(masked, p, ifs.end), ifs.end)
+    if p >= ifs.end or masked[p] != "(":
+        return None
+    p_close = skip_balanced(masked, p, ifs.end, "(", ")") - 1
+    if ";" in masked[p:p_close] or src.line_of(p) != src.line_of(p_close):
+        return None
+
+    open_line = src.line_of(open_idx) - 1
+    decl_line = src.line_of(decl.start) - 1
+    if_line = src.line_of(ifs.start) - 1
+    close_line = src.line_of(close_idx) - 1
+    if lines[open_line].strip() != "{" or lines[close_line].strip() != "}":
+        return None
+    if decl_line != open_line + 1 or if_line != decl_line + 1 or lines[decl_line].strip() != decl_text:
+        return None
+    if src.line_of(max(ifs.start, ifs.end - 1)) != close_line:  # 1-based last line of the if is just above `}`
+        return None
+
+    line_start = text.rfind("\n", 0, p) + 1
+    line = lines[if_line]
+    col, col_close = p - line_start, p_close - line_start
+    if line[: line.index("if")].strip():
+        return None
+    cond = line[col + 1 : col_close]
+    new_line = line[:col] + "(" + decl_text[:-1] + "; " + cond + ")" + line[col_close + 1 :]
+    if len(new_line) > COLUMN_LIMIT:
+        return None
+    return {"delete": {open_line, decl_line, close_line}, "replace": {if_line: new_line}}
+
+
+def fix_if_initializer(files: list[Path]) -> int:
+    """Fold `for (...) { T x = init; if (cond(x)) ... }` into `for (...) if (T x = init; cond)`."""
+    total = 0
+    for path in files:
+        raw = path.read_bytes().decode("utf-8", errors="replace")
+        if "\r\n" in raw:
+            continue
+        text = raw
+        for _ in range(8):
+            src = Source(path, text)
+            lines = text.split("\n")
+            touched: set[int] = set()
+            delete: set[int] = set()
+            replace: dict[int, str] = {}
+            for cand in if_initializer_candidates(src):
+                if src.in_clang_format_off(cand.loop.start):
+                    continue
+                plan = _plan_if_initializer_fix(src, lines, cand)
+                if plan is None:
+                    continue
+                affected = plan["delete"] | set(plan["replace"])
+                if affected & touched:
+                    continue
+                touched |= affected
+                delete |= plan["delete"]
+                replace.update(plan["replace"])
+                total += 1
+            if not touched:
+                break
+            lines = [replace.get(n, ln) for n, ln in enumerate(lines) if n not in delete]
+            text = "\n".join(lines)
+        if text != raw:
+            path.write_bytes(text.encode("utf-8"))
+    return total
+
+
 def main() -> int:
     root = repo_root()
     ap = argparse.ArgumentParser(description=__doc__)
@@ -1237,8 +1440,8 @@ def main() -> int:
         "paths",
         nargs="*",
         type=Path,
-        default=[root / "src", root / "tests"],
-        help="Files or directories (default: src/ and tests/)",
+        default=[root / "src", root / "tests", root / "tutorials"],
+        help="Files or directories (default: src/, tests/, tutorials/)",
     )
     ap.add_argument(
         "--rule",
@@ -1247,11 +1450,21 @@ def main() -> int:
         dest="rules",
         help="Rule group to run (repeatable). Default: all implemented groups",
     )
+    ap.add_argument(
+        "--fix",
+        action="store_true",
+        help="Auto-fix simple cases (fold decl-then-if loop bodies; insert missing blank lines), then report what remains",
+    )
     args = ap.parse_args()
     files = iter_cpp_files(args.paths)
     if not files:
         print("No C/C++ files found.", file=sys.stderr)
         return 2
+
+    if args.fix:
+        folded = fix_if_initializer(files)
+        print(f"Folded {folded} decl-then-if loop body(ies) into if-initializers.")
+        print(f"Inserted {fix_vertical_rhythm(files)} blank line(s).")
 
     findings = collect_findings(files, args.rules)
     for f in findings:

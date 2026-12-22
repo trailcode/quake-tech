@@ -162,6 +162,7 @@ std::vector<Index_range> leaf_ranges_keep_portal_frustum(const std::vector<Index
     const int32_t leaf = leaf_of_range_(all_ranges, range);
     if (leaf < 0)
       continue;
+
     if (leaf == keep_leaf || leaf == keep_pvs_leaf || leaf_portal_in_frustum_(portal_set, leaf, frustum))
       out.push_back(range);
   }
@@ -193,6 +194,7 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
   {
     if (drawn[leaf] != 0)
       continue;
+
     const Bsp_leaf& info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {

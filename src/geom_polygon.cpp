@@ -21,6 +21,7 @@ float Convex_polygon::area() const
 {
   if (vertices.size() < 3)
     return 0.0f;
+
   return 0.5f * glm::length(newell_sum_(vertices));
 }
 

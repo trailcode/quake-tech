@@ -86,6 +86,7 @@ Mesh plane_overlay_mesh(const Plane& plane, const glm::vec3& box_min, const glm:
   }
   if (square.vertices.size() < 3 || square.area() < 1e-6f)
     return Mesh{};
+
   return build_mesh(overlay_lifted_polygons(square, n, lift_m));
 }
 
@@ -167,6 +168,7 @@ bool clip_to_front_(const Plane& plane, Convex_polygon& polygon)
   const Polygon_class where = classify_polygon(plane, polygon);
   if (where == Polygon_class::Back)
     return false;
+
   if (where == Polygon_class::Spanning)
     polygon = split_polygon(plane, polygon).front;
   return true;
@@ -232,10 +234,12 @@ Mesh solid_cell_overlay_mesh(const Bsp_tree& tree, const std::vector<Bsp_path_st
     {
       if (j == i)
         continue;
+
       ok = clip_to_front_(keep[j], face);
     }
     if (!ok || face.vertices.size() < 3 || face.area() < 1e-6f)
       continue;
+
     // Clip can flip winding; the face must agree with the keep-plane normal.
     if (glm::dot(face.normal(), keep[i].normal) < 0.0f)
       std::reverse(face.vertices.begin(), face.vertices.end());

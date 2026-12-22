@@ -95,15 +95,14 @@ TEST(BspLeafQuery, SolidAgreesWithNodeTreeOnRandomPoints)
     int                 mismatches = 0;
     glm::vec3           first_bad{0.0f};
     for (int i = 0; i < 2000; ++i)
-    {
-      const glm::vec3 p = random_in_(rng, glm::vec3(-1.0f, -1.0f, -1.0f), glm::vec3(13.0f, 7.0f, 4.0f));
-      if (classify_point_solid(leaves, p) != classify_point_solid(nodes, p))
+      if (const glm::vec3 p = random_in_(rng, glm::vec3(-1.0f, -1.0f, -1.0f), glm::vec3(13.0f, 7.0f, 4.0f));
+          classify_point_solid(leaves, p) != classify_point_solid(nodes, p))
       {
         if (mismatches == 0)
           first_bad = p;
         ++mismatches;
       }
-    }
+
     EXPECT_EQ(mismatches, 0) << "weight " << weight << ", first mismatch at (" << first_bad.x << ", " << first_bad.y
                              << ", " << first_bad.z << ")";
   }
@@ -165,6 +164,7 @@ TEST(BspLeafQuery, LineOfSightAgreesWithNodeTreeOnRandomSegments)
       const bool node_clear = line_of_sight_clear(nodes, a, b);
       if (!leaf_clear)
         ++blocked;
+
       if (leaf_clear != node_clear)
       {
         if (mismatches == 0)

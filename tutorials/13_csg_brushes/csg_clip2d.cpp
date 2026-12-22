@@ -61,6 +61,7 @@ std::vector<Csg_seg2> csg_clip_segment_outside(const std::vector<Plane>& inward,
     {
       return glm::dot(p - seg.a, d) / len2;
     };
+
     float t0 = t_of(inside[0].a);
     float t1 = t_of(inside[0].b);
     if (t0 > t1)
@@ -69,6 +70,7 @@ std::vector<Csg_seg2> csg_clip_segment_outside(const std::vector<Plane>& inward,
     t1 = std::clamp(t1, 0.0f, 1.0f);
     if (t0 > c_plane_epsilon)
       out.push_back({seg.a, seg.a + d * t0});
+
     if (t1 < 1.0f - c_plane_epsilon)
       out.push_back({seg.a + d * t1, seg.b});
     return out;
