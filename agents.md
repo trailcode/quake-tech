@@ -25,6 +25,7 @@ Pointer for AI coding assistants. Details live in [agents/README.md](agents/READ
 - Technical plans: [src/doc/plans/](src/doc/plans/) — open design / next-pass notes (not module reference; not GitHub drafts)
 - User-visible / README changes: [agents/conventions/user-docs-sync.md](agents/conventions/user-docs-sync.md)
 - Lesson screenshots (README Lessons table, lesson headers): [agents/conventions/user-docs-sync.md](agents/conventions/user-docs-sync.md#lesson-screenshots)
+- WASM links and the website tutorials list: [agents/conventions/user-docs-sync.md](agents/conventions/user-docs-sync.md#wasm-links-and-the-website-list)
 - Markdown tables (align for source + preview): [agents/conventions/markdown-tables.md](agents/conventions/markdown-tables.md)
 - Issue/PR drafts: [agents/drafts/](agents/drafts/) — [github-drafts.md](agents/conventions/github-drafts.md)
 - Open work context: one file under [agents/drafts/](agents/drafts/) if relevant

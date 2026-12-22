@@ -47,6 +47,17 @@ Each lesson 01-13 has one screenshot, `docs/images/<lesson>.png` (for example `d
 - When you replace a screenshot, overwrite both `docs/images/<lesson>.png` and `tutorials/<folder>/screenshot.png` with the same image, keep the window title bar cropped off, then set each `width` to 50% (lesson page) and 15% (README) of the new pixel width, rounded.
 - When you add a lesson, add its row to the README **Lessons** table in the same form, and run `python scripts/agent_check.py README.md`.
 
+## WASM links and the website list
+
+The browser builds are published on the personal site repo, local copy `C:\src\trailcode.github.io`, folder `quake-tech/`. The tutorials list is `quake-tech/index.html`, published at `https://trailcode.github.io/quake-tech/index.html`. Each lesson `NN` with folder `<folder>` has `quake-tech/tutNN_<folder>.html`, for example `quake-tech/tut04_bsp_node_compiler.html`. Lesson 00 has no WASM build.
+
+Keep these in sync whenever a lesson, its screenshot, or its WASM build changes:
+
+- Each lesson page `docs/tutorials/<lesson>.md` (01-13) has `[Run the WASM build](https://trailcode.github.io/quake-tech/tutNN_<folder>.html)` directly under its header screenshot.
+- The website list in `quake-tech/index.html` shows each lesson's screenshot as a small thumbnail, copied to `quake-tech/images/<lesson>.png` from `docs/images/<lesson>.png`. The thumbnail is displayed at 15% of its pixel width, the same size as the README Lessons table, and links to that lesson's WASM build.
+- The thumbnail is a copy because the site is a separate repo. When you replace `docs/images/<lesson>.png`, copy it to `quake-tech/images/<lesson>.png` too, and update the thumbnail `width` if the pixel width changed.
+- When you add, rename, or remove a lesson, update the README Lessons table, the lesson page (screenshot and WASM link), and the website list row (number, title, thumbnail, WASM link, tutorial link) together.
+
 ## Related
 
 - Markdown tables: [markdown-tables.md](markdown-tables.md)

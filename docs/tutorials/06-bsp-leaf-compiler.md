@@ -2,6 +2,8 @@
 
 <img src="../images/06-bsp-leaf-compiler.png" alt="06 - BSP leaf compiler: the world drawn leaf by leaf" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut06_bsp_leaf_compiler.html)
+
 ## Goal
 
 Compile polygons into a solid leaf BSP tree, query it, and draw it leaf by leaf with WebGPU.

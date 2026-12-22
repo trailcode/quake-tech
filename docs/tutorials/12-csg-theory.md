@@ -2,6 +2,8 @@
 
 <img src="../images/12-csg-theory.png" alt="12 - CSG theory: brushes on a flat floor" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut12_csg_theory.html)
+
 ## Goal
 
 Understand union, intersection, and difference on solid BSP trees, so worlds can be built by combining and carving brushes instead of hand-listing polygons.

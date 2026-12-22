@@ -2,6 +2,8 @@
 
 <img src="../images/05-bsp-leaf-theory.png" alt="05 - BSP leaf theory: the world in the overview" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut05_bsp_leaf_theory.html)
+
 ## Goal
 
 Understand leaf-based BSP trees, why a **solid leaf** tree is the form a PVS needs, how a PVS is used when drawing, and how its bit sets are compressed.

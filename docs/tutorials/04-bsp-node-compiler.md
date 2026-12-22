@@ -2,6 +2,8 @@
 
 <img src="../images/04-bsp-node-compiler.png" alt="04 - BSP node compiler: the compiled world in the overview" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut04_bsp_node_compiler.html)
+
 Reference code: `tutorials/04_bsp_node_compiler/` (Visual Studio project **tut04_bsp_node_compiler**, tests `tut04_bsp_node_compiler_tests`). It is a snapshot of lesson 03 plus this lesson. File paths below are relative to that folder.
 
 ## Goal

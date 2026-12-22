@@ -2,6 +2,8 @@
 
 <img src="../images/01-scaffold.png" alt="01 - Scaffold: the triangle drawn by the host application" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut01_scaffold.html)
+
 ## Goal
 
 Build, run, and **understand** the host application every later lesson sits on: a GLFW window, a WebGPU device and surface, Dear ImGui, a clear-and-draw frame loop, and a Google Test target. Verify it on native (VS 2026) and WASM (Emscripten).

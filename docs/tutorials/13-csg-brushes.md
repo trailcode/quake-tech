@@ -2,6 +2,8 @@
 
 <img src="../images/13-csg-brushes.png" alt="13 - CSG brushes: a small world built from brushes" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut13_csg_brushes.html)
+
 ## Goal
 
 Implement brushes and the BSP tree clipper, and build a small world from brush operations that compiles, portals, PVS-culls, and renders through the whole pipeline.

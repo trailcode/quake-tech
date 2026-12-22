@@ -2,6 +2,8 @@
 
 <img src="../images/10-pvs-calculator.png" alt="10 - PVS calculator: the hub world drawn with the calculated PVS" width="768">
 
+[Run the WASM build](https://trailcode.github.io/quake-tech/tut10_pvs_calculator.html)
+
 ## Goal
 
 Finish the PVS calculation: the recursive per-portal visibility with anti-penumbra clipping, and the per-leaf PVS output (compressed), then render with real data. The viewer uses the same four-room hub world as lesson 09 so drawn-leaf counts drop versus an all-ones PVS.
