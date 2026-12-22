@@ -37,6 +37,7 @@ Rules:
 
 - Use **Markdown image syntax only**. Avoid raw HTML `<img src="...">` unless there is a strong reason; relative paths in raw HTML do not follow the same rewriting rules.
 - Commit new screenshots under `docs/images/` (create the folder when the first one is added).
+- Sizing is a strong reason for HTML: lesson header screenshots use `<img src="../images/<lesson>.png" alt="..." width="W">` at 50% of the pixel width, and the root README Lessons table uses the same files at 15%. See [agents/conventions/user-docs-sync.md](../agents/conventions/user-docs-sync.md#lesson-screenshots).
 
 ## Checks after editing
 
