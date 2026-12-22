@@ -2,7 +2,7 @@
 
 <img src="../images/10-pvs-calculator.png" alt="10 - PVS calculator: the hub world drawn with the calculated PVS" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut10_pvs_calculator.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut10_pvs_calculator.html)
 
 ## Goal
 

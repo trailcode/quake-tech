@@ -2,7 +2,7 @@
 
 <img src="../images/11-culling-io-validation.png" alt="11 - Culling: a portal outlined in the hub world" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut11_culling_io_validation.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut11_culling_io_validation.html)
 
 ## Goal
 

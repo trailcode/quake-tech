@@ -2,7 +2,7 @@
 
 <img src="../images/13-csg-brushes.png" alt="13 - CSG brushes: a small world built from brushes" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut13_csg_brushes.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut13_csg_brushes.html)
 
 ## Goal
 

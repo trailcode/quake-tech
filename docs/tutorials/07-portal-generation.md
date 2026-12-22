@@ -2,7 +2,7 @@
 
 <img src="../images/07-portal-generation.png" alt="07 - Portal generation: the leaf world" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut07_portal_generation.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut07_portal_generation.html)
 
 ## Goal
 

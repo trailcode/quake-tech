@@ -2,7 +2,7 @@
 
 <img src="../images/05-bsp-leaf-theory.png" alt="05 - BSP leaf theory: the world in the overview" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut05_bsp_leaf_theory.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut05_bsp_leaf_theory.html)
 
 ## Goal
 

@@ -2,7 +2,7 @@
 
 <img src="../images/09-pvs-theory.png" alt="09 - PVS theory: the four-room hub world" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut09_pvs_theory.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut09_pvs_theory.html)
 
 ## Goal
 

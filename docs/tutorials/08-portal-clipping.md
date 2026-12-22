@@ -2,7 +2,7 @@
 
 <img src="../images/08-portal-clipping.png" alt="08 - Portal clipping: a clipped portal between rooms" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut08_portal_clipping.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut08_portal_clipping.html)
 
 ## Goal
 

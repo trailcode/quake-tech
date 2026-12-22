@@ -2,7 +2,7 @@
 
 <img src="../images/02-camera-polygons.png" alt="02 - Camera and polygon viewer: a room with a doorway" width="768">
 
-[Run the WASM build](https://trailcode.github.io/quake-tech/tut02_camera_polygons.html)
+[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut02_camera_polygons.html)
 
 You cannot trust a BSP compiler you cannot look at.
 

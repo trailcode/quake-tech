@@ -28,6 +28,8 @@ Tutorials 01-13 have code under [tutorials/](tutorials/), one project each (see 
 
 ### Application (`quake-tech`)
 
+[![Run the WASM build](docs/images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/quake-tech.html)
+
 - Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path.
 - **SSAO** (default on) darkens contacts from the depth buffer; radius, bias, and strength are adjustable.
 - **Aux view** can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color.
