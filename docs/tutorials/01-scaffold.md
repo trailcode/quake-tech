@@ -2,7 +2,7 @@
 
 <img src="../images/01-scaffold.png" alt="01 - Scaffold: the triangle drawn by the host application" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut01_scaffold.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut01_scaffold.html)
 
 ## Goal
 

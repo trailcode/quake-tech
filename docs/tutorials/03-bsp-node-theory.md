@@ -2,7 +2,7 @@
 
 <img src="../images/03-bsp-node-theory.png" alt="03 - BSP node theory: a world split by a plane, colored orange and blue" width="380">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut03_bsp_node_theory.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut03_bsp_node_theory.html)
 
 Reference code: `tutorials/03_bsp_node_theory/` (Visual Studio project **tut03_bsp_node_theory**, tests `tut03_bsp_node_theory_tests`). It is a snapshot of lesson 02 plus this lesson. File paths below are relative to that folder.
 

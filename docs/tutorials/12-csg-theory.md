@@ -2,7 +2,7 @@
 
 <img src="../images/12-csg-theory.png" alt="12 - CSG theory: brushes on a flat floor" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut12_csg_theory.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut12_csg_theory.html)
 
 ## Goal
 

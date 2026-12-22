@@ -2,7 +2,7 @@
 
 <img src="../images/07-portal-generation.png" alt="07 - Portal generation: the leaf world" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut07_portal_generation.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut07_portal_generation.html)
 
 ## Goal
 
@@ -56,7 +56,7 @@ ctest --test-dir build -C Release -R tut07 --output-on-failure
 - [ ] "PVS draws 5 of 5 leaves (placeholder: all)" at the default balance weight (leaf count matches lesson 06)
 - [ ] "Show initial portals" draws cyan translucent quads through the world; turning it off clears them
 - [ ] L locks the current PVS draw set (collision off); L again unlocks; the checkbox matches
-- [ ] **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue). The color picker and **Alpha** slider change that fill. It does not draw in the main view
+- [ ] **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue). The color picker and **Alpha** slider change that fill. **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px) with a separate color. It does not draw in the main view
 - [ ] The arrow keys fly and turn, and the crosshair shows while the mouse is captured (cross-phase UX)
 - [ ] ASCII check reports no hits
 

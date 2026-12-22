@@ -2,7 +2,7 @@
 
 <img src="../images/11-culling-io-validation.png" alt="11 - Culling: a portal outlined in the hub world" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut11_culling_io_validation.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut11_culling_io_validation.html)
 
 ## Goal
 
@@ -62,7 +62,7 @@ ctest --test-dir build -C Release -R tut11 --output-on-failure
 - [ ] **Aux view** **Active portals** draws openings of leaves the main camera is drawing. With **Portal frustum cull** off: transparent blue fill and opaque white edges (default 2.5 px, **Edge px** slider). Turning away from a doorway drops that portal if both connecting leaves leave the draw set. Uncheck to hide. It does not draw in the main view
 - [ ] With **Portal frustum cull** on, Active portals that meet the view cone (same `polygon_in_frustum` test as the cull: sides and far, near skipped) stay blue with white edges. Active portals that miss the cone (camera-leaf doorways can stay active off-screen) use orange fill and amber edges. Looking at a doorway restores the in-cone colors
 - [ ] **Annotation colors** (View menu) includes **Active portal edges**, **Active portals (miss view)**, and **Active portal miss edges**. In-cone edges stay white (not tinted by the blue fill) when you raise **Edge px**. **Reset** restores the defaults
-- [ ] **Aux view** **Hidden leaves** draws leaves the main camera is not drawing (PVS, frustum, and optional portal frustum cull) in one adjustable transparent color (default blue). Uncheck to hide. It does not draw in the main view
+- [ ] **Aux view** **Hidden leaves** draws leaves the main camera is not drawing (PVS, frustum, and optional portal frustum cull) in one adjustable transparent color (default blue). Uncheck to hide. **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px) with a separate color. It does not draw in the main view
 - [ ] A deliberately unsealed test level is reported with a clear message (`Validate.OpenBoxIsUnsealedAndNamesAPoint`)
 
 **WASM**

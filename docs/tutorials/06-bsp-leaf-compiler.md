@@ -2,7 +2,7 @@
 
 <img src="../images/06-bsp-leaf-compiler.png" alt="06 - BSP leaf compiler: the world drawn leaf by leaf" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut06_bsp_leaf_compiler.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut06_bsp_leaf_compiler.html)
 
 ## Goal
 

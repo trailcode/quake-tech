@@ -2,7 +2,7 @@
 
 <img src="../images/10-pvs-calculator.png" alt="10 - PVS calculator: the hub world drawn with the calculated PVS" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut10_pvs_calculator.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut10_pvs_calculator.html)
 
 ## Goal
 
@@ -51,7 +51,7 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
 - [ ] `Pvs` tests pass: PVS is a superset of sampled visibility for the hand-built worlds
 - [ ] Drawn-leaf count drops sharply versus the all-ones PVS in the test world
 - [ ] Compile time and PVS size are logged
-- [ ] **Aux view** **Hidden leaves** draws leaves outside the current PVS draw set in one adjustable transparent color (default blue). It does not draw in the main view
+- [ ] **Aux view** **Hidden leaves** draws leaves outside the current PVS draw set in one adjustable transparent color (default blue). **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px). It does not draw in the main view
 
 **WASM**
 

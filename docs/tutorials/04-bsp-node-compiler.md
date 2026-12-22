@@ -2,7 +2,7 @@
 
 <img src="../images/04-bsp-node-compiler.png" alt="04 - BSP node compiler: the compiled world in the overview" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut04_bsp_node_compiler.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut04_bsp_node_compiler.html)
 
 Reference code: `tutorials/04_bsp_node_compiler/` (Visual Studio project **tut04_bsp_node_compiler**, tests `tut04_bsp_node_compiler_tests`). It is a snapshot of lesson 03 plus this lesson. File paths below are relative to that folder.
 
@@ -82,7 +82,7 @@ ctest --test-dir build -C Release -R tut04 --output-on-failure
 - [ ] **Collide with walls** on (in FPV): you cannot fly through the walls, floor, ceiling, or the X walls, you can fly through the doorway, and you slide along a wall instead of sticking to it
 - [ ] The **BSP tree** window (View menu) draws the tree with front children on the left. At the start the orange camera path ends in an empty square, and the node for the shared wall facing room A is green while the node for the same wall's other side is not. Press Esc to free the mouse, hover a node: its polygons turn yellow in the 3D view (its subtree's faint cyan). Click a node to pin it, fly around, and the tint stays. Turning the BSP order off disables the tint, but the node's yellow plane quad still shows
 - [ ] With the mouse free (Esc) and the cursor over a wall or the floor in the 3D view, that face gets a pink fill and a white outline about 3 pixels wide, a magenta ring marks its node in the tree window, and the line above the tree names the node. Moving the cursor over a window, or capturing the mouse, clears the face and the ring. Hovering a tree node still shows its tooltip, tint, and plane quad at the same time
-- [ ] A green standing AABB around the camera matches the collision volume (wider than a cube in Z, eyes near the top). In **Aux view**, orbit outside a wall and the box still shows through the world; it follows the main camera as you fly. With **Camera frustum** on, a green translucent pyramid shows the main camera's near/far clip volume from outside; unchecking the box hides it. It does not draw in the main view (the eye sits inside it)
+- [ ] A green standing AABB around the camera matches the collision volume (wider than a cube in Z, eyes near the top). In **Aux view**, orbit outside a wall and the box still shows through the world; it follows the main camera as you fly. Zooming far out still shows the rooms (near/far follow the world AABB). With **Camera frustum** on, a green translucent pyramid shows the main camera's near/far clip volume from outside; unchecking the box hides it. It does not draw in the main view (the eye sits inside it)
 - [ ] **Annotation colors** (View menu) changes those overlay colors in the 3D view; **Reset** restores yellow plane / pink face / white edges / green AABB and frustum
 - [ ] `BspQueryView.*` (path agrees with `classify_point_solid`, owners, subtree flags, nodes in view) and `BspLayout.*` pass
 - [ ] ASCII check reports no hits

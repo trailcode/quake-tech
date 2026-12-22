@@ -2,7 +2,7 @@
 
 <img src="../images/13-csg-brushes.png" alt="13 - CSG brushes: a small world built from brushes" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut13_csg_brushes.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut13_csg_brushes.html)
 
 ## Goal
 
@@ -48,7 +48,7 @@ This closes the loop the way Quake does: brushes in, QBSP-style compile to polyg
 - [ ] `Csg` tests pass: union / intersection / difference volumes, brush reuse, no illegal geometry
 - [ ] The scripted world compiles through the full pipeline; PVS counts and timings are logged
 - [ ] The viewer walks the compiled CSG rooms world with the lesson 11 PVS / frustum / save-load path
-- [ ] **Aux view** **Hidden leaves** draws culled leaves in one adjustable transparent color (default blue). It does not draw in the main view
+- [ ] **Aux view** **Hidden leaves** draws culled leaves in one adjustable transparent color (default blue). **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px) with a separate color. It does not draw in the main view
 
 **WASM**
 

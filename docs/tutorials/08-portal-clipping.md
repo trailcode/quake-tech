@@ -2,7 +2,7 @@
 
 <img src="../images/08-portal-clipping.png" alt="08 - Portal clipping: a clipped portal between rooms" width="768">
 
-[![Run the WASM build](../images/run-wasm-build.png)](https://trailcode.github.io/quake-tech/tut08_portal_clipping.html)
+[<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut08_portal_clipping.html)
 
 ## Goal
 
@@ -49,7 +49,7 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
 - [ ] `Portals` tests pass: counts for hand-built worlds, no portal in solid space, duplicates removed (two rooms + thick doorway -> door-sized portal(s))
 - [ ] Every non-solid leaf has at least one portal in the test world
 - [ ] L locks the current PVS draw set (collision off); L again unlocks; the checkbox matches
-- [ ] **Aux view** **Hidden leaves** draws culled leaves in one adjustable transparent color (default blue). Uncheck to hide. It does not draw in the main view
+- [ ] **Aux view** **Hidden leaves** draws culled leaves in one adjustable transparent color (default blue). Uncheck to hide. **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px). It does not draw in the main view
 
 **WASM**
 
