@@ -65,7 +65,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists |
 | `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists |
 | `view_aux`         | Dockable Earth-only second view of the main draw set                | 04     | exists |
-| `render_sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | exists |
+| `render/sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |
 | `ui_nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | exists |
 
 ## Threading rules

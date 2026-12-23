@@ -39,7 +39,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 
 ## Steps
 
-1. Use the lesson 02 polygon and mesh from `quake-tech-lib`: `#include <geom/polygon.h> // lesson 02` and `#include <geom/mesh.h> // lesson 02`. This lesson does not keep its own copies.
+1. Use the lesson 02 polygon, mesh, and sky from `quake-tech-lib`: `#include <geom/polygon.h> // lesson 02`, `#include <geom/mesh.h> // lesson 02`, and `#include <render/sky.h> // lesson 02`. This lesson does not keep its own copies.
 2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, `classify_point` with `c_plane_epsilon`, and `polygon_contains_point` (`geom/plane.h` / `.cpp`). `polygon_contains_point` is not used in this lesson; later tutorials use it for segment queries and face picking.
 3. Add polygon classification built on point classification (count front / back / on). A vertex on the plane counts for neither side.
 4. Write the failing tests first (`tests/geom_plane_test.cpp`): all front, all back, spanning, coplanar, nearly coplanar, touching from the front.

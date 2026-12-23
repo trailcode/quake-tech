@@ -1,4 +1,4 @@
-#include "render_sky.h"
+#include <render/sky.h> // lesson 02
 
 #include <glm/gtc/matrix_inverse.hpp>
 

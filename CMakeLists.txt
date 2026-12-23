@@ -1,7 +1,7 @@
 # quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
 # Application target `quake-tech` lives in src/. Shared code lives in quake-tech-lib/.
-# Tutorials under tutorials/NN_name/ are self-contained snapshots, except geom modules a later
-# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`).
+# Tutorials under tutorials/NN_name/ are self-contained snapshots, except modules a later
+# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/sky.h>`).
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
 # Emscripten: emdawnwebgpu (requires emsdk >= 4.0.10).
 cmake_minimum_required(VERSION 3.22.0 FATAL_ERROR)
@@ -96,21 +96,25 @@ endif()
 source_group("imgui" FILES ${IMGUI_SRCS})
 
 # ---------------------------------------------------------------------------
-# quake-tech-lib: shared static library. Geom is the first module.
-# Public headers: #include <geom/polygon.h>, #include <geom/mesh.h>, #include <geom/plane.h>
+# quake-tech-lib: shared static library. Geom and the space sky.
+# Public headers: #include <geom/polygon.h>, #include <geom/mesh.h>, #include <geom/plane.h>,
+# #include <render/sky.h>
 # ---------------------------------------------------------------------------
 add_library(quake-tech-lib STATIC
   quake-tech-lib/src/polygon.cpp
   quake-tech-lib/src/mesh.cpp
   quake-tech-lib/src/plane.cpp
+  quake-tech-lib/src/sky.cpp
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
+  quake-tech-lib/include/render/sky.h
 )
 target_include_directories(quake-tech-lib PUBLIC
   ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
   ${CMAKE_SOURCE_DIR}/third_party
 )
+target_link_libraries(quake-tech-lib PUBLIC webgpu)
 target_compile_definitions(quake-tech-lib PUBLIC
   GLM_ENABLE_EXPERIMENTAL
   GLM_FORCE_RADIANS
@@ -127,6 +131,10 @@ source_group("geom" FILES
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
+)
+source_group("render" FILES
+  quake-tech-lib/src/sky.cpp
+  quake-tech-lib/include/render/sky.h
 )
 
 # ---------------------------------------------------------------------------
@@ -247,9 +255,10 @@ endif()
 # Layout of tutorials/<dir>/:
 #   main.cpp, *.cpp, *.h   the lesson's code; main.cpp is the entry point
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
+#   render_sky.*           present only in the lesson that introduces the sky (lesson 02)
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present
 #
-# A geom module a lesson does not store locally comes from quake-tech-lib.
+# A library module a lesson does not store locally comes from quake-tech-lib.
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   cmake_parse_arguments(ARG "" "DOC" "DEFS;PRELOAD" ${ARGN})
 
@@ -262,14 +271,14 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   list(APPEND _hdrs ${_geom_hdrs})
   set(_main "${_dir}/main.cpp")
   list(REMOVE_ITEM _srcs "${_main}")
-  # Link quake-tech-lib when this lesson includes a geom header it does not store itself.
+  # Link quake-tech-lib when this lesson includes a library header it does not store itself.
   set(_use_lib FALSE)
-  file(GLOB _maybe_geom_use "${_dir}/*.h" "${_dir}/*.cpp" "${_dir}/geom/*.h" "${_dir}/geom/*.cpp" "${_dir}/tests/*.cpp")
-  foreach(_f IN LISTS _maybe_geom_use)
-    file(STRINGS "${_f}" _geom_incs REGEX "#include <geom/")
-    foreach(_inc IN LISTS _geom_incs)
-      if(_inc MATCHES "#include <geom/([^>]+)>")
-        if(NOT EXISTS "${_dir}/geom/${CMAKE_MATCH_1}")
+  file(GLOB _maybe_lib_use "${_dir}/*.h" "${_dir}/*.cpp" "${_dir}/geom/*.h" "${_dir}/geom/*.cpp" "${_dir}/tests/*.cpp")
+  foreach(_f IN LISTS _maybe_lib_use)
+    file(STRINGS "${_f}" _lib_incs REGEX "#include <(geom|render)/")
+    foreach(_inc IN LISTS _lib_incs)
+      if(_inc MATCHES "#include <([^>]+)>")
+        if(NOT EXISTS "${_dir}/${CMAKE_MATCH_1}")
           set(_use_lib TRUE)
         endif()
       endif()
@@ -404,7 +413,7 @@ pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brus
                  PRELOAD tutorials/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
-# Application (src/): generator + compile + PVS walk viewer. Geom comes from quake-tech-lib.
+# Application (src/): generator + compile + PVS walk viewer. Geom and the sky come from quake-tech-lib.
 # ---------------------------------------------------------------------------
 file(GLOB _pvs_app_srcs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
 file(GLOB _pvs_app_hdrs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.h")

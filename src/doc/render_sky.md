@@ -1,4 +1,4 @@
-# `render_sky` (`src/render_sky.*`, lessons 02+)
+# `render/sky` (`quake-tech-lib/include/render/sky.h`, `quake-tech-lib/src/sky.cpp`, lessons 02+)
 
 Procedural space backdrop. There are no textures: a fullscreen triangle at the far plane turns each pixel into a world direction (inverse view-projection) and the fragment shader shades that direction.
 
