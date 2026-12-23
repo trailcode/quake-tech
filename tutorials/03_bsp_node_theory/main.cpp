@@ -5,7 +5,7 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 #include "ui_nav_cursor.h"
 #include <geom/plane.h>
 #include <geom/mesh.h> // lesson 02

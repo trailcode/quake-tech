@@ -1,4 +1,4 @@
-# `camera` (`src/camera.*`, lessons 02+)
+# `render/camera` (`quake-tech-lib/include/render/camera.h`, `quake-tech-lib/src/camera.cpp`, lessons 02+)
 
 One camera class for both navigation styles in the project's Z-up, right-handed world.
 

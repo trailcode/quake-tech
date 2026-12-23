@@ -1,6 +1,6 @@
 #include "bsp_compile_leaf.h"
 #include "bsp_query.h"
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 #include "cull_frustum.h"
 #include "portal_build.h"
 #include "pvs_set.h"

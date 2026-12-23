@@ -1,4 +1,4 @@
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>

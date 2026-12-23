@@ -11,7 +11,7 @@
 #include "bsp_layout.h"
 #include "bsp_pick.h"
 #include "bsp_query.h"
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 #include "ui_nav_cursor.h"
 #include <geom/plane.h> // lesson 03
 #include <geom/mesh.h> // lesson 02

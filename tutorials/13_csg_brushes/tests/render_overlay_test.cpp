@@ -1,7 +1,7 @@
 #include "render_overlay.h"
 
 #include "bsp_compile_node.h"
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 #include <geom/plane.h> // lesson 03
 #include "world_test.h"
 

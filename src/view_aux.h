@@ -3,7 +3,7 @@
 // Dockable ImGui pane that shows an offscreen color target. Earth-style orbit only (no FPV).
 // The app draws the same mesh / overlays / fill ranges as the main view into begin_pass / end_pass.
 
-#include "camera.h"
+#include <render/camera.h>
 
 #include <webgpu/webgpu.h>
 

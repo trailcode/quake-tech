@@ -1,4 +1,4 @@
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 
 #include <gtest/gtest.h>
 

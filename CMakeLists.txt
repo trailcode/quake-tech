@@ -1,7 +1,8 @@
 # quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
 # Application target `quake-tech` lives in src/. Shared code lives in quake-tech-lib/.
 # Tutorials under tutorials/NN_name/ are self-contained snapshots, except modules a later
-# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/sky.h>`).
+# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/sky.h>`,
+# `#include <render/camera.h>`).
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
 # Emscripten: emdawnwebgpu (requires emsdk >= 4.0.10).
 cmake_minimum_required(VERSION 3.22.0 FATAL_ERROR)
@@ -96,19 +97,21 @@ endif()
 source_group("imgui" FILES ${IMGUI_SRCS})
 
 # ---------------------------------------------------------------------------
-# quake-tech-lib: shared static library. Geom and the space sky.
+# quake-tech-lib: shared static library. Geom, the space sky, and the camera.
 # Public headers: #include <geom/polygon.h>, #include <geom/mesh.h>, #include <geom/plane.h>,
-# #include <render/sky.h>
+# #include <render/sky.h>, #include <render/camera.h>
 # ---------------------------------------------------------------------------
 add_library(quake-tech-lib STATIC
   quake-tech-lib/src/polygon.cpp
   quake-tech-lib/src/mesh.cpp
   quake-tech-lib/src/plane.cpp
   quake-tech-lib/src/sky.cpp
+  quake-tech-lib/src/camera.cpp
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
   quake-tech-lib/include/render/sky.h
+  quake-tech-lib/include/render/camera.h
 )
 target_include_directories(quake-tech-lib PUBLIC
   ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
@@ -134,7 +137,9 @@ source_group("geom" FILES
 )
 source_group("render" FILES
   quake-tech-lib/src/sky.cpp
+  quake-tech-lib/src/camera.cpp
   quake-tech-lib/include/render/sky.h
+  quake-tech-lib/include/render/camera.h
 )
 
 # ---------------------------------------------------------------------------
@@ -255,7 +260,7 @@ endif()
 # Layout of tutorials/<dir>/:
 #   main.cpp, *.cpp, *.h   the lesson's code; main.cpp is the entry point
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
-#   render_sky.*           present only in the lesson that introduces the sky (lesson 02)
+#   render_sky.*, camera.* present only in the lesson that introduces them (lesson 02)
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present
 #
 # A library module a lesson does not store locally comes from quake-tech-lib.
@@ -413,7 +418,7 @@ pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brus
                  PRELOAD tutorials/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
-# Application (src/): generator + compile + PVS walk viewer. Geom and the sky come from quake-tech-lib.
+# Application (src/): generator + compile + PVS walk viewer. Geom, the sky, and the camera come from quake-tech-lib.
 # ---------------------------------------------------------------------------
 file(GLOB _pvs_app_srcs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
 file(GLOB _pvs_app_hdrs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.h")

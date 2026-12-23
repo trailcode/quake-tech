@@ -1,7 +1,7 @@
 // Tests for the tree viewer helpers in bsp_query.h: camera path, polygon owners, subtree flags, nodes in view.
 
 #include "bsp_query.h"
-#include "camera.h"
+#include <render/camera.h> // lesson 02
 #include "world_test.h"
 
 #include <gtest/gtest.h>

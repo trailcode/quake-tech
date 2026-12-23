@@ -40,7 +40,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | ------------------ | ------------------------------------------------------------------- | ------ | ------ |
 | `main`             | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists |
 | `renderer`         | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists |
-| `camera`           | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | exists |
+| `render/camera`    | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | lib    |
 | `geom/polygon`     | Convex polygon, normal, area, and used_as_splitter                  | 02     | lib    |
 | `geom/mesh`        | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
 | `world_test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | exists |

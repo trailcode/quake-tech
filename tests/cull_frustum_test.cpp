@@ -1,6 +1,6 @@
 #include "cull_frustum.h"
 
-#include "camera.h"
+#include <render/camera.h>
 
 #include <gtest/gtest.h>
 
