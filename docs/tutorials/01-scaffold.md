@@ -48,7 +48,7 @@ third_party/                            imgui (vendored), glm, stb
 web/shell.html                          HTML page template for the WASM build
 ```
 
-The root `CMakeLists.txt` builds each `tutorials/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech_imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
+The root `CMakeLists.txt` builds each `tutorials/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech-imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
 
 ### WebGPU object model in one page
 

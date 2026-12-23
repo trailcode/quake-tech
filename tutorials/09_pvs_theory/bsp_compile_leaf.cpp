@@ -1,7 +1,7 @@
 #include "bsp_compile_leaf.h"
 
 #include "bsp_compile_node.h" // score_splitter: the same score as lesson 04
-#include <geom/plane.h>
+#include <geom/plane.h> // lesson 03
 
 #include <algorithm>
 #include <cassert>

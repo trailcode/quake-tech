@@ -1,4 +1,4 @@
-# Report any non-ASCII characters (codepoint > U+007F) in C/C++ sources under src/, tests/, tutorials/, and libQuakeTech/.
+# Report any non-ASCII characters (codepoint > U+007F) in C/C++ sources under src/, tests/, tutorials/, and quake-tech-lib/.
 # Exits 0 if clean, 1 if any non-ASCII is found (suitable for CI).
 #
 # Usage (from repo root):
@@ -12,7 +12,7 @@ $dirs = @(
   (Join-Path $root "src"),
   (Join-Path $root "tests"),
   (Join-Path $root "tutorials"),
-  (Join-Path $root "libQuakeTech")
+  (Join-Path $root "quake-tech-lib")
 )
 
 $extensions = @("*.cpp", "*.h", "*.hpp", "*.inl")

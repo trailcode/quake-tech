@@ -1,4 +1,4 @@
-# Format C/C++ sources under src/, tests/, tutorials/, and libQuakeTech/ with clang-format.
+# Format C/C++ sources under src/, tests/, tutorials/, and quake-tech-lib/ with clang-format.
 #
 # Usage (from repo root):
 #   .\scripts\format-src.ps1
@@ -48,7 +48,7 @@ $dirs = @(
   (Join-Path $root "src"),
   (Join-Path $root "tests"),
   (Join-Path $root "tutorials"),
-  (Join-Path $root "libQuakeTech")
+  (Join-Path $root "quake-tech-lib")
 )
 
 $files = @()
@@ -58,7 +58,7 @@ foreach ($dir in $dirs) {
 }
 
 if ($files.Count -eq 0) {
-  Write-Host "No C/C++ sources found under src/, tests/, tutorials/, or libQuakeTech/."
+  Write-Host "No C/C++ sources found under src/, tests/, tutorials/, or quake-tech-lib/."
   exit 0
 }
 

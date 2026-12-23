@@ -1,7 +1,7 @@
 # quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
-# Application target `quake-tech` lives in src/. Shared code lives in libQuakeTech/.
+# Application target `quake-tech` lives in src/. Shared code lives in quake-tech-lib/.
 # Tutorials under tutorials/NN_name/ are self-contained snapshots, except geom modules a later
-# lesson already introduced: those come from libQuakeTech (`#include <geom/polygon.h>`).
+# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`).
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
 # Emscripten: emdawnwebgpu (requires emsdk >= 4.0.10).
 cmake_minimum_required(VERSION 3.22.0 FATAL_ERROR)
@@ -96,33 +96,33 @@ endif()
 source_group("imgui" FILES ${IMGUI_SRCS})
 
 # ---------------------------------------------------------------------------
-# libQuakeTech: shared static library. Geom is the first module.
+# quake-tech-lib: shared static library. Geom is the first module.
 # Public headers: #include <geom/polygon.h>, #include <geom/plane.h>
 # ---------------------------------------------------------------------------
-add_library(libQuakeTech STATIC
-  libQuakeTech/src/polygon.cpp
-  libQuakeTech/src/plane.cpp
-  libQuakeTech/include/geom/polygon.h
-  libQuakeTech/include/geom/plane.h
+add_library(quake-tech-lib STATIC
+  quake-tech-lib/src/polygon.cpp
+  quake-tech-lib/src/plane.cpp
+  quake-tech-lib/include/geom/polygon.h
+  quake-tech-lib/include/geom/plane.h
 )
-target_include_directories(libQuakeTech PUBLIC
-  ${CMAKE_SOURCE_DIR}/libQuakeTech/include
+target_include_directories(quake-tech-lib PUBLIC
+  ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
   ${CMAKE_SOURCE_DIR}/third_party
 )
-target_compile_definitions(libQuakeTech PUBLIC
+target_compile_definitions(quake-tech-lib PUBLIC
   GLM_ENABLE_EXPERIMENTAL
   GLM_FORCE_RADIANS
   GLM_FORCE_DEPTH_ZERO_TO_ONE
 )
-set_target_properties(libQuakeTech PROPERTIES FOLDER "libs")
+set_target_properties(quake-tech-lib PROPERTIES FOLDER "libs")
 if(MSVC)
-  target_compile_options(libQuakeTech PRIVATE /EHc /MP)
+  target_compile_options(quake-tech-lib PRIVATE /EHc /MP)
 endif()
 source_group("geom" FILES
-  libQuakeTech/src/polygon.cpp
-  libQuakeTech/src/plane.cpp
-  libQuakeTech/include/geom/polygon.h
-  libQuakeTech/include/geom/plane.h
+  quake-tech-lib/src/polygon.cpp
+  quake-tech-lib/src/plane.cpp
+  quake-tech-lib/include/geom/polygon.h
+  quake-tech-lib/include/geom/plane.h
 )
 
 # ---------------------------------------------------------------------------
@@ -181,25 +181,25 @@ else()
 
   # Shared dependency carrier: Dear ImGui sources plus GLFW, WebGPU, GLM include paths and defines.
   # Every tutorial executable and test executable links it.
-  add_library(quake-tech_imgui STATIC ${IMGUI_SRCS})
-  target_include_directories(quake-tech_imgui PUBLIC ${APP_INCLUDE_DIRS})
-  target_compile_definitions(quake-tech_imgui PUBLIC ${APP_COMPILE_DEFS})
-  target_link_libraries(quake-tech_imgui PUBLIC webgpu)
-  set_target_properties(quake-tech_imgui PROPERTIES FOLDER "libs")
+  add_library(quake-tech-imgui STATIC ${IMGUI_SRCS})
+  target_include_directories(quake-tech-imgui PUBLIC ${APP_INCLUDE_DIRS})
+  target_compile_definitions(quake-tech-imgui PUBLIC ${APP_COMPILE_DEFS})
+  target_link_libraries(quake-tech-imgui PUBLIC webgpu)
+  set_target_properties(quake-tech-imgui PROPERTIES FOLDER "libs")
 
   if(GLFW3_INCLUDE_PATH)
-    target_include_directories(quake-tech_imgui PUBLIC ${GLFW3_INCLUDE_PATH})
+    target_include_directories(quake-tech-imgui PUBLIC ${GLFW3_INCLUDE_PATH})
   endif()
 
   if(NOT MSVC)
-    target_link_libraries(quake-tech_imgui PUBLIC -Wl,--no-as-needed ${GLFW3_LIBRARY} -Wl,--as-needed)
+    target_link_libraries(quake-tech-imgui PUBLIC -Wl,--no-as-needed ${GLFW3_LIBRARY} -Wl,--as-needed)
   else()
-    target_link_libraries(quake-tech_imgui PUBLIC ${GLFW3_LIBRARY})
-    target_compile_options(quake-tech_imgui PRIVATE /EHc /MP)
+    target_link_libraries(quake-tech-imgui PUBLIC ${GLFW3_LIBRARY})
+    target_compile_options(quake-tech-imgui PRIVATE /EHc /MP)
   endif()
 
   if(APPLE)
-    target_link_libraries(quake-tech_imgui PUBLIC
+    target_link_libraries(quake-tech-imgui PUBLIC
       "-framework Cocoa" "-framework IOKit" "-framework CoreVideo" "-framework QuartzCore" "-framework Metal")
   endif()
 
@@ -245,7 +245,7 @@ endif()
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present
 #
-# A lesson with no geom/ sources links libQuakeTech and includes <geom/polygon.h> / <geom/plane.h>.
+# A lesson with no geom/ sources links quake-tech-lib and includes <geom/polygon.h> / <geom/plane.h>.
 # A lesson that still owns geom/ compiles those files and does not link the library.
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   cmake_parse_arguments(ARG "" "DOC" "DEFS;PRELOAD" ${ARGN})
@@ -289,16 +289,16 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
     endif()
     target_link_libraries(${TUT_TARGET} PRIVATE webgpu)
     if(_use_lib)
-      target_link_libraries(${TUT_TARGET} PRIVATE libQuakeTech)
+      target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-lib)
     endif()
     target_copy_webgpu_binaries(${TUT_TARGET})
   else()
     add_executable(${TUT_TARGET} ${_main} ${_srcs} ${_hdrs})
     target_include_directories(${TUT_TARGET} PRIVATE ${_dir})
     target_compile_definitions(${TUT_TARGET} PRIVATE ${ARG_DEFS})
-    target_link_libraries(${TUT_TARGET} PRIVATE quake-tech_imgui)
+    target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-imgui)
     if(_use_lib)
-      target_link_libraries(${TUT_TARGET} PRIVATE libQuakeTech)
+      target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-lib)
     endif()
     target_copy_webgpu_binaries(${TUT_TARGET})
     if(MSVC)
@@ -353,9 +353,9 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
       add_executable(${TUT_TARGET}_tests ${_tests} ${_srcs} ${_hdrs})
       target_include_directories(${TUT_TARGET}_tests PRIVATE ${_dir})
       target_compile_definitions(${TUT_TARGET}_tests PRIVATE ${ARG_DEFS} PVS_TUTORIAL_DIR="${_dir}")
-      target_link_libraries(${TUT_TARGET}_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech_imgui)
+      target_link_libraries(${TUT_TARGET}_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech-imgui)
       if(_use_lib)
-        target_link_libraries(${TUT_TARGET}_tests PRIVATE libQuakeTech)
+        target_link_libraries(${TUT_TARGET}_tests PRIVATE quake-tech-lib)
       endif()
       if(MSVC)
         target_compile_options(${TUT_TARGET}_tests PRIVATE /EHc /MP)
@@ -404,7 +404,7 @@ pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brus
                  PRELOAD tutorials/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
-# Application (src/): generator + compile + PVS walk viewer. Geom comes from libQuakeTech.
+# Application (src/): generator + compile + PVS walk viewer. Geom comes from quake-tech-lib.
 # ---------------------------------------------------------------------------
 file(GLOB _pvs_app_srcs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
 file(GLOB _pvs_app_hdrs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.h")
@@ -418,13 +418,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
   target_compile_options(quake-tech PRIVATE "${EMGUI_EMSCRIPTEN_GLFW3}")
   target_link_options(quake-tech PRIVATE ${_em_common_link})
   target_link_options(quake-tech PRIVATE "--preload-file=${CMAKE_SOURCE_DIR}/data/test_world.pvsb@/worlds/test_world.pvsb")
-  target_link_libraries(quake-tech PRIVATE webgpu libQuakeTech)
+  target_link_libraries(quake-tech PRIVATE webgpu quake-tech-lib)
   target_copy_webgpu_binaries(quake-tech)
 else()
   add_executable(quake-tech ${_pvs_app_main} ${_pvs_app_srcs} ${_pvs_app_hdrs})
   target_include_directories(quake-tech PRIVATE ${CMAKE_SOURCE_DIR}/src)
   target_compile_definitions(quake-tech PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
-  target_link_libraries(quake-tech PRIVATE quake-tech_imgui libQuakeTech)
+  target_link_libraries(quake-tech PRIVATE quake-tech-imgui quake-tech-lib)
   target_copy_webgpu_binaries(quake-tech)
   if(MSVC)
     target_compile_options(quake-tech PRIVATE /EHc /MP)
@@ -451,7 +451,7 @@ else()
     add_executable(quake-tech_tests ${_pvs_app_tests} ${_pvs_app_srcs} ${_pvs_app_hdrs})
     target_include_directories(quake-tech_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_compile_definitions(quake-tech_tests PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
-    target_link_libraries(quake-tech_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech_imgui libQuakeTech)
+    target_link_libraries(quake-tech_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech-imgui quake-tech-lib)
     if(MSVC)
       target_compile_options(quake-tech_tests PRIVATE /EHc /MP)
     endif()

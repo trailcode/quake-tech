@@ -13,7 +13,7 @@
 // front list, one facing the other way goes to the back list.
 
 #include "bsp_leaf_tree.h"
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 
 #include <cstddef>
 #include <string>

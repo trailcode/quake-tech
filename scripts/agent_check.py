@@ -2,7 +2,7 @@
 """One post-edit quality check for agents and the IDE.
 
 Runs in a single Python process (no PowerShell):
-  - 7-bit ASCII in C/C++ under src/, tests/, tutorials/, and libQuakeTech/ (or given paths)
+  - 7-bit ASCII in C/C++ under src/, tests/, tutorials/, and quake-tech-lib/ (or given paths)
   - Markdown table alignment --check when .md paths are given
   - Optional: code_style_check.py (vertical rhythm) with --style
 
@@ -13,7 +13,7 @@ Usage (from repo root):
   python scripts/agent_check.py --style src/csg_world.cpp
   python scripts/code_style_check.py src/csg_world.cpp
 
-Default paths: src/, tests/, tutorials/, and libQuakeTech/. Pass the files you just edited so
+Default paths: src/, tests/, tutorials/, and quake-tech-lib/. Pass the files you just edited so
 the report stays small. Exit 1 if any check fails.
 """
 
@@ -102,8 +102,8 @@ def main() -> int:
         "paths",
         nargs="*",
         type=Path,
-        default=[root / "src", root / "tests", root / "tutorials", root / "libQuakeTech"],
-        help="Files or directories you edited (default: src/, tests/, tutorials/, libQuakeTech/)",
+        default=[root / "src", root / "tests", root / "tutorials", root / "quake-tech-lib"],
+        help="Files or directories you edited (default: src/, tests/, tutorials/, quake-tech-lib/)",
     )
     ap.add_argument(
         "--style",
@@ -118,7 +118,7 @@ def main() -> int:
         (root / "src").resolve(),
         (root / "tests").resolve(),
         (root / "tutorials").resolve(),
-        (root / "libQuakeTech").resolve(),
+        (root / "quake-tech-lib").resolve(),
     }
     md_paths: list[Path] = []
     for p in paths:

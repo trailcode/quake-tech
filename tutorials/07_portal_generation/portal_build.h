@@ -7,8 +7,8 @@
 // openings between empty leaves remain.
 
 #include "bsp_leaf_tree.h"
-#include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/plane.h> // lesson 03
+#include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>
 

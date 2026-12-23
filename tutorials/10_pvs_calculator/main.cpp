@@ -12,8 +12,8 @@
 #include "bsp_query.h"
 #include "camera.h"
 #include "ui_nav_cursor.h"
-#include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/plane.h> // lesson 03
+#include <geom/polygon.h> // lesson 02
 #include "portal_build.h"
 #include "pvs_calc.h"
 #include "pvs_set.h"

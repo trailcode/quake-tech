@@ -8,8 +8,8 @@
 //   - Leaves hang off a node's front only. A node's back is a node or solid. The types allow more, so the compiler
 //     (lesson 06) and the validator enforce this rule.
 
-#include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/plane.h> // lesson 03
+#include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>
 

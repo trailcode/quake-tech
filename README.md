@@ -190,7 +190,7 @@ cmake/modules/    FindGLFW3 (native)
 data/             Runtime data (`test_world.pvsb` compiled rooms world)
 docs/             C++ and Markdown style guides; docs/tutorials/ BSP/PVS lessons
 scripts/          format-src.* (clang-format); check-nonascii-src.* (ASCII check; see docs/code_style.md)
-libQuakeTech/     Shared static library (geom for now): `#include <geom/polygon.h>`
+quake-tech-lib/   Shared static library (geom for now): `#include <geom/polygon.h>`
 src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)
 src/doc/plans/    Open technical plans (see that folder's README)
@@ -206,7 +206,7 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 ### Tutorial projects
 
-Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Geom modules stay in the lesson that introduces or changes them (`geom/polygon.*`, `geom/plane.*`). Later lessons include `<geom/polygon.h>` and `<geom/plane.h>` and link `libQuakeTech`. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
+Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Geom modules stay in the lesson that introduces or changes them (`geom/polygon.*`, `geom/plane.*`). Later lessons include `<geom/polygon.h>` and `<geom/plane.h>` and link `quake-tech-lib`; those includes name the lesson that introduced the header. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
 
 | Folder                                | Executable                    | Tests                               | Lesson                                           |
 | ------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |
@@ -224,7 +224,7 @@ Each tutorial is a snapshot of the code at the end of that lesson. A tutorial fo
 | `tutorials/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
 | `tutorials/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |
 
-Shared pieces: `quake-tech_imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tutorials` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
+Shared pieces: `quake-tech-imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tutorials` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
 
 Architecture (planned modules, compile and render pipeline): [src/doc/architecture.md](src/doc/architecture.md) (`arch`).
 

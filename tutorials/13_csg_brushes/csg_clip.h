@@ -6,7 +6,7 @@
 #include "csg_bool.h"
 #include "csg_brush.h"
 #include "csg_fixture.h"
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 
 #include <cstdint>
 #include <vector>

@@ -9,7 +9,7 @@
 
 #include "bsp_leaf_tree.h"
 #include "cull_frustum.h"
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 #include "portal_build.h"
 #include "pvs_set.h"
 
