@@ -41,8 +41,8 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `main`             | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists |
 | `renderer`         | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists |
 | `camera`           | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | exists |
-| `geom/polygon`     | Convex polygon and its normal                                       | 02     | lib    |
-| `geom/mesh`        | Vertex, Mesh, fan triangles, edge list, mesh build                  | 02     | lib    |
+| `geom/polygon`     | Convex polygon, normal, area, and used_as_splitter                  | 02     | lib    |
+| `geom/mesh`        | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
 | `world_test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | exists |
 | `geom/plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
 | `bsp_compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | exists |

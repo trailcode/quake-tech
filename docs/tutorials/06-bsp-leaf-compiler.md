@@ -17,9 +17,9 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
 ## You will build
 
 - `bsp_compile_leaf.h/.cpp`: the leaf compiler, the splitter choice that skips used polygons, and `validate_bsp_leaf`.
-- `used_as_splitter` on `Convex_polygon`. `split_polygon` copies it to both pieces.
+- `used_as_splitter` on `Convex_polygon`, from the library polygon. The library `split_polygon` already copies it to both pieces.
 - `bsp_query` leaf overloads: `bsp_find_leaf`, `classify_point_solid`, and `line_of_sight_clear` on the leaf tree. Each one checks the child kind before it moves.
-- `render_world.h/.cpp`: one triangle index range per leaf (`leaf_index_ranges`), and a debug color per leaf (`leaf_debug_color`, `leaf_polygons`).
+- `render_world.h/.cpp`: one triangle index range per leaf (`leaf_index_ranges`), using `Index_range` from the library mesh, and a debug color per leaf (`leaf_debug_color`, `leaf_polygons`).
 - `Renderer::draw` takes optional index ranges, so a leaf draws with one call.
 - Viewer: the leaf view is on by default, with a "Color by leaf" toggle. Collision and the leaf line-of-sight readout use the leaf tree. The node tree stays as the oracle. **L** (or "Lock render set") freezes the current per-leaf draw ranges and turns collision off until unlocked. Native builds persist ImGui windows (`imgui.ini`) and viewer checkboxes (`viewer.ini`) next to the exe. The lesson 04 highlights work in both views, because they are overlays drawn after the scene: hovering a node in the BSP tree window draws its splitting plane as a translucent quad, and with the mouse free (Esc) the face under the cursor gets a pink fill and a white outline, with its node ringed in the tree. In the leaf view the picked face is still a piece of the node tree's polygons, so its edges can differ from the leaf pieces under it. **Annotation colors** (View menu) still picks those overlay colors.
 - Tests: `BspLeaf.*` (validity, surface kept, used flags, splitter choice), `BspLeafQuery.*` (agreement with the node tree on random points and segments, and the leaf that holds a point really contains it), and `RenderWorld.*` (ranges tile the index list and reference only their own leaf's vertices; neighbouring leaf colors differ).
@@ -38,11 +38,11 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
 
 ## Steps
 
-1. Add `used_as_splitter` to `Convex_polygon`, and make `split_polygon` copy it to both pieces. Test it first (`GeomPlane.SplitPiecesInheritTheUsedFlag`).
+1. Use the lesson 02 polygon from `quake-tech-lib` (`#include <geom/polygon.h> // lesson 02`). `used_as_splitter` is already on that polygon. Use the lesson 03 plane (`#include <geom/plane.h> // lesson 03`); its `split_polygon` already copies the flag to both pieces. Test it first (`GeomPlane.SplitPiecesInheritTheUsedFlag`). This lesson does not keep its own polygon or plane.
 2. Write the splitter-choice tests (`BspLeaf.ChooseSplitter*`), then `choose_leaf_splitter`, then the compiler.
 3. Write `validate_bsp_leaf` (reachability, leaves on fronts only, polygon ownership, used flags, convexity, stats) and run it on the test world at three balance weights.
 4. Add the leaf queries. Test them against the node tree, which is the oracle from lesson 04.
-5. Add `render_world` (per-leaf ranges, debug colors) and test the ranges.
+5. Use the lesson 02 mesh from `quake-tech-lib` (`#include <geom/mesh.h> // lesson 02`). `Index_range` is already on that mesh. Add `render_world` (per-leaf ranges, debug colors) and test the ranges. This lesson does not keep its own mesh.
 6. Wire the viewer: leaf view, color by leaf, leaf collision, and the leaf readouts.
 
 ## Check yourself

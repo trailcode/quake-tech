@@ -13,8 +13,8 @@
 #include "bsp_query.h"
 #include "camera.h"
 #include "ui_nav_cursor.h"
-#include <geom/plane.h>
-#include <geom/mesh.h>
+#include <geom/plane.h> // lesson 03
+#include <geom/mesh.h> // lesson 02
 #include "render_overlay.h"
 #include "render_world.h"
 #include "renderer.h"

@@ -7,7 +7,7 @@
 // contiguous run of the index list, and a leaf draws with one call (Renderer::draw with fill_ranges).
 
 #include "bsp_leaf_tree.h"
-#include <geom/mesh.h>
+#include <geom/mesh.h> // lesson 02
 
 #include <glm/glm.hpp>
 
