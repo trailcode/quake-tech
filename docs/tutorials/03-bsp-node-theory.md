@@ -35,13 +35,13 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 - **Legal geometry.** Front faces point into empty space, and empty space is on the front of every face that bounds it. This is why polygon winding and normals matter.
 - **Indexed triangles.** The compiler uses whole convex polygons; convert to indexed triangle lists only when preparing GPU buffers.
 - **Precision.** Points that are almost on a plane must be treated as on it, or splits explode into slivers. Choose one epsilon policy and keep it central.
-  This project's choice (recorded in `geom_plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike. If lesson 04 or later produces sliver polygons, revisit with `double`.
+  This project's choice (recorded in `geom/plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike. If lesson 04 or later produces sliver polygons, revisit with `double`.
 - **Newell's method.** The normal as a sum over all edges: `n.x += (a.y - b.y) * (a.z + b.z)` and the cyclic equivalents. Its length is twice the polygon area and its direction does not depend on which vertex comes first, unlike the three-point cross product from lesson 02.
 
 ## Steps
 
-1. Switch `Convex_polygon::normal()` to Newell's method and add `area()` (`geom_polygon.cpp`). Add a test with collinear leading vertices first.
-2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, and `classify_point` with `c_plane_epsilon` (`geom_plane.h` / `.cpp`).
+1. Switch `Convex_polygon::normal()` to Newell's method and add `area()` (`geom/polygon.cpp`). Add a test with collinear leading vertices first.
+2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, and `classify_point` with `c_plane_epsilon` (`geom/plane.h` / `.cpp`).
 3. Add polygon classification built on point classification (count front / back / on). A vertex on the plane counts for neither side.
 4. Write the failing tests first (`tests/geom_plane_test.cpp`): all front, all back, spanning, coplanar, nearly coplanar, touching from the front.
 5. Implement `split_polygon`; assert the two pieces have the original area (within tolerance), keep the winding, and share the split edge.

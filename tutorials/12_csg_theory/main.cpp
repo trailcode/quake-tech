@@ -11,8 +11,8 @@
 #include "csg_clip_convex.h"
 #include "csg_fixture.h"
 #include "csg_shape.h"
-#include "geom_plane.h"
-#include "geom_polygon.h"
+#include <geom/plane.h>
+#include <geom/polygon.h>
 #include "renderer.h"
 
 #include "imgui.h"

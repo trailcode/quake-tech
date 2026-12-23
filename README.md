@@ -190,6 +190,7 @@ cmake/modules/    FindGLFW3 (native)
 data/             Runtime data (`test_world.pvsb` compiled rooms world)
 docs/             C++ and Markdown style guides; docs/tutorials/ BSP/PVS lessons
 scripts/          format-src.* (clang-format); check-nonascii-src.* (ASCII check; see docs/code_style.md)
+libQuakeTech/     Shared static library (geom for now): `#include <geom/polygon.h>`
 src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)
 src/doc/plans/    Open technical plans (see that folder's README)
@@ -205,7 +206,7 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 ### Tutorial projects
 
-Each tutorial is a self-contained snapshot of the code at the end of that lesson, so you can diff lesson N against N-1. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
+Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Geom modules stay in the lesson that introduces or changes them (`geom/polygon.*`, `geom/plane.*`). Later lessons include `<geom/polygon.h>` and `<geom/plane.h>` and link `libQuakeTech`. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
 
 | Folder                                | Executable                    | Tests                               | Lesson                                           |
 | ------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |

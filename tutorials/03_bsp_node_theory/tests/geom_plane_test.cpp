@@ -1,6 +1,6 @@
-#include "geom_plane.h"
+#include <geom/plane.h>
 
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 #include "world_test.h"
 
 #include <gtest/gtest.h>

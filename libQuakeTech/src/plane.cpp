@@ -1,4 +1,4 @@
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <cassert>
 #include <cmath>

@@ -1,6 +1,6 @@
 #include "pvs_calc.h"
 
-#include "geom_plane.h"
+#include <geom/plane.h>
 #include "pvs_encode_rle.h"
 
 #include <algorithm>

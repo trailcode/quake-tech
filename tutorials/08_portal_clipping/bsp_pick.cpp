@@ -1,6 +1,6 @@
 #include "bsp_pick.h"
 
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <cassert>
 #include <limits>

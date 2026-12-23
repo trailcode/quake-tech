@@ -1,7 +1,7 @@
 #include "csg_shape.h"
 
 #include "csg_fixture.h"
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <algorithm>
 #include <cmath>

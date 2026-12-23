@@ -4,7 +4,7 @@
 // these fragment lists, volumes, and surface areas. Pure CPU.
 
 #include "csg_bool.h"
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 
 #include <glm/glm.hpp>
 

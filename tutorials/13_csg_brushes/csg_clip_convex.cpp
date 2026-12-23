@@ -1,6 +1,6 @@
 #include "csg_clip_convex.h"
 
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <algorithm>
 #include <vector>

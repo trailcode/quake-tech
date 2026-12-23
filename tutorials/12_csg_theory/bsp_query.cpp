@@ -1,6 +1,6 @@
 #include "bsp_query.h"
 
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <cmath>
 

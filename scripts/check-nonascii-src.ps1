@@ -1,4 +1,4 @@
-# Report any non-ASCII characters (codepoint > U+007F) in C/C++ sources under src/, tests/, and tutorials/.
+# Report any non-ASCII characters (codepoint > U+007F) in C/C++ sources under src/, tests/, tutorials/, and libQuakeTech/.
 # Exits 0 if clean, 1 if any non-ASCII is found (suitable for CI).
 #
 # Usage (from repo root):
@@ -11,7 +11,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $dirs = @(
   (Join-Path $root "src"),
   (Join-Path $root "tests"),
-  (Join-Path $root "tutorials")
+  (Join-Path $root "tutorials"),
+  (Join-Path $root "libQuakeTech")
 )
 
 $extensions = @("*.cpp", "*.h", "*.hpp", "*.inl")

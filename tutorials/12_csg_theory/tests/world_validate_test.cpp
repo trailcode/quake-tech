@@ -1,5 +1,5 @@
 #include "bsp_compile_leaf.h"
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 #include "render_overlay.h"
 #include "world_test.h"
 #include "world_validate.h"

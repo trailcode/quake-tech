@@ -10,10 +10,10 @@
 //   - Revisit (double precision for the compiler) if lesson 04 or later produces sliver polygons.
 //
 // Plane equation: dot(normal, p) == distance. Positive signed distance is the front side.
-// On-plane polygons: partition_polygons reports them separately. The lesson 04 compiler keeps the ones that
-// face the same way as the splitter in the node and sends the opposite-facing ones to the back list.
+// On-plane polygons: partition_polygons reports them separately; callers that need two lists send
+// them to the front list (lesson 05 refines this using normals).
 
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 
 #include <glm/glm.hpp>
 
@@ -50,10 +50,6 @@ Plane plane_from_polygon(const Convex_polygon& polygon);
 
 // Plane through `point` with the given normal (normalized here; must be non-zero).
 Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal);
-
-// True if `point` (assumed to lie on the polygon's plane) is inside the polygon or within `epsilon` of its edge.
-// Used by the segment query: a segment that crosses a node plane inside a node polygon hits a wall.
-bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon = c_plane_epsilon);
 
 // Same plane, front and back swapped.
 Plane flip_plane(const Plane& plane);

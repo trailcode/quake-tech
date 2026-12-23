@@ -2,7 +2,7 @@
 
 #include <webgpu/webgpu.h>
 
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 #include "render_sky.h"
 
 #include <glm/glm.hpp>

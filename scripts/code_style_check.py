@@ -1440,8 +1440,8 @@ def main() -> int:
         "paths",
         nargs="*",
         type=Path,
-        default=[root / "src", root / "tests", root / "tutorials"],
-        help="Files or directories (default: src/, tests/, tutorials/)",
+        default=[root / "src", root / "tests", root / "tutorials", root / "libQuakeTech"],
+        help="Files or directories (default: src/, tests/, tutorials/, libQuakeTech/)",
     )
     ap.add_argument(
         "--rule",

@@ -2,7 +2,7 @@
 
 #include "bsp_compile_node.h"
 #include "camera.h"
-#include "geom_plane.h"
+#include <geom/plane.h>
 #include "world_test.h"
 
 #include <gtest/gtest.h>

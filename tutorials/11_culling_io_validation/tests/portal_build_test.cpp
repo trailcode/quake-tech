@@ -2,7 +2,7 @@
 
 #include "bsp_compile_leaf.h"
 #include "bsp_query.h"
-#include "geom_plane.h"
+#include <geom/plane.h>
 #include "render_overlay.h"
 #include "world_test.h"
 

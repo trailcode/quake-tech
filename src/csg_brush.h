@@ -4,7 +4,7 @@
 // Face normals point into empty. Bake any transform into face vertices before compiling the tree.
 
 #include "bsp_compile_node.h"
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 
 #include <glm/glm.hpp>
 

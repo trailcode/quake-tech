@@ -1,7 +1,7 @@
 #include "bsp_compile_leaf.h"
 #include "bsp_query.h"
-#include "geom_plane.h"
-#include "geom_polygon.h"
+#include <geom/plane.h>
+#include <geom/polygon.h>
 #include "portal_build.h"
 #include "pvs_calc.h"
 #include "pvs_encode_rle.h"

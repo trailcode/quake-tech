@@ -9,8 +9,8 @@
 // An AABB is kept when it is not fully behind any frustum plane (conservative: a box that straddles a plane
 // stays). The test uses the box's positive vertex for the plane normal.
 
-#include "geom_plane.h"
-#include "geom_polygon.h"
+#include <geom/plane.h>
+#include <geom/polygon.h>
 
 #include <glm/glm.hpp>
 

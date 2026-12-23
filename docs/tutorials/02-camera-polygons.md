@@ -23,7 +23,7 @@ This lesson also makes two decisions that are expensive to change later:
 
 ## You will build
 
-- Z-up, right-handed world coordinates, documented in `geom_polygon.h`
+- Z-up, right-handed world coordinates, documented in `geom/polygon.h`
 - A depth texture on the surface render pass, recreated on resize
 - `Convex_polygon`: a convex polygon (ordered vertices, a color, and a normal), a fan triangulation into an index list, and an edge list for wireframe
 - `camera`: free mouse uses Google Earth-style orbit (LMB), pan (RMB), and zoom (wheel / W / S) toward the orbit pivot; double-click enters FPV mouse look and WASD fly; Doom / Quake arrow keys (Up / Down move, Left / Right turn, Alt strafes, Page Up / Page Down look, End levels); Shift to go faster; Esc leaves FPV; a crosshair marks the view center while the mouse is captured
@@ -52,7 +52,7 @@ This lesson also makes two decisions that are expensive to change later:
 | Yaw        | Rotation about +Z; yaw 0 looks along +X                                   |
 | Pitch      | Rotation about the camera's right axis; clamp to plus or minus 89 degrees |
 
-Record these in `src/geom_polygon.h` as a comment and in [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md). Later lessons assume them.
+Record these in `geom/polygon.h` as a comment and in [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md). Later lessons assume them.
 
 ### Depth range
 
@@ -153,7 +153,7 @@ Base doorway world: 20 polygons. Full test world with pillars: 32 polygons (64 t
 
 ### 1. Record the coordinate convention
 
-Write the table from the Concepts section into `src/geom_polygon.h` as a comment. Add the same sentence to `src/doc/plans/bsp-pipeline.md` under "Coordinate system", marked decided. Keep the file ASCII-only.
+Write the table from the Concepts section into `geom/polygon.h` as a comment. Add the same sentence to `src/doc/plans/bsp-pipeline.md` under "Coordinate system", marked decided. Keep the file ASCII-only.
 
 ### 2. Define the depth range
 
@@ -161,7 +161,7 @@ Add `GLM_FORCE_DEPTH_ZERO_TO_ONE` to the `DEFS` of the tutorial in `CMakeLists.t
 
 ### 3. Write `Convex_polygon` with a test first
 
-In `src/geom_polygon.h` / `.cpp`:
+In `geom/polygon.h` / `.cpp`:
 
 - `Convex_polygon` with `std::vector<glm::vec3> vertices` and a `glm::vec3 normal()` accessor
 - `triangulate_fan(vertex_count)` that returns indices `(0, i, i+1)`

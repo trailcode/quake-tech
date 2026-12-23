@@ -5,7 +5,7 @@
 // so wall volume stays solid and portals shrink to the opening.
 
 #include "csg_brush.h"
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 
 #include <glm/glm.hpp>
 

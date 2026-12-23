@@ -12,8 +12,8 @@
 #include "bsp_query.h"
 #include "camera.h"
 #include "ui_nav_cursor.h"
-#include "geom_plane.h"
-#include "geom_polygon.h"
+#include <geom/plane.h>
+#include <geom/polygon.h>
 #include "render_overlay.h"
 #include "renderer.h"
 #include "ui_bsp_tree.h"

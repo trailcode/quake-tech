@@ -2,7 +2,7 @@
 """One post-edit quality check for agents and the IDE.
 
 Runs in a single Python process (no PowerShell):
-  - 7-bit ASCII in C/C++ under src/, tests/, and tutorials/ (or given paths)
+  - 7-bit ASCII in C/C++ under src/, tests/, tutorials/, and libQuakeTech/ (or given paths)
   - Markdown table alignment --check when .md paths are given
   - Optional: code_style_check.py (vertical rhythm) with --style
 
@@ -13,7 +13,7 @@ Usage (from repo root):
   python scripts/agent_check.py --style src/csg_world.cpp
   python scripts/code_style_check.py src/csg_world.cpp
 
-Default paths: src/, tests/, and tutorials/. Pass the files you just edited so
+Default paths: src/, tests/, tutorials/, and libQuakeTech/. Pass the files you just edited so
 the report stays small. Exit 1 if any check fails.
 """
 
@@ -102,8 +102,8 @@ def main() -> int:
         "paths",
         nargs="*",
         type=Path,
-        default=[root / "src", root / "tests", root / "tutorials"],
-        help="Files or directories you edited (default: src/, tests/, tutorials/)",
+        default=[root / "src", root / "tests", root / "tutorials", root / "libQuakeTech"],
+        help="Files or directories you edited (default: src/, tests/, tutorials/, libQuakeTech/)",
     )
     ap.add_argument(
         "--style",
@@ -114,7 +114,12 @@ def main() -> int:
     paths = [p if p.is_absolute() else (Path.cwd() / p) for p in args.paths]
 
     cpp_files = code_style_check.iter_cpp_files(paths)
-    cpp_roots = {(root / "src").resolve(), (root / "tests").resolve(), (root / "tutorials").resolve()}
+    cpp_roots = {
+        (root / "src").resolve(),
+        (root / "tests").resolve(),
+        (root / "tutorials").resolve(),
+        (root / "libQuakeTech").resolve(),
+    }
     md_paths: list[Path] = []
     for p in paths:
         if p.is_file() and p.suffix.lower() == ".md":

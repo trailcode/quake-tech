@@ -1,4 +1,4 @@
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <cassert>
 #include <cmath>
@@ -31,27 +31,6 @@ Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal)
   plane.normal   = glm::normalize(normal);
   plane.distance = glm::dot(plane.normal, point);
   return plane;
-}
-
-bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon)
-{
-  const glm::vec3 n     = polygon.normal();
-  const size_t    count = polygon.vertices.size();
-  for (size_t i = 0; i < count; ++i)
-  {
-    const glm::vec3& a    = polygon.vertices[i];
-    const glm::vec3& b    = polygon.vertices[(i + 1) % count];
-    const glm::vec3  edge = b - a;
-    const float      len  = glm::length(edge);
-    if (len < 1e-6f)
-      continue; // duplicate vertex: no edge to test
-
-    // For counterclockwise winding seen from the normal, the polygon interior is to the left of each edge.
-    const glm::vec3 inward = glm::cross(n, edge) / len;
-    if (glm::dot(inward, point - a) < -epsilon)
-      return false;
-  }
-  return true;
 }
 
 Plane flip_plane(const Plane& plane)
@@ -97,9 +76,6 @@ Polygon_split split_polygon(const Plane& plane, const Convex_polygon& polygon, f
   Polygon_split result;
   result.front.color = polygon.color;
   result.back.color  = polygon.color;
-  // Both pieces lie in the same polygon's region, so both inherit "used" (lesson 06).
-  result.front.used_as_splitter = polygon.used_as_splitter;
-  result.back.used_as_splitter  = polygon.used_as_splitter;
 
   const size_t count = polygon.vertices.size();
   for (size_t i = 0; i < count; ++i)

@@ -1,4 +1,4 @@
-#include "geom_plane.h"
+#include <geom/plane.h>
 
 #include <cassert>
 #include <cmath>
@@ -97,9 +97,6 @@ Polygon_split split_polygon(const Plane& plane, const Convex_polygon& polygon, f
   Polygon_split result;
   result.front.color = polygon.color;
   result.back.color  = polygon.color;
-  // Both pieces lie in the same polygon's region, so both inherit "used" (lesson 06).
-  result.front.used_as_splitter = polygon.used_as_splitter;
-  result.back.used_as_splitter  = polygon.used_as_splitter;
 
   const size_t count = polygon.vertices.size();
   for (size_t i = 0; i < count; ++i)

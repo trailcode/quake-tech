@@ -6,7 +6,7 @@
 
 #include "camera.h"
 #include "ui_nav_cursor.h"
-#include "geom_polygon.h"
+#include <geom/polygon.h>
 #include "renderer.h"
 #include "world_test.h"
 
