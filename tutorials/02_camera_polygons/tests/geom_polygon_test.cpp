@@ -4,6 +4,8 @@
 
 #include <glm/glm.hpp>
 
+#include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <utility>
 
@@ -107,4 +109,36 @@ TEST(GeomPolygon, VertexLayoutIs36Bytes)
   EXPECT_EQ(sizeof(Vertex), 36u);
   EXPECT_EQ(offsetof(Vertex, color), 12u);
   EXPECT_EQ(offsetof(Vertex, normal), 24u);
+}
+
+TEST(GeomPolygon, NormalSurvivesCollinearLeadingVertices)
+{
+  // First three vertices are collinear, which a three-point cross product cannot handle. Split pieces can look like this.
+  Convex_polygon p = make_polygon({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {2, 1, 0}, {0, 1, 0}});
+  const glm::vec3 n = p.normal();
+  EXPECT_NEAR(n.z, 1.0f, 1e-6f);
+  EXPECT_NEAR(p.area(), 2.0f, 1e-6f);
+}
+
+TEST(GeomPolygon, NormalIgnoresWhichVertexComesFirst)
+{
+  Convex_polygon p = make_polygon({{0, 0, 0}, {2, 0, 1}, {2, 3, 1}, {0, 3, 0}}); // tilted plane
+  const glm::vec3 n0 = p.normal();
+  std::rotate(p.vertices.begin(), p.vertices.begin() + 2, p.vertices.end());
+  const glm::vec3 n1 = p.normal();
+  EXPECT_LT(glm::length(n0 - n1), 1e-6f);
+}
+
+TEST(GeomPolygon, FarAxisAlignedWallKeepsAnAxisNormal)
+{
+  // A 50-room world puts walls near x = 287 m. Newell on those absolute coordinates used to tilt this
+  // normal by about 5e-5, enough for a later split to shave a sliver off the neighboring ceiling.
+  Convex_polygon  wall = make_polygon({{287.25f, 117.191200f, 5.125000f},
+                                       {287.25f, 117.191200f, 5.465909f},
+                                       {287.25f, 117.470596f, 5.295457f},
+                                       {287.25f, 117.470596f, 5.125000f}});
+  const glm::vec3 n    = wall.normal();
+  EXPECT_NEAR(std::abs(n.x), 1.0f, 1e-6f);
+  EXPECT_NEAR(n.y, 0.0f, 1e-6f);
+  EXPECT_NEAR(n.z, 0.0f, 1e-6f);
 }

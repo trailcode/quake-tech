@@ -13,8 +13,8 @@ Read first:
 
 Goal:
 - New folder tutorials/03_bsp_node_theory/ = copy of tutorials/02_camera_polygons/ plus this phase; add pvs_add_tutorial(03_bsp_node_theory tut03_bsp_node_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut03_bsp_node_theory_tests
-- geom_polygon: switch Convex_polygon::normal() to Newell's method (first vertices may be collinear after a split); add area()
-- geom_plane: Plane, signed distance, classify_point (front / back / on) with one central epsilon
+- geom/polygon and geom/mesh: reuse the lesson 02 modules from quake-tech-lib (`#include <geom/polygon.h> // lesson 02`); do not keep local copies
+- geom/plane: Plane, signed distance, classify_point (front / back / on) with one central epsilon, and polygon_contains_point (unused in this lesson; later tutorials use it)
 - classify_polygon: front / back / on / spanning
 - split_polygon: front and back pieces; new vertices on the plane; interpolate per-vertex data when it exists (polygons carry one flat color today, so copy it); preserve winding and the "used as splitter" flag copy hook
 - partition_polygons: front / back / on lists, spanning polygons split; reports split_count

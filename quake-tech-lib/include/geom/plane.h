@@ -52,7 +52,7 @@ Plane plane_from_polygon(const Convex_polygon& polygon);
 Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal);
 
 // True if `point` (assumed to lie on the polygon's plane) is inside the polygon or within `epsilon` of its edge.
-// Used by the segment query: a segment that crosses a node plane inside a node polygon hits a wall.
+// Later tutorials use this for segment queries: a segment that crosses a node plane inside a node polygon hits a wall.
 bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon = c_plane_epsilon);
 
 // Same plane, front and back swapped.

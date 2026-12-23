@@ -13,7 +13,7 @@
 // On-plane polygons: partition_polygons reports them separately; callers that need two lists send
 // them to the front list (lesson 05 refines this using normals).
 
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>
 
@@ -50,6 +50,10 @@ Plane plane_from_polygon(const Convex_polygon& polygon);
 
 // Plane through `point` with the given normal (normalized here; must be non-zero).
 Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal);
+
+// True if `point` (assumed to lie on the polygon's plane) is inside the polygon or within `epsilon` of its edge.
+// Later tutorials use this for segment queries: a segment that crosses a node plane inside a node polygon hits a wall.
+bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon = c_plane_epsilon);
 
 // Same plane, front and back swapped.
 Plane flip_plane(const Plane& plane);

@@ -9,7 +9,7 @@ You are working on pvs. This chat is PHASE 04 only.
 
 Read first:
 - agents/reproduce/00-overview.md, _dual-target.md, 04-bsp-node-compiler.md
-- tutorials/03_bsp_node_theory/geom_plane.h, src/doc/architecture.md
+- tutorials/03_bsp_node_theory/geom/plane.h, src/doc/architecture.md
 
 Goal:
 - New folder tutorials/04_bsp_node_compiler/ = copy of tutorials/03_bsp_node_theory/ plus this phase; add pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut04_bsp_node_compiler_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
@@ -19,7 +19,7 @@ Goal:
 - Recursion depth guard (assert) for debug builds; WASM stacks are small
 - validate_bsp: indices in range, every node reachable exactly once, every polygon owned once / on its plane / facing its way, stats consistent
 - bsp_query: classify_point_solid (on the plane counts as front), line_of_sight_clear (blocked by solid space OR by crossing a node plane inside one of that node's polygons: the world's walls have no thickness), bsp_back_to_front(eye)
-- geom_plane: add polygon_contains_point
+- geom/plane: reuse the lesson 03 plane from quake-tech-lib (`#include <geom/plane.h> // lesson 03`); polygon_contains_point already lives there
 - Renderer: Draw_options::depth_test (extra pipelines: depth compare Always, no depth writes)
 - World: add two thin double-sided walls crossing in an X in room B (20 polygons, 40 triangles), so splits are unavoidable
 - Viewer: stats (nodes, depth, splits, polygons before/after, terminators), balance weight slider (rebuild), BSP draw order toggle, depth test toggle (mesh re-uploaded only when the order changes), camera collision (axis-by-axis slide of the standing player box: 5 ft 9 in tall, 0.25 m XY, 0.11 m up, 1.64 m down; a step is dropped when the box would overlap solid), "camera is in solid/empty" readout, draggable line-of-sight target (default (9, 3, 1.5))

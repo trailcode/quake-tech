@@ -1,6 +1,6 @@
 #include <geom/plane.h>
 
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 #include "world_test.h"
 
 #include <gtest/gtest.h>
@@ -226,4 +226,13 @@ TEST(GeomPlane, EveryWorldFaceIsOnItsOwnPlane)
   const std::vector<Convex_polygon> world = build_two_room_doorway_world();
   for (const Convex_polygon& poly : world)
     EXPECT_EQ(classify_polygon(plane_from_polygon(poly), poly), Polygon_class::On);
+}
+
+TEST(GeomPlane, PolygonContainsInteriorAndEdgePoints)
+{
+  const Convex_polygon square = rect_xy(0.0f, 1.0f, 0.0f, 1.0f);
+  EXPECT_TRUE(polygon_contains_point(square, glm::vec3(0.5f, 0.5f, 0.0f)));
+  EXPECT_TRUE(polygon_contains_point(square, glm::vec3(0.0f, 0.5f, 0.0f)));
+  EXPECT_FALSE(polygon_contains_point(square, glm::vec3(1.5f, 0.5f, 0.0f)));
+  EXPECT_FALSE(polygon_contains_point(square, glm::vec3(0.5f, -0.1f, 0.0f)));
 }

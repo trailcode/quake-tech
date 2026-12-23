@@ -33,6 +33,27 @@ Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal)
   return plane;
 }
 
+bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon)
+{
+  const glm::vec3 n     = polygon.normal();
+  const size_t    count = polygon.vertices.size();
+  for (size_t i = 0; i < count; ++i)
+  {
+    const glm::vec3& a    = polygon.vertices[i];
+    const glm::vec3& b    = polygon.vertices[(i + 1) % count];
+    const glm::vec3  edge = b - a;
+    const float      len  = glm::length(edge);
+    if (len < 1e-6f)
+      continue; // duplicate vertex: no edge to test
+
+    // For counterclockwise winding seen from the normal, the polygon interior is to the left of each edge.
+    const glm::vec3 inward = glm::cross(n, edge) / len;
+    if (glm::dot(inward, point - a) < -epsilon)
+      return false;
+  }
+  return true;
+}
+
 Plane flip_plane(const Plane& plane)
 {
   Plane flipped;

@@ -54,7 +54,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 5. Write `validate_bsp`: indices in range, every node reachable exactly once, every polygon owned once, on its node's plane and facing its way, stats consistent.
 6. Implement `classify_point_solid`: walk down, front when on the plane, stop at a sentinel. Test it against a brute-force oracle (the world's union is the box 12 x 6 x 3, so a point is empty exactly when it is inside).
 7. Implement `line_of_sight_clear`: both ends in front (or touching) go front, both behind go back, otherwise cut at the crossing, test the node's polygons there, then test both halves. Test it against an oracle that knows where the doorway and the X walls are.
-8. Add `polygon_contains_point` to `geom_plane` (edge tests against the normal) for the polygon rule above.
+8. Use `polygon_contains_point` from the lesson 03 plane (`#include <geom/plane.h> // lesson 03`) for the polygon rule above. This lesson does not keep its own plane.
 9. Implement `bsp_back_to_front` and test it with random rays from random eye positions (the farther of two hits must come earlier).
 10. In the renderer, add `Draw_options::depth_test` (two extra pipelines with depth compare `Always` and no depth writes) so you can see painter's order do the work alone.
 11. Add the two crossing walls to the test world (`world_test.cpp`, now 20 polygons) and update the world tests.

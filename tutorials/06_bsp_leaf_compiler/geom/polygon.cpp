@@ -29,12 +29,20 @@ namespace
 {
 glm::vec3 newell_sum_(const std::vector<glm::vec3>& verts)
 {
+  // Evaluate relative to the centroid. Absolute coordinates a few hundred meters out lose the low bits of
+  // terms such as (a.z + b.z), and an axis-aligned wall then gets a slightly tilted normal. A BSP split by
+  // that plane shaves a sliver off the neighboring face.
+  glm::vec3 centroid(0.0f);
+  for (const glm::vec3& v : verts)
+    centroid += v;
+  centroid /= static_cast<float>(verts.size());
+
   glm::vec3    n(0.0f);
   const size_t count = verts.size();
   for (size_t i = 0; i < count; ++i)
   {
-    const glm::vec3& a = verts[i];
-    const glm::vec3& b = verts[(i + 1) % count];
+    const glm::vec3 a = verts[i] - centroid;
+    const glm::vec3 b = verts[(i + 1) % count] - centroid;
     n.x += (a.y - b.y) * (a.z + b.z);
     n.y += (a.z - b.z) * (a.x + b.x);
     n.z += (a.x - b.x) * (a.y + b.y);

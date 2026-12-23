@@ -2,7 +2,7 @@
 
 #include <webgpu/webgpu.h>
 
-#include <geom/mesh.h>
+#include <geom/mesh.h> // lesson 02
 #include "render_sky.h"
 
 #include <glm/glm.hpp>

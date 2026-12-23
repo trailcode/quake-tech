@@ -14,7 +14,7 @@
 // node; one that faces the opposite way is sent to the back list (two coplanar polygons with opposite normals
 // are how the test world builds its shared wall).
 
-#include <geom/plane.h>
+#include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 
 #include <cstddef>

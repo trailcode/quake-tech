@@ -16,11 +16,10 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 
 ## You will build
 
-- `geom_plane`: plane from a polygon, signed distance, `classify_point`
+- `geom/plane`: plane from a polygon, signed distance, `classify_point`, and `polygon_contains_point`. `polygon_contains_point` is not used in this lesson; later tutorials use it for segment queries and face picking.
 - `classify_polygon`: front, back, on-plane, or spanning, with an epsilon
 - `split_polygon`: cut a spanning polygon into a front piece and a back piece, creating shared vertices on the plane. Pieces keep the winding and the polygon's color (this project's polygons carry one flat color, so there is nothing to interpolate yet; add that when vertices get UVs)
 - `partition_polygons`: sort a polygon list against a plane into front, back, and on-plane lists, splitting the spanning ones. This is one step of the BSP recursion in lesson 04
-- A sturdier polygon normal (Newell's method), because split pieces can start with collinear vertices. `area()` from lesson 02 now uses the same Newell sum, so it is how you test a split
 - Tests for all of the above, including degenerate and epsilon cases
 - A debug view in the viewer: cut the test world by a plane and tint front, back, and on-plane pieces
 - On paper: split a small floor plan by hand
@@ -36,12 +35,12 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 - **Indexed triangles.** The compiler uses whole convex polygons; convert to indexed triangle lists only when preparing GPU buffers.
 - **Precision.** Points that are almost on a plane must be treated as on it, or splits explode into slivers. Choose one epsilon policy and keep it central.
   This project's choice (recorded in `geom/plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike. If lesson 04 or later produces sliver polygons, revisit with `double`.
-- **Newell's method.** The normal as a sum over all edges: `n.x += (a.y - b.y) * (a.z + b.z)` and the cyclic equivalents. Its length is twice the polygon area and its direction does not depend on which vertex comes first, unlike the three-point cross product from lesson 02.
+- **Polygon normals and area.** `Convex_polygon` comes from `quake-tech-lib` (`#include <geom/polygon.h> // lesson 02`). Its Newell normal stays valid when a split piece starts with collinear vertices, and `area()` is how you test that a split keeps the original area.
 
 ## Steps
 
-1. Switch `Convex_polygon::normal()` and `Convex_polygon::area()` to Newell's method (`geom/polygon.cpp`). Add a test with collinear leading vertices first.
-2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, and `classify_point` with `c_plane_epsilon` (`geom/plane.h` / `.cpp`).
+1. Use the lesson 02 polygon and mesh from `quake-tech-lib`: `#include <geom/polygon.h> // lesson 02` and `#include <geom/mesh.h> // lesson 02`. This lesson does not keep its own copies.
+2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, `classify_point` with `c_plane_epsilon`, and `polygon_contains_point` (`geom/plane.h` / `.cpp`). `polygon_contains_point` is not used in this lesson; later tutorials use it for segment queries and face picking.
 3. Add polygon classification built on point classification (count front / back / on). A vertex on the plane counts for neither side.
 4. Write the failing tests first (`tests/geom_plane_test.cpp`): all front, all back, spanning, coplanar, nearly coplanar, touching from the front.
 5. Implement `split_polygon`; assert the two pieces have the original area (within tolerance), keep the winding, and share the split edge.

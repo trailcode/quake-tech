@@ -6,7 +6,7 @@
 
 #include "bsp_compile_node.h"
 #include "bsp_query.h"
-#include <geom/plane.h>
+#include <geom/plane.h> // lesson 03
 #include <geom/mesh.h> // lesson 02
 
 #include <glm/glm.hpp>

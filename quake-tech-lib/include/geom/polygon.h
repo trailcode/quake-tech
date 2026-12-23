@@ -13,7 +13,7 @@
 //   | Pitch      | Rotation about the camera right axis; clamped to +-89 degrees |
 //
 // Winding: vertices run counterclockwise when seen from the side the normal points to.
-// That side is "front". Normals use Newell's method (lesson 03), so any vertex of the
+// That side is "front". Normals use Newell's method (lesson 02), so any vertex of the
 // polygon may be collinear with its neighbors; split pieces rely on this.
 
 #include <glm/glm.hpp>

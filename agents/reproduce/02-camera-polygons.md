@@ -20,7 +20,8 @@ Goal:
 - Doom / Quake keyboard: Up/Down move, Left/Right turn (120 deg/s), Alt+Left/Right or , and . strafe, PgUp/PgDn look (90 deg/s), End levels pitch; Shift = 4x move, 2x turn/look; works without mouse capture whenever ImGui is not typing; summed move input clamped to 1
 - Yaw sign: mouse right must turn right (yaw -= dx * sensitivity in the Z-up, yaw-0-is-+X convention); unit-test it, plus the arrow / Page / End behavior
 - Crosshair at the viewport center while the mouse is captured (ImGui foreground draw list, dark outline + white arms, hidden when released); every later tutorial with a fly camera keeps it
-- geom_polygon: `Convex_polygon` (vertices, color, normal), `triangulate_fan`, `build_mesh` (vertex, triangle, and edge lists)
+- geom/polygon: `Convex_polygon` (vertices, color, Newell `normal()` and `area()`; later tutorials use `area()` to check splits)
+- geom/mesh: `triangulate_fan`, `build_mesh` (vertex, triangle, and edge lists)
 - Hardcoded test world (two rooms + doorway; normals point into the rooms), flat color per polygon
 - Vertex layout with position + color; leave room for normal and UV
 - Per-pixel headlamp (point light at the camera: Lambert, squared falloff to a radius, ambient floor; no shadows, no tessellation, WebGPU has no geometry stage) and a procedural world-space grid (fwidth anti-aliased, axes chosen from the dominant normal axis); flip the normal on back faces via front_facing; Draw_options carries the settings and draw() takes the camera position

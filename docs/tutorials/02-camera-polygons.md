@@ -65,7 +65,7 @@ With that define, `glm::perspectiveRH_ZO` produces a projection that maps near t
 A `Convex_polygon` holds an ordered list of vertices that bound a convex face, plus a normal.
 
 - **Winding:** vertices run counterclockwise when you look at the face from the side the normal points to. Counterclockwise is "front".
-- **Normal:** from the first three non-collinear vertices, `normal = normalize(cross(v1 - v0, v2 - v0))`. Newell's method is more robust for nearly degenerate polygons, but the three-point form is enough here.
+- **Normal:** Newell's method. The normal is a sum over all edges: `n.x += (a.y - b.y) * (a.z + b.z)` and the cyclic equivalents. Its direction is the polygon normal and does not depend on which vertex comes first, so a polygon whose first three vertices are collinear still works. Its length is twice the polygon area, so `area()` is half that length. Evaluate the sum relative to the centroid so walls far from the origin keep an accurate normal.
 - **Name:** the type is `Convex_polygon`, not `Polygon`. `windows.h` (included by `main.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes.
 - **Inward normals:** in this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space. This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 11).
 
@@ -163,7 +163,7 @@ Add `GLM_FORCE_DEPTH_ZERO_TO_ONE` to the `DEFS` of the tutorial in `CMakeLists.t
 
 In `geom/polygon.h` / `.cpp`:
 
-- `Convex_polygon` with `std::vector<glm::vec3> vertices`, a `glm::vec3 normal()` accessor, and `float area() const`. `area()` is not used in this lesson; later tutorials use it to check that a split keeps the original area.
+- `Convex_polygon` with `std::vector<glm::vec3> vertices`, a `glm::vec3 normal()` accessor, and `float area() const`. Both use Newell's method. `area()` is not used in this lesson; later tutorials use it to check that a split keeps the original area.
 
 In `geom/mesh.h` / `.cpp`:
 
@@ -175,6 +175,7 @@ Write these tests first in `tests/geom_polygon_test.cpp`:
 - A quad gives 2 triangles; a pentagon gives 3
 - The triangle normals (from the cross product of each triangle) dot the polygon normal are all positive
 - A quad wound the wrong way gives a normal that points the other way
+- A polygon whose first three vertices are collinear still gets the right normal and area
 
 Run `tut02_camera_polygons_tests`. The tests should fail, then pass once you write the code.
 
