@@ -108,6 +108,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/camera.cpp
   quake-tech-lib/src/nav_cursor.cpp
   quake-tech-lib/src/encode_rle.cpp
+  quake-tech-lib/src/compile_node.cpp
+  quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
   quake-tech-lib/src/pvs_set.cpp
   quake-tech-lib/src/portal_build.cpp
@@ -124,6 +126,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/render/camera.h
   quake-tech-lib/include/ui/nav_cursor.h
   quake-tech-lib/include/pvs/encode_rle.h
+  quake-tech-lib/include/bsp/compile_node.h
+  quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
   quake-tech-lib/include/pvs/set.h
   quake-tech-lib/include/portal/build.h
@@ -174,7 +178,11 @@ source_group("pvs" FILES
   quake-tech-lib/include/pvs/set.h
 )
 source_group("bsp" FILES
+  quake-tech-lib/src/compile_node.cpp
+  quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
+  quake-tech-lib/include/bsp/compile_node.h
+  quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
 )
 source_group("portal" FILES

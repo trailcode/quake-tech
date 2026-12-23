@@ -3,7 +3,7 @@
 // Queries against a compiled solid node tree (bsp_compile_node.h): point classification, line of sight,
 // and back-to-front draw order. All of them walk the tree once; none allocate except the draw order list.
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h> // lesson 04
 #include <bsp/leaf_tree.h> // lesson 05
 
 #include <glm/glm.hpp>

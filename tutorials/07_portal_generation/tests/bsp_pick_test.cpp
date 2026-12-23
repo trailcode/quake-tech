@@ -1,6 +1,6 @@
-#include "bsp_pick.h"
+#include <bsp/pick.h> // lesson 04
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h> // lesson 04
 #include "bsp_query.h"
 #include "world_test.h"
 

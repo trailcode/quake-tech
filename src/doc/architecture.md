@@ -45,7 +45,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `geom/mesh`        | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
 | `world/test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | lib    |
 | `geom/plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
-| `bsp_compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | exists |
+| `bsp/compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
 | `bsp_query`        | Point solid test, line of sight, painter's order, leaf-tree queries | 04-06  | exists |
 | `bsp_layout`       | Tidy diagram layout of the node tree (pure math, tested)            | 04     | exists |
 | `ui_bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | exists |
@@ -62,7 +62,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `csg_clip`         | Tree clipper: union / intersection / difference                     | 13     | exists |
 | `csg_world`        | Scripted rooms/corridors from brush CSG                             | 13     | exists |
 | `render_world`     | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
-| `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists |
+| `bsp/pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | lib    |
 | `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists |
 | `view/view_aux`    | Dockable Earth-only second view of the main draw set                | 04     | lib    |
 | `render/sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |

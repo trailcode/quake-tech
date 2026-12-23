@@ -1,4 +1,4 @@
-# `bsp_pick` (`tutorials/04_bsp_node_compiler/bsp_pick.*`)
+# `bsp/pick` (`quake-tech-lib/include/bsp/pick.h`, `quake-tech-lib/src/pick.cpp`; lesson 04 keeps `bsp_pick.*`)
 
 Mouse picking against the solid node tree: a screen point becomes a ray, the ray finds the nearest face, and the face names the node that owns it. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lessons 05 and 06 carry it unchanged. CPU-only (no ImGui, no WebGPU), so the tests in `tests/bsp_pick_test.cpp` (suite `BspPick`) run without a window.
 

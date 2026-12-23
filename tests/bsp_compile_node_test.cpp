@@ -1,4 +1,4 @@
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h>
 #include <world/test.h>
 
 #include <gtest/gtest.h>

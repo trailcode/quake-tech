@@ -5,7 +5,7 @@
 // The viewer turns the mouse position into a ray, finds the nearest face the ray hits, and names the node that owns
 // that face, so the BSP tree window can mark it.
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h> // lesson 04
 
 #include <glm/glm.hpp>
 

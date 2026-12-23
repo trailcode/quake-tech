@@ -1,4 +1,4 @@
-# `bsp_compile_node` (`tutorials/04_bsp_node_compiler/bsp_compile_node.*`)
+# `bsp/compile_node` (`quake-tech-lib/include/bsp/compile_node.h`, `quake-tech-lib/src/compile_node.cpp`; lesson 04 keeps `bsp_compile_node.*`)
 
 Solid node BSP compiler: a polygon list in, a flat-array tree out. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md). Compiler code is CPU-only and has no window or GPU dependency, so it is unit tested directly.
 
@@ -34,4 +34,4 @@ Solid node BSP compiler: a polygon list in, a flat-array tree out. Lesson: [04-b
 - `polygons_out == polygons_in + split_count` (each cut adds one polygon); total area is unchanged by splitting.
 - A tree with N nodes has N + 1 terminators (`empty_terminators + solid_terminators`).
 
-**Splitter scan (`src/` only).** The splitter search scores only the first polygon of each distinct plane (same facing), since duplicates score the same and ties go to the first. Same trees, near-linear on axis-aligned CSG worlds. The tutorial snapshots keep the plain scan.
+**Splitter scan.** The splitter search scores only the first polygon of each distinct plane (same facing), since duplicates score the same and ties go to the first. Same trees as scoring every polygon, and near-linear on axis-aligned CSG worlds. Lesson 04 and the library share this scan.

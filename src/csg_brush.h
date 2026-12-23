@@ -3,7 +3,7 @@
 // Quake-style convex brush: intersection of half-spaces with an owned solid-node BSP tree (lesson 13).
 // Face normals point into empty. Bake any transform into face vertices before compiling the tree.
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h>
 #include <geom/polygon.h>
 
 #include <glm/glm.hpp>

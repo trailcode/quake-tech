@@ -4,7 +4,7 @@
 // mouse (a translucent fill plus an outline). Pure CPU: no WebGPU, so the tests run natively. The renderer draws
 // these meshes as overlays (see Renderer::set_overlay).
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h>
 #include "bsp_query.h"
 #include <cull/frustum.h>
 #include <geom/plane.h>

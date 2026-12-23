@@ -6,9 +6,9 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h> // lesson 04
 #include "bsp_layout.h"
-#include "bsp_pick.h"
+#include <bsp/pick.h> // lesson 04
 #include "bsp_query.h"
 #include <render/camera.h> // lesson 02
 #include <ui/nav_cursor.h> // lesson 02

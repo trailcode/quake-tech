@@ -1,4 +1,4 @@
-#include "bsp_pick.h"
+#include <bsp/pick.h> // lesson 04
 
 #include <geom/plane.h> // lesson 03
 

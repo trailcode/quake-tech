@@ -8,7 +8,7 @@
 //   - A node sits over the midpoint of its two children, which keeps edges short and never crossing.
 // The UI multiplies by a pixel spacing; nothing here knows about pixels.
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h> // lesson 04
 
 #include <glm/glm.hpp>
 

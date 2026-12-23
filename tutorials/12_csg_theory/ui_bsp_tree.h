@@ -14,7 +14,7 @@
 //   - Magenta ring (lesson 04): the node that owns the face the mouse points at in the 3D view (frame.picked_node).
 //     It is a separate annotation: it never changes the highlight, the pin, or the hover.
 
-#include "bsp_compile_node.h"
+#include <bsp/compile_node.h> // lesson 04
 #include "bsp_layout.h"
 #include "bsp_query.h"
 
