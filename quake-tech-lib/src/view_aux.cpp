@@ -1,4 +1,4 @@
-#include <view/aux.h> // lesson 04
+#include <view/view_aux.h> // lesson 04
 
 #include "imgui.h"
 

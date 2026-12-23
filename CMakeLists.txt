@@ -132,7 +132,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/world/io.h
   quake-tech-lib/include/csg/bool.h
   quake-tech-lib/include/csg/clip2d.h
-  quake-tech-lib/include/view/aux.h
+  quake-tech-lib/include/view/view_aux.h
 )
 target_include_directories(quake-tech-lib PUBLIC
   ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
@@ -199,7 +199,7 @@ source_group("csg" FILES
 )
 source_group("view" FILES
   quake-tech-lib/src/view_aux.cpp
-  quake-tech-lib/include/view/aux.h
+  quake-tech-lib/include/view/view_aux.h
 )
 
 # ---------------------------------------------------------------------------

@@ -22,7 +22,7 @@
 #include "render_world.h"
 #include "renderer.h"
 #include "ui_bsp_tree.h"
-#include <view/aux.h>
+#include <view/view_aux.h>
 #include <world/io.h>
 #include "world_validate.h"
 

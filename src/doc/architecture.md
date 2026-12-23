@@ -64,7 +64,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `render_world`     | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
 | `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists |
 | `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists |
-| `view/aux`         | Dockable Earth-only second view of the main draw set                | 04     | lib    |
+| `view/view_aux`    | Dockable Earth-only second view of the main draw set                | 04     | lib    |
 | `render/sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |
 | `ui/nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | lib    |
 
