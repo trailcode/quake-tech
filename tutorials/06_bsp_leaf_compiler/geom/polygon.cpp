@@ -25,58 +25,6 @@ float Convex_polygon::area() const
   return 0.5f * glm::length(newell_sum_(vertices));
 }
 
-std::vector<uint32_t> triangulate_fan(size_t vertex_count)
-{
-  std::vector<uint32_t> indices;
-  if (vertex_count < 3)
-    return indices;
-
-  indices.reserve(3 * (vertex_count - 2));
-  for (uint32_t i = 1; i + 1 < vertex_count; ++i)
-  {
-    indices.push_back(0);
-    indices.push_back(i);
-    indices.push_back(i + 1);
-  }
-  return indices;
-}
-
-Mesh build_mesh(const std::vector<Convex_polygon>& polygons)
-{
-  Mesh mesh;
-
-  for (const Convex_polygon& polygon : polygons)
-  {
-    const size_t n = polygon.vertices.size();
-    if (n < 3)
-      continue;
-
-    const glm::vec3 normal = polygon.normal();
-    const uint32_t  base   = static_cast<uint32_t>(mesh.vertices.size());
-
-    for (const glm::vec3& p : polygon.vertices)
-    {
-      Vertex v;
-      v.position = p;
-      v.color    = polygon.color;
-      v.normal   = normal;
-      mesh.vertices.push_back(v);
-    }
-
-    for (uint32_t index : triangulate_fan(n))
-      mesh.triangle_indices.push_back(base + index);
-
-    // Edge loop: (0,1), (1,2), ..., (n-1,0). Shared edges between polygons appear twice; fine for a viewer.
-    for (uint32_t i = 0; i < n; ++i)
-    {
-      mesh.edge_indices.push_back(base + i);
-      mesh.edge_indices.push_back(base + static_cast<uint32_t>((i + 1) % n));
-    }
-  }
-
-  return mesh;
-}
-
 namespace
 {
 glm::vec3 newell_sum_(const std::vector<glm::vec3>& verts)

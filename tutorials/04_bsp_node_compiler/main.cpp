@@ -14,7 +14,7 @@
 #include "camera.h"
 #include "ui_nav_cursor.h"
 #include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/mesh.h> // lesson 02
 #include "render_overlay.h"
 #include "renderer.h"
 #include "ui_bsp_tree.h"

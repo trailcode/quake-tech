@@ -20,7 +20,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 - `classify_polygon`: front, back, on-plane, or spanning, with an epsilon
 - `split_polygon`: cut a spanning polygon into a front piece and a back piece, creating shared vertices on the plane. Pieces keep the winding and the polygon's color (this project's polygons carry one flat color, so there is nothing to interpolate yet; add that when vertices get UVs)
 - `partition_polygons`: sort a polygon list against a plane into front, back, and on-plane lists, splitting the spanning ones. This is one step of the BSP recursion in lesson 04
-- A sturdier polygon normal (Newell's method) and a polygon `area()`, because split pieces can start with collinear vertices and because area is how you test a split
+- A sturdier polygon normal (Newell's method), because split pieces can start with collinear vertices. `area()` from lesson 02 now uses the same Newell sum, so it is how you test a split
 - Tests for all of the above, including degenerate and epsilon cases
 - A debug view in the viewer: cut the test world by a plane and tint front, back, and on-plane pieces
 - On paper: split a small floor plan by hand
@@ -40,7 +40,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 
 ## Steps
 
-1. Switch `Convex_polygon::normal()` to Newell's method and add `area()` (`geom/polygon.cpp`). Add a test with collinear leading vertices first.
+1. Switch `Convex_polygon::normal()` and `Convex_polygon::area()` to Newell's method (`geom/polygon.cpp`). Add a test with collinear leading vertices first.
 2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, and `classify_point` with `c_plane_epsilon` (`geom/plane.h` / `.cpp`).
 3. Add polygon classification built on point classification (count front / back / on). A vertex on the plane counts for neither side.
 4. Write the failing tests first (`tests/geom_plane_test.cpp`): all front, all back, spanning, coplanar, nearly coplanar, touching from the front.

@@ -14,7 +14,7 @@
 #include "ui_nav_cursor.h"
 #include "cull_frustum.h"
 #include <geom/plane.h> // lesson 03
-#include <geom/polygon.h> // lesson 02
+#include <geom/mesh.h> // lesson 02
 #include "portal_build.h"
 #include "pvs_calc.h"
 #include "pvs_set.h"

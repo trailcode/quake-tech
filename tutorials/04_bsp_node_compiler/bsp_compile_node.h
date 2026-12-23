@@ -15,7 +15,7 @@
 // are how the test world builds its shared wall).
 
 #include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 
 #include <cstddef>
 #include <cstdint>

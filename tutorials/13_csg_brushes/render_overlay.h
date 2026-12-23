@@ -8,7 +8,7 @@
 #include "bsp_query.h"
 #include "cull_frustum.h"
 #include <geom/plane.h> // lesson 03
-#include <geom/polygon.h> // lesson 02
+#include <geom/mesh.h> // lesson 02
 #include "portal_build.h"
 
 #include <glm/glm.hpp>

@@ -14,7 +14,7 @@
 #include "csg_world.h"
 #include "cull_frustum.h"
 #include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/mesh.h>
 #include "portal_build.h"
 #include "pvs_calc.h"
 #include "pvs_set.h"

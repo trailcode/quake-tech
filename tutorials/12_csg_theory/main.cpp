@@ -12,7 +12,7 @@
 #include "csg_fixture.h"
 #include "csg_shape.h"
 #include <geom/plane.h> // lesson 03
-#include <geom/polygon.h> // lesson 02
+#include <geom/mesh.h> // lesson 02
 #include "renderer.h"
 
 #include "imgui.h"

@@ -1,4 +1,4 @@
-#include <geom/polygon.h>
+#include <geom/mesh.h>
 
 #include <gtest/gtest.h>
 
@@ -22,6 +22,11 @@ Convex_polygon ccw_quad()
   return make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}});
 }
 } // namespace
+
+TEST(GeomPolygon, AreaOfUnitQuadIsOne)
+{
+  EXPECT_NEAR(ccw_quad().area(), 1.0f, 1e-6f);
+}
 
 TEST(GeomPolygon, QuadFanGivesTwoTriangles)
 {

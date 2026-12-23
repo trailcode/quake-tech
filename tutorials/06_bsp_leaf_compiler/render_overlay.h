@@ -7,7 +7,7 @@
 #include "bsp_compile_node.h"
 #include "bsp_query.h"
 #include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/mesh.h>
 
 #include <glm/glm.hpp>
 

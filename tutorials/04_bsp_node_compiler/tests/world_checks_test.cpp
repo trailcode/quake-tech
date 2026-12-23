@@ -1,6 +1,6 @@
 #include "world_test.h"
 
-#include <geom/polygon.h>
+#include <geom/mesh.h> // lesson 02
 
 #include <gtest/gtest.h>
 

@@ -163,7 +163,10 @@ Add `GLM_FORCE_DEPTH_ZERO_TO_ONE` to the `DEFS` of the tutorial in `CMakeLists.t
 
 In `geom/polygon.h` / `.cpp`:
 
-- `Convex_polygon` with `std::vector<glm::vec3> vertices` and a `glm::vec3 normal()` accessor
+- `Convex_polygon` with `std::vector<glm::vec3> vertices`, a `glm::vec3 normal()` accessor, and `float area() const`. `area()` is not used in this lesson; later tutorials use it to check that a split keeps the original area.
+
+In `geom/mesh.h` / `.cpp`:
+
 - `triangulate_fan(vertex_count)` that returns indices `(0, i, i+1)`
 - `build_mesh(polygons)` that flattens polygons into one vertex list, one triangle index list, and one edge index list
 

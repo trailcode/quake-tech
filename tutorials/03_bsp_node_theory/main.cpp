@@ -8,7 +8,7 @@
 #include "camera.h"
 #include "ui_nav_cursor.h"
 #include <geom/plane.h>
-#include <geom/polygon.h>
+#include <geom/mesh.h>
 #include "renderer.h"
 #include "world_test.h"
 

@@ -13,7 +13,7 @@
 // On-plane polygons: partition_polygons reports them separately. The lesson 04 compiler keeps the ones that
 // face the same way as the splitter in the node and sends the opposite-facing ones to the back list.
 
-#include <geom/polygon.h>
+#include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>
 

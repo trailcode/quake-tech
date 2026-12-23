@@ -206,7 +206,7 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 ### Tutorial projects
 
-Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Geom modules stay in the lesson that introduces or changes them (`geom/polygon.*`, `geom/plane.*`). Later lessons include `<geom/polygon.h>` and `<geom/plane.h>` and link `quake-tech-lib`; those includes name the lesson that introduced the header. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
+Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Geom modules stay in the lesson that introduces or changes them (`geom/polygon.*`, `geom/mesh.*`, `geom/plane.*`). Later lessons include `<geom/polygon.h>`, `<geom/mesh.h>`, and `<geom/plane.h>` and link `quake-tech-lib`; those includes name the lesson that introduced the header. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
 
 | Folder                                | Executable                    | Tests                               | Lesson                                           |
 | ------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |

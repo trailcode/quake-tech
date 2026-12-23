@@ -97,12 +97,14 @@ source_group("imgui" FILES ${IMGUI_SRCS})
 
 # ---------------------------------------------------------------------------
 # quake-tech-lib: shared static library. Geom is the first module.
-# Public headers: #include <geom/polygon.h>, #include <geom/plane.h>
+# Public headers: #include <geom/polygon.h>, #include <geom/mesh.h>, #include <geom/plane.h>
 # ---------------------------------------------------------------------------
 add_library(quake-tech-lib STATIC
   quake-tech-lib/src/polygon.cpp
+  quake-tech-lib/src/mesh.cpp
   quake-tech-lib/src/plane.cpp
   quake-tech-lib/include/geom/polygon.h
+  quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
 )
 target_include_directories(quake-tech-lib PUBLIC
@@ -120,8 +122,10 @@ if(MSVC)
 endif()
 source_group("geom" FILES
   quake-tech-lib/src/polygon.cpp
+  quake-tech-lib/src/mesh.cpp
   quake-tech-lib/src/plane.cpp
   quake-tech-lib/include/geom/polygon.h
+  quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
 )
 
@@ -245,8 +249,7 @@ endif()
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present
 #
-# A lesson with no geom/ sources links quake-tech-lib and includes <geom/polygon.h> / <geom/plane.h>.
-# A lesson that still owns geom/ compiles those files and does not link the library.
+# A geom module a lesson does not store locally comes from quake-tech-lib.
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   cmake_parse_arguments(ARG "" "DOC" "DEFS;PRELOAD" ${ARGN})
 
@@ -259,22 +262,19 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   list(APPEND _hdrs ${_geom_hdrs})
   set(_main "${_dir}/main.cpp")
   list(REMOVE_ITEM _srcs "${_main}")
+  # Link quake-tech-lib when this lesson includes a geom header it does not store itself.
   set(_use_lib FALSE)
-  if(NOT _geom_srcs)
-    set(_use_lib TRUE)
-  endif()
-  # Lesson 01 has no geom yet; linking an unused library is harmless, but skip it.
-  if(NOT EXISTS "${_dir}/geom" AND NOT _geom_srcs)
-    file(GLOB _maybe_geom_use "${_dir}/*.h" "${_dir}/*.cpp" "${_dir}/tests/*.cpp")
-    set(_use_lib FALSE)
-    foreach(_f IN LISTS _maybe_geom_use)
-      file(STRINGS "${_f}" _geom_inc REGEX "#include <geom/")
-      if(_geom_inc)
-        set(_use_lib TRUE)
-        break()
+  file(GLOB _maybe_geom_use "${_dir}/*.h" "${_dir}/*.cpp" "${_dir}/geom/*.h" "${_dir}/geom/*.cpp" "${_dir}/tests/*.cpp")
+  foreach(_f IN LISTS _maybe_geom_use)
+    file(STRINGS "${_f}" _geom_incs REGEX "#include <geom/")
+    foreach(_inc IN LISTS _geom_incs)
+      if(_inc MATCHES "#include <geom/([^>]+)>")
+        if(NOT EXISTS "${_dir}/geom/${CMAKE_MATCH_1}")
+          set(_use_lib TRUE)
+        endif()
       endif()
     endforeach()
-  endif()
+  endforeach()
 
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
     add_executable(${TUT_TARGET} ${_main} ${_srcs} ${_hdrs} ${IMGUI_SRCS})
