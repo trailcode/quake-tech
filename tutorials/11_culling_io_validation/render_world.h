@@ -7,11 +7,11 @@
 // that order, and build_mesh keeps each polygon's vertices and triangles together. So each leaf's triangles are one
 // contiguous run of the index list, and a leaf draws with one call (Renderer::draw with fill_ranges).
 
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h> // lesson 05
 #include "cull_frustum.h"
 #include <geom/mesh.h> // lesson 02
-#include "portal_build.h"
-#include "pvs_set.h"
+#include <portal/build.h> // lesson 07
+#include <pvs/set.h> // lesson 07
 
 #include <glm/glm.hpp>
 

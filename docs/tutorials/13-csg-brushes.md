@@ -34,7 +34,7 @@ This closes the loop the way Quake does: brushes in, QBSP-style compile to polyg
 
 ## Steps
 
-1. Build the box brush and test its tree classification.
+1. Use the lesson 12 CSG rules and 2D clip prototype from `quake-tech-lib` (`#include <csg/bool.h> // lesson 12`, `#include <csg/clip2d.h> // lesson 12`). This lesson does not keep its own copies. Build the box brush and test its tree classification.
 2. Implement the clipper over a single other tree; test keep-outside and keep-inside on boxes.
 3. Add the three operations and `invert_polys`; test results against the lesson 12 fixtures.
 4. Add `copy_tree` and the deleted-flags bookkeeping; test that brushes are reusable.

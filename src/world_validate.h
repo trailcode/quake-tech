@@ -8,7 +8,7 @@
 // Illegal: a front face cannot bound empty space on both sides. A point a few centimetres behind a
 // leaf polygon must be solid; a point in front must be empty.
 
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h>
 
 #include <glm/glm.hpp>
 

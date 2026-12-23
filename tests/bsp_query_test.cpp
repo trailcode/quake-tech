@@ -1,5 +1,5 @@
 #include "bsp_query.h"
-#include "world_test.h"
+#include <world/test.h>
 
 #include <gtest/gtest.h>
 

@@ -1,4 +1,4 @@
-#include "view_aux.h"
+#include <view/aux.h>
 
 #include <gtest/gtest.h>
 

@@ -1,4 +1,4 @@
-# `pvs_encode_rle` (`tutorials/05_bsp_leaf_theory/pvs_encode_rle.*`)
+# `pvs/encode_rle` (`quake-tech-lib/include/pvs/encode_rle.h`, `quake-tech-lib/src/encode_rle.cpp`; lesson 05 keeps `pvs_encode_rle.*`)
 
 Zero-run-length codec for a leaf visibility bit set (a PVS row). Lesson: [05-bsp-leaf-theory.md](../../docs/tutorials/05-bsp-leaf-theory.md). Phases 09-11 (PVS calculation, the RLE stream per leaf, world file) use this format unchanged.
 

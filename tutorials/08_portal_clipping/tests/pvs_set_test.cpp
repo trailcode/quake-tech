@@ -1,4 +1,4 @@
-#include "pvs_set.h"
+#include <pvs/set.h> // lesson 07
 
 #include "bsp_compile_leaf.h"
 #include "render_world.h"

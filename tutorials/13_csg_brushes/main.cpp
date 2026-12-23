@@ -10,20 +10,20 @@
 #include "bsp_pick.h"
 #include "bsp_query.h"
 #include <render/camera.h> // lesson 02
-#include "ui_nav_cursor.h"
+#include <ui/nav_cursor.h> // lesson 02
 #include "csg_world.h"
-#include "cull_frustum.h"
+#include <cull/frustum.h> // lesson 11
 #include <geom/plane.h> // lesson 03
 #include <geom/mesh.h> // lesson 02
-#include "portal_build.h"
+#include <portal/build.h> // lesson 07
 #include "pvs_calc.h"
-#include "pvs_set.h"
+#include <pvs/set.h> // lesson 07
 #include "render_overlay.h"
 #include "render_world.h"
 #include "renderer.h"
 #include "ui_bsp_tree.h"
 #include "view_aux.h"
-#include "world_io.h"
+#include <world/io.h> // lesson 11
 #include "world_validate.h"
 
 #include "imgui.h"

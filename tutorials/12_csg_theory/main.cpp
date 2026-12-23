@@ -5,7 +5,7 @@
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
 #include <render/camera.h> // lesson 02
-#include "ui_nav_cursor.h"
+#include <ui/nav_cursor.h> // lesson 02
 #include "csg_bool.h"
 #include "csg_clip2d.h"
 #include "csg_clip_convex.h"

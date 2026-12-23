@@ -33,7 +33,7 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
 
 ## Steps
 
-1. Confirm `bsp_find_leaf` is a loop (not recursion); test it against solid classification and leaf faces.
+1. Use the lesson 05 leaf-tree types and RLE codec from `quake-tech-lib` (`#include <bsp/leaf_tree.h> // lesson 05`, `#include <pvs/encode_rle.h> // lesson 05`). This lesson does not keep its own copies. Confirm `bsp_find_leaf` is a loop (not recursion); test it against solid classification and leaf faces.
 2. Add `pvs_set` (placeholder all-ones) and `leaf_ranges_visible`; test that a solid camera leaf yields an empty range list.
 3. Implement `portal_large_quad`; test coplanarity, normal agreement, and that every box corner projects inside the square.
 4. Create one initial portal per leaf-tree node and draw them in the debug view (`Overlay_slot::Portals`).

@@ -6,10 +6,10 @@
 
 #include "bsp_compile_node.h"
 #include "bsp_query.h"
-#include "cull_frustum.h"
+#include <cull/frustum.h>
 #include <geom/plane.h>
 #include <geom/mesh.h>
-#include "portal_build.h"
+#include <portal/build.h>
 
 #include <glm/glm.hpp>
 

@@ -2,7 +2,7 @@
 
 #include <geom/plane.h>
 #include <geom/polygon.h>
-#include "pvs_encode_rle.h"
+#include <pvs/encode_rle.h>
 
 #include <algorithm>
 #include <cassert>

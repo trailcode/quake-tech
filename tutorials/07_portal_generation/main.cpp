@@ -12,7 +12,7 @@
 #include "bsp_pick.h"
 #include "bsp_query.h"
 #include <render/camera.h> // lesson 02
-#include "ui_nav_cursor.h"
+#include <ui/nav_cursor.h> // lesson 02
 #include <geom/plane.h> // lesson 03
 #include <geom/mesh.h> // lesson 02
 #include "portal_build.h"

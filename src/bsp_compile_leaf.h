@@ -12,7 +12,7 @@
 // Facing rules are the same as lesson 04: a coplanar polygon with the same facing as the splitter goes to the
 // front list, one facing the other way goes to the back list.
 
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h>
 #include <geom/polygon.h>
 
 #include <cstddef>

@@ -6,7 +6,7 @@
 // plane, large enough to cover the whole world. Lesson 08 trims those quads against the tree until only the real
 // openings between empty leaves remain.
 
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h> // lesson 05
 #include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 

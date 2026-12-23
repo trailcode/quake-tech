@@ -38,7 +38,7 @@ World editors use CSG because the result is always legal: you start with solid a
 
 ## Steps
 
-1. Write the truth tables for the three operations on solid / empty.
+1. Use the lesson 11 frustum tests and world file from `quake-tech-lib` (`#include <cull/frustum.h> // lesson 11`, `#include <world/io.h> // lesson 11`). This lesson does not keep its own copies. Write the truth tables for the three operations on solid / empty.
 2. Draw two overlapping squares and shade the three results; mark which edges survive and which flip.
 3. Define the expected polygon sets for the 3D test boxes and store them as test fixtures.
 4. (Optional) 2D prototype for segment clipping against a solid tree.

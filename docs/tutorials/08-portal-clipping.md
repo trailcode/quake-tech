@@ -35,7 +35,7 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
 
 ## Steps
 
-1. Write `clip_portal_to_plane` (keep front / keep back) on top of lesson 03's split.
+1. Use the lesson 07 PVS container from `quake-tech-lib` (`#include <pvs/set.h> // lesson 07`). This lesson does not keep its own copy. Write `clip_portal_to_plane` (keep front / keep back) on top of lesson 03's split.
 2. Clip every initial portal by its ancestors.
 3. Push the result down the tree; discard solid fragments; gather portals that sit between two leaves.
 4. Detect and remove duplicates; remove degenerate polygons.

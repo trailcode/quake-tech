@@ -1,9 +1,9 @@
 #include "bsp_compile_leaf.h"
-#include "portal_build.h"
+#include <portal/build.h> // lesson 07
 #include "pvs_calc.h"
 #include "render_overlay.h"
 #include "csg_world.h"
-#include "world_io.h"
+#include <world/io.h> // lesson 11
 
 #include <gtest/gtest.h>
 

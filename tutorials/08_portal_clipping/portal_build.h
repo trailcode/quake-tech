@@ -5,7 +5,7 @@
 // Lesson 07: one oversized portal per node plane. Lesson 08: clip those against the tree, keep fragments that sit
 // between two empty leaves, drop duplicates and degenerates, and attach each survivor to its two leaves.
 
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h> // lesson 05
 #include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 

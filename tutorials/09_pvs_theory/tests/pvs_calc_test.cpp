@@ -2,9 +2,9 @@
 #include "bsp_query.h"
 #include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
-#include "portal_build.h"
+#include <portal/build.h> // lesson 07
 #include "pvs_calc.h"
-#include "pvs_encode_rle.h"
+#include <pvs/encode_rle.h> // lesson 05
 #include "render_overlay.h"
 #include "world_test.h"
 

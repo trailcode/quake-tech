@@ -1,4 +1,4 @@
-# `ui_nav_cursor` (`src/ui_nav_cursor.*`, lessons 02+)
+# `ui/nav_cursor` (`quake-tech-lib/include/ui/nav_cursor.h`, `quake-tech-lib/src/nav_cursor.cpp`, lessons 02+)
 
 Feedback for free-mouse (Earth) navigation. `main.cpp` calls it once per frame, after the ImGui windows and before the crosshair.
 

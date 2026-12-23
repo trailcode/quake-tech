@@ -2,7 +2,7 @@
 
 #include "bsp_query.h"
 #include <render/camera.h>
-#include "world_test.h"
+#include <world/test.h>
 
 #include <gtest/gtest.h>
 

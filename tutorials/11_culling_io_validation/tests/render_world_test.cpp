@@ -2,11 +2,11 @@
 #include "bsp_query.h"
 #include <render/camera.h> // lesson 02
 #include "cull_frustum.h"
-#include "portal_build.h"
-#include "pvs_set.h"
+#include <portal/build.h> // lesson 07
+#include <pvs/set.h> // lesson 07
 #include "render_overlay.h"
 #include "render_world.h"
-#include "world_test.h"
+#include <world/test.h> // lesson 02
 
 #include <gtest/gtest.h>
 

@@ -1,8 +1,8 @@
 # quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
 # Application target `quake-tech` lives in src/. Shared code lives in quake-tech-lib/.
 # Tutorials under tutorials/NN_name/ are self-contained snapshots, except modules a later
-# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/sky.h>`,
-# `#include <render/camera.h>`).
+# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/camera.h>`,
+# `#include <ui/nav_cursor.h>`, and the other shared headers under quake-tech-lib/include).
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
 # Emscripten: emdawnwebgpu (requires emsdk >= 4.0.10).
 cmake_minimum_required(VERSION 3.22.0 FATAL_ERROR)
@@ -97,9 +97,8 @@ endif()
 source_group("imgui" FILES ${IMGUI_SRCS})
 
 # ---------------------------------------------------------------------------
-# quake-tech-lib: shared static library. Geom, the space sky, and the camera.
-# Public headers: #include <geom/polygon.h>, #include <geom/mesh.h>, #include <geom/plane.h>,
-# #include <render/sky.h>, #include <render/camera.h>
+# quake-tech-lib: shared static library. Geom, sky, camera, and later modules a lesson no longer stores.
+# Public headers live under quake-tech-lib/include (for example #include <ui/nav_cursor.h>).
 # ---------------------------------------------------------------------------
 add_library(quake-tech-lib STATIC
   quake-tech-lib/src/polygon.cpp
@@ -107,15 +106,38 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/plane.cpp
   quake-tech-lib/src/sky.cpp
   quake-tech-lib/src/camera.cpp
+  quake-tech-lib/src/nav_cursor.cpp
+  quake-tech-lib/src/encode_rle.cpp
+  quake-tech-lib/src/leaf_tree.cpp
+  quake-tech-lib/src/pvs_set.cpp
+  quake-tech-lib/src/portal_build.cpp
+  quake-tech-lib/src/world_test.cpp
+  quake-tech-lib/src/frustum.cpp
+  quake-tech-lib/src/world_io.cpp
+  quake-tech-lib/src/csg_bool.cpp
+  quake-tech-lib/src/clip2d.cpp
+  quake-tech-lib/src/view_aux.cpp
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
   quake-tech-lib/include/render/sky.h
   quake-tech-lib/include/render/camera.h
+  quake-tech-lib/include/ui/nav_cursor.h
+  quake-tech-lib/include/pvs/encode_rle.h
+  quake-tech-lib/include/bsp/leaf_tree.h
+  quake-tech-lib/include/pvs/set.h
+  quake-tech-lib/include/portal/build.h
+  quake-tech-lib/include/world/test.h
+  quake-tech-lib/include/cull/frustum.h
+  quake-tech-lib/include/world/io.h
+  quake-tech-lib/include/csg/bool.h
+  quake-tech-lib/include/csg/clip2d.h
+  quake-tech-lib/include/view/aux.h
 )
 target_include_directories(quake-tech-lib PUBLIC
   ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
   ${CMAKE_SOURCE_DIR}/third_party
+  ${CMAKE_SOURCE_DIR}/third_party/imgui
 )
 target_link_libraries(quake-tech-lib PUBLIC webgpu)
 target_compile_definitions(quake-tech-lib PUBLIC
@@ -140,6 +162,44 @@ source_group("render" FILES
   quake-tech-lib/src/camera.cpp
   quake-tech-lib/include/render/sky.h
   quake-tech-lib/include/render/camera.h
+)
+source_group("ui" FILES
+  quake-tech-lib/src/nav_cursor.cpp
+  quake-tech-lib/include/ui/nav_cursor.h
+)
+source_group("pvs" FILES
+  quake-tech-lib/src/encode_rle.cpp
+  quake-tech-lib/src/pvs_set.cpp
+  quake-tech-lib/include/pvs/encode_rle.h
+  quake-tech-lib/include/pvs/set.h
+)
+source_group("bsp" FILES
+  quake-tech-lib/src/leaf_tree.cpp
+  quake-tech-lib/include/bsp/leaf_tree.h
+)
+source_group("portal" FILES
+  quake-tech-lib/src/portal_build.cpp
+  quake-tech-lib/include/portal/build.h
+)
+source_group("world" FILES
+  quake-tech-lib/src/world_test.cpp
+  quake-tech-lib/src/world_io.cpp
+  quake-tech-lib/include/world/test.h
+  quake-tech-lib/include/world/io.h
+)
+source_group("cull" FILES
+  quake-tech-lib/src/frustum.cpp
+  quake-tech-lib/include/cull/frustum.h
+)
+source_group("csg" FILES
+  quake-tech-lib/src/csg_bool.cpp
+  quake-tech-lib/src/clip2d.cpp
+  quake-tech-lib/include/csg/bool.h
+  quake-tech-lib/include/csg/clip2d.h
+)
+source_group("view" FILES
+  quake-tech-lib/src/view_aux.cpp
+  quake-tech-lib/include/view/aux.h
 )
 
 # ---------------------------------------------------------------------------
@@ -280,7 +340,7 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   set(_use_lib FALSE)
   file(GLOB _maybe_lib_use "${_dir}/*.h" "${_dir}/*.cpp" "${_dir}/geom/*.h" "${_dir}/geom/*.cpp" "${_dir}/tests/*.cpp")
   foreach(_f IN LISTS _maybe_lib_use)
-    file(STRINGS "${_f}" _lib_incs REGEX "#include <(geom|render)/")
+    file(STRINGS "${_f}" _lib_incs REGEX "#include <(geom|render|ui|pvs|bsp|portal|world|cull|csg|view)/")
     foreach(_inc IN LISTS _lib_incs)
       if(_inc MATCHES "#include <([^>]+)>")
         if(NOT EXISTS "${_dir}/${CMAKE_MATCH_1}")
@@ -418,7 +478,7 @@ pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brus
                  PRELOAD tutorials/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
-# Application (src/): generator + compile + PVS walk viewer. Geom, the sky, and the camera come from quake-tech-lib.
+# Application (src/): generator + compile + PVS walk viewer. Shared modules come from quake-tech-lib.
 # ---------------------------------------------------------------------------
 file(GLOB _pvs_app_srcs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.cpp")
 file(GLOB _pvs_app_hdrs CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/src/*.h")

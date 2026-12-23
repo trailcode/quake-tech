@@ -36,7 +36,7 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
 
 ## Steps
 
-1. Implement polygon-vs-plane clipping with tests.
+1. Use the lesson 09 test world from `quake-tech-lib` (`#include <world/test.h> // lesson 02`). This lesson does not keep its own copy. Implement polygon-vs-plane clipping with tests.
 2. Implement `clip_to_anti_penumbra` on top of it.
 3. Implement `calc_portal_vis` with bit-set bookkeeping and the possible-bits filter.
 4. Run it for every portal; union into per-leaf sets; encode.

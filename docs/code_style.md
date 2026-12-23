@@ -8,7 +8,7 @@ Use this style when editing or adding C/C++ code in this project (files under `s
 - **Include order**: Put the **closest / most direct** dependencies first.
   - In a **`.cpp`** file: include **this file's own header first** (e.g. in `renderer.cpp`, the first line is `#include "renderer.h"`). Then other project headers it needs, then external/system headers (`<...>`). Use a blank line before the `<...>` block when you have both.
   - In a **`.h`** file: include the project headers this file directly depends on first. Then external/system headers. So **project (`"..."`) before external (`<...>`)**, with the most relevant project header at the very top when there is one.
-  - **quake-tech-lib** headers use angle includes: `#include <geom/polygon.h>`, `#include <geom/mesh.h>`, `#include <geom/plane.h>`, `#include <render/sky.h>`, and `#include <render/camera.h>`. Treat those as project headers (with the quoted project includes), not as third-party headers. In a tutorial that uses the library, and inside the library itself, add a trailing comment naming the lesson that introduced that header: `#include <geom/polygon.h> // lesson 02`.
+  - **quake-tech-lib** headers use angle includes: `#include <geom/polygon.h>`, `#include <render/camera.h>`, `#include <ui/nav_cursor.h>`, and the other headers under `quake-tech-lib/include`. Treat those as project headers (with the quoted project includes), not as third-party headers. In a tutorial that uses the library, and inside the library itself, add a trailing comment naming the lesson that introduced that header: `#include <geom/polygon.h> // lesson 02`.
 - Prefer **forward declarations** for types used only as pointers/references when it reduces includes.
 
 ## Naming

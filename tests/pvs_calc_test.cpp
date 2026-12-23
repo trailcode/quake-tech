@@ -2,11 +2,11 @@
 #include "bsp_query.h"
 #include <geom/plane.h>
 #include <geom/polygon.h>
-#include "portal_build.h"
+#include <portal/build.h>
 #include "pvs_calc.h"
-#include "pvs_encode_rle.h"
+#include <pvs/encode_rle.h>
 #include "render_overlay.h"
-#include "world_test.h"
+#include <world/test.h>
 
 #include <gtest/gtest.h>
 

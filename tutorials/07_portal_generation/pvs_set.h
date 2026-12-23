@@ -6,7 +6,7 @@
 // pvs_encode_rle (LSB first). Lesson 07 fills a placeholder where every leaf sees every leaf. Lesson 10 replaces that
 // with the real calculator; render_world is the consumer either way.
 
-#include "pvs_encode_rle.h"
+#include <pvs/encode_rle.h> // lesson 05
 
 #include <cstddef>
 #include <cstdint>

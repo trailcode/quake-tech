@@ -4,7 +4,7 @@ Developer overview. Current behavior lives in the module pages next to this file
 
 ## Status
 
-The application lives in `src/` (`quake-tech` / `quake-tech_tests`). Tutorial snapshots sit under `tutorials/NN_name/` (`tut01_scaffold` ... `tut13_csg_brushes`), each with its own `_tests` target. Lesson 03 adds plane classification and polygon splitting on top of the lesson 02 viewer (window, WebGPU, depth buffer, ImGui, fly camera, two-room test world). Lesson 04 adds the solid node BSP compiler and its queries ([bsp_compile_node.md](bsp_compile_node.md), [bsp_query.md](bsp_query.md)), mouse picking of a face ([bsp_pick.md](bsp_pick.md)), and the highlight overlays drawn over the scene ([render_overlay.md](render_overlay.md)). Lesson 05 adds the solid leaf-tree types ([bsp_leaf_tree.md](bsp_leaf_tree.md)) and the PVS run-length codec ([pvs_encode_rle.md](pvs_encode_rle.md)). Lesson 06 adds the solid leaf compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), leaf-tree queries, and per-leaf draw data ([render_world.md](render_world.md)); the leaf view is the default viewer. Lesson 07 adds a placeholder PVS ([pvs_set.md](pvs_set.md)), PVS-driven leaf draw, and initial oversized portals ([portal_build.md](portal_build.md)). Lesson 08 clips those portals to openings between empty leaves, removes duplicates, and attaches each survivor to its two leaves. Lesson 12 records CSG boolean rules, coplanar policy, and box fixtures ([csg_bool.md](csg_bool.md), [plans/csg-clipper.md](plans/csg-clipper.md)); its viewer is a flat floor and that solid, not the lesson 11 hub. Lesson 13 adds brushes and the tree clipper ([csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), [csg_world.md](csg_world.md)) and walks the compiled CSG rooms world on the lesson 11 path. The application lives in `src/` as the `quake-tech` target: it generates a seeded random rooms world from brushes, compiles, and walks it with the lesson 11 path. Tutorial folders stay frozen snapshots. The module map below is the shape the tutorial ladder ([docs/tutorials/](../../docs/tutorials/)) builds toward. *exists* means the module is in `src/` and in the newest tutorial folder.
+The application lives in `src/` (`quake-tech` / `quake-tech_tests`). Tutorial snapshots sit under `tutorials/NN_name/` (`tut01_scaffold` ... `tut13_csg_brushes`), each with its own `_tests` target. Lesson 03 adds plane classification and polygon splitting on top of the lesson 02 viewer (window, WebGPU, depth buffer, ImGui, fly camera, two-room test world). Lesson 04 adds the solid node BSP compiler and its queries ([bsp_compile_node.md](bsp_compile_node.md), [bsp_query.md](bsp_query.md)), mouse picking of a face ([bsp_pick.md](bsp_pick.md)), and the highlight overlays drawn over the scene ([render_overlay.md](render_overlay.md)). Lesson 05 adds the solid leaf-tree types ([bsp_leaf_tree.md](bsp_leaf_tree.md)) and the PVS run-length codec ([pvs_encode_rle.md](pvs_encode_rle.md)). Lesson 06 adds the solid leaf compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), leaf-tree queries, and per-leaf draw data ([render_world.md](render_world.md)); the leaf view is the default viewer. Lesson 07 adds a placeholder PVS ([pvs_set.md](pvs_set.md)), PVS-driven leaf draw, and initial oversized portals ([portal_build.md](portal_build.md)). Lesson 08 clips those portals to openings between empty leaves, removes duplicates, and attaches each survivor to its two leaves. Lesson 12 records CSG boolean rules, coplanar policy, and box fixtures ([csg_bool.md](csg_bool.md), [plans/csg-clipper.md](plans/csg-clipper.md)); its viewer is a flat floor and that solid, not the lesson 11 hub. Lesson 13 adds brushes and the tree clipper ([csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), [csg_world.md](csg_world.md)) and walks the compiled CSG rooms world on the lesson 11 path. The application lives in `src/` as the `quake-tech` target: it generates a seeded random rooms world from brushes, compiles, and walks it with the lesson 11 path. Tutorial folders stay frozen snapshots. The module map below is the shape the tutorial ladder ([docs/tutorials/](../../docs/tutorials/)) builds toward. *exists* means the module is in `src/` and in the newest tutorial folder. *lib* means the shared copy lives in `quake-tech-lib`; the lesson that introduces or last changes the module keeps a local copy.
 
 ## Pipeline (planned)
 
@@ -43,20 +43,20 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `render/camera`    | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | lib    |
 | `geom/polygon`     | Convex polygon, normal, area, and used_as_splitter                  | 02     | lib    |
 | `geom/mesh`        | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
-| `world_test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | exists |
+| `world/test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | lib    |
 | `geom/plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
 | `bsp_compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | exists |
 | `bsp_query`        | Point solid test, line of sight, painter's order, leaf-tree queries | 04-06  | exists |
 | `bsp_layout`       | Tidy diagram layout of the node tree (pure math, tested)            | 04     | exists |
 | `ui_bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | exists |
 | `bsp_compile_leaf` | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |
-| `portal_build`     | Initial portal per node, clip to tree, duplicates                   | 07-08  | exists |
-| `pvs_set`          | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | exists |
+| `portal/build`     | Initial portal per node, clip to tree, duplicates                   | 07-08  | lib    |
+| `pvs/set`          | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | lib    |
 | `pvs_calc`         | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 09-10  | exists |
-| `pvs_encode_rle`   | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | exists |
-| `bsp_leaf_tree`    | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | exists |
-| `cull_frustum`     | Frustum planes, AABB vs frustum                                     | 11     | exists |
-| `world_io`         | Save / load the compiled world                                      | 11     | exists |
+| `pvs/encode_rle`   | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | lib    |
+| `bsp/leaf_tree`    | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | lib    |
+| `cull/frustum`     | Frustum planes, AABB vs frustum                                     | 11     | lib    |
+| `world/io`         | Save / load the compiled world                                      | 11     | lib    |
 | `world_validate`   | Sealed-geometry and illegal-geometry checks                         | 11     | exists |
 | `csg_brush`        | Convex brush volumes (faces, bounds, transform, own tree)           | 13     | exists |
 | `csg_clip`         | Tree clipper: union / intersection / difference                     | 13     | exists |
@@ -64,9 +64,9 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `render_world`     | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
 | `bsp_pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | exists |
 | `render_overlay`   | Highlight meshes: node plane, picked face, outline, player AABB     | 04     | exists |
-| `view_aux`         | Dockable Earth-only second view of the main draw set                | 04     | exists |
+| `view/aux`         | Dockable Earth-only second view of the main draw set                | 04     | lib    |
 | `render/sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |
-| `ui_nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | exists |
+| `ui/nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | lib    |
 
 ## Threading rules
 

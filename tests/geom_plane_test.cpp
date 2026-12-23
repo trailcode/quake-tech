@@ -1,7 +1,7 @@
 #include <geom/plane.h>
 
 #include <geom/polygon.h>
-#include "world_test.h"
+#include <world/test.h>
 
 #include <gtest/gtest.h>
 

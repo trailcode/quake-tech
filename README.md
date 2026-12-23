@@ -190,7 +190,7 @@ cmake/modules/    FindGLFW3 (native)
 data/             Runtime data (`test_world.pvsb` compiled rooms world)
 docs/             C++ and Markdown style guides; docs/tutorials/ BSP/PVS lessons
 scripts/          format-src.* (clang-format); check-nonascii-src.* (ASCII check; see docs/code_style.md)
-quake-tech-lib/   Shared static library: `#include <geom/polygon.h>`, `#include <render/sky.h>`, `#include <render/camera.h>`
+quake-tech-lib/   Shared static library: `#include <geom/polygon.h>`, `#include <ui/nav_cursor.h>`, and the other shared headers
 src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)
 src/doc/plans/    Open technical plans (see that folder's README)
@@ -206,7 +206,7 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 ### Tutorial projects
 
-Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Modules stay in the lesson that introduces or changes them (`geom/polygon.*`, `geom/mesh.*`, `geom/plane.*`, `render_sky.*`, `camera.*`). Later lessons include `<geom/polygon.h>`, `<geom/mesh.h>`, `<geom/plane.h>`, `<render/sky.h>`, and `<render/camera.h>` and link `quake-tech-lib`; those includes name the lesson that introduced the header. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
+Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Modules stay in the lesson that introduces or changes them. Later lessons include the matching `quake-tech-lib` header (`<geom/polygon.h>`, `<ui/nav_cursor.h>`, `<world/test.h>`, and the rest under `quake-tech-lib/include`) and link `quake-tech-lib`; those includes name the lesson that introduced the header. `view_aux` last changed in lesson 13, so lessons 04-13 keep a local copy and the application includes `<view/aux.h>`. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
 
 | Folder                                | Executable                    | Tests                               | Lesson                                           |
 | ------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |

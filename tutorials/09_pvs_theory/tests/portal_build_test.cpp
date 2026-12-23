@@ -1,4 +1,4 @@
-#include "portal_build.h"
+#include <portal/build.h> // lesson 07
 
 #include "bsp_compile_leaf.h"
 #include "bsp_query.h"

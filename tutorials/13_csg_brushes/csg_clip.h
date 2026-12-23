@@ -3,7 +3,7 @@
 // BSP tree clipper for brush CSG (lesson 13). Push polygons through another brush's solid-node tree;
 // keep or discard by solid vs empty; coplanar policy from csg_bool. Deleted flags retire split inputs.
 
-#include "csg_bool.h"
+#include <csg/bool.h> // lesson 12
 #include "csg_brush.h"
 #include "csg_fixture.h"
 #include <geom/polygon.h> // lesson 02

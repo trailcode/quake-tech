@@ -4,7 +4,7 @@
 // and back-to-front draw order. All of them walk the tree once; none allocate except the draw order list.
 
 #include "bsp_compile_node.h"
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h> // lesson 05
 
 #include <glm/glm.hpp>
 

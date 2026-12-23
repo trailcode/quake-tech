@@ -1,7 +1,7 @@
 #include "pvs_calc.h"
 
 #include <geom/plane.h> // lesson 03
-#include "pvs_encode_rle.h"
+#include <pvs/encode_rle.h> // lesson 05
 
 #include <algorithm>
 #include <cassert>

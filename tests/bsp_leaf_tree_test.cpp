@@ -1,4 +1,4 @@
-#include "bsp_leaf_tree.h"
+#include <bsp/leaf_tree.h>
 
 #include <gtest/gtest.h>
 

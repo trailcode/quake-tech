@@ -1,6 +1,6 @@
-# `view_aux` (`tutorials/NN_name/view_aux.*`)
+# `view/aux` (`quake-tech-lib/include/view/aux.h`, `quake-tech-lib/src/view_aux.cpp`; lessons 04-13 keep `view_aux.*`)
 
-Dockable ImGui pane that shows an offscreen color target of the same scene the main view is drawing. Lessons 04-12. Earth-style orbit only (LMB orbit, RMB pan, wheel / W / S zoom); no FPV.
+Dockable ImGui pane that shows an offscreen color target of the same scene the main view is drawing. Lessons 04-13 keep a local copy because the pane last changed in lesson 13. The application includes `<view/aux.h>`. Earth-style orbit only (LMB orbit, RMB pan, wheel / W / S zoom); no FPV.
 
 ## Role
 

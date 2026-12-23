@@ -1,4 +1,4 @@
-# `bsp_leaf_tree` (`tutorials/06_bsp_leaf_compiler/bsp_leaf_tree.*`)
+# `bsp/leaf_tree` (`quake-tech-lib/include/bsp/leaf_tree.h`, `quake-tech-lib/src/leaf_tree.cpp`; lesson 06 keeps `bsp_leaf_tree.*`)
 
 Types for the solid leaf tree: plane-only nodes, child links that say whether they point to a node, a leaf, or solid space, leaves that hold convex polygon batches, and the tree that groups them. Lesson 05 introduced the types; lesson 06 adds the compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)) and the stats. Lessons: [05-bsp-leaf-theory.md](../../docs/tutorials/05-bsp-leaf-theory.md), [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md). Solid node trees (lesson 04) are in [bsp_compile_node.md](bsp_compile_node.md).
 

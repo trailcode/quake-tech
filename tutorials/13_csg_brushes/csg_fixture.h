@@ -3,7 +3,7 @@
 // Hand-derived CSG fixtures for two overlapping boxes (lesson 12). Phase 13's clipper must match
 // these fragment lists, volumes, and surface areas. Pure CPU.
 
-#include "csg_bool.h"
+#include <csg/bool.h> // lesson 12
 #include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>

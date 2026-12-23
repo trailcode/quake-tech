@@ -1,4 +1,4 @@
-# `csg_bool` / fixtures (`tutorials/12_csg_theory/csg_bool.*`, `csg_fixture.*`, `csg_clip2d.*`)
+# `csg/bool` / fixtures (`quake-tech-lib/include/csg/bool.h`, `quake-tech-lib/src/csg_bool.cpp`, `quake-tech-lib/include/csg/clip2d.h`, `quake-tech-lib/src/clip2d.cpp`; lesson 12 keeps `csg_bool.*`, `csg_clip2d.*`, and `csg_fixture.*`)
 
 Lesson 12 CSG theory: boolean rules, coplanar policy, and hand-derived box fixtures. The 3D clipper is lesson 13. CPU-only; tests in `tests/csg_bool_test.cpp` (suite `Csg`). Design: [plans/csg-clipper.md](plans/csg-clipper.md).
 

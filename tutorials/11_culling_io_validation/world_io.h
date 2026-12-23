@@ -15,8 +15,8 @@
 //
 // Load never asserts on file bytes: it returns false and an error string for truncated, huge, or inconsistent data.
 
-#include "bsp_leaf_tree.h"
-#include "pvs_set.h"
+#include <bsp/leaf_tree.h> // lesson 05
+#include <pvs/set.h> // lesson 07
 
 #include <cstddef>
 #include <cstdint>

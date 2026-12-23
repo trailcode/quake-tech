@@ -1,4 +1,4 @@
-#include "cull_frustum.h"
+#include <cull/frustum.h> // lesson 11
 
 #include <render/camera.h> // lesson 02
 

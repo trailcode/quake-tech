@@ -1,8 +1,8 @@
-#include "pvs_set.h"
+#include <pvs/set.h>
 
 #include "bsp_compile_leaf.h"
 #include "render_world.h"
-#include "world_test.h"
+#include <world/test.h>
 
 #include <gtest/gtest.h>
 

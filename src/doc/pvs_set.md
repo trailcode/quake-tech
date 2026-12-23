@@ -1,4 +1,4 @@
-# `pvs_set` (`tutorials/07_portal_generation/pvs_set.*`)
+# `pvs/set` (`quake-tech-lib/include/pvs/set.h`, `quake-tech-lib/src/pvs_set.cpp`; lesson 07 keeps `pvs_set.*`)
 
 Per-leaf Potential Visibility Set container. Lesson: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md). CPU-only. Bit packing matches [pvs_encode_rle.md](pvs_encode_rle.md) (LSB first). Lesson 07 fills a placeholder where every leaf sees every leaf; lesson 10 replaces it with the real calculator. `render_world` is the consumer either way.
 

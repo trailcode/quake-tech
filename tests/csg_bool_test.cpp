@@ -1,17 +1,17 @@
 #include "bsp_compile_leaf.h"
 #include "bsp_query.h"
-#include "csg_bool.h"
+#include <csg/bool.h>
 #include "csg_brush.h"
 #include "csg_clip.h"
-#include "csg_clip2d.h"
+#include <csg/clip2d.h>
 #include "csg_clip_convex.h"
 #include "csg_fixture.h"
 #include "csg_shape.h"
 #include "csg_world.h"
-#include "portal_build.h"
+#include <portal/build.h>
 #include "pvs_calc.h"
 #include "render_overlay.h"
-#include "world_io.h"
+#include <world/io.h>
 #include "world_validate.h"
 
 #include <gtest/gtest.h>
