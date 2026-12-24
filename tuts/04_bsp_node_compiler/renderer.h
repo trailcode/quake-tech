@@ -36,6 +36,7 @@ enum class Overlay_slot
   Face,    // translucent: the face under the mouse
   Outline, // opaque: the edges of that face
   Frustum, // translucent: main camera clip volume; drawn only in the Aux pass
+  Frustum_edges, // opaque hairlines of that volume; drawn only in the Aux pass
 };
 
 // Separate uniform buffers so the main surface pass and the aux-view pass can share one submit
@@ -53,6 +54,7 @@ struct Overlay_buffers
   WGPUBuffer index{nullptr};
   uint32_t   index_count{0};
   bool       depth_test{true}; // false: Always compare (BSP-tree hover shows through walls)
+  float      alpha{0.0f};      // 0: use the slot default; otherwise overlay alpha
 };
 
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
@@ -90,7 +92,7 @@ class Renderer
   // depth_test false draws with Always (BSP-tree hover faces/planes show through walls). Call draw_overlays after
   // draw in the same pass, with the same view_proj, camera_pos and options: both write that bank's
   // uniform buffer, and queue writes apply before the pass runs.
-  void set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test = true);
+  void set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test = true, float alpha = 0.0f);
   void draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                      const Draw_options& options, Uniform_bank bank = Uniform_bank::Scene);
 
@@ -121,7 +123,7 @@ class Renderer
   WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
   WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
 
-  Overlay_buffers    m_overlays[4];                       // one per Overlay_slot
+  Overlay_buffers    m_overlays[5];                       // one per Overlay_slot
   WGPURenderPipeline m_overlay_pipeline{nullptr};         // triangles, alpha blended, depth tested, no depth write
   WGPURenderPipeline m_overlay_nodepth_pipeline{nullptr}; // same blend, depth Always
   WGPURenderPipeline m_outline_pipeline{nullptr};         // triangles, opaque, depth tested

@@ -404,7 +404,7 @@ void Renderer::write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, co
   wgpuQueueWriteBuffer(m_queue, m_uniform_buffer[static_cast<size_t>(bank)], 0, &u, sizeof(u));
 }
 
-void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test)
+void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test, float alpha)
 {
   assert(m_device && "set_overlay before init");
 
@@ -420,6 +420,7 @@ void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test)
                                   mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   overlay.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
   overlay.depth_test  = depth_test;
+  overlay.alpha       = alpha;
 }
 
 void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
@@ -434,15 +435,19 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
   // Slot order is draw order: the translucent slots first, the opaque outline last.
   for (size_t slot = 0; slot < std::size(m_overlays); ++slot)
   {
-    if (slot != static_cast<size_t>(Overlay_slot::Frustum) || bank == Uniform_bank::Aux)
+    if (const bool aux_only =
+            slot == static_cast<size_t>(Overlay_slot::Frustum) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
+        !aux_only || bank == Uniform_bank::Aux)
     {
       const Overlay_buffers& overlay = m_overlays[slot];
       if (overlay.vertex && overlay.index_count > 0)
       {
-        const float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum)) ? 0.12f : 0.35f;
+        float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum)) ? 0.12f : 0.35f;
+        if (overlay.alpha > 0.0f)
+          alpha = overlay.alpha;
         write_uniforms_(bank, view_proj, camera_pos, options, alpha);
         WGPURenderPipeline pipeline = m_overlay_pipeline;
-        if (slot == static_cast<size_t>(Overlay_slot::Outline))
+        if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
           pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
         else if (!overlay.depth_test)
           pipeline = m_overlay_nodepth_pipeline;

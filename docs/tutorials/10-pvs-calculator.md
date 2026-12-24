@@ -20,7 +20,7 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
 - `write_leaf_pvs`: union the actual bits of each leaf's portals, then RLE-encode (lesson 05)
 - `render_world` v3 using the real PVS
 - A PVS stats panel and a debug "show visible set from this leaf"
-- The **Aux view** pane (from lesson 04) showing the same PVS leaf set the main camera draws, orbited from outside, including the green standing player AABB and an optional green translucent **Camera frustum** (checkbox in the Aux pane). **Annotation colors** (View menu) still picks overlay RGB, including portal accents.
+- The **Aux view** pane (from lesson 04) showing the same PVS leaf set the main camera draws, orbited from outside, including the green standing player AABB and an optional **Camera frustum**. **Annotation colors** (View menu) picks overlay RGB, **Frustum fill**, **Frustum wireframe**, **Frustum alpha**, and portal accents.
 - A timing readout and a progress callback (this stage is the slow one)
 - Tests: conservative against brute-force sampling on small worlds; no leaf sees fewer leaves than a ray sample proves visible
 

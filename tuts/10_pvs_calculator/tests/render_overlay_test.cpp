@@ -352,6 +352,7 @@ TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)
   const Mesh      mesh = frustum_overlay_mesh(vp, glm::vec3(0.2f, 0.8f, 1.0f));
   ASSERT_FALSE(mesh.triangle_indices.empty());
   ASSERT_GE(mesh.vertices.size(), 24u);
+  ASSERT_FALSE(frustum_outline_mesh(vp, glm::vec3(1.0f), cam.position).triangle_indices.empty());
 
   const float corners[8][3] = {
       {-1.0f, -1.0f, 0.0f}, {1.0f, -1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, 0.0f},
@@ -375,4 +376,5 @@ TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)
     EXPECT_TRUE(found) << "missing clip corner " << c[0] << " " << c[1] << " " << c[2];
   }
   EXPECT_TRUE(frustum_overlay_mesh(glm::mat4(0.0f), glm::vec3(1.0f)).triangle_indices.empty());
+  EXPECT_TRUE(frustum_outline_mesh(glm::mat4(0.0f), glm::vec3(1.0f), glm::vec3(0.0f)).triangle_indices.empty());
 }

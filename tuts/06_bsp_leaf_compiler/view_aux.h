@@ -36,6 +36,12 @@ class View_aux
   bool&       open() { return m_open; }
   bool        show_frustum() const { return m_show_frustum; }
   bool&       show_frustum() { return m_show_frustum; }
+  bool        show_frustum_wireframe() const { return m_show_frustum_wireframe; }
+  bool&       show_frustum_wireframe() { return m_show_frustum_wireframe; }
+  bool        show_frustum_fill() const { return m_show_frustum_fill; }
+  bool&       show_frustum_fill() { return m_show_frustum_fill; }
+  float       frustum_alpha() const { return m_frustum_alpha; }
+  float&      frustum_alpha() { return m_frustum_alpha; }
   bool  follow_player() const { return m_follow_player; }
   bool& follow_player() { return m_follow_player; }
   bool        hovered() const { return m_hovered; }
@@ -85,6 +91,9 @@ class View_aux
 
   glm::vec3 m_follow_last{0.0f};
   bool   m_show_frustum{true};
+  bool   m_show_frustum_wireframe{true};
+  bool   m_show_frustum_fill{true};
+  float  m_frustum_alpha{0.12f};
   glm::vec3 m_world_min{0.0f};
   glm::vec3 m_world_max{1.0f, 1.0f, 1.0f};
   bool   m_hovered{false};

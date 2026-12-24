@@ -454,7 +454,8 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
   // edge frames (default initial-portal view) read clearly; plane and face stay at 0.35.
   for (size_t slot = 0; slot < std::size(m_overlays); ++slot)
     if (const bool aux_only =
-            slot == static_cast<size_t>(Overlay_slot::Hidden_leaves) || slot == static_cast<size_t>(Overlay_slot::Frustum);
+            slot == static_cast<size_t>(Overlay_slot::Hidden_leaves) || slot == static_cast<size_t>(Overlay_slot::Frustum) ||
+            slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
         !aux_only || bank == Uniform_bank::Aux)
     {
       const Overlay_buffers& overlay = m_overlays[slot];
@@ -467,7 +468,7 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
           alpha = overlay.alpha;
         write_uniforms_(bank, view_proj, camera_pos, options, alpha);
         WGPURenderPipeline pipeline = m_overlay_pipeline;
-        if (slot == static_cast<size_t>(Overlay_slot::Outline))
+        if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
           pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
         else if (overlay.depth_test && (slot == static_cast<size_t>(Overlay_slot::Portals)))
           pipeline = m_overlay_door_pipeline;

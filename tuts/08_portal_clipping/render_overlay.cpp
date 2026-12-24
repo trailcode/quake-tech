@@ -14,6 +14,10 @@ namespace
 constexpr float c_outline_min_m     = 0.02f;
 constexpr float c_outline_max_m     = 0.3f;
 constexpr float c_outline_per_meter = 0.006f;
+// Debug lines (frustum): about 1 pixel per face so a shared edge reads as ~2 pixels.
+constexpr float c_hairline_min_m     = 0.001f;
+constexpr float c_hairline_max_m     = 0.04f;
+constexpr float c_hairline_per_meter = 0.002f;
 // At a sharp corner the inset point runs far from the vertex; this floor on the divisor caps that.
 constexpr float c_min_miter_divisor = 0.25f;
 constexpr float c_min_edge_m        = 1e-6f;
@@ -265,6 +269,14 @@ float outline_width_m(float distance_m)
   return std::clamp(distance_m * c_outline_per_meter, c_outline_min_m, c_outline_max_m);
 }
 
+float hairline_width_m(float distance_m, float pixels)
+{
+  if (pixels <= 0.0f)
+    return 0.0f;
+  else
+    return std::clamp(distance_m * c_hairline_per_meter * pixels, c_hairline_min_m * pixels, c_hairline_max_m * pixels);
+}
+
 namespace
 {
 // Keep the part of `polygon` on the front side of `plane`. Returns false when nothing is left.
@@ -383,47 +395,85 @@ Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, c
   return out;
 }
 
-Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color)
+namespace
+{
+bool frustum_corners_(const glm::mat4& view_proj, glm::vec3 out[8])
 {
   if (std::fabs(glm::determinant(view_proj)) < 1e-12f)
-    return Mesh{};
+    return false;
 
-  const glm::mat4 inv = glm::inverse(view_proj);
-  auto            corner = [&](float x, float y, float z, glm::vec3& out) -> bool
+  const glm::mat4 inv       = glm::inverse(view_proj);
+  const float     ndc[8][3] = {
+      {-1.0f, -1.0f, 0.0f}, {1.0f, -1.0f, 0.0f}, {1.0f, 1.0f, 0.0f}, {-1.0f, 1.0f, 0.0f},
+      {-1.0f, -1.0f, 1.0f}, {1.0f, -1.0f, 1.0f}, {1.0f, 1.0f, 1.0f}, {-1.0f, 1.0f, 1.0f},
+  };
+
+  for (int i = 0; i < 8; ++i)
   {
-    const glm::vec4 h = inv * glm::vec4(x, y, z, 1.0f);
+    const glm::vec4 h = inv * glm::vec4(ndc[i][0], ndc[i][1], ndc[i][2], 1.0f);
     if (!std::isfinite(h.w) || std::fabs(h.w) < 1e-8f)
       return false;
-    out = glm::vec3(h) / h.w;
-    return std::isfinite(out.x) && std::isfinite(out.y) && std::isfinite(out.z);
+
+    out[i] = glm::vec3(h) / h.w;
+    if (!std::isfinite(out[i].x) || !std::isfinite(out[i].y) || !std::isfinite(out[i].z))
+      return false;
+  }
+  return true;
+}
+
+void frustum_quads_(const glm::vec3 c[8], const glm::vec3& color, Convex_polygon out[6])
+{
+  const glm::vec3* n00         = &c[0];
+  const glm::vec3* n10         = &c[1];
+  const glm::vec3* n11         = &c[2];
+  const glm::vec3* n01         = &c[3];
+  const glm::vec3* f00         = &c[4];
+  const glm::vec3* f10         = &c[5];
+  const glm::vec3* f11         = &c[6];
+  const glm::vec3* f01         = &c[7];
+  const glm::vec3* verts[6][4] = {
+      {n00, n10, n11, n01}, {f00, f01, f11, f10}, {n00, n01, f01, f00},
+      {n10, f10, f11, n11}, {n00, f00, f10, n10}, {n01, n11, f11, f01},
   };
 
-  // Clip: x/y in -1..1, WebGPU depth 0 (near) .. 1 (far).
-  glm::vec3 n00, n10, n11, n01, f00, f10, f11, f01;
-  if (!corner(-1.0f, -1.0f, 0.0f, n00) || !corner(1.0f, -1.0f, 0.0f, n10) || !corner(1.0f, 1.0f, 0.0f, n11) ||
-      !corner(-1.0f, 1.0f, 0.0f, n01) || !corner(-1.0f, -1.0f, 1.0f, f00) || !corner(1.0f, -1.0f, 1.0f, f10) ||
-      !corner(1.0f, 1.0f, 1.0f, f11) || !corner(-1.0f, 1.0f, 1.0f, f01))
+  for (int i = 0; i < 6; ++i)
+  {
+    out[i].color    = color;
+    out[i].vertices = {*verts[i][0], *verts[i][1], *verts[i][2], *verts[i][3]};
+  }
+}
+} // namespace
+
+Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color)
+{
+  glm::vec3 corners[8];
+  if (!frustum_corners_(view_proj, corners))
     return Mesh{};
 
+  Convex_polygon faces[6];
+  frustum_quads_(corners, color, faces);
   Mesh out;
-  auto add_quad = [&](const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& d)
-  {
-    Convex_polygon face;
-    face.color    = color;
-    face.vertices = {a, b, c, d};
+  for (const Convex_polygon& face : faces)
     append_mesh_(out, build_mesh({face}));
-    append_mesh_(out, face_outline_mesh(face, 0.03f, 0.0f, color));
-  };
-
-  add_quad(n00, n10, n11, n01); // near
-  add_quad(f00, f01, f11, f10); // far
-  add_quad(n00, n01, f01, f00); // left
-  add_quad(n10, f10, f11, n11); // right
-  add_quad(n00, f00, f10, n10); // bottom
-  add_quad(n01, n11, f11, f01); // top
   return out;
 }
 
+Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos)
+{
+  glm::vec3 corners[8];
+  if (!frustum_corners_(view_proj, corners))
+    return Mesh{};
+
+  Convex_polygon faces[6];
+  frustum_quads_(corners, color, faces);
+  Mesh out;
+  for (const Convex_polygon& face : faces)
+  {
+    const glm::vec3 centroid = 0.25f * (face.vertices[0] + face.vertices[1] + face.vertices[2] + face.vertices[3]);
+    append_mesh_(out, face_outline_mesh(face, hairline_width_m(glm::length(centroid - viewer_pos)), 0.0f, color));
+  }
+  return out;
+}
 
 namespace
 {

@@ -90,6 +90,7 @@ const glm::vec3 c_def_solid_cell_color  = glm::vec3(0.95f, 0.22f, 0.18f); // red
 glm::vec3       c_solid_cell_color      = c_def_solid_cell_color;
 const glm::vec3 c_def_player_aabb_color = glm::vec3(0.25f, 0.95f, 0.45f); // green: camera collision AABB
 glm::vec3       c_player_aabb_color     = c_def_player_aabb_color;
+constexpr float c_def_frustum_alpha     = 0.12f;
 const glm::vec3 c_def_frustum_color     = glm::vec3(0.20f, 0.95f, 0.28f); // green: main camera clip volume (Aux)
 glm::vec3       c_frustum_color         = c_def_frustum_color;
 const glm::vec3 c_def_portal_color      = glm::vec3(0.2f, 0.85f, 1.0f); // cyan: initial portals (translucent fill)
@@ -136,6 +137,9 @@ struct Viewer_prefs
   bool      tree_open                = true;
   bool      aux_open                 = true;
   bool      aux_show_frustum         = true;
+  bool      aux_show_frustum_wireframe = true;
+  bool      aux_show_frustum_fill      = true;
+  float     aux_frustum_alpha         = 0.12f;
   bool      aux_follow_player = true;
   bool      aux_show_hidden_leaves   = false;
   float     aux_hidden_leaf_alpha    = 0.35f;
@@ -529,6 +533,9 @@ int main(int argc, char** argv)
       tree_view.open                 = prefs.tree_open;
       aux_view.open()                = prefs.aux_open;
       aux_view.show_frustum()        = prefs.aux_show_frustum;
+      aux_view.show_frustum_wireframe() = prefs.aux_show_frustum_wireframe;
+      aux_view.show_frustum_fill()      = prefs.aux_show_frustum_fill;
+      aux_view.frustum_alpha()          = prefs.aux_frustum_alpha;
       aux_view.follow_player() = prefs.aux_follow_player;
       aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
       aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
@@ -972,6 +979,23 @@ int main(int argc, char** argv)
         ImGui::SeparatorText("Camera");
         changed |= ImGui::ColorEdit3("Player AABB", &c_player_aabb_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Camera frustum", &c_frustum_color.x, ImGuiColorEditFlags_NoAlpha);
+
+        changed |= ImGui::Checkbox("Frustum fill", &aux_view.show_frustum_fill());
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Translucent clip-volume faces in Aux view.");
+
+        ImGui::SameLine();
+        changed |= ImGui::Checkbox("Frustum wireframe", &aux_view.show_frustum_wireframe());
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Opaque edge bands of the clip volume.");
+
+        ImGui::BeginDisabled(!aux_view.show_frustum_fill());
+        ImGui::SetNextItemWidth(160.0f);
+        changed |= ImGui::SliderFloat("Frustum alpha", &aux_view.frustum_alpha(), 0.02f, 1.00f, "%.2f");
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Blend amount of the clip-volume fill.");
+        ImGui::EndDisabled();
+
         ImGui::SeparatorText("Portals");
         changed |= ImGui::ColorEdit3("Initial portals", &c_portal_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal edges", &c_portal_edge_color.x, ImGuiColorEditFlags_NoAlpha);
@@ -993,6 +1017,9 @@ int main(int argc, char** argv)
           c_solid_cell_color  = c_def_solid_cell_color;
           c_player_aabb_color = c_def_player_aabb_color;
           c_frustum_color     = c_def_frustum_color;
+          aux_view.show_frustum_fill()      = true;
+          aux_view.show_frustum_wireframe() = true;
+          aux_view.frustum_alpha()          = c_def_frustum_alpha;
           c_portal_color      = c_def_portal_color;
           c_portal_edge_color = c_def_portal_edge_color;
           c_portal_tree_color = c_def_portal_tree_color;
@@ -1285,10 +1312,17 @@ int main(int argc, char** argv)
     const std::vector<Index_range> visible =
         lock_render_set ? locked_visible : leaf_ranges_visible(leaf_ranges, pvs, camera_leaf);
 
-    if (aux_view.open() && aux_view.show_frustum())
-      renderer.set_overlay(Overlay_slot::Frustum, frustum_overlay_mesh(view_proj, c_frustum_color), false);
+    if (aux_view.open() && aux_view.show_frustum() && aux_view.show_frustum_fill())
+      renderer.set_overlay(Overlay_slot::Frustum, frustum_overlay_mesh(view_proj, c_frustum_color), false,
+                             aux_view.frustum_alpha());
     else
       renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
+
+    if (aux_view.open() && aux_view.show_frustum() && aux_view.show_frustum_wireframe())
+      renderer.set_overlay(Overlay_slot::Frustum_edges,
+                           frustum_outline_mesh(view_proj, c_frustum_color, aux_view.camera().position), true);
+    else
+      renderer.set_overlay(Overlay_slot::Frustum_edges, Mesh{});
     if (aux_view.open() && use_leaf_view && aux_view.show_hidden_leaves())
     {
       const std::vector<Convex_polygon> hidden =
@@ -1409,6 +1443,9 @@ int main(int argc, char** argv)
     prefs.tree_open                = tree_view.open;
     prefs.aux_open                 = aux_view.open();
     prefs.aux_show_frustum         = aux_view.show_frustum();
+    prefs.aux_show_frustum_wireframe = aux_view.show_frustum_wireframe();
+    prefs.aux_show_frustum_fill      = aux_view.show_frustum_fill();
+    prefs.aux_frustum_alpha         = aux_view.frustum_alpha();
     prefs.aux_follow_player = aux_view.follow_player();
     prefs.aux_show_hidden_leaves   = aux_view.show_hidden_leaves();
     prefs.aux_hidden_leaf_alpha    = aux_view.hidden_leaf_alpha();
@@ -1907,6 +1944,12 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_open = i != 0;
     else if (std::sscanf(line, "aux_show_frustum=%d", &i) == 1)
       prefs.aux_show_frustum = i != 0;
+    else if (std::sscanf(line, "aux_show_frustum_wireframe=%d", &i) == 1)
+      prefs.aux_show_frustum_wireframe = i != 0;
+    else if (std::sscanf(line, "aux_show_frustum_fill=%d", &i) == 1)
+      prefs.aux_show_frustum_fill = i != 0;
+    else if (std::sscanf(line, "aux_frustum_alpha=%f", &v) == 1)
+      prefs.aux_frustum_alpha = std::clamp(v, 0.02f, 1.00f);
     else if (std::sscanf(line, "aux_follow_player=%d", &i) == 1)
       prefs.aux_follow_player = i != 0;
     else if (std::sscanf(line, "aux_show_hidden_leaves=%d", &i) == 1)
@@ -1995,6 +2038,9 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "tree_open=%d\n", prefs.tree_open ? 1 : 0);
   std::fprintf(f, "aux_open=%d\n", prefs.aux_open ? 1 : 0);
   std::fprintf(f, "aux_show_frustum=%d\n", prefs.aux_show_frustum ? 1 : 0);
+  std::fprintf(f, "aux_show_frustum_wireframe=%d\n", prefs.aux_show_frustum_wireframe ? 1 : 0);
+  std::fprintf(f, "aux_show_frustum_fill=%d\n", prefs.aux_show_frustum_fill ? 1 : 0);
+  std::fprintf(f, "aux_frustum_alpha=%.6f\n", prefs.aux_frustum_alpha);
   std::fprintf(f, "aux_follow_player=%d\n", prefs.aux_follow_player ? 1 : 0);
   std::fprintf(f, "aux_show_hidden_leaves=%d\n", prefs.aux_show_hidden_leaves ? 1 : 0);
   std::fprintf(f, "aux_hidden_leaf_alpha=%.6f\n", prefs.aux_hidden_leaf_alpha);

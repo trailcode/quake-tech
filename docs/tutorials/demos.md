@@ -42,7 +42,7 @@ Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux vie
 1. Start in the west room of the four-room hub, looking toward the hub doorway.
 2. Read **Cull: PVS / frustum / portal / drawn**. With **Portal frustum cull** off, portal equals frustum, and drawn equals that count.
 3. Turn the camera so a room's AABB leaves the view. Frustum and drawn drop. Aux view should lose those leaves too.
-4. **Aux view** **Camera frustum**: blue additive volume, thin green edges, Aux only.
+4. **Aux view** **Camera frustum**: blue additive volume plus thin green edges. **Annotation colors** sets fill, wireframe, and alpha. Aux only.
 5. **Aux view** **Active portals**: transparent blue openings of leaves in the current draw set, opaque white edges. Turning away from a doorway drops that portal if both connecting leaves leave the draw set.
 6. **Aux view** **Hidden leaves**: culled leaves fill in one shared transparent blue. Color and **Alpha** are in that pane. **Hidden leaf outlines** (default off) draws screen-space edges (default 2 px) with a separate color. Turning the camera so a room leaves the draw set should paint that room as hidden. Zooming the Aux view far out should keep the rooms on screen (near/far follow the world).
 7. Leave **Portal frustum cull** off. Every active opening stays blue/white, including a camera-leaf doorway that is off-screen.

@@ -36,6 +36,12 @@ class View_aux
   bool&             open() { return m_open; }
   bool              show_frustum() const { return m_show_frustum; }
   bool&             show_frustum() { return m_show_frustum; }
+  bool              show_frustum_wireframe() const { return m_show_frustum_wireframe; }
+  bool&             show_frustum_wireframe() { return m_show_frustum_wireframe; }
+  bool              show_frustum_fill() const { return m_show_frustum_fill; }
+  bool&             show_frustum_fill() { return m_show_frustum_fill; }
+  float             frustum_alpha() const { return m_frustum_alpha; }
+  float&            frustum_alpha() { return m_frustum_alpha; }
   bool              show_hidden_leaves() const { return m_show_hidden_leaves; }
   bool&             show_hidden_leaves() { return m_show_hidden_leaves; }
   glm::vec3&        hidden_leaf_color() { return m_hidden_leaf_color; }
@@ -97,6 +103,9 @@ class View_aux
 
   glm::vec3 m_follow_last{0.0f};
   bool      m_show_frustum{true};
+  bool      m_show_frustum_wireframe{true};
+  bool      m_show_frustum_fill{true};
+  float     m_frustum_alpha{0.12f};
   bool      m_show_hidden_leaves{false};
   glm::vec3 m_hidden_leaf_color{0.25f, 0.45f, 0.95f};
   float     m_hidden_leaf_alpha{0.35f};

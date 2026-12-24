@@ -44,6 +44,9 @@ Mesh region_outline_mesh(const std::vector<Convex_polygon>& polygons, float widt
 // An outline width that looks about the same on screen at any distance: proportional to `distance_m`, within limits.
 float outline_width_m(float distance_m);
 
+// World-space width that reads as about `pixels` on screen at `distance_m` (default one pixel per face).
+float hairline_width_m(float distance_m, float pixels = 1.0f);
+
 // Convex solid cell for a terminator path from bsp_path_to_terminator: the intersection of the half-spaces along
 // `path` (front or back of each node plane) clipped to [box_min, box_max]. Each bounding plane contributes one
 // translucent face. Empty mesh when the cell vanishes or `path` is empty.
@@ -52,7 +55,11 @@ Mesh solid_cell_overlay_mesh(const Bsp_tree& tree, const std::vector<Bsp_path_st
 
 // Axis-aligned box as six translucent faces. Empty when any half-extent is not positive.
 Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color);
-// Main-camera clip volume as six faces plus edge bands. `view_proj` is the same matrix the scene uses
-// (WebGPU 0..1 depth). Empty when the matrix is not invertible.
+// Main-camera clip volume as six faces. `view_proj` is the same matrix the scene uses (WebGPU 0..1 depth).
+// Empty when the matrix is not invertible.
 Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color);
+
+// Opaque edge bands of that volume. `viewer_pos` sets per-face width so the lines stay about two pixels
+// from that eye (the Aux camera). Empty when the matrix is not invertible.
+Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos);
 

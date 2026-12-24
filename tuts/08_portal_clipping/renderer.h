@@ -38,6 +38,7 @@ enum class Overlay_slot
   Face,          // translucent: the face under the mouse
   Outline,       // opaque: the edges of that face
   Frustum,       // translucent: main camera clip volume; drawn only in the Aux pass
+  Frustum_edges, // opaque hairlines of that volume; drawn only in the Aux pass
 };
 
 // Separate uniform buffers so the main surface pass and the aux-view pass can share one submit
@@ -140,7 +141,7 @@ class Renderer
   WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
   WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
 
-  Overlay_buffers    m_overlays[6];                       // one per Overlay_slot
+  Overlay_buffers    m_overlays[7];                       // one per Overlay_slot
   WGPURenderPipeline m_overlay_pipeline{nullptr};         // triangles, alpha blended, depth tested, no depth write
   WGPURenderPipeline m_overlay_nodepth_pipeline{nullptr}; // same blend, depth Always
   WGPURenderPipeline m_overlay_door_pipeline{nullptr};    // screen door: opaque dithered pixels, depth tested

@@ -32,6 +32,12 @@ class View_aux
   bool&       open() { return m_open; }
   bool        show_frustum() const { return m_show_frustum; }
   bool&       show_frustum() { return m_show_frustum; }
+  bool        show_frustum_wireframe() const { return m_show_frustum_wireframe; }
+  bool&       show_frustum_wireframe() { return m_show_frustum_wireframe; }
+  bool        show_frustum_fill() const { return m_show_frustum_fill; }
+  bool&       show_frustum_fill() { return m_show_frustum_fill; }
+  float       frustum_alpha() const { return m_frustum_alpha; }
+  float&      frustum_alpha() { return m_frustum_alpha; }
   bool        show_active_portals() const { return m_show_active_portals; }
   bool&       show_active_portals() { return m_show_active_portals; }
   float       portal_edge_px() const { return m_portal_edge_px; }
@@ -77,6 +83,9 @@ class View_aux
 
   bool   m_open{true};
   bool   m_show_frustum{true};
+  bool   m_show_frustum_wireframe{true};
+  bool   m_show_frustum_fill{true};
+  float  m_frustum_alpha{0.18f};
   bool   m_show_active_portals{true};
   float  m_portal_edge_px{2.5f};
   glm::vec3 m_world_min{0.0f};
