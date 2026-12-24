@@ -544,6 +544,7 @@ int main(int argc, char** argv)
   int32_t               shown_face_steps      = 0;  // that outline's width, in 2 mm steps
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
+  Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
   Bsp_layout            layout                = compute_bsp_layout(tree);
   Bsp_tree              leaf_skeleton         = leaf_skeleton_tree_(leaf_tree);
   Bsp_layout            leaf_layout           = compute_bsp_layout(leaf_skeleton);
@@ -1433,13 +1434,9 @@ int main(int argc, char** argv)
         append_mesh_(outlines,
                      face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
       }
-      glm::vec3 player_center;
-      glm::vec3 player_half;
-      player_aabb_(camera.position, player_center, player_half);
-      append_mesh_(faces, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
-      // BSP-tree hover / player AABB fill: no depth so they show through walls (aux view).
-      // Player AABB edges go with the frustum (Aux only); from inside the box they would fill the main view.
-      renderer.set_overlay(Overlay_slot::Face, faces, false);
+      // AABB fill is Aux only: overlay cull is off, so from inside the box the front face covers the main view.
+      overlay_face_scene = faces;
+      renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
       renderer.set_overlay(Overlay_slot::Outline, outlines, false);
     }
 
@@ -1650,6 +1647,9 @@ int main(int argc, char** argv)
       glm::vec3 player_center;
       glm::vec3 player_half;
       player_aabb_(camera.position, player_center, player_half);
+      Mesh faces_aux = overlay_face_scene;
+      append_mesh_(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
       Mesh camera_lines = aabb_outline_mesh(player_center, player_half, c_camera_line_color,
                                             hairline_width_m(glm::length(aux_view.camera().position - camera.position)));
       if (aux_view.show_frustum() && aux_view.show_frustum_wireframe())
@@ -1727,6 +1727,9 @@ int main(int argc, char** argv)
         aux_view.end_pass(aux_pass);
       }
     }
+
+    if (aux_view.open())
+      renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
 
     WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
 

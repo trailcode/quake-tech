@@ -1,8 +1,14 @@
 #include "bsp_compile_node.h"
 #include "world_test.h"
 
+#include <geom/mesh.h> // lesson 02
+
 #include <gtest/gtest.h>
 
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <random>
@@ -181,5 +187,208 @@ TEST(BspCompileNode, RandomPolygonSoupBuildsAndValidates)
     EXPECT_TRUE(validate_bsp(tree, error)) << "weight " << weight << ": " << error;
     EXPECT_NEAR(total_area_(tree.polygons), input_area, input_area * 1e-3f);
     EXPECT_EQ(tree.stats.polygons_out, soup.size() + tree.stats.split_count);
+  }
+}
+
+TEST(BspCompileNode, CompiledPolygonsStayConvexCcw)
+{
+  for (float weight : {0.0f, 0.25f, 0.5f, 1.0f, 4.0f})
+  {
+    Bsp_options options;
+    options.balance_weight = weight;
+    const Bsp_tree tree    = compile_bsp_node(build_test_world(), options);
+    ASSERT_FALSE(tree.polygons.empty()) << "weight " << weight;
+
+  size_t nonconvex = 0;
+  size_t dups      = 0;
+  size_t fan_flip  = 0;
+  size_t ndc_flip  = 0;
+
+  for (size_t pi = 0; pi < tree.polygons.size(); ++pi)
+  {
+    const Convex_polygon& polygon = tree.polygons[pi];
+    const size_t          n       = polygon.vertices.size();
+    ASSERT_GE(n, 3u) << "polygon " << pi;
+    const glm::vec3 normal = polygon.normal();
+
+    for (size_t i = 0; i < n; ++i)
+    {
+      if (glm::length(polygon.vertices[i] - polygon.vertices[(i + 1) % n]) < 1e-6f)
+        ++dups;
+    }
+
+    for (size_t i = 0; i < n; ++i)
+    {
+      const glm::vec3& a = polygon.vertices[i];
+      const glm::vec3& b = polygon.vertices[(i + 1) % n];
+      const glm::vec3& c = polygon.vertices[(i + 2) % n];
+      if (glm::dot(normal, glm::cross(b - a, c - b)) < -1e-8f)
+      {
+        ++nonconvex;
+        break;
+      }
+    }
+
+    const auto idx = triangulate_fan(n);
+    glm::vec3  centroid(0.0f);
+    for (const glm::vec3& v : polygon.vertices)
+      centroid += v;
+    centroid /= static_cast<float>(n);
+
+    glm::vec3 up(0.0f, 0.0f, 1.0f);
+    if (std::abs(glm::dot(up, normal)) > 0.9f)
+      up = glm::vec3(0.0f, 1.0f, 0.0f);
+
+    const glm::vec3 eye = centroid + normal;
+    const glm::mat4 vp =
+        glm::perspectiveRH_ZO(glm::radians(60.0f), 1.0f, 0.05f, 50.0f) * glm::lookAtRH(eye, centroid, up);
+
+    for (size_t t = 0; t + 2 < idx.size(); t += 3)
+    {
+      const glm::vec3& a = polygon.vertices[idx[t]];
+      const glm::vec3& b = polygon.vertices[idx[t + 1]];
+      const glm::vec3& c = polygon.vertices[idx[t + 2]];
+      if (glm::dot(glm::cross(b - a, c - a), normal) <= 0.0f)
+        ++fan_flip;
+
+      auto ndc_xy = [&](const glm::vec3& p)
+      {
+        const glm::vec4 h = vp * glm::vec4(p, 1.0f);
+        return glm::vec2(h.x / h.w, h.y / h.w);
+      };
+
+      const glm::vec2 na       = ndc_xy(a);
+      const glm::vec2 nb       = ndc_xy(b);
+      const glm::vec2 nc       = ndc_xy(c);
+      const float     area_ndc = (nb.x - na.x) * (nc.y - na.y) - (nb.y - na.y) * (nc.x - na.x);
+      if (area_ndc < 0.0f)
+        ++ndc_flip;
+    }
+  }
+
+    EXPECT_EQ(dups, 0u) << "weight " << weight << ": split pieces have duplicate consecutive vertices";
+    EXPECT_EQ(nonconvex, 0u) << "weight " << weight << ": split pieces are not convex";
+    EXPECT_EQ(fan_flip, 0u) << "weight " << weight << ": fan triangles disagree with Newell";
+    EXPECT_EQ(ndc_flip, 0u) << "weight " << weight << ": front-on view is CW in NDC";
+  }
+}
+
+TEST(BspCompileNode, CompiledNormalsStillPointIntoEmptySpace)
+{
+  struct Box
+  {
+    glm::vec3 lo;
+    glm::vec3 hi;
+    bool      contains(const glm::vec3& p) const
+    {
+      return p.x >= lo.x && p.x <= hi.x && p.y >= lo.y && p.y <= hi.y && p.z >= lo.z && p.z <= hi.z;
+    }
+  };
+
+  const Box room_a{{0.0f, 0.0f, 0.0f}, {6.0f, 6.0f, 3.0f}};
+  const Box room_b{{6.0f + c_wall_thickness_m, 0.0f, 0.0f}, {12.0f + c_wall_thickness_m, 6.0f, 3.0f}};
+  const Box door{{6.0f, 2.5f, 0.0f}, {6.0f + c_wall_thickness_m, 3.5f, 2.2f}};
+
+  for (float weight : {0.0f, 0.5f, 1.0f})
+  {
+    Bsp_options options;
+    options.balance_weight = weight;
+    const Bsp_tree tree    = compile_bsp_node(build_test_world(), options);
+    ASSERT_FALSE(tree.polygons.empty()) << "weight " << weight;
+
+    for (size_t pi = 0; pi < tree.polygons.size(); ++pi)
+    {
+      const Convex_polygon& polygon = tree.polygons[pi];
+      ASSERT_GE(polygon.vertices.size(), 3u) << "polygon " << pi;
+      const glm::vec3 n     = polygon.normal();
+      const glm::vec3 e1    = polygon.vertices[1] - polygon.vertices[0];
+      const glm::vec3 e2    = polygon.vertices[2] - polygon.vertices[0];
+      const glm::vec3 cross = glm::cross(e1, e2);
+      if (glm::dot(cross, cross) >= 1e-12f)
+        EXPECT_GT(glm::dot(glm::normalize(cross), n), 0.999f)
+            << "weight " << weight << " polygon " << pi << ": first-three cross disagrees with Newell";
+
+      glm::vec3 centroid(0.0f);
+      for (const glm::vec3& v : polygon.vertices)
+        centroid += v;
+      centroid /= static_cast<float>(polygon.vertices.size());
+      const glm::vec3 probe    = centroid + 0.05f * n;
+      const bool      in_empty = room_a.contains(probe) || room_b.contains(probe) || door.contains(probe);
+      EXPECT_TRUE(in_empty) << "weight " << weight << " polygon " << pi << ": Newell points out of empty at (" << probe.x
+                            << ", " << probe.y << ", " << probe.z << ")";
+    }
+  }
+}
+
+TEST(BspCompileNode, FrontFacesStayCcwFromRoomCameras)
+{
+  const Bsp_tree tree = compile_bsp_node(build_test_world());
+  ASSERT_FALSE(tree.polygons.empty());
+
+  struct View
+  {
+    const char* name;
+    glm::vec3   eye;
+    glm::vec3   target;
+  };
+
+  const View views[] = {
+      {"door", {2.0f, 3.0f, 1.64f}, {9.0f, 3.0f, 1.5f}},
+      {"solid_wall", {2.0f, 1.5f, 1.64f}, {6.0f, 1.5f, 1.5f}},
+      {"room_b", {9.0f, 3.0f, 1.64f}, {10.2f, 4.0f, 1.5f}},
+      {"aux", {6.0f, -4.0f, 8.0f}, {6.0f, 3.0f, 1.5f}},
+  };
+
+  for (const View& view : views)
+  {
+    const glm::mat4 vp = glm::perspectiveRH_ZO(glm::radians(60.0f), 16.0f / 9.0f, 0.05f, 500.0f) *
+                         glm::lookAtRH(view.eye, view.target, glm::vec3(0.0f, 0.0f, 1.0f));
+    size_t newell_front_cw = 0;
+    size_t newell_back_ccw = 0;
+    size_t checked         = 0;
+
+    for (const Convex_polygon& polygon : tree.polygons)
+    {
+      const glm::vec3 n   = polygon.normal();
+      const auto      idx = triangulate_fan(polygon.vertices.size());
+      for (size_t t = 0; t + 2 < idx.size(); t += 3)
+      {
+        const glm::vec3& a        = polygon.vertices[idx[t]];
+        const glm::vec3& b        = polygon.vertices[idx[t + 1]];
+        const glm::vec3& c        = polygon.vertices[idx[t + 2]];
+        const glm::vec3  centroid = (a + b + c) / 3.0f;
+        const bool       front    = glm::dot(n, view.eye - centroid) > 0.0f;
+        auto             ndc_xy   = [&](const glm::vec3& p)
+        {
+          const glm::vec4 h = vp * glm::vec4(p, 1.0f);
+          return glm::vec2(h.x / h.w, h.y / h.w);
+        };
+
+        const glm::vec4 ha = vp * glm::vec4(a, 1.0f);
+        const glm::vec4 hb = vp * glm::vec4(b, 1.0f);
+        const glm::vec4 hc = vp * glm::vec4(c, 1.0f);
+        if (ha.w <= 0.0f || hb.w <= 0.0f || hc.w <= 0.0f)
+          continue;
+
+        const glm::vec2 na       = ndc_xy(a);
+        const glm::vec2 nb       = ndc_xy(b);
+        const glm::vec2 nc       = ndc_xy(c);
+        const float     area_ndc = (nb.x - na.x) * (nc.y - na.y) - (nb.y - na.y) * (nc.x - na.x);
+        if (std::abs(area_ndc) < 1e-8f)
+          continue;
+
+        ++checked;
+        const bool ccw = area_ndc > 0.0f;
+        if (front && !ccw)
+          ++newell_front_cw;
+
+        if (!front && ccw)
+          ++newell_back_ccw;
+      }
+    }
+
+    EXPECT_GT(checked, 0u) << view.name;
+    EXPECT_EQ(newell_front_cw, 0u) << view.name << ": Newell front is CW in NDC";
+    EXPECT_EQ(newell_back_ccw, 0u) << view.name << ": Newell back is CCW in NDC";
   }
 }
