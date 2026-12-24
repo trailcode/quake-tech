@@ -12,7 +12,7 @@ The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the came
 
 ## Rules
 
-- Call between `ImGui::NewFrame` and `ImGui::Render`. It uses the window draw list and ImGui hit testing only; no textures, no render pass of its own.
+- Call between `ImGui::NewFrame` and `ImGui::Render`. It uses the window draw list and ImGui hit testing only; no textures, no render pass of its own. First-use size is 760x440, clamped to 320x200..1100x720 so a saved `imgui.ini` cannot cover the 3D view.
 - The diagram canvas is an `InvisibleButton` (ImGui's `ChildBg` is transparent, so the 3D view shows through). Hover accepts either `IsItemHovered(RectOnly)` or `IsWindowHovered(RootWindow|ChildWindows|...)` clipped to the child rect: ImGui often keeps `HoveredWindow` on the parent pane over the empty child, so a child-only hover test never fires.
 - Node colors: orange ring = on the camera's path; green fill = faces the camera and not frustum-culled (`bsp_nodes_in_view`); yellow ring = the highlight node; cyan ring = in the highlight node's subtree. Terminators are squares: E (empty) green, S (solid) red, orange outline when the camera ends there; yellow outline while hovered.
 - **Solid S annotate** (checkboxes): hover a solid terminator to light the **parent node's faces** and/or draw the **solid cell** (intersection of half-spaces along the path to that S, clipped to the world box, via `bsp_path_to_terminator` + `solid_cell_overlay_mesh`). Clicking S/E pins the parent node.

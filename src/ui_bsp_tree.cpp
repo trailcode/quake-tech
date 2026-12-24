@@ -88,6 +88,7 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
 
   int32_t highlight = state.pinned_node;
   ImGui::SetNextWindowSize(ImVec2(760, 440), ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowSizeConstraints(ImVec2(320.0f, 200.0f), ImVec2(1100.0f, 720.0f));
   if (ImGui::Begin("BSP tree", &state.open))
   {
     const Bsp_tree&   tree   = *f.tree;
