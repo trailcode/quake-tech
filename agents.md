@@ -19,7 +19,7 @@ Pointer for AI coding assistants. Details live in [agents/README.md](agents/READ
 ## When needed
 
 - Greenfield / agent rebuild (behavior match): [agents/reproduce/](agents/reproduce/) — not for day-to-day edits
-- Human rebuild tutorials (BSP / PVS lessons): [docs/tutorials/](docs/tutorials/)
+- Human rebuild tutorials (BSP / PVS lessons): [docs/tutorials/](docs/tutorials/) — **You will build** and **Concepts** use nested bullets after each `module:` / term ([_lesson-template.md](docs/tutorials/_lesson-template.md)); same **You will build** shape in [agents/reproduce/](agents/reproduce/) Prompt Goal lists
 - Windows native configure/build: [agents/conventions/windows-build.md](agents/conventions/windows-build.md) — **VS 2026** (`Visual Studio 18 2026`, toolset v145)
 - Module / architecture notes: [src/doc/architecture.md](src/doc/architecture.md) (`arch`) — then `src/doc/<stem>.md` matching the files you edit
 - Technical plans: [src/doc/plans/](src/doc/plans/) — open design / next-pass notes (not module reference; not GitHub drafts)

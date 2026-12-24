@@ -12,13 +12,29 @@ Read first:
 - src/doc/pvs_calc.md, src/doc/plans/bsp-pipeline.md (in-browser compile decision)
 
 Goal:
-- clip_portal_points: polygon-vs-plane clip returning the kept part (copies only)
-- clip_to_anti_penumbra: repeated single-plane clip; discard when < 3 points remain
-- calc_portal_vis: recursion source portal -> neighbor leaf -> targets filtered by possible bits and by the plane of the opening just crossed -> from the second opening on, clip the target to separators built from (source, pass) in both orders, never from the target itself; the root winding is also clipped to the back of each accepted portal; the clipped target becomes the new pass; mark visible leaves in actual bits
-- write_leaf_pvs: per-leaf union of owned portals' actual bits (leaf sees itself), RLE-encoded (phase 05 format)
-- render_world v3 uses the real PVS; ImGui shows PVS size, drawn leaves vs total, compile time
-- Progress callback and cancel; no pthreads on WASM (single thread; small levels or load a precompiled result)
-- Brute-force sampler oracle in tests; PVS must be a superset of sampled visibility
+- clip_portal_points:
+  - Polygon-vs-plane clip returning the kept part (copies only)
+- clip_to_anti_penumbra:
+  - Repeated single-plane clip
+  - Discard when < 3 points remain
+- calc_portal_vis:
+  - Recursion source portal -> neighbor leaf
+  - Targets filtered by possible bits and by the plane of the opening just crossed
+  - From the second opening on, clip the target to separators built from (source, pass) in both orders, never from the target itself
+  - The root winding is also clipped to the back of each accepted portal
+  - The clipped target becomes the new pass
+  - Mark visible leaves in actual bits
+- write_leaf_pvs:
+  - Per-leaf union of owned portals' actual bits (leaf sees itself)
+  - RLE-encoded (phase 05 format)
+- render_world v3:
+  - Uses the real PVS
+  - ImGui shows PVS size, drawn leaves vs total, compile time
+- Progress callback and cancel:
+  - No pthreads on WASM (single thread; small levels or load a precompiled result)
+- Tests:
+  - Brute-force sampler oracle
+  - PVS must be a superset of sampled visibility
 - Module docs and the plan updated (decision on in-browser compile)
 
 Out of scope: frustum culling, save/load, validation.

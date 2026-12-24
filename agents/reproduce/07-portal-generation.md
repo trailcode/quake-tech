@@ -12,11 +12,28 @@ Read first:
 - src/doc/bsp_compile_leaf.md, src/doc/bsp_query.md, src/doc/architecture.md
 
 Goal:
-- Iterative (no recursion) camera leaf finder; solid means draw nothing, never crash; on-plane counts as front
-- pvs_set container (placeholder: every leaf sees every leaf); render_world v2 leaf_ranges_visible draws leaves from the camera leaf's PVS
-- portal_build part 1: one initial portal per node, a large quad on the node plane (derive axes from the normal, avoid a parallel helper axis), bigger than the world bounds, winding agrees with the plane normal; Portal { polygon, plane, node }
-- Debug draw of initial portals (Overlay_slot::Portals translucent quads lifted 1 cm both ways via overlay_lifted_polygons); ImGui shows camera leaf id and PVS draws N of M
-- Tests (suite Portals): leaf finder vs solid classification; quad lies on plane, covers bounds, normal matches; placeholder PVS; solid camera draws nothing
+- Camera leaf finder:
+  - Iterative (no recursion)
+  - Solid means draw nothing, never crash
+  - On-plane counts as front
+- pvs_set:
+  - Container (placeholder: every leaf sees every leaf)
+- render_world v2:
+  - leaf_ranges_visible draws leaves from the camera leaf's PVS
+- portal_build part 1:
+  - One initial portal per node
+  - A large quad on the node plane (derive axes from the normal, avoid a parallel helper axis)
+  - Bigger than the world bounds
+  - Winding agrees with the plane normal
+  - Portal { polygon, plane, node }
+- Debug draw:
+  - Initial portals (Overlay_slot::Portals translucent quads lifted 1 cm both ways via overlay_lifted_polygons)
+  - ImGui shows camera leaf id and PVS draws N of M
+- Tests (suite Portals):
+  - Leaf finder vs solid classification
+  - Quad lies on plane, covers bounds, normal matches
+  - Placeholder PVS
+  - Solid camera draws nothing
 - Module docs updated (portal_build.md, pvs_set.md, render_world.md, render_overlay.md, architecture, README)
 
 Out of scope: clipping portals to the tree (phase 08), real PVS.

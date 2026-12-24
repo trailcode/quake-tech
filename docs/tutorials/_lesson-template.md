@@ -12,11 +12,19 @@ One sentence.
 
 ## You will build
 
-- Deliverable bullets
+- `module/name`:
+  - One deliverable in that module
+  - Another deliverable
+- A single-item bullet stays one line (no colon list)
 
 ## Concepts
 
-Diagrams, formulas, vocabulary. *Stub -> fill after implementation.*
+- **Term:**
+  - One idea
+  - Another idea
+- A single-item bullet stays one line (no colon list)
+
+Diagrams, formulas, tables. *Stub -> fill after implementation.*
 
 ## Steps
 

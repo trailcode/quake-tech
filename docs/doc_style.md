@@ -20,6 +20,7 @@ Use this guide when editing **user-facing Markdown**: the root `README.md`, `doc
 ## Writing conventions
 
 - **Audience**: Developers working on this project and learners following the tutorials; prefer plain language and short steps.
+- **Tutorial "You will build" / "Concepts"**: a named module, API, or term ends with a colon; each point is its own nested bullet. Same shape in `agents/reproduce/` Prompt **Goal** lists. See [_lesson-template.md](tutorials/_lesson-template.md).
 - **Headings**: Use `##` / `###` for sections; keep the README table of contents useful when adding major sections.
 - **Keyboard shortcuts**: Prefer `<kbd>Ctrl</kbd>+<kbd>C</kbd>` style when documenting shortcuts.
 - **Tables**: Use **aligned** GFM pipe tables (pad columns so `|` lines up in the source). They render on GitHub preview and stay readable in the editor. Preferred form and helper script: [agents/conventions/markdown-tables.md](../agents/conventions/markdown-tables.md).

@@ -16,17 +16,45 @@ Goal:
 - New folder tuts/02_camera_polygons/ = copy of tuts/01_scaffold/ plus this phase; add pvs_add_tutorial(02_camera_polygons tut02_camera_polygons ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in tuts/02_camera_polygons/tests/ -> tut02_camera_polygons_tests
 - Pick and document the up axis + handedness; define GLM_FORCE_DEPTH_ZERO_TO_ONE (per-tutorial DEFS)
 - Depth attachment (Depth32Float) on the surface render pass; recreate on resize
-- Camera (mouse look, WASD, shift boost, Esc releases); pointer lock works on WASM
-- Doom / Quake keyboard: Up/Down move, Left/Right turn (120 deg/s), Alt+Left/Right or , and . strafe, PgUp/PgDn look (90 deg/s), End levels pitch; Shift = 4x move, 2x turn/look; works without mouse capture whenever ImGui is not typing; summed move input clamped to 1
-- Yaw sign: mouse right must turn right (yaw -= dx * sensitivity in the Z-up, yaw-0-is-+X convention); unit-test it, plus the arrow / Page / End behavior
-- Crosshair at the viewport center while the mouse is captured (ImGui foreground draw list, dark outline + white arms, hidden when released); every later tutorial with a fly camera keeps it
-- geom/polygon: `Convex_polygon` (vertices, color, Newell `normal()` and `area()`; later tutorials use `area()` to check splits)
-- geom/mesh: `triangulate_fan`, `build_mesh` (vertex, triangle, and edge lists)
-- Hardcoded test world (two rooms + doorway; normals point into the rooms), flat color per polygon
+- Camera:
+  - Mouse look, WASD, shift boost, Esc releases
+  - Pointer lock works on WASM
+- Doom / Quake keyboard:
+  - Up/Down move, Left/Right turn (120 deg/s)
+  - Alt+Left/Right or , and . strafe
+  - PgUp/PgDn look (90 deg/s), End levels pitch
+  - Shift = 4x move, 2x turn/look
+  - Works without mouse capture whenever ImGui is not typing
+  - Summed move input clamped to 1
+- Yaw sign:
+  - Mouse right must turn right (yaw -= dx * sensitivity in the Z-up, yaw-0-is-+X convention)
+  - Unit-test it, plus the arrow / Page / End behavior
+- Crosshair:
+  - Viewport center while the mouse is captured (ImGui foreground draw list, dark outline + white arms, hidden when released)
+  - Every later tutorial with a fly camera keeps it
+- geom/polygon:
+  - Convex_polygon (vertices, color, Newell normal() and area(); later tutorials use area() to check splits)
+- geom/mesh:
+  - triangulate_fan
+  - build_mesh (vertex, triangle, and edge lists)
+- Hardcoded test world:
+  - Two rooms + doorway; normals point into the rooms
+  - Flat color per polygon
 - Vertex layout with position + color; leave room for normal and UV
-- Per-pixel headlamp (point light at the camera: Lambert, squared falloff to a radius, ambient floor; no shadows, no tessellation, WebGPU has no geometry stage) and a procedural world-space grid (fwidth anti-aliased, axes chosen from the dominant normal axis); flip the normal on back faces via front_facing; Draw_options carries the settings and draw() takes the camera position
-- ImGui: camera pose, wireframe toggle, headlamp and grid controls, polygon count
-- Tests (native): triangulation, camera basis orthonormality
+- Per-pixel headlamp:
+  - Point light at the camera: Lambert, squared falloff to a radius, ambient floor
+  - No shadows, no tessellation (WebGPU has no geometry stage)
+  - Procedural world-space grid (fwidth anti-aliased, axes from the dominant normal axis)
+  - Flip the normal on back faces via front_facing
+  - Draw_options carries the settings and draw() takes the camera position
+- ImGui:
+  - Camera pose
+  - Wireframe toggle
+  - Headlamp and grid controls
+  - Polygon count
+- Tests (native):
+  - Triangulation
+  - Camera basis orthonormality
 - Update src/doc/ (architecture.md status and module table), README if UI changed
 
 Out of scope: planes/splitting, BSP, portals.

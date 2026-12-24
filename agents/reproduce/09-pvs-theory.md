@@ -12,13 +12,25 @@ Read first:
 - src/doc/portal_build.md, src/doc/pvs_encode_rle.md
 
 Goal:
-- Duplicate portals into one-way portals: owner leaf, neighbor leaf, normal pointing into the neighbor; reverse copy has flipped winding/normal
-- Portal visibility record: points (shared, never mutated while clipping), plane, neighbor leaf, possible bits, actual bits, count, status
+- One-way portals:
+  - Duplicate portals: owner leaf, neighbor leaf, normal pointing into the neighbor
+  - Reverse copy has flipped winding/normal
+- Portal visibility record:
+  - Points (shared, never mutated while clipping)
+  - Plane, neighbor leaf, possible bits, actual bits, count, status
 - Bit-set helpers (one bit per leaf)
-- build_anti_penumbra(source, target): for each source edge and target vertex, form a plane; keep it only if it cleanly separates source from target
-- initial_portal_vis: only ever rejects (never wrongly accepts); never mutates master points
+- build_anti_penumbra(source, target):
+  - For each source edge and target vertex, form a plane
+  - Keep it only if it cleanly separates source from target
+- initial_portal_vis:
+  - Only ever rejects (never wrongly accepts)
+  - Never mutates master points
 - Flood skeleton visiting neighbor leaves (no clipping yet) -> superset of true visibility
-- Tests: one-way counts/normals; anti-penumbra planes on a hand-computed pair; initial vis conservative; flood superset of a brute-force ray sampler on tiny worlds
+- Tests:
+  - One-way counts/normals
+  - Anti-penumbra planes on a hand-computed pair
+  - Initial vis conservative
+  - Flood superset of a brute-force ray sampler on tiny worlds
 - Module docs updated
 
 Out of scope: clipping to the anti-penumbra, per-leaf output (phase 10).

@@ -14,25 +14,55 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
 
 ## You will build
 
-- `calc_portal_vis`: recursion from a source portal through neighboring leaves
-- `clip_to_anti_penumbra`: clip a target portal's polygon by the anti-penumbra planes
-- `clip_portal_points`: polygon-vs-plane clip returning the kept part
-- `write_leaf_pvs`: union the actual bits of each leaf's portals, then RLE-encode (lesson 05)
+- `calc_portal_vis`:
+  - Recursion from a source portal through neighboring leaves
+- `clip_to_anti_penumbra`:
+  - Clip a target portal's polygon by the anti-penumbra planes
+- `clip_portal_points`:
+  - Polygon-vs-plane clip returning the kept part
+- `write_leaf_pvs`:
+  - Union the actual bits of each leaf's portals
+  - RLE-encode (lesson 05)
 - `render_world` v3 using the real PVS
 - A PVS stats panel and a debug "show visible set from this leaf"
-- The **Aux view** pane (from lesson 04) showing the same PVS leaf set the main camera draws, orbited from outside, including the green standing player AABB and an optional **Camera frustum**. **Annotation colors** (View menu) picks overlay RGB, **Frustum fill**, **Frustum wireframe**, **Frustum alpha**, and portal accents.
+- The **Aux view** pane (from lesson 04):
+  - Same PVS leaf set the main camera draws, orbited from outside
+  - Green standing player AABB
+  - Optional **Camera frustum**
+  - **Annotation colors** (View menu) picks overlay RGB, **Frustum fill**, **Frustum wireframe**, **Frustum alpha**, and portal accents
 - A timing readout and a progress callback (this stage is the slow one)
-- Tests: conservative against brute-force sampling on small worlds; no leaf sees fewer leaves than a ray sample proves visible
+- Tests:
+  - Conservative against brute-force sampling on small worlds
+  - No leaf sees fewer leaves than a ray sample proves visible
 
 ## Concepts
 
-- **The recursion.** Take a source portal. The leaf it faces is visible. For each portal in that leaf (target), skip any that are not possibly visible and any that lie in the plane of the opening you just crossed (beside it, not beyond it). From the second opening on, clip the target polygon to the separating planes of (source, pass) where *pass* is the opening you just crossed; if anything survives, mark that target's leaf visible and recurse with the clipped target as the new pass. Stop when nothing survives.
-- **Separators come from the earlier openings, not the target.** Planes built from a portal and the target itself cannot cut that target, so clipping to them does nothing. Build them from the source and the pass, and apply them to the target, in both orders (source, pass, target and pass, source, target) as Quake's `ClipToSeperators` does. Without this, a staircase of stacked steps keeps every path alive and the search explodes.
+- **The recursion:**
+  - Take a source portal
+  - The leaf it faces is visible
+  - For each portal in that leaf (target), skip any that are not possibly visible and any that lie in the plane of the opening you just crossed (beside it, not beyond it)
+  - From the second opening on, clip the target polygon to the separating planes of (source, pass) where *pass* is the opening you just crossed
+  - If anything survives, mark that target's leaf visible and recurse with the clipped target as the new pass
+  - Stop when nothing survives
+- **Separators come from the earlier openings, not the target:**
+  - Planes built from a portal and the target itself cannot cut that target, so clipping to them does nothing
+  - Build them from the source and the pass, and apply them to the target, in both orders (source, pass, target and pass, source, target) as Quake's `ClipToSeperators` does
+  - Without this, a staircase of stacked steps keeps every path alive and the search explodes
 - **Tightening as you go.** Each recursion also clips the source to the back of the portal it just accepted, so the separators narrow and the search terminates quickly.
-- **Polygon clipping.** Clipping against several planes is just repeated single-plane clipping, discarding the polygon when it has fewer than three points left. Work on copies; the master vertex lists stay untouched.
-- **Result per leaf.** A leaf can see everything any of its own portals can see (plus itself). Write that as one bit set per leaf and compress it.
-- **Cost.** The calculation is expensive and grows quickly with portal count. Run it offline natively, show progress, and allow cancel. In the browser, restrict it to small levels on one thread (no pthreads), or load a precompiled result.
-- **Conservative is correct.** The PVS may include leaves that turn out not to be visible; it must never omit one that is.
+- **Polygon clipping:**
+  - Clipping against several planes is just repeated single-plane clipping
+  - Discard the polygon when it has fewer than three points left
+  - Work on copies; the master vertex lists stay untouched
+- **Result per leaf:**
+  - A leaf can see everything any of its own portals can see (plus itself)
+  - Write that as one bit set per leaf and compress it
+- **Cost:**
+  - The calculation is expensive and grows quickly with portal count
+  - Run it offline natively, show progress, and allow cancel
+  - In the browser, restrict it to small levels on one thread (no pthreads), or load a precompiled result
+- **Conservative is correct:**
+  - The PVS may include leaves that turn out not to be visible
+  - It must never omit one that is
 
 ## Steps
 

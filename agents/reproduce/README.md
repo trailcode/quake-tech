@@ -28,6 +28,8 @@ Use [src/doc/architecture.md](../../src/doc/architecture.md) as the preferred de
 
 **One phase per agent chat.** Carry forward only the Freeze / Handoff notes.
 
+Prompt **Goal** lists match the lesson **You will build** / **Concepts** shape: a named module, API, or term ends with a colon; each point is its own nested bullet ([_lesson-template.md](../../docs/tutorials/_lesson-template.md)).
+
 ## How to run
 
 1. Read [00-overview.md](00-overview.md) and [_dual-target.md](_dual-target.md) once.

@@ -16,25 +16,75 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
 
 ## You will build
 
-- `bsp_compile_leaf.h/.cpp`: the leaf compiler, the splitter choice that skips used polygons, and `validate_bsp_leaf`.
+- `bsp_compile_leaf.h/.cpp`:
+  - Leaf compiler
+  - Splitter choice that skips used polygons
+  - `validate_bsp_leaf`
 - `used_as_splitter` on `Convex_polygon`, from the library polygon. The library `split_polygon` already copies it to both pieces.
-- `bsp/query_leaf` (library from lesson 06 onward in the app): `bsp_find_leaf`, `classify_point_solid`, and `line_of_sight_clear` on the leaf tree. Each one checks the child kind before it moves. Local `bsp_query.*` in this snapshot keeps the lesson 04 **node** oracle only.
-- `render_world.h/.cpp`: one triangle index range per leaf (`leaf_index_ranges`), using `Index_range` from the library mesh, and a debug color per leaf (`leaf_debug_color`, `leaf_polygons`).
+- `bsp/query_leaf` (library from lesson 06 onward in the app):
+  - `bsp_find_leaf`
+  - `classify_point_solid`
+  - `line_of_sight_clear` on the leaf tree
+  - Each one checks the child kind before it moves
+  - Local `bsp_query.*` in this snapshot keeps the lesson 04 **node** oracle only
+- `render_world.h/.cpp`:
+  - One triangle index range per leaf (`leaf_index_ranges`), using `Index_range` from the library mesh
+  - A debug color per leaf (`leaf_debug_color`, `leaf_polygons`)
 - `Renderer::draw` takes optional index ranges, so a leaf draws with one call.
-- Viewer: the leaf view is on by default, with a "Color by leaf" toggle. Collision and the leaf line-of-sight readout use the leaf tree. The node tree stays as the oracle. In the finished application (`src/main.cpp`), **Generate** skips the node compile until you need the oracle (BSP tree geom mode, painter's-order draw, or **Build node oracle**); this lesson's snapshot still compiles both trees like lesson 04. **L** (or "Lock render set") freezes the current per-leaf draw ranges and turns collision off until unlocked. Native builds persist ImGui windows (`imgui.ini`) and viewer checkboxes (`viewer.ini`) next to the exe. The lesson 04 highlights work in both views, because they are overlays drawn after the scene: hovering a node in the BSP tree window draws its splitting plane as a translucent quad, and with the mouse free (Esc) the face under the cursor gets a pink fill and a white outline, with its node ringed in the tree. In the leaf view the picked face is still a piece of the node tree's polygons, so its edges can differ from the leaf pieces under it. **Annotation colors** (View menu) still picks those overlay colors.
-- Tests: `BspLeaf.*` (validity, surface kept, used flags, splitter choice), `BspLeafQuery.*` (agreement with the node tree on random points and segments, and the leaf that holds a point really contains it), and `RenderWorld.*` (ranges tile the index list and reference only their own leaf's vertices; neighbouring leaf colors differ).
+- Viewer:
+  - Leaf view on by default, with a "Color by leaf" toggle
+  - Collision and the leaf line-of-sight readout use the leaf tree
+  - The node tree stays as the oracle
+  - In the finished application (`src/main.cpp`), **Generate** skips the node compile until you need the oracle (BSP tree geom mode, painter's-order draw, or **Build node oracle**); this lesson's snapshot still compiles both trees like lesson 04
+  - **L** (or "Lock render set") freezes the current per-leaf draw ranges and turns collision off until unlocked
+  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - Lesson 04 highlights work in both views (overlays after the scene): hover plane, picked-face fill and outline, node ring in the tree
+  - In the leaf view the picked face is still a piece of the node tree's polygons, so its edges can differ from the leaf pieces under it
+  - **Annotation colors** (View menu) still picks those overlay colors
+- Tests:
+  - `BspLeaf.*`:
+    - Validity, surface kept, used flags, splitter choice
+  - `BspLeafQuery.*`:
+    - Agreement with the node tree on random points and segments
+    - The leaf that holds a point really contains it
+  - `RenderWorld.*`:
+    - Ranges tile the index list and reference only their own leaf's vertices
+    - Neighbouring leaf colors differ
 
 ## Concepts
 
-- **The compile loop.** Each call takes a polygon list and creates a node. Pick the lowest-score polygon that is not used yet as the splitter, and mark it used. Every polygon on the splitter's plane that faces the same way is marked used too: it becomes a face of this node's front list, and a node of its own would only repeat the plane. Then classify all polygons, split the spanning ones (the pieces inherit the used flag), and send coplanar polygons by facing: same facing to the front, opposite facing to the back.
-- **Leaf or solid.** A front list with no unused polygon is a **leaf**; the leaf stores that list. A back list with no unused polygon is **solid**. Anything else recurses with a new node.
-- **Why a leaf is convex.** Every polygon in a leaf is a piece of a splitter that the path from the root passed through. The leaf lies in front of each of those planes, and a region in front of every one of its faces is convex. The validator checks this directly.
-- **Leaves only on the front.** A leaf is always on a node's front, and a node's back is a node or solid. Empty space is always in front of a face, so the back side never needs a leaf.
-- **Solid-backed input.** Compile only geometry where each face has empty in front and solid behind (room shells, thick walls, closed boxes). The test world uses a 0.25 m shared wall with a doorway tunnel and two yawed solid pillars in room B. That is what makes `classify_point_solid` and later portals agree with the authored solids.
-- **Choosing a splitter.** The score is the lesson 04 score (`splits + balance_weight * |front - back|`), but only unused polygons are candidates. A used polygon is never chosen again, and that is what makes the recursion end.
-- **Child encoding.** A child link carries its kind (node, leaf, or solid). Traversal checks the kind before it follows the index, because a node index and a leaf index can be the same number.
-- **Per-leaf draw ranges.** Polygons are stored grouped by leaf, and the mesh is built in that order. Each leaf's triangles are then one contiguous run of indices, so a leaf is one draw call.
-- **The cost of convexity.** The leaf tree has about as many nodes as the node tree, but it splits more: every wall piece has to end up whole inside some leaf. Exact counts depend on the splitter weight; check the stats panel rather than memorizing old thin-wall numbers.
+- **The compile loop:**
+  - Each call takes a polygon list and creates a node
+  - Pick the lowest-score polygon that is not used yet as the splitter, and mark it used
+  - Every polygon on the splitter's plane that faces the same way is marked used too: it becomes a face of this node's front list, and a node of its own would only repeat the plane
+  - Then classify all polygons, split the spanning ones (the pieces inherit the used flag), and send coplanar polygons by facing: same facing to the front, opposite facing to the back
+- **Leaf or solid:**
+  - A front list with no unused polygon is a **leaf**; the leaf stores that list
+  - A back list with no unused polygon is **solid**
+  - Anything else recurses with a new node
+- **Why a leaf is convex:**
+  - Every polygon in a leaf is a piece of a splitter that the path from the root passed through
+  - The leaf lies in front of each of those planes, and a region in front of every one of its faces is convex
+  - The validator checks this directly
+- **Leaves only on the front:**
+  - A leaf is always on a node's front, and a node's back is a node or solid
+  - Empty space is always in front of a face, so the back side never needs a leaf
+- **Solid-backed input:**
+  - Compile only geometry where each face has empty in front and solid behind (room shells, thick walls, closed boxes)
+  - The test world uses a 0.25 m shared wall with a doorway tunnel and two yawed solid pillars in room B
+  - That is what makes `classify_point_solid` and later portals agree with the authored solids
+- **Choosing a splitter:**
+  - The score is the lesson 04 score (`splits + balance_weight * |front - back|`), but only unused polygons are candidates
+  - A used polygon is never chosen again, and that is what makes the recursion end
+- **Child encoding:**
+  - A child link carries its kind (node, leaf, or solid)
+  - Traversal checks the kind before it follows the index, because a node index and a leaf index can be the same number
+- **Per-leaf draw ranges:**
+  - Polygons are stored grouped by leaf, and the mesh is built in that order
+  - Each leaf's triangles are then one contiguous run of indices, so a leaf is one draw call
+- **The cost of convexity:**
+  - The leaf tree has about as many nodes as the node tree, but it splits more: every wall piece has to end up whole inside some leaf
+  - Exact counts depend on the splitter weight; check the stats panel rather than memorizing old thin-wall numbers
 
 ## Steps
 

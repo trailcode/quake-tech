@@ -14,23 +14,54 @@ This closes the loop the way Quake does: brushes in, QBSP-style compile to polyg
 
 ## You will build
 
-- `csg_brush`: faces, bounds, transform, and an owned BSP tree; build a box brush from dimensions
-- Compiler changes to build a tree **per brush** and to accept polygons with extra attributes
-- `csg_clip`: the tree clipper that keeps or discards polygon fragments by their position in another brush's tree, with a "deleted" record per polygon so partial results combine correctly
-- Operations: union, intersection, difference; `invert_polys` for difference
+- `csg_brush`:
+  - Faces, bounds, transform, and an owned BSP tree
+  - Build a box brush from dimensions
+- Compiler changes:
+  - Build a tree **per brush**
+  - Accept polygons with extra attributes
+- `csg_clip`:
+  - Tree clipper that keeps or discards polygon fragments by their position in another brush's tree
+  - A "deleted" record per polygon so partial results combine correctly
+- Operations:
+  - Union, intersection, difference
+  - `invert_polys` for difference
 - `copy_tree` so a brush can be reused or transformed without sharing state
-- A tiny world script: rooms and corridors as unions, doors as differences; compile it with lessons 06-11
-- Tests: area/volume of results, no illegal geometry, round trip through `world_io`
+- A tiny world script:
+  - Rooms and corridors as unions
+  - Doors as differences
+  - Compile it with lessons 06-11
+- Tests:
+  - Area/volume of results
+  - No illegal geometry
+  - Round trip through `world_io`
 
 ## Concepts
 
-- **Brush structure.** A convex polyhedron: a transform matrix, world-space bounds (fast "do these two brushes even touch?" rejection), a face list (one polygon per bounding plane, outward or inward consistently), and a BSP tree built from those faces. A box brush is the usual primitive; four or more planes define any convex brush.
+- **Brush structure:**
+  - A convex polyhedron
+  - A transform matrix
+  - World-space bounds (fast "do these two brushes even touch?" rejection)
+  - A face list (one polygon per bounding plane, outward or inward consistently)
+  - A BSP tree built from those faces
+  - A box brush is the usual primitive; four or more planes define any convex brush
 - **Applying the transform.** Bake the matrix into the face vertices before building the tree so later stages deal with world space only.
 - **Adding the new functionality.** The polygon-adding path gains an extended variant that records which brush a polygon came from and its facing.
-- **The tree clipper.** Push a polygon down the other brush's tree; split on spanning; classify the pieces that land in solid versus empty leaves; mark the discarded pieces so nothing is counted twice. The clipper needs a per-polygon deleted flag array because splitting creates new polygons while others are retired.
-- **Inversion.** Difference flips the part of B that remains; invert both winding and plane.
-- **Reuse and copying.** Clipping destroys polygons it discards; copy trees or polygon lists before clipping when a brush will be used again.
-- **Generation hook.** A generator can place and carve brushes without knowing about trees; CSG produces legal geometry, and the compiler plus PVS tools take it from there.
+- **The tree clipper:**
+  - Push a polygon down the other brush's tree
+  - Split on spanning
+  - Classify the pieces that land in solid versus empty leaves
+  - Mark the discarded pieces so nothing is counted twice
+  - The clipper needs a per-polygon deleted flag array because splitting creates new polygons while others are retired
+- **Inversion:**
+  - Difference flips the part of B that remains
+  - Invert both winding and plane
+- **Reuse and copying:**
+  - Clipping destroys polygons it discards
+  - Copy trees or polygon lists before clipping when a brush will be used again
+- **Generation hook:**
+  - A generator can place and carve brushes without knowing about trees
+  - CSG produces legal geometry, and the compiler plus PVS tools take it from there
 
 ## Steps
 

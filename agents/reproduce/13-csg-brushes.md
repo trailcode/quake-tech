@@ -13,13 +13,31 @@ Read first:
 - src/doc/bsp_compile_leaf.md, src/doc/world_io.md, src/doc/world_validate.md
 
 Goal:
-- csg_brush: Quake-style convex brush (intersection of half-spaces); transform, world-space bounds, face list, owned BSP tree; box brush from dimensions; bake the transform into faces before building the tree
-- csg_clip: tree clipper that pushes polygons through another brush's tree, splits on spanning, keeps/discards fragments by solid vs empty, uses a per-polygon "deleted" record so splits and retirements combine correctly
-- Operations: union, intersection, difference; invert_polys (winding + plane) for difference; copy_tree so brushes can be reused
+- csg_brush:
+  - Quake-style convex brush (intersection of half-spaces)
+  - Transform, world-space bounds, face list, owned BSP tree
+  - Box brush from dimensions
+  - Bake the transform into faces before building the tree
+- csg_clip:
+  - Tree clipper that pushes polygons through another brush's tree
+  - Splits on spanning
+  - Keeps/discards fragments by solid vs empty
+  - Per-polygon "deleted" record so splits and retirements combine correctly
+- Operations:
+  - Union, intersection, difference
+  - invert_polys (winding + plane) for difference
+  - copy_tree so brushes can be reused
 - Extended add-polygon path that records source brush and facing
-- Scripted world: rooms and corridors as unions, doors as differences; compile, portal, PVS, save, and load. The viewer is the lesson 11 walk path on that compiled world (not the lesson 12 flat floor)
+- Scripted world:
+  - Rooms and corridors as unions, doors as differences
+  - Compile, portal, PVS, save, and load
+  - Viewer is the lesson 11 walk path on that compiled world (not the lesson 12 flat floor)
 - ImGui to rebuild the scripted world and show timings
-- Tests: result volumes vs phase 12 fixtures, brush reuse, no illegal geometry (validator), save/load round trip
+- Tests:
+  - Result volumes vs phase 12 fixtures
+  - Brush reuse
+  - No illegal geometry (validator)
+  - Save/load round trip
 - Module docs, architecture.md status, and plan updated; list open questions for the application
 
 Out of scope: the application itself (defined later), textures/lightmaps.

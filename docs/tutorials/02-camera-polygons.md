@@ -25,14 +25,38 @@ This lesson also makes two decisions that are expensive to change later:
 
 - Z-up, right-handed world coordinates, documented in `geom/polygon.h`
 - A depth texture on the surface render pass, recreated on resize
-- `Convex_polygon`: a convex polygon (ordered vertices, a color, and a normal), a fan triangulation into an index list, and an edge list for wireframe
-- `camera`: free mouse uses Google Earth-style orbit (LMB), pan (RMB), and zoom (wheel / W / S) toward the orbit pivot; double-click enters FPV mouse look and WASD fly; Doom / Quake arrow keys (Up / Down move, Left / Right turn, Alt strafes, Page Up / Page Down look, End levels); Shift to go faster; Esc leaves FPV; a crosshair marks the view center while the mouse is captured
-- `render_sky`: a procedural space sky (stars, nebula, ringed planet, moon, sun) drawn first in each pass instead of a flat clear color; the **Render** pane toggles it
-- `ui_nav_cursor`: an orbit ring or pan cross replaces the OS cursor while a free-mouse drag is active, with a marker at the orbit pivot
-- Panes: **Camera**, **Render**, and **World** are separate windows (View menu)
-- A hardcoded test world: two rooms joined by a doorway, flat-colored per polygon
+- `Convex_polygon`:
+  - Ordered vertices, a color, and a normal
+  - Fan triangulation into an index list
+  - Edge list for wireframe
+- `camera`:
+  - Free-mouse Google Earth-style orbit (LMB), pan (RMB), and zoom (wheel / W / S) toward the orbit pivot
+  - Double-click enters FPV mouse look and WASD fly
+  - Doom / Quake arrow keys (Up / Down move, Left / Right turn, Alt strafes, Page Up / Page Down look, End levels)
+  - Shift to go faster; Esc leaves FPV
+  - A crosshair marks the view center while the mouse is captured
+- `render_sky`:
+  - Procedural space sky (stars, nebula, ringed planet, moon, sun)
+  - Drawn first in each pass instead of a flat clear color
+  - **Render** pane toggle
+- `ui_nav_cursor`:
+  - Orbit ring or pan cross replaces the OS cursor while a free-mouse drag is active
+  - Marker at the orbit pivot
+- Panes:
+  - **Camera**
+  - **Render**
+  - **World**
+  - Separate windows (View menu)
+- A hardcoded test world:
+  - Two rooms joined by a doorway
+  - Flat-colored per polygon
 - A per-pixel headlamp (point light at the camera) and a procedural world-space grid, so depth and scale are readable
-- ImGui panel: camera pose, speed, back-face culling toggle, edge (wireframe) toggle, headlamp and grid controls, polygon and triangle counts
+- ImGui panel:
+  - Camera pose and speed
+  - Back-face culling toggle
+  - Edge (wireframe) toggle
+  - Headlamp and grid controls
+  - Polygon and triangle counts
 - Unit tests for triangulation and the camera basis
 
 ## Prerequisites
@@ -64,10 +88,21 @@ With that define, `glm::perspectiveRH_ZO` produces a projection that maps near t
 
 A `Convex_polygon` holds an ordered list of vertices that bound a convex face, plus a normal.
 
-- **Winding:** vertices run counterclockwise when you look at the face from the side the normal points to. Counterclockwise is "front".
-- **Normal:** Newell's method. The normal is a sum over all edges: `n.x += (a.y - b.y) * (a.z + b.z)` and the cyclic equivalents. Its direction is the polygon normal and does not depend on which vertex comes first, so a polygon whose first three vertices are collinear still works. Its length is twice the polygon area, so `area()` is half that length. Evaluate the sum relative to the centroid so walls far from the origin keep an accurate normal.
-- **Name:** the type is `Convex_polygon`, not `Polygon`. `windows.h` (included by `main.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes.
-- **Inward normals:** in this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space. This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 11).
+- **Winding:**
+  - Vertices run counterclockwise when you look at the face from the side the normal points to
+  - Counterclockwise is "front"
+- **Normal:**
+  - Newell's method
+  - The normal is a sum over all edges: `n.x += (a.y - b.y) * (a.z + b.z)` and the cyclic equivalents
+  - Its direction is the polygon normal and does not depend on which vertex comes first, so a polygon whose first three vertices are collinear still works
+  - Its length is twice the polygon area, so `area()` is half that length
+  - Evaluate the sum relative to the centroid so walls far from the origin keep an accurate normal
+- **Name:**
+  - The type is `Convex_polygon`, not `Polygon`
+  - `windows.h` (included by `main.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes
+- **Inward normals:**
+  - In this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space
+  - This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 11)
 
 Fan triangulation of an n-vertex convex polygon gives `n - 2` triangles: `(0, i, i+1)` for `i` from 1 to `n-2`. Winding is preserved because the fan uses the original vertex order.
 

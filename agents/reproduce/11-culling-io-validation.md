@@ -12,14 +12,38 @@ Read first:
 - src/doc/pvs_calc.md, src/doc/bsp_compile_leaf.md, src/doc/render_world.md
 
 Goal:
-- cull_frustum: six normalized planes from the view-projection matrix (WebGPU 0..1 depth: use the correct near plane); AABB vs frustum with the positive-vertex test; conservative
-- Per-leaf AABBs computed at compile time; draw only leaves in the PVS AND inside the frustum; ImGui shows PVS / after-frustum / drawn counts
-- Optional **Portal frustum cull** (default off): after PVS+AABB, keep a leaf only if it is the camera leaf (or locked PVS leaf) or some portal of that leaf meets the view cone (`polygon_in_frustum`: sides and far; near skipped so a close doorway still counts). Camera leaf stays when every doorway is off-screen. Not a recursive portal-chain clip. Persist `cull_portal_frustum` in viewer.ini. Counts: PVS / frustum / portal / drawn. When the checkbox is on, Aux **Active portals** color in-cone openings differently from active openings that miss the view cone (`color_active_miss` / `color_active_miss_edge`). Demo: docs/tutorials/demos.md
-- world_io: little-endian versioned binary (magic, version, counts, planes, nodes, leaves, polygons, AABBs, RLE PVS); load validates counts and indices and returns an error string (never asserts on file contents)
-- world_validate: leak (unsealed) detection with a readable location; illegal-geometry check (a region seeing both front and back faces); clear messages
-- UI to save and load; native filesystem, WASM --preload-file
+- cull_frustum:
+  - Six normalized planes from the view-projection matrix (WebGPU 0..1 depth: use the correct near plane)
+  - AABB vs frustum with the positive-vertex test
+  - Conservative
+- Per-leaf AABBs computed at compile time:
+  - Draw only leaves in the PVS AND inside the frustum
+  - ImGui shows PVS / after-frustum / drawn counts
+- Optional **Portal frustum cull** (default off):
+  - After PVS+AABB, keep a leaf only if it is the camera leaf (or locked PVS leaf) or some portal of that leaf meets the view cone (`polygon_in_frustum`: sides and far; near skipped so a close doorway still counts)
+  - Camera leaf stays when every doorway is off-screen
+  - Not a recursive portal-chain clip
+  - Persist `cull_portal_frustum` in viewer.ini
+  - Counts: PVS / frustum / portal / drawn
+  - When the checkbox is on, Aux **Active portals** color in-cone openings differently from active openings that miss the view cone (`color_active_miss` / `color_active_miss_edge`)
+  - Demo: docs/tutorials/demos.md
+- world_io:
+  - Little-endian versioned binary (magic, version, counts, planes, nodes, leaves, polygons, AABBs, RLE PVS)
+  - Load validates counts and indices and returns an error string (never asserts on file contents)
+- world_validate:
+  - Leak (unsealed) detection with a readable location
+  - Illegal-geometry check (a region seeing both front and back faces)
+  - Clear messages
+- UI to save and load:
+  - Native filesystem
+  - WASM --preload-file
 - Optional: painter's-order draw from the tree for translucent surfaces
-- Tests: plane extraction, AABB cases, save/load round trip equality, truncated/corrupt files rejected, validator on known-bad worlds
+- Tests:
+  - Plane extraction
+  - AABB cases
+  - Save/load round trip equality
+  - Truncated/corrupt files rejected
+  - Validator on known-bad worlds
 - Module docs updated; README / data format note
 
 Out of scope: CSG.

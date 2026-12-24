@@ -18,25 +18,70 @@ The node tree sorts polygons but still visits the whole level. To make frame tim
 
 ## You will build
 
-- `bsp_leaf_tree.h`: the solid leaf tree's types. `Bsp_leaf_node` stores only a plane (named apart from lesson 04's `Bsp_node` on purpose) and two child links. `Bsp_child` is a node, a leaf, or solid, tagged with its kind. `Bsp_leaf` holds a polygon range, bounds, and a PVS row. `Bsp_leaf_tree` groups them. `bsp_leaf_set_bounds` fills a leaf's bounds from its polygons
-- `pvs_encode_rle.h/.cpp`: pack a leaf visibility bit set (one bit per leaf) and encode or decode it with zero-run-length compression. The byte format is in the module page and is frozen (phases 09-11 write it to disk)
-- Tests: `BspLeafTree.*` (child kinds, defaults, leaf bounds) and `Pvs.*` (round trips, all zeros, all ones, alternating bytes, runs longer than the marker, a sparse 1024-leaf row, random rows, and corrupt input that must be rejected)
+- `bsp_leaf_tree.h`:
+  - `Bsp_leaf_node` stores only a plane (named apart from lesson 04's `Bsp_node` on purpose) and two child links
+  - `Bsp_child` is a node, a leaf, or solid, tagged with its kind
+  - `Bsp_leaf` holds a polygon range, bounds, and a PVS row
+  - `Bsp_leaf_tree` groups them
+  - `bsp_leaf_set_bounds` fills a leaf's bounds from its polygons
+- `pvs_encode_rle.h/.cpp`:
+  - Pack a leaf visibility bit set (one bit per leaf)
+  - Encode or decode with zero-run-length compression
+  - Byte format in the module page, frozen (phases 09-11 write it to disk)
+- Tests:
+  - `BspLeafTree.*`:
+    - Child kinds, defaults, leaf bounds
+  - `Pvs.*`:
+    - Round trips, all zeros, all ones, alternating bytes
+    - Runs longer than the marker
+    - A sparse 1024-leaf row, random rows
+    - Corrupt input that must be rejected
 
 ## Concepts
 
-- **Leaf tree.** Instead of storing the polygon in the node, store only its **plane**. When every polygon in a list is in front of every other (they form a convex hull seen from inside), stop splitting and write the polygons to a **leaf**. Far fewer nodes than a node tree.
+- **Leaf tree:**
+  - Instead of storing the polygon in the node, store only its **plane**
+  - When every polygon in a list is in front of every other (they form a convex hull seen from inside), stop splitting and write the polygons to a **leaf**
+  - Far fewer nodes than a node tree
 - **What a plain leaf tree loses.** It no longer says whether a region is solid or empty, so line of sight, collision, and later CSG get harder.
-- **Solid leaf tree.** Still use *every* polygon as a splitter (so space divides accurately into solid and empty), but store only the plane, and keep the polygon in play: mark it "used as a splitter" and send it down its own front list so it can still be split by other planes. Splits inherit that flag from their parent, so a piece is never chosen as a splitter twice.
-- **On-plane polygons** are now sorted by normal direction: same direction as the splitter goes front, opposite goes back.
-- **When a front list becomes a leaf.** When every polygon in it has already been used as a splitter, the list is convex and becomes a leaf attached to the front of the current node. Otherwise recurse with a new node.
-- **Leaves only on the front.** A node's back is either another node or **solid** (no leaf). That keeps solid space out of memory. It matches the input rule: empty is always in front of a face, solid behind.
-- **Why thickness matters.** If a wall is a single polygon with empty on both sides, the back is not solid and portals/LOS cannot tell a doorway from a wall sheet. Thick walls and closed solids fix that (see the test world in `world_test`).
-- **PVS.** A per-leaf bit set: bit *j* says leaf *j* can possibly be seen from leaf *i*. Computed offline (lessons 07-10). At runtime: find the camera's leaf, draw the leaves whose bits are set, use the z-buffer to resolve overlap between them.
-- **Zero-run-length encoding.** PVS sets are sparse. Store non-zero bytes literally and replace a run of zero bytes with a marker plus a count. Decoding is one linear pass, so storing the whole PVS costs little memory.
-  - The byte format: a non-zero byte is copied; a zero byte is always followed by a count from 1 to 255, meaning that many zero bytes. A run longer than 255 becomes several markers (300 zeros: `00 FF 00 2D`). The row size is known from the leaf count, so no length is stored.
-  - The decoder refuses corrupt input (a marker with no count, a zero count, too much or too little output) and returns `false`. Files are external input, so this is an expected failure, not an assert.
-  - Worst case: zero and non-zero bytes alternate, and the output is 1.5 times the input. RLE pays when the set is sparse, which PVS sets usually are.
-- **Memory strategy.** Count or grow arrays in chunks (nodes, leaves, planes, polygons) instead of one allocation per node. Trade memory against build speed deliberately.
+- **Solid leaf tree:**
+  - Still use *every* polygon as a splitter (so space divides accurately into solid and empty)
+  - Store only the plane, and keep the polygon in play: mark it "used as a splitter" and send it down its own front list so it can still be split by other planes
+  - Splits inherit that flag from their parent, so a piece is never chosen as a splitter twice
+- **On-plane polygons:**
+  - Sorted by normal direction
+  - Same direction as the splitter goes front
+  - Opposite goes back
+- **When a front list becomes a leaf:**
+  - When every polygon in it has already been used as a splitter, the list is convex and becomes a leaf attached to the front of the current node
+  - Otherwise recurse with a new node
+- **Leaves only on the front:**
+  - A node's back is either another node or **solid** (no leaf)
+  - That keeps solid space out of memory
+  - It matches the input rule: empty is always in front of a face, solid behind
+- **Why thickness matters:**
+  - If a wall is a single polygon with empty on both sides, the back is not solid and portals/LOS cannot tell a doorway from a wall sheet
+  - Thick walls and closed solids fix that (see the test world in `world_test`)
+- **PVS:**
+  - A per-leaf bit set: bit *j* says leaf *j* can possibly be seen from leaf *i*
+  - Computed offline (lessons 07-10)
+  - At runtime: find the camera's leaf, draw the leaves whose bits are set, use the z-buffer to resolve overlap between them
+- **Zero-run-length encoding:**
+  - PVS sets are sparse
+  - Store non-zero bytes literally and replace a run of zero bytes with a marker plus a count
+  - Decoding is one linear pass, so storing the whole PVS costs little memory
+  - The byte format:
+    - A non-zero byte is copied
+    - A zero byte is always followed by a count from 1 to 255, meaning that many zero bytes
+    - A run longer than 255 becomes several markers (300 zeros: `00 FF 00 2D`)
+    - The row size is known from the leaf count, so no length is stored
+  - The decoder refuses corrupt input (a marker with no count, a zero count, too much or too little output) and returns `false`
+  - Files are external input, so this is an expected failure, not an assert
+  - Worst case: zero and non-zero bytes alternate, and the output is 1.5 times the input
+  - RLE pays when the set is sparse, which PVS sets usually are
+- **Memory strategy:**
+  - Count or grow arrays in chunks (nodes, leaves, planes, polygons) instead of one allocation per node
+  - Trade memory against build speed deliberately.
 
 ## Steps
 

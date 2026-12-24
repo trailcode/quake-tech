@@ -18,15 +18,15 @@ Skip user-guide updates for internal-only refactors (naming, line endings in `sr
 
 ## Files to check
 
-| Change type                         | Primary docs                                                       |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| Build, run, scaffold, tech stack    | Root `README.md`                                                   |
-| Module layout / compile+render flow | `src/doc/architecture.md` (`arch`) + matching `src/doc/<stem>.md`  |
-| Agent / contributor conventions     | `agents/README.md`, relevant `agents/conventions/`                 |
-| Guided rebuild lessons              | `docs/tutorials/` (and matching `agents/reproduce/` gate if split) |
-| User-facing Markdown style          | `docs/doc_style.md`                                                |
-| C++ style for contributors          | `docs/code_style.md`                                               |
-| Notable user-facing fix or feature  | `CHANGELOG.md` under `[Unreleased]` (if present)                   |
+| Change type                         | Primary docs                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| Build, run, scaffold, tech stack    | Root `README.md`                                                                     |
+| Module layout / compile+render flow | `src/doc/architecture.md` (`arch`) + matching `src/doc/<stem>.md`                    |
+| Agent / contributor conventions     | `agents/README.md`, relevant `agents/conventions/`                                   |
+| Guided rebuild lessons              | `docs/tutorials/` + `agents/reproduce/` Goal lists (nested `module:` / term bullets) |
+| User-facing Markdown style          | `docs/doc_style.md`                                                                  |
+| C++ style for contributors          | `docs/code_style.md`                                                                 |
+| Notable user-facing fix or feature  | `CHANGELOG.md` under `[Unreleased]` (if present)                                     |
 
 ## Minimum checklist
 

@@ -12,13 +12,24 @@ Read first:
 - src/doc/portal_build.md, src/doc/geom_plane.md
 
 Goal:
-- clip_portal_to_plane (keep front / keep back) built on split_polygon
-- Clip each initial portal by its ancestors; push fragments down both sides; classify front / back / spanning (split) / on-plane (rule must match the compiler's on-plane rule)
+- clip_portal_to_plane:
+  - Keep front / keep back
+  - Built on split_polygon
+- Clip each initial portal by its ancestors:
+  - Push fragments down both sides
+  - Classify front / back / spanning (split) / on-plane (rule must match the compiler's on-plane rule)
 - Discard fragments that end in solid; keep fragments with an empty leaf on both sides
-- Remove duplicates (same plane + vertices within epsilon, either winding) and degenerate (< 3 vertices) portals
-- Attach each portal to its two leaves; show per-leaf portal counts and a connectivity readout in ImGui
+- Remove duplicates:
+  - Same plane + vertices within epsilon, either winding
+  - Degenerate (< 3 vertices) portals
+- Attach each portal to its two leaves:
+  - Per-leaf portal counts
+  - Connectivity readout in ImGui
 - Debug draw of final portals
-- Tests: hand-built worlds with known portal counts (two rooms + thick doorway = door-sized portal(s)); none in solid; no duplicates
+- Tests:
+  - Hand-built worlds with known portal counts (two rooms + thick doorway = door-sized portal(s))
+  - None in solid
+  - No duplicates
 - Module docs updated
 
 Out of scope: one-way portals, visibility.

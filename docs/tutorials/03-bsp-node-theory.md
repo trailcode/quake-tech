@@ -16,10 +16,22 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 
 ## You will build
 
-- `geom/plane`: plane from a polygon, signed distance, `classify_point`, and `polygon_contains_point`. `polygon_contains_point` is not used in this lesson; later tutorials use it for segment queries and face picking.
-- `classify_polygon`: front, back, on-plane, or spanning, with an epsilon
-- `split_polygon`: cut a spanning polygon into a front piece and a back piece, creating shared vertices on the plane. Pieces keep the winding and the polygon's color (this project's polygons carry one flat color, so there is nothing to interpolate yet; add that when vertices get UVs)
-- `partition_polygons`: sort a polygon list against a plane into front, back, and on-plane lists, splitting the spanning ones. This is one step of the BSP recursion in lesson 04
+- `geom/plane`:
+  - Plane from a polygon
+  - Signed distance
+  - `classify_point`
+  - `polygon_contains_point` (not used in this lesson; later tutorials use it for segment queries and face picking)
+- `classify_polygon`:
+  - Front, back, on-plane, or spanning
+  - One epsilon policy
+- `split_polygon`:
+  - Cut a spanning polygon into a front piece and a back piece
+  - Shared vertices on the plane
+  - Pieces keep the winding and the polygon's color (this project's polygons carry one flat color, so there is nothing to interpolate yet; add that when vertices get UVs)
+- `partition_polygons`:
+  - Sort a polygon list against a plane into front, back, and on-plane lists
+  - Split the spanning ones
+  - One step of the BSP recursion in lesson 04
 - Tests for all of the above, including degenerate and epsilon cases
 - A debug view in the viewer: cut the test world by a plane and tint front, back, and on-plane pieces
 - On paper: split a small floor plan by hand
@@ -27,15 +39,40 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 ## Concepts
 
 - **Every polygon lies on an infinite plane.** Use polygon planes as the splitters.
-- **Splitting.** Pick a splitter, sort every other polygon into a *front list* and a *back list*, **split** any that straddle the plane, then recurse on each list. Each polygon used as a splitter leaves the lists, so the recursion ends with empty lists.
-- **The tree.** Each node stores its splitter polygon and has a front and a back child. Walking it with a viewpoint gives a correct far-to-near (or near-to-far) order with no per-frame sorting.
-- **On-plane polygons** need a rule (this lesson: send them to the front list; lesson 04 refines it using normals).
-- **Solid node tree.** Instead of ending branches with nothing, mark them: a *back* branch with no more polygons is **solid** space (inside a wall), a *front* branch is **empty** space. Now any point can be classified solid or empty by walking the tree, which later gives line-of-sight and collision for free.
-- **Legal geometry.** Front faces point into empty space, and empty space is on the front of every face that bounds it. This is why polygon winding and normals matter.
-- **Indexed triangles.** The compiler uses whole convex polygons; convert to indexed triangle lists only when preparing GPU buffers.
-- **Precision.** Points that are almost on a plane must be treated as on it, or splits explode into slivers. Choose one epsilon policy and keep it central.
-  This project's choice (recorded in `geom/plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike. If lesson 04 or later produces sliver polygons, revisit with `double`.
-- **Polygon normals and area.** `Convex_polygon` comes from `quake-tech-lib` (`#include <geom/polygon.h> // lesson 02`). Its Newell normal stays valid when a split piece starts with collinear vertices, and `area()` is how you test that a split keeps the original area.
+- **Splitting:**
+  - Pick a splitter
+  - Sort every other polygon into a *front list* and a *back list*
+  - **Split** any that straddle the plane
+  - Recurse on each list
+  - Each polygon used as a splitter leaves the lists, so the recursion ends with empty lists
+- **The tree:**
+  - Each node stores its splitter polygon and has a front and a back child
+  - Walking it with a viewpoint gives a correct far-to-near (or near-to-far) order with no per-frame sorting
+- **On-plane polygons:**
+  - Need a rule
+  - This lesson: send them to the front list
+  - Lesson 04 refines it using normals
+- **Solid node tree:**
+  - Instead of ending branches with nothing, mark them
+  - A *back* branch with no more polygons is **solid** space (inside a wall)
+  - A *front* branch is **empty** space
+  - Any point can then be classified solid or empty by walking the tree, which later gives line-of-sight and collision for free
+- **Legal geometry:**
+  - Front faces point into empty space
+  - Empty space is on the front of every face that bounds it
+  - This is why polygon winding and normals matter
+- **Indexed triangles:**
+  - The compiler uses whole convex polygons
+  - Convert to indexed triangle lists only when preparing GPU buffers
+- **Precision:**
+  - Points that are almost on a plane must be treated as on it, or splits explode into slivers
+  - Choose one epsilon policy and keep it central
+  - This project's choice (recorded in `geom/plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike
+  - If lesson 04 or later produces sliver polygons, revisit with `double`
+- **Polygon normals and area:**
+  - `Convex_polygon` comes from `quake-tech-lib` (`#include <geom/polygon.h> // lesson 02`)
+  - Its Newell normal stays valid when a split piece starts with collinear vertices
+  - `area()` is how you test that a split keeps the original area
 
 ## Steps
 

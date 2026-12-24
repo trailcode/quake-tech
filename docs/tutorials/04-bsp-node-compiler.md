@@ -16,34 +16,132 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 
 ## You will build
 
-- `bsp_compile_node`: recursive build over front and back polygon lists
-- A splitter chooser that scores candidates by **splits caused** and **balance**, with the weight as a parameter
-- Tree storage as flat arrays with indices (nodes, planes, polygons) and two sentinels for solid and empty
-- `bsp_query`: classify a point as solid or empty, a segment test for line of sight, and the back-to-front polygon order
-- `validate_bsp`: a structural checker the tests (and a debug build) can call
-- `bsp_layout` and `ui_bsp_tree`: a **BSP tree** window that draws the compiled tree as a diagram, shows the camera's path through it and which nodes face the camera, and lights up the 3D polygons of the node under the mouse. Hovering a solid **S** terminator can annotate the parent node's faces and/or the solid cell (UI checkboxes)
-- `bsp_pick.h/.cpp`: `bsp_screen_ray` (a screen point to a ray) and `bsp_pick_polygon` (the nearest face the ray hits from the front, and the node that owns it). With the mouse free, the face under the cursor gets a translucent pink fill and a white outline in the 3D view, and the node that owns it gets a magenta ring in the tree window. It is a separate mark from the hover, so hovering or pinning a node in the tree works as before
-- `render_overlay.h/.cpp` and `Renderer::set_overlay` / `draw_overlays`: small meshes drawn over the scene. A hovered node's splitting plane is a translucent yellow quad clipped to the level; the picked face is a lifted fill plus an outline band whose width follows the distance, so it reads the same at any range; a hovered node that owns several faces on its plane uses `region_outline_mesh` so interior seams stay closed; a green standing AABB around the camera (5 ft 9 in tall, 0.25 m XY, 1.64 m below the eyes, 0.11 m above) is the collision volume, drawn so the Aux view can see the player's volume through walls
+- `bsp_compile_node`:
+  - Recursive build over front and back polygon lists
+- Splitter chooser:
+  - Scores candidates by **splits caused** and **balance**
+  - Weight is a parameter
+- Tree storage:
+  - Flat arrays with indices (nodes, planes, polygons)
+  - Two sentinels for solid and empty
+- `bsp_query`:
+  - Classify a point as solid or empty
+  - Segment test for line of sight
+  - Back-to-front polygon order
+- `validate_bsp`:
+  - Structural checker the tests (and a debug build) can call
+- `bsp_layout` and `ui_bsp_tree`:
+  - **BSP tree** window that draws the compiled tree as a diagram
+  - Camera path through the tree
+  - Which nodes face the camera
+  - 3D polygons of the node under the mouse
+  - Hovering a solid **S** terminator can annotate the parent node's faces and/or the solid cell (UI checkboxes)
+- `bsp_pick.h/.cpp`:
+  - `bsp_screen_ray` (a screen point to a ray)
+  - `bsp_pick_polygon` (the nearest face the ray hits from the front, and the node that owns it)
+  - With the mouse free, the face under the cursor gets a translucent pink fill and a white outline in the 3D view
+  - The owning node gets a magenta ring in the tree window (a separate mark from hover/pin)
+- `render_overlay.h/.cpp` and `Renderer::set_overlay` / `draw_overlays`:
+  - Hovered node's splitting plane as a translucent yellow quad clipped to the level
+  - Picked face: lifted fill plus an outline band whose width follows the distance
+  - `region_outline_mesh` when a hovered node owns several faces on its plane (interior seams stay closed)
+  - Green standing AABB around the camera (5 ft 9 in tall, 0.25 m XY, 1.64 m below the eyes, 0.11 m above) so Aux can see the collision volume through walls
 - A thicker test world: two yawed (non-axis-aligned) solid pillars in room B, so the compiler has to cut polygons for real
-- A viewer that draws the tree in painter's order (depth test switchable off), shows tree stats, slides the camera along walls, and reports line of sight to a draggable target. Native builds persist ImGui window layout (`imgui.ini`) and viewer checkboxes (`viewer.ini`) next to the exe
-- `view_aux`: an **Aux view** pane (View menu) that redraws the same mesh and overlays with its own Google Earth orbit camera (no FPV), so you can watch painter's order and highlights from outside while the main camera flies. A **Camera frustum** checkbox in that pane draws the main camera's clip volume in Aux only. **Annotation colors** has **Frustum fill**, **Frustum wireframe**, fill RGB, and **Frustum alpha**
-- **Annotation colors** pane (View menu): ColorEdit pickers for plane, face, face edges, solid cell, camera AABB, and camera frustum; **Frustum fill**, **Frustum wireframe**, and **Frustum alpha**; **Reset** restores those too. Native builds persist the RGB values and those frustum options in `viewer.ini`
-- Tests: tree invariants, point classification against a brute-force oracle, segment queries, draw order against ray casts, the pick ray and picked faces (`BspPick.*`), and the overlay geometry (`RenderOverlay.*`)
+- Viewer:
+  - Painter's-order draw (depth test switchable off)
+  - Tree stats
+  - Slide the camera along walls
+  - Line of sight to a draggable target
+  - Native `imgui.ini` / `viewer.ini` next to the exe
+- `view_aux`:
+  - **Aux view** pane (View menu)
+  - Same mesh and overlays with its own Google Earth orbit camera (no FPV)
+  - **Camera frustum** checkbox draws the main camera clip volume in Aux only
+  - **Annotation colors** has **Frustum fill**, **Frustum wireframe**, fill RGB, and **Frustum alpha**
+- **Annotation colors** pane (View menu):
+  - ColorEdit pickers for plane, face, face edges, solid cell, camera AABB, and camera frustum
+  - **Frustum fill**, **Frustum wireframe**, and **Frustum alpha**
+  - **Reset** restores those too
+  - Native builds persist the RGB values and those frustum options in `viewer.ini`
+- Tests:
+  - Tree invariants
+  - Point classification against a brute-force oracle
+  - Segment queries
+  - Draw order against ray casts
+  - Pick ray and picked faces (`BspPick.*`)
+  - Overlay geometry (`RenderOverlay.*`)
 
 ## Concepts
 
-- **The recursion.** `build(polygons)`: choose a splitter, make a node, classify and split the rest into front and back lists, recurse on each. A front list that comes out empty is open space; a back list that comes out empty is solid. The last polygon in a list yields a node whose back is solid and front is empty.
-- **Choosing a splitter.** A bad splitter cuts many polygons, and every cut makes more polygons that may need cutting again. Finding the perfect tree is infeasible, so settle for a greedy rule: try each candidate plane, count how many polygons it splits, take the lowest. Faces on a plane already scored can be skipped, because they score the same and a tie goes to the first. One level of lookahead only. Scoring only classifies; nothing is cut until a candidate wins.
-- **Balance.** Equal front and back counts keep the tree shallow, so lookups cost about the same everywhere. Frame-time consistency can matter more than best-case speed. This project scores a candidate as `splits + balance_weight * |front - back|` (a cut polygon counts on both sides), lowest wins. Weight 0 chases the fewest cuts; a big weight chases balance.
-- **Same-facing and opposite-facing polygons on the splitter's plane.** Two coplanar polygons with the same normal belong in the same node. Two coplanar polygons with opposite normals must not share a node: the opposite one goes to the *back* list and becomes its own node with the flipped plane. Lesson 03 sent every on-plane polygon to the front; this is the refinement it promised. The test world itself uses thick walls and closed solids (empty front, solid back), not zero-thickness pairs.
-- **Back-to-front draw.** At each node, if the camera is in front of the plane, draw the back subtree, then the node's polygons, then the front subtree; otherwise the mirror image. Painter's order is correct without a z-buffer, which matters for translucent surfaces. A test that fires random rays and checks the farther hit is always drawn first proves it.
-- **Line of sight / collision.** Walk a segment down the tree; where it crosses a node's plane, split it there and test both halves. Reaching solid space means blocked. With thick walls and closed pillars, solid space alone blocks sight through walls. The implementation may still treat a crossing through a face polygon as blocked (harmless extra). Quake authored the same idea as **brushes** (convex solid volumes); lessons 12-13 return to brushes as the editor input.
-- **Collision.** The viewer moves the camera one axis at a time, in steps of at most 10 cm, and drops a step when the standing box (5 ft 9 in tall, 0.25 m in XY, 0.11 m up, 1.64 m down) would overlap solid space or a wall, so you slide along walls instead of sticking and stop at a stair riser the eyes can see over. Touching a wall does not count as an overlap. It is a box test, not a physics engine.
-- **Flat arrays.** Indices instead of pointers make serialization (lesson 11) trivial and keep traversal cache friendly. A child is a node index or one of two sentinels (`c_child_solid`, `c_child_empty`) instead of a null to dereference. Nodes are stored in pre-order and own a contiguous range of polygons.
-- **Reading the tree window.** Front children hang to the left and back children to the right, so a node is always drawn over the midpoint of its two children (`bsp_layout`: every terminator takes the next slot left to right, nothing overlaps). The orange line is the walk `classify_point_solid` makes for the camera: at each node it takes the front link or the back link (`bsp_find_path`), and it ends in an empty or solid square. A **green** node is one whose polygons face the camera (the eye is strictly on the plane's front side) and are not entirely outside the view frustum (`bsp_nodes_in_view`). That is *plausibly visible*, not *visible*: a wall behind another wall still counts, which is exactly the gap the PVS closes in later lessons. Hover a node to tint its polygons yellow and the polygons of its whole subtree faint cyan in the 3D view; click to pin the node so the tint stays after the mouse goes back to the scene. The tint works on the tree's own (split) polygons, so it needs "Draw in BSP back-to-front order" on.
-- **Picking a face.** The mouse position becomes a ray: unproject the point at depth 0 (the near plane) and at depth 1 with the inverse of the view-projection (`bsp_screen_ray`, WebGPU depth runs 0 to 1). The nearest polygon the ray crosses wins, but only from the front: the ray must run against the polygon's normal, because a face seen from behind is culled and solid space is never visible. The hit must also lie inside the polygon (`polygon_contains_point`). The node that owns the polygon is found from the per-node polygon ranges. Picking runs only when the mouse is free and ImGui does not want it, so it never competes with hovering a tree node.
-- **Drawing a highlight over the scene.** A highlight must not change the scene's own mesh, and it should let the scene show through. The renderer keeps overlay meshes in separate slots and draws them after the scene: the plane and the picked face with alpha blending (no depth writes), the outline opaque. The picked face is moved 1 cm along its normal so it does not fight the wall for depth; the node plane is lifted 1 cm both ways for the same reason (it is double-sided and often coplanar with a wall). The outline is a band of triangles just inside each edge, because the GPU's line primitive is one pixel wide, too thin to stand out; its width is proportional to the distance so it stays about 3 pixels on screen. A hovered node that owns more than one face on its plane uses `region_outline_mesh` so shared interior edges are skipped (per-face insets would leave gaps along those seams). The Face slot also always holds a green standing AABB around the camera (`aabb_overlay_mesh`, 5 ft 9 in tall, half-extents 0.25 m in XY and 0.88 m in Z, eyes near the top) with depth testing off, so an Aux orbit can see the collision volume through walls.
-- **Why the pillars.** An axis-aligned set of rooms alone can compile with 0 splits if the splitter chases fewest cuts. Yawed solid pillars in room B make cuts the usual case (their angled faces span room floors and walls). Weight 0 may still dodge splits with a lucky order; weight 0.5 and up should show cuts. That is the case the splitter score exists for.
+- **The recursion:**
+  - `build(polygons)`: choose a splitter, make a node, classify and split the rest into front and back lists, recurse on each
+  - A front list that comes out empty is open space
+  - A back list that comes out empty is solid
+  - The last polygon in a list yields a node whose back is solid and front is empty
+- **Choosing a splitter:**
+  - A bad splitter cuts many polygons, and every cut makes more polygons that may need cutting again
+  - Finding the perfect tree is infeasible, so settle for a greedy rule: try each candidate plane, count how many polygons it splits, take the lowest
+  - Faces on a plane already scored can be skipped, because they score the same and a tie goes to the first
+  - One level of lookahead only
+  - Scoring only classifies; nothing is cut until a candidate wins
+- **Balance:**
+  - Equal front and back counts keep the tree shallow, so lookups cost about the same everywhere
+  - Frame-time consistency can matter more than best-case speed
+  - This project scores a candidate as `splits + balance_weight * |front - back|` (a cut polygon counts on both sides), lowest wins
+  - Weight 0 chases the fewest cuts; a big weight chases balance
+- **Same-facing and opposite-facing polygons on the splitter's plane:**
+  - Two coplanar polygons with the same normal belong in the same node
+  - Two coplanar polygons with opposite normals must not share a node: the opposite one goes to the *back* list and becomes its own node with the flipped plane
+  - Lesson 03 sent every on-plane polygon to the front; this is the refinement it promised
+  - The test world itself uses thick walls and closed solids (empty front, solid back), not zero-thickness pairs
+- **Back-to-front draw:**
+  - At each node, if the camera is in front of the plane, draw the back subtree, then the node's polygons, then the front subtree; otherwise the mirror image
+  - Painter's order is correct without a z-buffer, which matters for translucent surfaces
+  - A test that fires random rays and checks the farther hit is always drawn first proves it
+- **Line of sight / collision:**
+  - Walk a segment down the tree; where it crosses a node's plane, split it there and test both halves
+  - Reaching solid space means blocked
+  - With thick walls and closed pillars, solid space alone blocks sight through walls
+  - The implementation may still treat a crossing through a face polygon as blocked (harmless extra)
+  - Quake authored the same idea as **brushes** (convex solid volumes); lessons 12-13 return to brushes as the editor input
+- **Collision:**
+  - The viewer moves the camera one axis at a time, in steps of at most 10 cm
+  - Drops a step when the standing box (5 ft 9 in tall, 0.25 m in XY, 0.11 m up, 1.64 m down) would overlap solid space or a wall
+  - You slide along walls instead of sticking and stop at a stair riser the eyes can see over
+  - Touching a wall does not count as an overlap
+  - It is a box test, not a physics engine
+- **Flat arrays:**
+  - Indices instead of pointers make serialization (lesson 11) trivial and keep traversal cache friendly
+  - A child is a node index or one of two sentinels (`c_child_solid`, `c_child_empty`) instead of a null to dereference
+  - Nodes are stored in pre-order and own a contiguous range of polygons
+- **Reading the tree window:**
+  - Front children hang to the left and back children to the right, so a node is always drawn over the midpoint of its two children (`bsp_layout`: every terminator takes the next slot left to right, nothing overlaps)
+  - The orange line is the walk `classify_point_solid` makes for the camera: at each node it takes the front link or the back link (`bsp_find_path`), and it ends in an empty or solid square
+  - A **green** node is one whose polygons face the camera (the eye is strictly on the plane's front side) and are not entirely outside the view frustum (`bsp_nodes_in_view`)
+  - That is *plausibly visible*, not *visible*: a wall behind another wall still counts, which is exactly the gap the PVS closes in later lessons
+  - Hover a node to tint its polygons yellow and the polygons of its whole subtree faint cyan in the 3D view
+  - Click to pin the node so the tint stays after the mouse goes back to the scene
+  - The tint works on the tree's own (split) polygons, so it needs "Draw in BSP back-to-front order" on
+- **Picking a face:**
+  - The mouse position becomes a ray: unproject the point at depth 0 (the near plane) and at depth 1 with the inverse of the view-projection (`bsp_screen_ray`, WebGPU depth runs 0 to 1)
+  - The nearest polygon the ray crosses wins, but only from the front: the ray must run against the polygon's normal, because a face seen from behind is culled and solid space is never visible
+  - The hit must also lie inside the polygon (`polygon_contains_point`)
+  - The node that owns the polygon is found from the per-node polygon ranges
+  - Picking runs only when the mouse is free and ImGui does not want it, so it never competes with hovering a tree node
+- **Drawing a highlight over the scene:**
+  - A highlight must not change the scene's own mesh, and it should let the scene show through
+  - The renderer keeps overlay meshes in separate slots and draws them after the scene: the plane and the picked face with alpha blending (no depth writes), the outline opaque
+  - The picked face is moved 1 cm along its normal so it does not fight the wall for depth
+  - The node plane is lifted 1 cm both ways for the same reason (it is double-sided and often coplanar with a wall)
+  - The outline is a band of triangles just inside each edge, because the GPU's line primitive is one pixel wide, too thin to stand out
+  - Its width is proportional to the distance so it stays about 3 pixels on screen
+  - A hovered node that owns more than one face on its plane uses `region_outline_mesh` so shared interior edges are skipped (per-face insets would leave gaps along those seams)
+  - The Face slot also always holds a green standing AABB around the camera (`aabb_overlay_mesh`, 5 ft 9 in tall, half-extents 0.25 m in XY and 0.88 m in Z, eyes near the top) with depth testing off, so an Aux orbit can see the collision volume through walls
+- **Why the pillars:**
+  - An axis-aligned set of rooms alone can compile with 0 splits if the splitter chases fewest cuts
+  - Yawed solid pillars in room B make cuts the usual case (their angled faces span room floors and walls)
+  - Weight 0 may still dodge splits with a lucky order; weight 0.5 and up should show cuts
+  - That is the case the splitter score exists for.
 
 ## Steps
 

@@ -16,20 +16,56 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
 
 ## You will build
 
-- `pvs_set.h/.cpp`: a per-leaf visibility bit matrix. Lesson 07 fills a placeholder where every leaf sees every leaf. `render_world` is the consumer; lesson 10 is the real producer.
-- `render_world` v2: `leaf_ranges_visible` picks the triangle ranges for the leaves the camera leaf can see. An empty list (camera in solid) draws nothing.
-- `bsp_find_leaf` stays iterative (a loop, no recursion): on-plane counts as front; solid returns -1.
-- `portal_build.h/.cpp`: `portal_large_quad` (an oversized square on a plane) and `build_initial_portals` (one portal per leaf-tree node). The `Portal` record holds the polygon, the plane, and the node index; lesson 08 rewrites the list in place.
-- Viewer: "Show initial portals" draws each oversized portal as a cyan edge frame (optional "Fill all portal sheets" restores the stacked translucent quads). Tree/FPV highlight fills the selected portal. ImGui shows the camera leaf id and "PVS draws N of M leaves". **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked. Native builds persist ImGui windows (`imgui.ini`) and viewer checkboxes (`viewer.ini`) next to the exe. **Annotation colors** (View menu, from lesson 04) also picks portal fill, edge, tree, and look colors.
-- Tests: `Portals.*` (large quad on plane / covers bounds / normal match, one portal per node, leaf finder vs solid classification, placeholder PVS, solid camera draws nothing).
+- `pvs_set.h/.cpp`:
+  - Per-leaf visibility bit matrix
+  - Placeholder where every leaf sees every leaf
+  - `render_world` is the consumer; lesson 10 is the real producer
+- `render_world` v2:
+  - `leaf_ranges_visible` picks the triangle ranges for the leaves the camera leaf can see
+  - An empty list (camera in solid) draws nothing
+- `bsp_find_leaf`:
+  - Iterative (a loop, no recursion)
+  - On-plane counts as front
+  - Solid returns -1
+- `portal_build.h/.cpp`:
+  - `portal_large_quad` (an oversized square on a plane)
+  - `build_initial_portals` (one portal per leaf-tree node)
+  - `Portal` holds the polygon, the plane, and the node index (lesson 08 rewrites the list in place)
+- Viewer:
+  - "Show initial portals" draws each oversized portal as a cyan edge frame (optional "Fill all portal sheets" restores the stacked translucent quads)
+  - Tree/FPV highlight fills the selected portal
+  - ImGui shows the camera leaf id and "PVS draws N of M leaves"
+  - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
+  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - **Annotation colors** (View menu, from lesson 04) also picks portal fill, edge, tree, and look colors
+- Tests (`Portals.*`):
+  - Large quad on plane / covers bounds / normal match
+  - One portal per node
+  - Leaf finder vs solid classification
+  - Placeholder PVS
+  - Solid camera draws nothing
 
 ## Concepts
 
-- **Find the leaf, then draw its set.** Per frame: walk the tree with the camera position (check the child kind before you move; on-plane counts as front; reaching solid means the camera is inside a wall and nothing is drawn). Then draw the PVS leaves for that leaf, not the whole tree. A loop instead of recursion removes call overhead and any chance of stack overflow on huge levels.
-- **What a portal is.** Because leaves are convex, any opening between two leaves is a convex polygon lying on one of the splitting planes. That polygon is the portal.
-- **Where portals come from.** Every node's plane splits space; the part of that plane that is *empty on both sides* is a portal between the leaves on either side. Start from a huge polygon on the plane and let the tree trim it (lesson 08).
-- **Initial portal construction.** Build a very large quad on the plane from its normal: pick an axis not parallel to the normal, derive two perpendicular edge directions, and scale them past the world bounds (half-size = twice the box diagonal). Winding must agree with the plane normal.
-- **Placeholder PVS.** Every leaf sees every leaf, including itself. The bit packing matches the RLE codec from lesson 05. The ImGui line "PVS draws N of M leaves" proves the plumbing before real data exists.
+- **Find the leaf, then draw its set:**
+  - Per frame: walk the tree with the camera position (check the child kind before you move; on-plane counts as front; reaching solid means the camera is inside a wall and nothing is drawn)
+  - Then draw the PVS leaves for that leaf, not the whole tree
+  - A loop instead of recursion removes call overhead and any chance of stack overflow on huge levels
+- **What a portal is:**
+  - Because leaves are convex, any opening between two leaves is a convex polygon lying on one of the splitting planes
+  - That polygon is the portal
+- **Where portals come from:**
+  - Every node's plane splits space
+  - The part of that plane that is *empty on both sides* is a portal between the leaves on either side
+  - Start from a huge polygon on the plane and let the tree trim it (lesson 08)
+- **Initial portal construction:**
+  - Build a very large quad on the plane from its normal
+  - Pick an axis not parallel to the normal, derive two perpendicular edge directions, and scale them past the world bounds (half-size = twice the box diagonal)
+  - Winding must agree with the plane normal
+- **Placeholder PVS:**
+  - Every leaf sees every leaf, including itself
+  - The bit packing matches the RLE codec from lesson 05
+  - The ImGui line "PVS draws N of M leaves" proves the plumbing before real data exists.
 
 ## Steps
 

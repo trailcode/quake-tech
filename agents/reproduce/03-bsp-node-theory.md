@@ -13,15 +13,34 @@ Read first:
 
 Goal:
 - New folder tuts/03_bsp_node_theory/ = copy of tuts/02_camera_polygons/ plus this phase; add pvs_add_tutorial(03_bsp_node_theory tut03_bsp_node_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut03_bsp_node_theory_tests
-- geom/polygon, geom/mesh, render/sky, render/camera, and ui/nav_cursor: reuse the lesson 02 modules from quake-tech-lib (`#include <geom/polygon.h> // lesson 02`, `#include <ui/nav_cursor.h> // lesson 02`); do not keep local copies
-- geom/plane: Plane, signed distance, classify_point (front / back / on) with one central epsilon, and polygon_contains_point (unused in this lesson; later tutorials use it)
-- classify_polygon: front / back / on / spanning
-- split_polygon: front and back pieces; new vertices on the plane; interpolate per-vertex data when it exists (polygons carry one flat color today, so copy it); preserve winding and the "used as splitter" flag copy hook
-- partition_polygons: front / back / on lists, spanning polygons split; reports split_count
+- geom/polygon, geom/mesh, render/sky, render/camera, and ui/nav_cursor:
+  - Reuse the lesson 02 modules from quake-tech-lib (`#include <geom/polygon.h> // lesson 02`, `#include <ui/nav_cursor.h> // lesson 02`)
+  - Do not keep local copies
+- geom/plane:
+  - Plane
+  - Signed distance
+  - classify_point (front / back / on) with one central epsilon
+  - polygon_contains_point (unused in this lesson; later tutorials use it)
+- classify_polygon:
+  - Front / back / on / spanning
+- split_polygon:
+  - Front and back pieces
+  - New vertices on the plane
+  - Interpolate per-vertex data when it exists (polygons carry one flat color today, so copy it)
+  - Preserve winding and the "used as splitter" flag copy hook
+- partition_polygons:
+  - Front / back / on lists
+  - Spanning polygons split
+  - Reports split_count
 - Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid) from earlier phases
 - Choose and document the epsilon policy (decided: float, c_plane_epsilon = 1e-4 m; double for compile math is acceptable later)
-- Debug view: cut the test world by a plane (axis offset or a polygon's plane, optional flip); pieces tinted blue (front), orange (back), white (on)
-- Tests first: all-front, all-back, spanning, coplanar, nearly coplanar; area preserved; shared split edge
+- Debug view:
+  - Cut the test world by a plane (axis offset or a polygon's plane, optional flip)
+  - Pieces tinted blue (front), orange (back), white (on)
+- Tests first:
+  - All-front, all-back, spanning, coplanar, nearly coplanar
+  - Area preserved
+  - Shared split edge
 - Module docs updated
 
 Out of scope: trees, compilers.

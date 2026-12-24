@@ -12,13 +12,30 @@ Read first:
 - src/doc/bsp_compile_node.md, src/doc/bsp_leaf_tree.md, src/doc/architecture.md
 
 Goal:
-- bsp_compile_leaf: each splitter is an unused polygon, and every same-facing polygon on its plane is consumed by the same node; nodes store only planes; "used as splitter" flag inherited by split pieces; on-plane polygons sorted by normal direction; leaf when all front-list polygons are used; leaves only on the front; back is a node or solid
+- bsp_compile_leaf:
+  - Each splitter is an unused polygon, and every same-facing polygon on its plane is consumed by the same node
+  - Nodes store only planes
+  - "used as splitter" flag inherited by split pieces
+  - On-plane polygons sorted by normal direction
+  - Leaf when all front-list polygons are used
+  - Leaves only on the front; back is a node or solid
 - Splitter selection ignores used polygons
-- bsp_query updated: check before you move; point location; line of sight on the leaf tree
-- render_world v1: one GPU vertex/index range per leaf; draw all leaves with back-face culling + depth
+- bsp_query updated:
+  - Check before you move
+  - Point location
+  - Line of sight on the leaf tree
+- render_world v1:
+  - One GPU vertex/index range per leaf
+  - Draw all leaves with back-face culling + depth
 - Debug view coloring each leaf
-- Viewer: the lesson 04 overlays (hovered node plane quad, picked face fill and outline, magenta ring in the tree window) keep working in the leaf view; no new code is needed because they are drawn after the scene
-- Tests: leaf convexity, solid/empty agreement with the node tree for random points, no used splitter reselected, line of sight
+- Viewer:
+  - Lesson 04 overlays (hovered node plane quad, picked face fill and outline, magenta ring in the tree window) keep working in the leaf view
+  - No new code is needed because they are drawn after the scene
+- Tests:
+  - Leaf convexity
+  - Solid/empty agreement with the node tree for random points
+  - No used splitter reselected
+  - Line of sight
 - Module docs updated
 
 Out of scope: portals, PVS, culling.

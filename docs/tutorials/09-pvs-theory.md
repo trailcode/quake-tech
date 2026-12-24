@@ -16,21 +16,55 @@ A PVS is conservative visibility: leaf *B* is in leaf *A*'s set if **any** line 
 
 ## You will build
 
-- Portal duplication into **one-way portals** (owner leaf, neighbor leaf, normal pointing into the neighbor)
-- A portal record with: points, plane, neighbor leaf, *possible* visibility bits, *actual* visibility bits, a count, and a status
-- `pvs_calc` part 1: `calculate_pvs` driver, `initial_portal_vis`, and the portal flood skeleton
+- Portal duplication into **one-way portals**:
+  - Owner leaf
+  - Neighbor leaf
+  - Normal pointing into the neighbor
+- A portal record with:
+  - Points
+  - Plane
+  - Neighbor leaf
+  - *Possible* visibility bits
+  - *Actual* visibility bits
+  - A count
+  - A status
+- `pvs_calc` part 1:
+  - `calculate_pvs` driver
+  - `initial_portal_vis`
+  - Portal flood skeleton
 - `build_anti_penumbra(source, target)` returning clip planes
-- Tests for plane selection and for hand-checked visibility on tiny worlds
+- Tests:
+  - Plane selection
+  - Hand-checked visibility on tiny worlds
 
 ## Concepts
 
-- **Anti-penumbra.** A penumbra is shadow; the anti-penumbra is everything that can be seen from one opening through another: picture a bright room whose door is opened, and the light spilling through the doorway in a frustum-like shape. Parts of the next rooms outside that shape are invisible from anywhere in the first room.
-- **Building it from two portals.** For each edge of the *source* portal and each vertex of the *target* portal, form a plane through the edge and the vertex. Keep the plane only if it cleanly separates the two portals (source entirely on one side, target entirely on the other). The kept planes bound the visible volume, like a view frustum with no near or far plane.
-- **Source, target, and neighbor.** Looking out of the source portal, the leaf beyond it is always visible. Test each portal in that leaf (a target); anything in front of its plane and inside the anti-penumbra is potentially visible, so recurse into the leaf beyond it with a more tightly clipped source.
-- **Portal flow.** A portal owned by both leaves invites loops (you pass through it, then back). Instead make portals **one-way**: duplicate each opening, one copy per direction, each owned by one leaf and carrying a neighbor leaf. Its normal points into the neighbor; you enter through the back and exit through the front. Storage doubles; looping and wasted tests vanish.
-- **Visibility bit sets.** Each portal holds one bit per leaf. *Possible* bits are the cheap pre-filter (the result of `initial_portal_vis`); *actual* bits are what the recursion proves. A leaf's PVS is the union of the actual bits of all portals it owns.
+- **Anti-penumbra:**
+  - A penumbra is shadow
+  - The anti-penumbra is everything that can be seen from one opening through another: picture a bright room whose door is opened, and the light spilling through the doorway in a frustum-like shape
+  - Parts of the next rooms outside that shape are invisible from anywhere in the first room
+- **Building it from two portals:**
+  - For each edge of the *source* portal and each vertex of the *target* portal, form a plane through the edge and the vertex
+  - Keep the plane only if it cleanly separates the two portals (source entirely on one side, target entirely on the other)
+  - The kept planes bound the visible volume, like a view frustum with no near or far plane
+- **Source, target, and neighbor:**
+  - Looking out of the source portal, the leaf beyond it is always visible
+  - Test each portal in that leaf (a target)
+  - Anything in front of its plane and inside the anti-penumbra is potentially visible, so recurse into the leaf beyond it with a more tightly clipped source
+- **Portal flow:**
+  - A portal owned by both leaves invites loops (you pass through it, then back)
+  - Instead make portals **one-way**: duplicate each opening, one copy per direction, each owned by one leaf and carrying a neighbor leaf
+  - Its normal points into the neighbor; you enter through the back and exit through the front
+  - Storage doubles; looping and wasted tests vanish
+- **Visibility bit sets:**
+  - Each portal holds one bit per leaf
+  - *Possible* bits are the cheap pre-filter (the result of `initial_portal_vis`)
+  - *Actual* bits are what the recursion proves
+  - A leaf's PVS is the union of the actual bits of all portals it owns
 - **Initial visibility.** Quickly reject portal pairs that can never see each other (for example, one is entirely behind the other's plane) so the expensive clipping runs on fewer pairs.
-- **Do not mutate the master list.** Clipping works on copies of the vertex lists; the originals are shared by every portal's calculation and must stay intact.
+- **Do not mutate the master list:**
+  - Clipping works on copies of the vertex lists
+  - The originals are shared by every portal's calculation and must stay intact
 
 ## Steps
 

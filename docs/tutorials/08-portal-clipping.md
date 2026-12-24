@@ -16,22 +16,45 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
 
 ## You will build
 
-- `portal_build` part 2: clip a portal polygon against the plane of every ancestor node, then push the fragments down both sides of the tree
-- A four-way classification for portal-vs-plane (front, back, spanning, on plane) with a polygon split on spanning
-- Portal-to-leaf assignment, and duplicate detection and removal
-- Debug draw of the final portals, plus a per-leaf portal count in ImGui
-- Viewer: **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked; native persists ImGui windows and viewer checkboxes next to the exe. **Annotation colors** (View menu) includes clipped portal fill and edge colors, plus tree/look/initial portal accents.
+- `portal_build` part 2:
+  - Clip a portal polygon against the plane of every ancestor node
+  - Push the fragments down both sides of the tree
+- A four-way classification for portal-vs-plane:
+  - Front, back, spanning, on plane
+  - Polygon split on spanning
+- Portal-to-leaf assignment
+- Duplicate detection and removal
+- Debug draw:
+  - Final portals
+  - Per-leaf portal count in ImGui
+- Viewer:
+  - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
+  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - **Annotation colors** (View menu) includes clipped portal fill and edge colors, plus tree/look/initial portal accents
 - Tests with hand-checked worlds (two rooms and one doorway has exactly one portal)
 
 ## Concepts
 
 - **Clip to the node's ancestors first.** A portal on a node's plane must first be bounded by every ancestor plane so it stays inside that node's region of space.
-- **Push down the tree.** At each node below, classify the portal against the node's plane: front goes to the front child, back to the back child, spanning is split and both halves continue, on-plane needs a tie-break rule that matches the compiler's on-plane rule so the pieces are not lost or doubled.
-- **Where fragments end.** A fragment that reaches solid space is discarded. A fragment that comes to rest in an empty leaf on each side of its plane is a portal between those two leaves and is kept.
-- **Duplicates.** The same opening is reachable from more than one node's plane work. Detect equal polygons (same plane, same vertices within epsilon, either winding) and keep one.
+- **Push down the tree:**
+  - At each node below, classify the portal against the node's plane
+  - Front goes to the front child
+  - Back goes to the back child
+  - Spanning is split and both halves continue
+  - On-plane needs a tie-break rule that matches the compiler's on-plane rule so the pieces are not lost or doubled
+- **Where fragments end:**
+  - A fragment that reaches solid space is discarded
+  - A fragment that comes to rest in an empty leaf on each side of its plane is a portal between those two leaves and is kept
+- **Duplicates:**
+  - The same opening is reachable from more than one node's plane work
+  - Detect equal polygons (same plane, same vertices within epsilon, either winding) and keep one
 - **Cleanup.** Remove portals that collapsed to fewer than three vertices after clipping.
-- **Sanity checks.** Each kept portal has an empty leaf on both sides; the number of portals per leaf is small and usually at least one.
-- **Openings need volume.** A portal's shape is the cross-section of empty-empty adjacency on a plane. Solid wall volume (thick faces / brushes) is what keeps that cross-section to the doorway.
+- **Sanity checks:**
+  - Each kept portal has an empty leaf on both sides
+  - The number of portals per leaf is small and usually at least one
+- **Openings need volume:**
+  - A portal's shape is the cross-section of empty-empty adjacency on a plane
+  - Solid wall volume (thick faces / brushes) is what keeps that cross-section to the doorway
 
 ## Steps
 

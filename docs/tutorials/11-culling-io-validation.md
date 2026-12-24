@@ -14,23 +14,61 @@ The PVS decides what *could* be seen from a leaf; the frustum decides what is *o
 
 ## You will build
 
-- `cull_frustum`: extract six planes from a view-projection matrix; test an AABB against them; clip a convex polygon against the frustum (`polygon_in_frustum`)
-- Per-leaf AABBs computed at compile time; draw only leaves that are in the PVS **and** in the frustum
-- Optional **Portal frustum cull**: after that set, drop a leaf unless it is the camera leaf (or the locked PVS leaf) or at least one of its portals meets the view cone (left/right/bottom/top/far; the near plane is skipped so a close doorway still counts). Default off. This is not recursive portal-clipped frustum walking: a portal can still meet the view behind a wall. Demo script: [demos.md](demos.md).
-- `world_io`: versioned binary save/load of planes, nodes, leaves, polygons, AABBs, RLE PVS
-- `world_validate`: illegal-geometry and sealed-level checks with readable error messages
+- `cull_frustum`:
+  - Extract six planes from a view-projection matrix
+  - Test an AABB against them
+  - Clip a convex polygon against the frustum (`polygon_in_frustum`)
+- Per-leaf AABBs:
+  - Computed at compile time
+  - Draw only leaves that are in the PVS **and** in the frustum
+- Optional **Portal frustum cull**:
+  - After PVS + AABB, drop a leaf unless it is the camera leaf (or the locked PVS leaf) or at least one of its portals meets the view cone (left/right/bottom/top/far; near skipped so a close doorway still counts)
+  - Default off
+  - Not recursive portal-clipped frustum walking: a portal can still meet the view behind a wall
+  - Demo script: [demos.md](demos.md)
+- `world_io`:
+  - Versioned binary save/load of planes, nodes, leaves, polygons, AABBs, RLE PVS
+- `world_validate`:
+  - Illegal-geometry checks
+  - Sealed-level checks
+  - Readable error messages
 - Optional back-to-front draw from the tree for translucent surfaces without relying on a z-buffer
-- Tests: plane extraction, AABB cases, round-trip save/load equality, validator on known-bad worlds
+- Tests:
+  - Plane extraction
+  - AABB cases
+  - Round-trip save/load equality
+  - Validator on known-bad worlds
 
 ## Concepts
 
-- **Frustum planes from the matrix.** Add or subtract rows of the view-projection matrix to get the six clip planes; normalize them. WebGPU's 0..1 depth range changes the near plane row compared with OpenGL-style -1..1, so take care.
-- **AABB vs plane.** Use the box's "positive vertex" for the plane normal; if even that is behind the plane, the box is fully outside. Boxes that cross a plane are kept (conservative).
-- **Portal vs view cone.** Clip the portal polygon against the side and far planes; leftover area means the opening meets the view. The near plane is skipped: a doorway closer than near can still show neighbor walls past near. A neighbor leaf is only seeable **through** a portal, so if every portal of that leaf misses the view cone, the leaf cannot be on screen through its openings. The camera leaf is the exception: you stand inside it and still see its walls when every doorway is off-screen. Leaf AABB vs frustum can keep a neighbor whose box clips the frustum while all of that leaf's portals miss the view; the checkbox drops those leaves. It does not walk a clipped frustum through a portal chain, so a portal behind a wall can still count if it overlaps the view cone.
-- **Save/load.** The tree is flat arrays, so the file is little more than those arrays with a header: magic, version, counts, then data. Validate counts and indices on load and fail with a message instead of trusting the file. Fix endianness (little).
+- **Frustum planes from the matrix:**
+  - Add or subtract rows of the view-projection matrix to get the six clip planes; normalize them
+  - WebGPU's 0..1 depth range changes the near plane row compared with OpenGL-style -1..1, so take care
+- **AABB vs plane:**
+  - Use the box's "positive vertex" for the plane normal
+  - If even that is behind the plane, the box is fully outside
+  - Boxes that cross a plane are kept (conservative)
+- **Portal vs view cone:**
+  - Clip the portal polygon against the side and far planes; leftover area means the opening meets the view
+  - The near plane is skipped: a doorway closer than near can still show neighbor walls past near
+  - A neighbor leaf is only seeable **through** a portal, so if every portal of that leaf misses the view cone, the leaf cannot be on screen through its openings
+  - The camera leaf is the exception: you stand inside it and still see its walls when every doorway is off-screen
+  - Leaf AABB vs frustum can keep a neighbor whose box clips the frustum while all of that leaf's portals miss the view; the checkbox drops those leaves
+  - It does not walk a clipped frustum through a portal chain, so a portal behind a wall can still count if it overlaps the view cone
+- **Save/load:**
+  - The tree is flat arrays, so the file is little more than those arrays with a header: magic, version, counts, then data
+  - Validate counts and indices on load and fail with a message instead of trusting the file
+  - Fix endianness (little)
 - **Back-to-front without a z-buffer.** The tree itself gives painter's order; useful for translucent surfaces, which a z-buffer cannot sort.
-- **Illegal geometry.** *A front face can never exist in solid space.* If some region of space can see both a front face and the back of another face, the compiler cannot decide whether it is solid or empty. A slightly oversized top face overhanging a cube is the classic example. Build overhangs out of properly closed volumes instead.
-- **Sealed geometry.** The PVS needs the world bounded by solid space, so empty space cannot flow out infinitely. Outdoor-looking scenes are enclosed in a huge room, or a bounding box of inward-facing polygons with a sky texture. The same legality rules still apply to the bounding polygons.
+- **Illegal geometry:**
+  - *A front face can never exist in solid space*
+  - If some region of space can see both a front face and the back of another face, the compiler cannot decide whether it is solid or empty
+  - A slightly oversized top face overhanging a cube is the classic example
+  - Build overhangs out of properly closed volumes instead
+- **Sealed geometry:**
+  - The PVS needs the world bounded by solid space, so empty space cannot flow out infinitely
+  - Outdoor-looking scenes are enclosed in a huge room, or a bounding box of inward-facing polygons with a sky texture
+  - The same legality rules still apply to the bounding polygons
 - **Why editors avoid this.** Carving tools and CSG (lessons 12-13) make illegal geometry hard to produce by accident.
 
 ## Steps

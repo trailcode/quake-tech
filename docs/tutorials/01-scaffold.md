@@ -88,22 +88,23 @@ Two rules fall out of this: **ImGui is drawn last into the same pass as the scen
 
 ### Native vs WASM differences you can see in `main.cpp`
 
-- **Loop**
+- **Loop:**
   - Native: `while (!glfwWindowShouldClose)`
   - WASM: `EMSCRIPTEN_MAINLOOP_BEGIN/END`
-- **Surface**
+- **Surface:**
   - Native: `create_wgpu_surface_` from the HWND
   - WASM: canvas selector `#canvas`
-- **Present**
+- **Present:**
   - Native: `wgpuSurfacePresent`
   - WASM: automatic (browser compositor)
-- **Font**
+- **Font:**
   - Native: searched on disk (exe dir, `EMGUI_FONT_DIR`)
   - WASM: `--preload-file` as `/DroidSans.ttf`
-- **ImGui ini**
-  - Native: `imgui.ini` next to the exe (window pos/size). Later lessons also write `viewer.ini` for checkboxes.
+- **ImGui ini:**
+  - Native: `imgui.ini` next to the exe (window pos/size)
+  - Later lessons also write `viewer.ini` for checkboxes
   - WASM: disabled (`io.IniFilename = nullptr`)
-- **HiDPI**
+- **HiDPI:**
   - Native: content scale from the monitor
   - WASM: `main_scale = 1.0`; device pixel ratio comes from the framebuffer scale
 
