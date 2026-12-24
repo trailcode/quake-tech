@@ -47,7 +47,7 @@ Eight slots in lesson 12, plus `Hidden_leaves` from lesson 07, each one mesh (tr
 
 ## Direction
 
-Tutorial 06 keeps this renderer and adds the optional per-leaf ranges; `render_world` ([render_world.md](render_world.md)) builds those ranges on the CPU. Per-leaf GPU buffers are not needed for that. The application renderer draws the scene to an offscreen color target, then `resolve_scene` composites it to the swapchain. **SSAO** reconstructs world positions from depth, samples a 16-tap hemisphere, blurs the occlusion, and multiplies it into the scene color. `Ssao_options` carries `enabled`, `radius_m` (default 0.55), `bias_m` (default 0.03), and `strength` (default 0.85). Tutorials still draw straight to the surface. Not built yet: a procedural starfield (fullscreen triangle at depth 1, hash-based stars; needs an opening in the test world to be visible).
+Tutorial 06 keeps this renderer and adds the optional per-leaf ranges; `render_world` ([render_world.md](render_world.md)) builds those ranges on the CPU. Per-leaf GPU buffers are not needed for that. The application renderer draws the scene to an offscreen color target, then `resolve_scene` composites it to the swapchain. **SSAO** reconstructs world positions from depth, samples a 16-tap hemisphere, blurs the occlusion, and multiplies it into the scene color. `Ssao_options` carries `enabled`, `radius_m` (default 0.55), `bias_m` (default 0.03), and `strength` (default 0.85). Tutorials still draw straight to the surface. The space sky is [render_sky.md](render_sky.md).
 
 ## Sky
 

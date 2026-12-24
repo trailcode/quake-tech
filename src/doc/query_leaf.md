@@ -13,6 +13,6 @@ Runtime queries on the **solid leaf tree**: find the camera leaf, slide collisio
 ## Used by
 
 - `src/main.cpp` (every frame in leaf view), `world_validate.cpp`, portal/PVS pipeline inputs.
-- Tutorial snapshots **05+** link `quake-tech-lib` for this module; local `bsp_query.*` keeps only the node oracle.
+- Tutorial snapshots **05+** include `<bsp/query_leaf.h>` (runtime walk starts in 06); local `bsp_query.*` keeps only the node oracle.
 
 Lesson: [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md). Node oracle: [bsp_query.md](bsp_query.md).

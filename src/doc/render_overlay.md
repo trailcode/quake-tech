@@ -1,6 +1,6 @@
 # `render_overlay` (`tuts/04_bsp_node_compiler/render_overlay.*`)
 
-CPU-only geometry for the highlights the viewer draws over the scene: a node's splitting plane, the face under the mouse (a fill plus an outline), the standing player collision AABB, and the main camera frustum. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lessons 05-11 carry it (07 also lifts portal overlays). No WebGPU here, so the tests (`tests/render_overlay_test.cpp`, suite `RenderOverlay`) run natively. The GPU side is `Renderer::set_overlay` / `draw_overlays` in [renderer.md](renderer.md).
+CPU-only geometry for the highlights the viewer draws over the scene: a node's splitting plane, the face under the mouse (a fill plus an outline), the standing player collision AABB, and the main camera frustum. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lessons 05-13 carry a copy (07 also lifts portal overlays; lesson 12 does not draw them). No WebGPU here, so the tests (`tests/render_overlay_test.cpp`, suite `RenderOverlay`) run natively. The GPU side is `Renderer::set_overlay` / `draw_overlays` in [renderer.md](renderer.md).
 
 ## API
 
@@ -11,6 +11,7 @@ CPU-only geometry for the highlights the viewer draws over the scene: a node's s
 | `overlay_lifted_polygons(poly, n, lift)`         | Zero lift: one copy. Else two copies at `+/- lift` along `n`                  |
 | `face_overlay_mesh(polygon, lift_m, color)`      | The polygon moved `lift_m` along its normal, as a fan of triangles            |
 | `face_outline_mesh(polygon, width_m, lift_m, c)` | A band of triangles just inside every edge, moved `lift_m` along the normal   |
+| `region_outline_mesh(polys, w, lift, c)`         | Outer boundary of coplanar faces; skips shared interior edges                 |
 | `outline_width_m(distance_m)`                    | An outline width that looks about the same on screen at any distance          |
 | `hairline_width_m(distance_m, pixels=1)`         | About `pixels` on screen at `distance_m` (default one pixel per face)         |
 | `aabb_overlay_mesh(center, half, color)`         | Six faces of an AABB; empty if any half-extent is not positive                |
@@ -35,6 +36,7 @@ All meshes are triangles only (no edge list) and use the polygon's winding: coun
 - **Cap.** The width is at most a quarter of the polygon's inradius estimate (twice the area over the perimeter), so a small face keeps some fill and the band never crosses over itself.
 - **Repeated vertices.** A vertex that repeats its predecessor has no edge direction, so it is dropped first (split pieces can produce them).
 - **Width by distance.** `outline_width_m` is `distance * 0.006` within 2 cm and 30 cm, about 3 pixels at the viewer's field of view. The viewer rebuilds the outline when the picked face changes or the width crosses a 2 mm step.
+- **Region outline.** `region_outline_mesh` outlines the outer boundary of several coplanar polygons and skips edges shared by two faces. Hovering a node that owns more than one face on its splitting plane uses this so per-face insets do not leave gaps along interior seams. The picked face still uses `face_outline_mesh`.
 
 ## Player AABB
 

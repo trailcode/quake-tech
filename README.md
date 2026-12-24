@@ -30,9 +30,9 @@ Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial 
 
 [<img src="docs/images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/quake-tech.html)
 
-- Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path.
+- Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path. **Build node oracle** compiles the lesson 04 node tree when you need it (BSP tree Node geom, painter's-order draw, or that button).
 - **SSAO** (default on) darkens contacts from the depth buffer; radius, bias, and strength are adjustable.
-- **Aux view** can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color.
+- **Aux view** can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**.
 - Portals draw as a screen door (dithered opaque pixels, no sorting); opacity, cell size, and pattern are in **Annotation colors**.
 - A procedural **space sky** (stars, nebula, ringed planet, moon, sun) replaces the clear color in every viewer from lesson 02 on; **Render** pane toggles it.
 - Save/load uses `data/test_world.pvsb`. Native viewers keep window layout (`imgui.ini`) and settings (`viewer.ini`) next to the exe.
@@ -54,9 +54,9 @@ Each pane is its own window; the **View** menu shows or hides it.
 | Camera            | Position, yaw/pitch, Earth/FPV mode, fly speed, field of view, look sensitivity, collide with walls, orbit pivot, key help |
 | Render            | Back-face culling, wireframe, headlamp, grid, SSAO (app), space sky controls, clear color                                  |
 | World             | Frame time, world and tree stats, portals, PVS, culling, line of sight, save/load (lessons 04+ add the sections)           |
-| Aux view          | Outside orbit view of the same draw set; camera frustum, hidden leaves, active portals (lessons 04+)                       |
+| Aux view          | Outside orbit view of the same draw set; camera frustum (on/off), hidden leaves and outlines, active portals (lessons 04+) |
 | BSP tree          | Tree diagram with the camera path, hover/pin highlights (lessons 04+)                                                      |
-| Annotation colors | Overlay colors; portal screen door opacity, cell size, and pattern (lessons 07+)                                           |
+| Annotation colors | Overlay colors; frustum fill, wireframe, and alpha; portal screen door opacity, cell size, and pattern (lessons 07+)       |
 
 ## Tutorials
 
@@ -195,14 +195,14 @@ src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)
 src/doc/plans/    Open technical plans (see that folder's README)
 tests/            Application unit tests (`quake-tech_tests`)
-tuts/        One folder per tutorial: the lesson's code, self-contained (see below)
+tuts/             One folder per tutorial: the lesson's code, self-contained (see below)
 third_party/      imgui, glm, stb
 web/shell.html    Emscripten HTML shell template (used via --shell-file)
 ```
 
 ### Application
 
-`src/` is the `quake-tech` executable (WASM: `quake-tech.html`). Unit tests: `quake-tech_tests`. The viewer starts in the first generated room looking `+X`. **Rooms** (1-100, default 25), **Seed**, **Generate CSG world**, and **New seed** rebuild the layout, recompile, and respawn the camera. A progress popup reports placing, carving, compile, and PVS while that runs. **Generator parameters** (room size min/max, hall length min/max, hall width, room height, hall height, and **Depth**: levels 1-10 default 4, level rise, stair chance, step rise and run, stair ceiling: sloped, flat roof, or random) apply on the next generate; with Levels above 1 rooms sit on different floors joined by staircases; **Reset generator** restores defaults. The same parameters, seed, and room count rebuild the same world (50 rooms takes about a minute; 100 rooms takes longer). Stair defaults are a 7 in rise and an 11 in run. The standing box is a 5 ft 9 in player. The **SSAO** checkbox (default on) darkens corners and contacts. **SSAO radius (m)**, **SSAO bias (m)**, and **SSAO strength** appear while it is on. Native `viewer.ini` stores `ssao`, `ssao_radius_m`, `ssao_bias_m`, and `ssao_strength`. **Aux view** **Follow player** (default on) pans the pane with the player so the player stays in the same place; `viewer.ini` stores `aux_follow_player`. **Aux view** near and far planes follow the world AABB so zooming out does not clip rooms. **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue); the color picker and **Alpha** slider sit in that pane. With Hidden leaves on, **Hidden leaf outlines** (default off) draws screen-space edges (default 2 px) with a separate color; `viewer.ini` stores `aux_show_hidden_leaf_outlines`, `aux_hidden_leaf_outline_color`, and `aux_hidden_leaf_outline_px`.
+`src/` is the `quake-tech` executable (WASM: `quake-tech.html`). Unit tests: `quake-tech_tests`. The viewer starts in the first generated room looking `+X`. **Rooms** (1-100, default 25), **Seed**, **Generate CSG world**, and **New seed** rebuild the layout, recompile, and respawn the camera. Generate compiles the leaf tree, portals, and PVS; the lesson 04 node oracle waits until **Build node oracle**, BSP tree Node geom, or painter's-order draw. A progress popup reports placing, carving, compile, and PVS while that runs. **Generator parameters** (room size min/max, hall length min/max, hall width, room height, hall height, and **Depth**: levels 1-10 default 4, level rise, stair chance, step rise and run, stair ceiling: sloped, flat roof, or random) apply on the next generate; with Levels above 1 rooms sit on different floors joined by staircases; **Reset generator** restores defaults. The same parameters, seed, and room count rebuild the same world (50 rooms takes about a minute; 100 rooms takes longer). Stair defaults are a 7 in rise and an 11 in run. The standing box is a 5 ft 9 in player. The **SSAO** checkbox (default on) darkens corners and contacts. **SSAO radius (m)**, **SSAO bias (m)**, and **SSAO strength** appear while it is on. Native `viewer.ini` stores `ssao`, `ssao_radius_m`, `ssao_bias_m`, and `ssao_strength`. **Aux view** **Follow player** (default on) pans the pane with the player so the player stays in the same place; `viewer.ini` stores `aux_follow_player`. **Aux view** near and far planes follow the world AABB so zooming out does not clip rooms. **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue); the color picker and **Alpha** slider sit in that pane. With Hidden leaves on, **Hidden leaf outlines** (default off) draws screen-space edges (default 2 px) with a separate color; `viewer.ini` stores `aux_show_hidden_leaf_outlines`, `aux_hidden_leaf_outline_color`, and `aux_hidden_leaf_outline_px`. **Camera frustum** in Aux is on/off; **Annotation colors** holds fill RGB, **Frustum fill**, **Frustum wireframe**, and **Frustum alpha** (`aux_show_frustum`, `aux_show_frustum_wireframe`, `aux_show_frustum_fill`, `aux_frustum_alpha`).
 
 ### Tutorial projects
 

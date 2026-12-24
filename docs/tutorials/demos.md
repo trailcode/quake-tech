@@ -8,7 +8,7 @@ Native run (from the repo root, after a Release build):
 .\build\Release\quake-tech.exe
 ```
 
-The application generates a seeded random rooms world (**Rooms**, **Seed**, **Generate CSG world**, **New seed**) and walks it with the lesson 11 cull path. Lesson 13 is the scripted two-room snapshot (`tut13_csg_brushes`). Lesson 12 is the flat CSG fixture view.
+The application generates a seeded random rooms world (**Rooms**, **Seed**, **Generate CSG world**, **New seed**) and walks it with the lesson 11 cull path. Generate compiles the leaf tree, portals, and PVS; the lesson 04 node oracle waits until **Build node oracle**, BSP tree Node geom, or painter's-order draw. Lesson 13 is the scripted two-room snapshot (`tut13_csg_brushes`). Lesson 12 is the flat CSG fixture view.
 
 WASM: serve `build-em` and open the matching `tutNN_*.html` on localhost. Counts and toggles should match native for the same camera pose.
 
