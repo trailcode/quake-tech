@@ -1018,7 +1018,7 @@ int main(int argc, char** argv)
 
     if (aux_view.open() && aux_view.show_frustum() && aux_view.show_frustum_fill())
       renderer.set_overlay(Overlay_slot::Frustum, frustum_overlay_mesh(view_proj, c_frustum_color), false,
-                             aux_view.frustum_alpha());
+                           aux_view.frustum_alpha());
     else
       renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
 

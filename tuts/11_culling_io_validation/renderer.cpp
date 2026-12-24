@@ -704,9 +704,10 @@ WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout
   blend_state.color.operation = WGPUBlendOperation_Add;
   blend_state.color.srcFactor = WGPUBlendFactor_SrcAlpha;
   blend_state.color.dstFactor = additive ? WGPUBlendFactor_One : WGPUBlendFactor_OneMinusSrcAlpha;
+  // Keep framebuffer alpha: Aux is shown with ImGui AddImage, which multiplies by the texture alpha.
   blend_state.alpha.operation = WGPUBlendOperation_Add;
-  blend_state.alpha.srcFactor = WGPUBlendFactor_One;
-  blend_state.alpha.dstFactor = WGPUBlendFactor_Zero;
+  blend_state.alpha.srcFactor = WGPUBlendFactor_Zero;
+  blend_state.alpha.dstFactor = WGPUBlendFactor_One;
 
   WGPUColorTargetState color_target = {};
   color_target.format               = color_format;
