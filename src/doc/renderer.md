@@ -30,7 +30,7 @@ Eight slots in lesson 12, plus `Hidden_leaves` from lesson 07, each one mesh (tr
 
 ## Shading
 
-- One uniform buffer (`Uniforms_gpu`, 112 bytes: `mat4` plus three `vec4`) visible to the vertex and fragment stages.
+- Scene draw uses one uniform buffer per bank (`Uniforms_gpu`). Overlay slots use their own buffers in that bank so per-slot alpha survives queue writes before submit.
 - Headlamp: per-pixel point light at `camera_pos`. Lambert diffuse, squared falloff to zero at `light_radius_m`, plus an `ambient` floor. No shadows. Back faces (culling off) are lit with the normal flipped, using `front_facing`.
 - Grid: darkens thin lines every `grid_spacing_m` from the world position; the two axes perpendicular to the dominant normal axis are the surface coordinates, anti-aliased with `fwidth`.
 - Edge lines (`fs_edge`) are plain black and ignore lighting.
@@ -41,7 +41,7 @@ Eight slots in lesson 12, plus `Hidden_leaves` from lesson 07, each one mesh (tr
 - GLM matrices are column-major, the same layout WGSL `mat4x4f` expects. `Uniforms_gpu` is all `vec4` / `mat4` so C++ and WGSL layouts match; keep the `static_assert` on its size in step with the WGSL struct.
 - The mesh is already in world space: the vertex shader passes `position` through as the world position.
 - Pipelines use `Depth32Float`, `Less`, and depth writes. Overlay fills (Plane/Face, and lesson 11's additive Frustum) are blended and do not write depth; they depth-test by default, with matching `*_nodepth` pipelines when `set_overlay(..., depth_test = false)` (BSP-tree hover). The ImGui pass is separate and has no depth state.
-- `draw_overlays` writes the same uniform buffer bank as `draw`, and queue writes apply before the pass runs. So call it with the same `view_proj`, `camera_pos`, light and grid options, and `Uniform_bank` as the `draw` in that pass. Otherwise the scene draw would read the overlay's values. The aux view needs its own bank (`Uniform_bank::Aux`) so one submit can hold both the offscreen and surface passes.
+- `draw` writes that bank's scene uniform buffer. `draw_overlays` writes a per-slot uniform buffer in the same bank, so each overlay keeps its own alpha. Queue writes apply before the pass runs. Call `draw_overlays` with the same `view_proj`, `camera_pos`, light and grid options, and `Uniform_bank` as the `draw` in that pass. The aux view needs its own bank (`Uniform_bank::Aux`) so one submit can hold both the offscreen and surface passes.
 - `draw` is a no-op until a mesh is set.
 - Only the render thread may call these.
 

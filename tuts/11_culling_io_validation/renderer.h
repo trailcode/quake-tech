@@ -108,8 +108,8 @@ class Renderer
   // clears the slot. Plane and Face are alpha blended (no depth write); Frustum is additive so overlapping faces
   // stack; Outline and Frustum_edges are opaque and unlit, drawn last. depth_test false draws with Always (BSP-tree
   // hover faces/planes show through walls). Call draw_overlays after draw in the same pass, with the same view_proj,
-  // camera_pos, options, and Uniform_bank: both write that bank's uniform buffer, and queue writes apply before the
-  // pass runs.
+  // camera_pos, options, and Uniform_bank: overlays use per-slot uniform buffers so each slot
+  // keeps its own alpha. Queue writes apply before the pass runs.
   // alpha 0 keeps the slot default. Hidden_leaves passes the Aux pane alpha.
   void set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test = true, float alpha = 0.0f);
   void draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
@@ -117,7 +117,7 @@ class Renderer
 
  private:
   // overlay_alpha goes in uniforms.params.w for fs_overlay (scene draw leaves it 0).
-  void write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
+  void write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
                        float overlay_alpha = 0.0f);
 
   Sky_renderer m_sky;
@@ -130,6 +130,9 @@ class Renderer
 
   WGPUBuffer    m_uniform_buffer[2]{nullptr, nullptr};
   WGPUBindGroup m_bind_group[2]{nullptr, nullptr};
+  // Per-slot UBOs: QueueWriteBuffer applies before submit, so overlay alpha cannot share the scene bank.
+  WGPUBuffer    m_overlay_uniform[2][8]{};
+  WGPUBindGroup m_overlay_bind[2][8]{};
 
   WGPUBuffer m_vertex_buffer{nullptr};
   WGPUBuffer m_triangle_index_buffer{nullptr};

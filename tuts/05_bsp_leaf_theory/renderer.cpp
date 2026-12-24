@@ -80,6 +80,26 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
     m_bind_group[i]                 = wgpuDeviceCreateBindGroup(m_device, &bg_desc);
   }
 
+  for (int bank = 0; bank < 2; ++bank)
+  {
+    for (size_t slot = 0; slot < std::size(m_overlays); ++slot)
+    {
+      m_overlay_uniform[bank][slot] = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+
+      WGPUBindGroupEntry overlay_entry = {};
+      overlay_entry.binding            = 0;
+      overlay_entry.buffer             = m_overlay_uniform[bank][slot];
+      overlay_entry.offset             = 0;
+      overlay_entry.size               = sizeof(Uniforms_gpu);
+
+      WGPUBindGroupDescriptor overlay_desc = {};
+      overlay_desc.layout                  = bgl;
+      overlay_desc.entryCount              = 1;
+      overlay_desc.entries                 = &overlay_entry;
+      m_overlay_bind[bank][slot]           = wgpuDeviceCreateBindGroup(m_device, &overlay_desc);
+    }
+  }
+
   WGPUPipelineLayoutDescriptor pll_desc = {};
   pll_desc.bindGroupLayoutCount         = 1;
   pll_desc.bindGroupLayouts             = &bgl;
@@ -142,6 +162,19 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
     error = "Failed to create WebGPU mesh pipeline resources";
     shutdown();
     return false;
+  }
+
+  for (int bank = 0; bank < 2; ++bank)
+  {
+    for (size_t slot = 0; slot < std::size(m_overlays); ++slot)
+    {
+      if (!m_overlay_uniform[bank][slot] || !m_overlay_bind[bank][slot])
+      {
+        error = "Failed to create WebGPU overlay uniform buffers";
+        shutdown();
+        return false;
+      }
+    }
   }
 
   return true;
@@ -250,6 +283,21 @@ void Renderer::shutdown()
     {
       wgpuBufferRelease(m_uniform_buffer[i]);
       m_uniform_buffer[i] = nullptr;
+    }
+
+    for (size_t slot = 0; slot < std::size(m_overlays); ++slot)
+    {
+      if (m_overlay_bind[i][slot])
+      {
+        wgpuBindGroupRelease(m_overlay_bind[i][slot]);
+        m_overlay_bind[i][slot] = nullptr;
+      }
+
+      if (m_overlay_uniform[i][slot])
+      {
+        wgpuBufferRelease(m_overlay_uniform[i][slot]);
+        m_overlay_uniform[i][slot] = nullptr;
+      }
     }
   }
 
@@ -370,7 +418,7 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
   if (!pass || !m_vertex_buffer)
     return;
 
-  write_uniforms_(bank, view_proj, camera_pos, options);
+  write_uniforms_(m_uniform_buffer[static_cast<size_t>(bank)], view_proj, camera_pos, options);
 
   wgpuRenderPassEncoderSetBindGroup(pass, 0, m_bind_group[static_cast<size_t>(bank)], 0, nullptr);
   wgpuRenderPassEncoderSetVertexBuffer(pass, 0, m_vertex_buffer, 0, WGPU_WHOLE_SIZE);
@@ -392,7 +440,7 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
   }
 }
 
-void Renderer::write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                                const Draw_options& options, float overlay_alpha)
 {
   // GLM is column-major; WGSL mat4x4f expects the same layout.
@@ -401,7 +449,7 @@ void Renderer::write_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, co
   u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
   u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
   u.params = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, overlay_alpha);
-  wgpuQueueWriteBuffer(m_queue, m_uniform_buffer[static_cast<size_t>(bank)], 0, &u, sizeof(u));
+  wgpuQueueWriteBuffer(m_queue, buffer, 0, &u, sizeof(u));
 }
 
 void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test, float alpha)
@@ -429,7 +477,7 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
   if (!pass)
     return;
 
-  write_uniforms_(bank, view_proj, camera_pos, options);
+  write_uniforms_(m_uniform_buffer[static_cast<size_t>(bank)], view_proj, camera_pos, options);
   wgpuRenderPassEncoderSetBindGroup(pass, 0, m_bind_group[static_cast<size_t>(bank)], 0, nullptr);
 
   // Slot order is draw order: the translucent slots first, the opaque outline last.
@@ -445,7 +493,8 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
         float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum)) ? 0.12f : 0.35f;
         if (overlay.alpha > 0.0f)
           alpha = overlay.alpha;
-        write_uniforms_(bank, view_proj, camera_pos, options, alpha);
+        write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha);
+        wgpuRenderPassEncoderSetBindGroup(pass, 0, m_overlay_bind[static_cast<size_t>(bank)][slot], 0, nullptr);
         WGPURenderPipeline pipeline = m_overlay_pipeline;
         if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
           pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
