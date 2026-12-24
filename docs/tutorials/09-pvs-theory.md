@@ -8,7 +8,7 @@
 
 Understand portal flow and the anti-penumbra, and build the scaffolding of the PVS calculator: one-way portals, initial visibility, and the outer flood.
 
-Reference code: `tutorials/09_pvs_theory/` (Visual Studio project **tut09_pvs_theory**, tests `tut09_pvs_theory_tests`). It is a snapshot of lesson 08 plus this lesson. The viewer uses a four-room hub world (`build_four_room_hub_world`): each room has one doorway into a central hub so opposite rooms are occluded.
+Reference code: `tuts/09_pvs_theory/` (Visual Studio project **tut09_pvs_theory**, tests `tut09_pvs_theory_tests`). It is a snapshot of lesson 08 plus this lesson. The viewer uses a four-room hub world (`build_four_room_hub_world`): each room has one doorway into a central hub so opposite rooms are occluded.
 
 ## Why
 

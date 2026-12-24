@@ -1,6 +1,6 @@
 # quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
 # Application target `quake-tech` lives in src/. Shared code lives in quake-tech-lib/.
-# Tutorials under tutorials/NN_name/ are self-contained snapshots, except modules a later
+# Tutorials under tuts/NN_name/ are self-contained snapshots, except modules a later
 # lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/camera.h>`,
 # `#include <ui/nav_cursor.h>`, and the other shared headers under quake-tech-lib/include).
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
@@ -112,7 +112,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
   quake-tech-lib/src/pvs_set.cpp
-  quake-tech-lib/src/portal_build.cpp
+  quake-tech-lib/src/ops.cpp
   quake-tech-lib/src/world_test.cpp
   quake-tech-lib/src/frustum.cpp
   quake-tech-lib/src/world_io.cpp
@@ -130,6 +130,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
   quake-tech-lib/include/pvs/set.h
+  quake-tech-lib/include/portal/portal.h
+  quake-tech-lib/include/portal/ops.h
   quake-tech-lib/include/portal/build.h
   quake-tech-lib/include/world/test.h
   quake-tech-lib/include/cull/frustum.h
@@ -186,7 +188,9 @@ source_group("bsp" FILES
   quake-tech-lib/include/bsp/leaf_tree.h
 )
 source_group("portal" FILES
-  quake-tech-lib/src/portal_build.cpp
+  quake-tech-lib/src/ops.cpp
+  quake-tech-lib/include/portal/portal.h
+  quake-tech-lib/include/portal/ops.h
   quake-tech-lib/include/portal/build.h
 )
 source_group("world" FILES
@@ -323,9 +327,9 @@ endif()
 # ---------------------------------------------------------------------------
 # Tutorials
 # ---------------------------------------------------------------------------
-# pvs_add_tutorial(<dir under tutorials/> <target> [DOC <lesson .md>] [DEFS <compile defs>...] [PRELOAD <src@dst>...])
+# pvs_add_tutorial(<dir under tuts/> <target> [DOC <lesson .md>] [DEFS <compile defs>...] [PRELOAD <src@dst>...])
 #
-# Layout of tutorials/<dir>/:
+# Layout of tuts/<dir>/:
 #   main.cpp, *.cpp, *.h   the lesson's code; main.cpp is the entry point
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   render_sky.*, camera.* present only in the lesson that introduces them (lesson 02)
@@ -335,7 +339,7 @@ endif()
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   cmake_parse_arguments(ARG "" "DOC" "DEFS;PRELOAD" ${ARGN})
 
-  set(_dir "${CMAKE_SOURCE_DIR}/tutorials/${TUT_DIR}")
+  set(_dir "${CMAKE_SOURCE_DIR}/tuts/${TUT_DIR}")
   file(GLOB _srcs CONFIGURE_DEPENDS "${_dir}/*.cpp")
   file(GLOB _hdrs CONFIGURE_DEPENDS "${_dir}/*.h")
   file(GLOB _geom_srcs CONFIGURE_DEPENDS "${_dir}/geom/*.cpp")
@@ -411,7 +415,7 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
       endforeach()
     endif()
   endif()
-  set_target_properties(${TUT_TARGET} PROPERTIES FOLDER "tutorials")
+  set_target_properties(${TUT_TARGET} PROPERTIES FOLDER "tuts")
 
   # The lesson text rides along in the project so it is one click from the code.
   if(ARG_DOC)
@@ -477,13 +481,13 @@ pvs_add_tutorial(10_pvs_calculator tut10_pvs_calculator DOC docs/tutorials/10-pv
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
 pvs_add_tutorial(11_culling_io_validation tut11_culling_io_validation DOC docs/tutorials/11-culling-io-validation.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tutorials/11_culling_io_validation/data/test_world.pvsb@/worlds/test_world.pvsb)
+                 PRELOAD tuts/11_culling_io_validation/data/test_world.pvsb@/worlds/test_world.pvsb)
 pvs_add_tutorial(12_csg_theory tut12_csg_theory DOC docs/tutorials/12-csg-theory.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tutorials/12_csg_theory/data/test_world.pvsb@/worlds/test_world.pvsb)
+                 PRELOAD tuts/12_csg_theory/data/test_world.pvsb@/worlds/test_world.pvsb)
 pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brushes.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tutorials/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
+                 PRELOAD tuts/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
 # Application (src/): generator + compile + PVS walk viewer. Shared modules come from quake-tech-lib.

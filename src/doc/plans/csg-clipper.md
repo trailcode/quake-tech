@@ -19,7 +19,7 @@ Build worlds from convex brushes with union, intersection, and difference. The c
 | Opposite-facing coplanar | Union drops both (interior wall). Touching volumes have empty intersection. Difference keeps A's face when the solid behind it is still outside B. |
 | Doorways                 | Carve with difference so wall volume is solid; portals then shrink to the opening instead of a thin wall sheet.                                    |
 
-Fixtures and independent volume / area checks live in `tutorials/12_csg_theory/` (`csg_fixture`, suite `Csg`). The tut12 viewer uses `csg_shape` plus `csg_clip_convex` (plane clip of convex faces) on a flat floor. Box fixtures stay the volume/area oracle. Lesson 13 replaces the convex clipper with the brush tree clipper and walks the compiled rooms world.
+Fixtures and independent volume / area checks live in `tuts/12_csg_theory/` (`csg_fixture`, suite `Csg`). The tut12 viewer uses `csg_shape` plus `csg_clip_convex` (plane clip of convex faces) on a flat floor. Box fixtures stay the volume/area oracle. Lesson 13 replaces the convex clipper with the brush tree clipper and walks the compiled rooms world.
 
 ## Clipper API (lesson 13)
 
@@ -32,7 +32,7 @@ Preferred stems: `csg_brush`, `csg_clip`.
 
 ## Done (lesson 13)
 
-- `csg_brush` / `csg_clip` / `csg_world` in `tutorials/13_csg_brushes/`
+- `csg_brush` / `csg_clip` / `csg_world` in `tuts/13_csg_brushes/`
 - Volumes match lesson-12 box fixtures; scripted rooms validate sealed and round-trip `world_io`
 - Viewer walks the compiled CSG rooms world on the lesson 11 path
 

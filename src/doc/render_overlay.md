@@ -1,4 +1,4 @@
-# `render_overlay` (`tutorials/04_bsp_node_compiler/render_overlay.*`)
+# `render_overlay` (`tuts/04_bsp_node_compiler/render_overlay.*`)
 
 CPU-only geometry for the highlights the viewer draws over the scene: a node's splitting plane, the face under the mouse (a fill plus an outline), the standing player collision AABB, and the main camera frustum. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lessons 05-11 carry it (07 also lifts portal overlays). No WebGPU here, so the tests (`tests/render_overlay_test.cpp`, suite `RenderOverlay`) run natively. The GPU side is `Renderer::set_overlay` / `draw_overlays` in [renderer.md](renderer.md).
 

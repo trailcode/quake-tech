@@ -1,14 +1,14 @@
 # Documentation style
 
-Use this guide when editing **user-facing Markdown**: the root `README.md`, `docs/` (tutorials and the two style guides), and (if present) `CHANGELOG.md`. Developer module notes live under **`src/doc/`**; agent rebuild playbooks under **`agents/reproduce/`**. For C++ in `src/` / `tests/` / `tutorials/`, see **[code_style.md](code_style.md)**.
+Use this guide when editing **user-facing Markdown**: the root `README.md`, `docs/` (tutorials and the two style guides), and (if present) `CHANGELOG.md`. Developer module notes live under **`src/doc/`**; agent rebuild playbooks under **`agents/reproduce/`**. For C++ in `src/` / `tests/` / `tuts/`, see **[code_style.md](code_style.md)**.
 
 ## Canonical files (edit these)
 
 | File                  | Purpose                                                                                       |
 | --------------------- | --------------------------------------------------------------------------------------------- |
 | `README.md` (root)    | Project overview, build/run, scaffold                                                         |
-| `docs/tutorials/`     | Human guided-rebuild lessons (stubs -> full); see [tutorials/README.md](tutorials/README.md)  |
-| `docs/code_style.md`  | C++ style (in `src/` / `tests/` / `tutorials/`)                                               |
+| `docs/tutorials/`     | Human guided-rebuild lessons (stubs -> full); see [README.md](tutorials/README.md)            |
+| `docs/code_style.md`  | C++ style (in `src/` / `tests/` / `tuts/`)                                                    |
 | `docs/doc_style.md`   | This file - Markdown / user docs style                                                        |
 | `src/doc/`            | Developer module notes (stems match `src/`; overview `architecture.md` / **arch**)            |
 | `src/doc/plans/`      | Open technical plans (intent / gaps / next pass); not module reference                        |
@@ -25,7 +25,7 @@ Use this guide when editing **user-facing Markdown**: the root `README.md`, `doc
 - **Tables**: Use **aligned** GFM pipe tables (pad columns so `|` lines up in the source). They render on GitHub preview and stay readable in the editor. Preferred form and helper script: [agents/conventions/markdown-tables.md](../agents/conventions/markdown-tables.md).
 - **Cross-links**: Prefer relative links (`docs/code_style.md`, `#anchor`) that work on GitHub. Prefer anchors that match heading text.
 - **Line endings**: LF, as in **Line endings** in [code_style.md](code_style.md).
-- **Encoding**: The **ASCII-only** rule in `code_style.md` applies to C++ in `src/`, `tests/`, and `tutorials/`, not to these guides; Unicode in user docs is acceptable when it helps clarity.
+- **Encoding**: The **ASCII-only** rule in `code_style.md` applies to C++ in `src/`, `tests/`, and `tuts/`, not to these guides; Unicode in user docs is acceptable when it helps clarity.
 
 ## Images
 
@@ -57,5 +57,5 @@ Follow [agents/conventions/user-docs-sync.md](../agents/conventions/user-docs-sy
 
 - **[code_style.md](code_style.md)** - C++ style (formatting, vertical rhythm, fail fast, ASCII source).
 - **[src/doc/architecture.md](../src/doc/architecture.md)** - Developer overview (`arch`); sibling pages named after `src/` stems.
-- **[tutorials/README.md](tutorials/README.md)** - Human rebuild lessons (parallel to `agents/reproduce/`).
+- **[tuts/README.md](tuts/README.md)** - Human rebuild lessons (parallel to `agents/reproduce/`).
 - **[../agents/conventions/user-docs-sync.md](../agents/conventions/user-docs-sync.md)** - Checklist for which docs to update when features change.

@@ -6,7 +6,7 @@ Same tech stack and agent rules as [flightsim](https://github.com/trailcode/flig
 
 ## Status
 
-Tutorials 01-13 have code under [tutorials/](tutorials/), one project each (see [Tutorial projects](#tutorial-projects)). The application `quake-tech` in `src/` is the newest build. Tutorials stay frozen snapshots of their lesson; viewer improvements are copied into every snapshot that has the feature.
+Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial projects](#tutorial-projects)). The application `quake-tech` in `src/` is the newest build. Tutorials stay frozen snapshots of their lesson; viewer improvements are copied into every snapshot that has the feature.
 
 ### Lessons
 
@@ -195,7 +195,7 @@ src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)
 src/doc/plans/    Open technical plans (see that folder's README)
 tests/            Application unit tests (`quake-tech_tests`)
-tutorials/        One folder per tutorial: the lesson's code, self-contained (see below)
+tuts/        One folder per tutorial: the lesson's code, self-contained (see below)
 third_party/      imgui, glm, stb
 web/shell.html    Emscripten HTML shell template (used via --shell-file)
 ```
@@ -208,23 +208,23 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `main.cpp`, its sources, and a `tests/` subfolder. Modules stay in the lesson that introduces or changes them. Later lessons include the matching `quake-tech-lib` header (`<geom/polygon.h>`, `<ui/nav_cursor.h>`, `<world/test.h>`, and the rest under `quake-tech-lib/include`) and link `quake-tech-lib`; those includes name the lesson that introduced the header. `view_aux` last changed in lesson 13, so lessons 04-13 keep a local copy and the application includes `<view/view_aux.h>`. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build).
 
-| Folder                                | Executable                    | Tests                               | Lesson                                           |
-| ------------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |
-| `tutorials/01_scaffold/`              | `tut01_scaffold`              | `tut01_scaffold_tests`              | [01](docs/tutorials/01-scaffold.md)              |
-| `tutorials/02_camera_polygons/`       | `tut02_camera_polygons`       | `tut02_camera_polygons_tests`       | [02](docs/tutorials/02-camera-polygons.md)       |
-| `tutorials/03_bsp_node_theory/`       | `tut03_bsp_node_theory`       | `tut03_bsp_node_theory_tests`       | [03](docs/tutorials/03-bsp-node-theory.md)       |
-| `tutorials/04_bsp_node_compiler/`     | `tut04_bsp_node_compiler`     | `tut04_bsp_node_compiler_tests`     | [04](docs/tutorials/04-bsp-node-compiler.md)     |
-| `tutorials/05_bsp_leaf_theory/`       | `tut05_bsp_leaf_theory`       | `tut05_bsp_leaf_theory_tests`       | [05](docs/tutorials/05-bsp-leaf-theory.md)       |
-| `tutorials/06_bsp_leaf_compiler/`     | `tut06_bsp_leaf_compiler`     | `tut06_bsp_leaf_compiler_tests`     | [06](docs/tutorials/06-bsp-leaf-compiler.md)     |
-| `tutorials/07_portal_generation/`     | `tut07_portal_generation`     | `tut07_portal_generation_tests`     | [07](docs/tutorials/07-portal-generation.md)     |
-| `tutorials/08_portal_clipping/`       | `tut08_portal_clipping`       | `tut08_portal_clipping_tests`       | [08](docs/tutorials/08-portal-clipping.md)       |
-| `tutorials/09_pvs_theory/`            | `tut09_pvs_theory`            | `tut09_pvs_theory_tests`            | [09](docs/tutorials/09-pvs-theory.md)            |
-| `tutorials/10_pvs_calculator/`        | `tut10_pvs_calculator`        | `tut10_pvs_calculator_tests`        | [10](docs/tutorials/10-pvs-calculator.md)        |
-| `tutorials/11_culling_io_validation/` | `tut11_culling_io_validation` | `tut11_culling_io_validation_tests` | [11](docs/tutorials/11-culling-io-validation.md) |
-| `tutorials/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
-| `tutorials/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |
+| Folder                           | Executable                    | Tests                               | Lesson                                           |
+| -------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |
+| `tuts/01_scaffold/`              | `tut01_scaffold`              | `tut01_scaffold_tests`              | [01](docs/tutorials/01-scaffold.md)              |
+| `tuts/02_camera_polygons/`       | `tut02_camera_polygons`       | `tut02_camera_polygons_tests`       | [02](docs/tutorials/02-camera-polygons.md)       |
+| `tuts/03_bsp_node_theory/`       | `tut03_bsp_node_theory`       | `tut03_bsp_node_theory_tests`       | [03](docs/tutorials/03-bsp-node-theory.md)       |
+| `tuts/04_bsp_node_compiler/`     | `tut04_bsp_node_compiler`     | `tut04_bsp_node_compiler_tests`     | [04](docs/tutorials/04-bsp-node-compiler.md)     |
+| `tuts/05_bsp_leaf_theory/`       | `tut05_bsp_leaf_theory`       | `tut05_bsp_leaf_theory_tests`       | [05](docs/tutorials/05-bsp-leaf-theory.md)       |
+| `tuts/06_bsp_leaf_compiler/`     | `tut06_bsp_leaf_compiler`     | `tut06_bsp_leaf_compiler_tests`     | [06](docs/tutorials/06-bsp-leaf-compiler.md)     |
+| `tuts/07_portal_generation/`     | `tut07_portal_generation`     | `tut07_portal_generation_tests`     | [07](docs/tutorials/07-portal-generation.md)     |
+| `tuts/08_portal_clipping/`       | `tut08_portal_clipping`       | `tut08_portal_clipping_tests`       | [08](docs/tutorials/08-portal-clipping.md)       |
+| `tuts/09_pvs_theory/`            | `tut09_pvs_theory`            | `tut09_pvs_theory_tests`            | [09](docs/tutorials/09-pvs-theory.md)            |
+| `tuts/10_pvs_calculator/`        | `tut10_pvs_calculator`        | `tut10_pvs_calculator_tests`        | [10](docs/tutorials/10-pvs-calculator.md)        |
+| `tuts/11_culling_io_validation/` | `tut11_culling_io_validation` | `tut11_culling_io_validation_tests` | [11](docs/tutorials/11-culling-io-validation.md) |
+| `tuts/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
+| `tuts/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |
 
-Shared pieces: `quake-tech-imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tutorials` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
+Shared pieces: `quake-tech-imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tuts` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
 
 Architecture (planned modules, compile and render pipeline): [src/doc/architecture.md](src/doc/architecture.md) (`arch`).
 

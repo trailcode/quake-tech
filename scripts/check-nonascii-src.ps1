@@ -1,4 +1,4 @@
-# Report any non-ASCII characters (codepoint > U+007F) in C/C++ sources under src/, tests/, tutorials/, and quake-tech-lib/.
+# Report any non-ASCII characters (codepoint > U+007F) in C/C++ sources under src/, tests/, tuts/, and quake-tech-lib/.
 # Exits 0 if clean, 1 if any non-ASCII is found (suitable for CI).
 #
 # Usage (from repo root):
@@ -11,7 +11,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $dirs = @(
   (Join-Path $root "src"),
   (Join-Path $root "tests"),
-  (Join-Path $root "tutorials"),
+  (Join-Path $root "tuts"),
   (Join-Path $root "quake-tech-lib")
 )
 
@@ -26,7 +26,7 @@ foreach ($dir in $dirs) {
 $files = $files | Sort-Object FullName -Unique
 
 if ($files.Count -eq 0) {
-  Write-Host "No C/C++ sources found under src/, tests/, or tutorials/."
+  Write-Host "No C/C++ sources found under src/, tests/, or tuts/."
   exit 0
 }
 

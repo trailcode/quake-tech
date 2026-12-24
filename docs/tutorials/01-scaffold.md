@@ -12,7 +12,7 @@ Build, run, and **understand** the host application every later lesson sits on: 
 
 Everything later hangs on a stable host: window, device, surface, main loop, and a place to run tests. BSP and PVS work is mostly pure CPU code, but you will debug it by *looking* at it, so the GPU path must be boring and trustworthy first. Doing native and WASM from the start keeps the platform split (see [_dual-target.md](../../agents/reproduce/_dual-target.md)) honest instead of a late, painful port.
 
-This repo already contains the result: the reference code is in `tutorials/01_scaffold/` and builds as the Visual Studio project **tut01_scaffold** (tests: `tut01_scaffold_tests`). The lesson is a guided read, build, and modify. File paths in the steps below are relative to that folder.
+This repo already contains the result: the reference code is in `tuts/01_scaffold/` and builds as the Visual Studio project **tut01_scaffold** (tests: `tut01_scaffold_tests`). The lesson is a guided read, build, and modify. File paths in the steps below are relative to that folder.
 
 ## You will build
 
@@ -41,14 +41,14 @@ If `cmake` does not list `Visual Studio 18 2026`, update CMake or fix the VS ins
 
 ```
 CMakeLists.txt                          the only CMake file (native and Emscripten)
-tutorials/01_scaffold/main.cpp          platform + frame loop (no BSP logic ever goes here)
-tutorials/01_scaffold/renderer.*        triangle pipeline: the toolchain smoke test
-tutorials/01_scaffold/tests/            Google Test, native only
+tuts/01_scaffold/main.cpp          platform + frame loop (no BSP logic ever goes here)
+tuts/01_scaffold/renderer.*        triangle pipeline: the toolchain smoke test
+tuts/01_scaffold/tests/            Google Test, native only
 third_party/                            imgui (vendored), glm, stb
 web/shell.html                          HTML page template for the WASM build
 ```
 
-The root `CMakeLists.txt` builds each `tutorials/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech-imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
+The root `CMakeLists.txt` builds each `tuts/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech-imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
 
 ### WebGPU object model in one page
 
@@ -103,7 +103,7 @@ Two rules fall out of this: **ImGui is drawn last into the same pass as the scen
 
 ### CMake in one paragraph
 
-`FetchContent` brings in WebGPU-distribution (wgpu-native or Dawn, chosen by `WEBGPU_BACKEND`; forced to emdawnwebgpu under `emcmake`) and googletest. NuGet supplies GLFW on MSVC. Each tutorial folder's `*.cpp` and `*.h` are globbed (`CONFIGURE_DEPENDS`) by the `pvs_add_tutorial()` function in `CMakeLists.txt`, so adding a file there needs no CMake edit, only a re-run of the build. Visual Studio puts each tutorial's `.h` and `.cpp` files in a `src` filter. Tutorial exe projects sit in a `tutorials` folder; `_tests` projects sit in a `tests` folder. The lesson `.md` sits at the project root. Non-compiled folders (`agents/`, `docs/`, `scripts/`, `src/doc/`) belong to a `quake-tech_docs` project so they show up in Solution Explorer.
+`FetchContent` brings in WebGPU-distribution (wgpu-native or Dawn, chosen by `WEBGPU_BACKEND`; forced to emdawnwebgpu under `emcmake`) and googletest. NuGet supplies GLFW on MSVC. Each tutorial folder's `*.cpp` and `*.h` are globbed (`CONFIGURE_DEPENDS`) by the `pvs_add_tutorial()` function in `CMakeLists.txt`, so adding a file there needs no CMake edit, only a re-run of the build. Visual Studio puts each tutorial's `.h` and `.cpp` files in a `src` filter. Tutorial exe projects sit in a `tuts` folder; `_tests` projects sit in a `tests` folder. The lesson `.md` sits at the project root. Non-compiled folders (`agents/`, `docs/`, `scripts/`, `src/doc/`) belong to a `quake-tech_docs` project so they show up in Solution Explorer.
 
 Depth: [README.md](../../README.md) Tech stack / Build, [main.md](../../src/doc/main.md), [renderer.md](../../src/doc/renderer.md).
 
@@ -167,7 +167,7 @@ Run it, change the expected value to see it fail, then fix it. Re-run CMake buil
 .\scripts\check-nonascii-src.ps1
 ```
 
-Comments and strings in `src/`, `tests/`, and `tutorials/` must be 7-bit ASCII ([ascii-source.md](../../agents/conventions/ascii-source.md)). Also skim [code_style.md](../code_style.md): `m_` members, `snake_case` functions, trailing underscore for file-local helpers, Allman braces.
+Comments and strings in `src/`, `tests/`, and `tuts/` must be 7-bit ASCII ([ascii-source.md](../../agents/conventions/ascii-source.md)). Also skim [code_style.md](../code_style.md): `m_` members, `snake_case` functions, trailing underscore for file-local helpers, Allman braces.
 
 ### 7. Build and run on WASM
 

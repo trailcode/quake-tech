@@ -1,4 +1,4 @@
-# `pvs_calc` (`tutorials/10_pvs_calculator/pvs_calc.*`)
+# `pvs_calc` (`tuts/10_pvs_calculator/pvs_calc.*`)
 
 PVS calculator for lessons 09-10. Lesson: [10-pvs-calculator.md](../../docs/tutorials/10-pvs-calculator.md). CPU-only; tests in `tests/pvs_calc_test.cpp` (suite `Pvs`).
 
@@ -31,7 +31,7 @@ PVS calculator for lessons 09-10. Lesson: [10-pvs-calculator.md](../../docs/tuto
 
 ## Used by
 
-`tutorials/10_pvs_calculator/main.cpp` rebuilds one-way portals after `build_portals`, runs `calculate_pvs` (Esc cancels), stores `write_leaf_pvs` output for the renderer, and shows compile time, raw/RLE sizes, and visible-pair counts. A debug slider can draw a portal's `possible` leaf set.
+`tuts/10_pvs_calculator/main.cpp` rebuilds one-way portals after `build_portals`, runs `calculate_pvs` (Esc cancels), stores `write_leaf_pvs` output for the renderer, and shows compile time, raw/RLE sizes, and visible-pair counts. A debug slider can draw a portal's `possible` leaf set.
 
 ## Direction
 

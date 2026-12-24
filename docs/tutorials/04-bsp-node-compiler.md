@@ -4,7 +4,7 @@
 
 [<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut04_bsp_node_compiler.html)
 
-Reference code: `tutorials/04_bsp_node_compiler/` (Visual Studio project **tut04_bsp_node_compiler**, tests `tut04_bsp_node_compiler_tests`). It is a snapshot of lesson 03 plus this lesson. File paths below are relative to that folder.
+Reference code: `tuts/04_bsp_node_compiler/` (Visual Studio project **tut04_bsp_node_compiler**, tests `tut04_bsp_node_compiler_tests`). It is a snapshot of lesson 03 plus this lesson. File paths below are relative to that folder.
 
 ## Goal
 
@@ -47,7 +47,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 
 ## Steps
 
-1. Copy `tutorials/03_bsp_node_theory/` to `tutorials/04_bsp_node_compiler/` and add the `pvs_add_tutorial(...)` line to `CMakeLists.txt` (copy lesson 03's, with the new names).
+1. Copy `tuts/03_bsp_node_theory/` to `tuts/04_bsp_node_compiler/` and add the `pvs_add_tutorial(...)` line to `CMakeLists.txt` (copy lesson 03's, with the new names).
 2. Define `Bsp_node` (plane index, front, back, polygon range, depth), `Bsp_tree` (nodes, planes, polygons, root, stats), and the two sentinels (`bsp_compile_node.h`).
 3. Implement the greedy splitter chooser (`choose_splitter_`) with the score `splits + weight * |front - back|`. Score only the first polygon of each distinct plane: later faces on that plane score the same, and a tie goes to the first.
 4. Implement `build` recursively: reserve the node slot first so it precedes its children, partition against the splitter's plane (`partition_polygons` from lesson 03), keep the same-facing on-plane polygons in the node, send the opposite-facing ones to the back list, and recurse. An empty front list ends in `c_child_empty`, an empty back list in `c_child_solid`. Assert the recursion depth in debug builds.

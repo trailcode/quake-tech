@@ -20,11 +20,11 @@ Do not "finish native then port to WASM" at the end; keep one source tree per tu
 
 ## Code layout (snapshot per tutorial)
 
-Each phase with a tutorial project is a **self-contained snapshot** in `tutorials/NN_name/` (own `main.cpp`, sources, and `tests/`). Phase N starts as a copy of phase N-1's folder, then adds the phase's work; never edit an earlier phase's folder to add a later phase's feature. The root `CMakeLists.txt` is the **only** CMake file: add one `pvs_add_tutorial(NN_name tutNN_name DOC ... [DEFS ...])` line for the new folder. It creates the executable `tutNN_name` and, if `tests/` exists, `tutNN_name_tests`.
+Each phase with a tutorial project is a **self-contained snapshot** in `tuts/NN_name/` (own `main.cpp`, sources, and `tests/`). Phase N starts as a copy of phase N-1's folder, then adds the phase's work; never edit an earlier phase's folder to add a later phase's feature. The root `CMakeLists.txt` is the **only** CMake file: add one `pvs_add_tutorial(NN_name tutNN_name DOC ... [DEFS ...])` line for the new folder. It creates the executable `tutNN_name` and, if `tests/` exists, `tutNN_name_tests`.
 
 **Cross-phase UX stays in every snapshot.** Each new folder keeps the earlier phases' viewer behavior: **maximized window on the primary monitor** (native; WASM sizes to the screen), fly camera, mouse capture with Esc to release, the Doom / Quake arrow-key controls, and the **crosshair at the viewport center while the mouse is captured** (introduced in phase 02). A viewer-level fix or improvement (like the crosshair or maximized window) is applied to every existing snapshot that has the feature, not only the newest one, and the matching lesson and `agents/reproduce/` gate get the same one-line update. Snapshots otherwise stay frozen.
 
-Phases 04 and later below still say `src/` in their prompts. For a lesson rebuild, read that as "the new `tutorials/NN_name/` folder". The application sources live in `src/`.
+Phases 04 and later below still say `src/` in their prompts. For a lesson rebuild, read that as "the new `tuts/NN_name/` folder". The application sources live in `src/`.
 
 ## Stack (lock these; do not reinvent)
 

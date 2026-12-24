@@ -19,7 +19,7 @@ Human lessons for building a **BSP / PVS world pipeline** phase by phase: compil
 
 ## Where the code lives
 
-Each lesson with code has a self-contained snapshot in `tutorials/NN_name/` (a copy of the previous lesson plus the new work) and a Visual Studio project `tutNN_name`, plus `tutNN_name_tests`. One root `CMakeLists.txt` builds them all; a new lesson adds one `pvs_add_tutorial(...)` line. Lessons 01-13 exist today.
+Each lesson with code has a self-contained snapshot in `tuts/NN_name/` (a copy of the previous lesson plus the new work) and a Visual Studio project `tutNN_name`, plus `tutNN_name_tests`. One root `CMakeLists.txt` builds them all; a new lesson adds one `pvs_add_tutorial(...)` line. Lessons 01-13 exist today.
 
 ## Lesson index
 

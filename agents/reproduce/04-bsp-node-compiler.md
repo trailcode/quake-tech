@@ -9,10 +9,10 @@ You are working on pvs. This chat is PHASE 04 only.
 
 Read first:
 - agents/reproduce/00-overview.md, _dual-target.md, 04-bsp-node-compiler.md
-- tutorials/03_bsp_node_theory/geom/plane.h, src/doc/architecture.md
+- tuts/03_bsp_node_theory/geom/plane.h, src/doc/architecture.md
 
 Goal:
-- New folder tutorials/04_bsp_node_compiler/ = copy of tutorials/03_bsp_node_theory/ plus this phase; add pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut04_bsp_node_compiler_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
+- New folder tuts/04_bsp_node_compiler/ = copy of tuts/03_bsp_node_theory/ plus this phase; add pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut04_bsp_node_compiler_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
 - bsp_compile_node: recursive build; flat arrays with indices (nodes, planes, polygons in pre-order); sentinels c_child_solid / c_child_empty (back is solid, front is empty when a list runs out)
 - Greedy splitter chooser: score = splits + balance_weight * |front - back| (a cut polygon counts on both sides), lowest wins, ties to the first; weight is a Bsp_options parameter; classification only while scoring
 - On the splitter plane: same-facing polygons stay in the node, opposite-facing go to the back list

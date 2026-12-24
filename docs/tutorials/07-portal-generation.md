@@ -8,7 +8,7 @@
 
 Render using a leaf's visibility set (with a placeholder PVS), and build the first half of portal generation: an initial, oversized portal on every node's plane.
 
-Reference code: `tutorials/07_portal_generation/` (Visual Studio project **tut07_portal_generation**, tests `tut07_portal_generation_tests`). It is a snapshot of lesson 06 plus this lesson. File paths below are relative to that folder.
+Reference code: `tuts/07_portal_generation/` (Visual Studio project **tut07_portal_generation**, tests `tut07_portal_generation_tests`). It is a snapshot of lesson 06 plus this lesson. File paths below are relative to that folder.
 
 ## Why
 

@@ -10,11 +10,11 @@ Pointer for AI coding assistants. Details live in [agents/README.md](agents/READ
 
 ## Always (editing code)
 
-- [agents/conventions/ascii-source.md](agents/conventions/ascii-source.md) for `src/`, `tests/`, `tutorials/`, `quake-tech-lib/`
-- [agents/conventions/file-naming.md](agents/conventions/file-naming.md) for `src/` / `tests/` / `tutorials/` stems (`kind_detail`)
+- [agents/conventions/ascii-source.md](agents/conventions/ascii-source.md) for `src/`, `tests/`, `tuts/`, `quake-tech-lib/`
+- [agents/conventions/file-naming.md](agents/conventions/file-naming.md) for `src/` / `tests/` / `tuts/` stems (`kind_detail`)
 - [docs/code_style.md](docs/code_style.md) for C++ style (happy-path `if` first; skip with early `continue`, no `else continue`)
 
-- After creating or editing C++ (`src/`, `tests/`, `tutorials/`, `quake-tech-lib/`) or Markdown tables: `python scripts/agent_check.py --style <touched paths>` (ASCII; table alignment for `.md`; vertical rhythm / if-initializer for C++). Fix every style finding on lines you wrote or touched, including inside lambdas, before reporting done. Pre-existing findings elsewhere in the file may be left.
+- After creating or editing C++ (`src/`, `tests/`, `tuts/`, `quake-tech-lib/`) or Markdown tables: `python scripts/agent_check.py --style <touched paths>` (ASCII; table alignment for `.md`; vertical rhythm / if-initializer for C++). Fix every style finding on lines you wrote or touched, including inside lambdas, before reporting done. Pre-existing findings elsewhere in the file may be left.
 
 ## When needed
 

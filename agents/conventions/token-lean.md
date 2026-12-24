@@ -5,7 +5,7 @@ Goal: give assistants **only what they need** for the task at hand. Full style g
 ## Default load (most tasks)
 
 1. Root [agents.md](../../agents.md) — pointers only.
-2. [ascii-source.md](ascii-source.md) — when touching `src/`, `tests/`, or `tutorials/` C/C++ (not required for `src/doc/*.md`).
+2. [ascii-source.md](ascii-source.md) — when touching `src/`, `tests/`, or `tuts/` C/C++ (not required for `src/doc/*.md`).
 3. [docs/code_style.md](../../docs/code_style.md) — when writing C++ (do not duplicate in chat).
 4. After creating or editing C++ or Markdown tables: `python scripts/agent_check.py --style <touched paths>` (ASCII; MD tables if `.md`; C++ style). Do not run `check-nonascii-src` / `align_md_tables --check` separately. Fix style findings on lines you wrote or touched.
 
@@ -34,7 +34,7 @@ Goal: give assistants **only what they need** for the task at hand. Full style g
 
 ## Developer docs in `src/doc/`
 
-Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.txt`). Filenames match module stems (`renderer.md` <-> `renderer.*` in the newest `tutorials/NN_name/` folder). They are **not** user guides — do not duplicate root `README.md` controls/build text. Add a module page when the matching `src/` module lands; do not write pages for code that does not exist yet (use `src/doc/plans/` for intent).
+Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.txt`). Filenames match module stems (`renderer.md` <-> `renderer.*` in the newest `tuts/NN_name/` folder). They are **not** user guides — do not duplicate root `README.md` controls/build text. Add a module page when the matching `src/` module lands; do not write pages for code that does not exist yet (use `src/doc/plans/` for intent).
 
 | Module doc                                                       | When editing                                 |
 | ---------------------------------------------------------------- | -------------------------------------------- |

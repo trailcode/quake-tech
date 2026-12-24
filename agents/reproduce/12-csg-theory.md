@@ -10,7 +10,7 @@ You are working on pvs. This chat is PHASE 12 only.
 Read first:
 - agents/reproduce/00-overview.md, _dual-target.md, 12-csg-theory.md
 Goal:
-- New folder tutorials/12_csg_theory/ = copy of tutorials/11_culling_io_validation/ plus this phase; add pvs_add_tutorial(12_csg_theory tut12_csg_theory ...) . The viewer is a flat floor and the CSG solid. main.cpp calls csg_union / csg_intersection / csg_difference. Do not draw the hub, BSP tree, portals, or PVS
+- New folder tuts/12_csg_theory/ = copy of tuts/11_culling_io_validation/ plus this phase; add pvs_add_tutorial(12_csg_theory tut12_csg_theory ...) . The viewer is a flat floor and the CSG solid. main.cpp calls csg_union / csg_intersection / csg_difference. Do not draw the hub, BSP tree, portals, or PVS
 - Brush concept: convex solid = intersection of half-spaces (Quake map primitive); liquids/clip/triggers/hints out of scope
 - Truth tables for union / intersection / difference on solid and empty
 - Two overlapping box fixtures with expected results: which fragments of A and B survive, which flip (difference), coplanar-face policy

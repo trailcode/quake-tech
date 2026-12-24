@@ -39,12 +39,12 @@ When changing something users see or follow:
 
 ## Lesson screenshots
 
-Each lesson 01-13 has one screenshot, `docs/images/<lesson>.png` (for example `docs/images/04-bsp-node-compiler.png`). The same picture is also kept as `tutorials/<folder>/screenshot.png`.
+Each lesson 01-13 has one screenshot, `docs/images/<lesson>.png` (for example `docs/images/04-bsp-node-compiler.png`). The same picture is also kept as `tuts/<folder>/screenshot.png`.
 
 - The lesson page `docs/tutorials/<lesson>.md` shows it under the title at 50% of its pixel width: `<img src="../images/<lesson>.png" alt="..." width="W">`, where `W` is half the image width.
 - The **Lessons** table in the root `README.md` links the lesson title to `docs/tutorials/<lesson>.md` and shows the same file at 15% of its pixel width, in a Screenshot column.
 - Always reference the file. Do not save resized copies, so a replaced screenshot shows up in both places.
-- When you replace a screenshot, overwrite both `docs/images/<lesson>.png` and `tutorials/<folder>/screenshot.png` with the same image, keep the window title bar cropped off, then set each `width` to 50% (lesson page) and 15% (README) of the new pixel width, rounded.
+- When you replace a screenshot, overwrite both `docs/images/<lesson>.png` and `tuts/<folder>/screenshot.png` with the same image, keep the window title bar cropped off, then set each `width` to 50% (lesson page) and 15% (README) of the new pixel width, rounded.
 - When you add a lesson, add its row to the README **Lessons** table in the same form, and run `python scripts/agent_check.py README.md`.
 
 ## WASM links and the website list

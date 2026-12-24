@@ -1,12 +1,12 @@
-# `portal/build` (`quake-tech-lib/include/portal/build.h`, `quake-tech-lib/src/portal_build.cpp`; lesson 08 keeps `portal_build.*`)
+# `portal/build` (`quake-tech-lib/include/portal/build.h`, types in `portal/portal.h`, operations in `portal/ops.h` / `ops.cpp`; lesson 08 keeps `portal_build.*`)
 
-Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md), [08-portal-clipping.md](../../docs/tutorials/08-portal-clipping.md). CPU-only (no WebGPU), so the tests in `tests/portal_build_test.cpp` (suite `Portals`) run without a window.
+Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md), [08-portal-clipping.md](../../docs/tutorials/08-portal-clipping.md). CPU-only (no WebGPU), so the tests in `tests/portal_build_test.cpp` (suite `Portals`) run without a window. `#include <portal/build.h>` pulls both `portal/portal.h` and `portal/ops.h`.
 
 ## API
 
 | Member                                     | Purpose                                                                                       |
 | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `Portal`                                   | `polygon`, `plane`, `node`, `leaf_a` / `leaf_b` (empty leaves on the front / back of `plane`) |
+| `Portal` (`portal/portal.h`)               | `polygon`, `plane`, `node`, `leaf_a` / `leaf_b` (empty leaves on the front / back of `plane`) |
 | `Portal_set`                               | Final `portals` plus `by_leaf` (per-leaf index lists into `portals`)                          |
 | `portal_large_quad(plane, lo, hi)`         | Oversized square on `plane` covering the box with margin                                      |
 | `build_initial_portals(tree, lo, hi)`      | One oversized portal per leaf-tree node                                                       |
@@ -25,7 +25,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Used by
 
-`tutorials/08_portal_clipping/main.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill + white edge band, alpha 0.45, lifted both ways). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents.
+`tuts/08_portal_clipping/main.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill + white edge band, alpha 0.45, lifted both ways). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents.
 
 ## Direction
 

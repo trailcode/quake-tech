@@ -1,4 +1,4 @@
-# `bsp_layout` (`tutorials/04_bsp_node_compiler/bsp_layout.*`)
+# `bsp_layout` (`tuts/04_bsp_node_compiler/bsp_layout.*`)
 
 Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)). Pure math with no ImGui, so it is unit tested. Drawn by [ui_bsp_tree.md](ui_bsp_tree.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md).
 

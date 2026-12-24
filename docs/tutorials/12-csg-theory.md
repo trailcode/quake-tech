@@ -8,7 +8,7 @@
 
 Understand union, intersection, and difference on solid BSP trees, so worlds can be built by combining and carving brushes instead of hand-listing polygons.
 
-Reference code: `tutorials/12_csg_theory/` (Visual Studio project **tut12_csg_theory**, tests `tut12_csg_theory_tests`). It is a snapshot of lesson 11 plus this lesson. File paths below are relative to that folder. The viewer is a flat floor and the CSG fixtures. It does not draw the hub, a BSP tree, portals, or a PVS.
+Reference code: `tuts/12_csg_theory/` (Visual Studio project **tut12_csg_theory**, tests `tut12_csg_theory_tests`). It is a snapshot of lesson 11 plus this lesson. File paths below are relative to that folder. The viewer is a flat floor and the CSG fixtures. It does not draw the hub, a BSP tree, portals, or a PVS.
 
 ## Why
 

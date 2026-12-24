@@ -1,4 +1,4 @@
-# `bsp_query` (`tutorials/07_portal_generation/bsp_query.*`)
+# `bsp_query` (`tuts/07_portal_generation/bsp_query.*`)
 
 Queries against a compiled solid node tree ([bsp_compile_node.md](bsp_compile_node.md)) and, from lesson 06, against a solid leaf tree ([bsp_leaf_tree.md](bsp_leaf_tree.md)). Each query walks the tree once. Lessons: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md) (node tree) and [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md) (leaf tree).
 
@@ -44,4 +44,4 @@ Leaf-tree overloads (lesson 06, `Bsp_leaf_tree`):
 
 ## Used by
 
-`tutorials/04_bsp_node_compiler/main.cpp` (and later snapshots): painter's draw, the line-of-sight readout, and the viewer helpers that feed `ui_bsp_tree.*` ([ui_bsp_tree.md](ui_bsp_tree.md)). `tutorials/06_bsp_leaf_compiler/main.cpp` adds camera collision (axis-by-axis slide of the standing player box: 5 ft 9 in tall, 0.25 m XY, 0.11 m up, 1.64 m down) and the leaf readouts on the leaf tree; the node tree's readouts stay as the oracle.
+`tuts/04_bsp_node_compiler/main.cpp` (and later snapshots): painter's draw, the line-of-sight readout, and the viewer helpers that feed `ui_bsp_tree.*` ([ui_bsp_tree.md](ui_bsp_tree.md)). `tuts/06_bsp_leaf_compiler/main.cpp` adds camera collision (axis-by-axis slide of the standing player box: 5 ft 9 in tall, 0.25 m XY, 0.11 m up, 1.64 m down) and the leaf readouts on the leaf tree; the node tree's readouts stay as the oracle.

@@ -8,7 +8,7 @@
 
 Understand leaf-based BSP trees, why a **solid leaf** tree is the form a PVS needs, how a PVS is used when drawing, and how its bit sets are compressed.
 
-Reference code: `tutorials/05_bsp_leaf_theory/` (Visual Studio project **tut05_bsp_leaf_theory**, tests `tut05_bsp_leaf_theory_tests`). It is a snapshot of lesson 04 plus this lesson. The viewer is unchanged: the new types and the codec are not drawn yet. File paths below are relative to that folder.
+Reference code: `tuts/05_bsp_leaf_theory/` (Visual Studio project **tut05_bsp_leaf_theory**, tests `tut05_bsp_leaf_theory_tests`). It is a snapshot of lesson 04 plus this lesson. The viewer is unchanged: the new types and the codec are not drawn yet. File paths below are relative to that folder.
 
 ## Why
 

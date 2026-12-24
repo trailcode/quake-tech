@@ -13,7 +13,7 @@ Read first:
 - src/doc/architecture.md, src/doc/main.md, src/doc/renderer.md
 
 Goal:
-- New folder tutorials/02_camera_polygons/ = copy of tutorials/01_scaffold/ plus this phase; add pvs_add_tutorial(02_camera_polygons tut02_camera_polygons ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in tutorials/02_camera_polygons/tests/ -> tut02_camera_polygons_tests
+- New folder tuts/02_camera_polygons/ = copy of tuts/01_scaffold/ plus this phase; add pvs_add_tutorial(02_camera_polygons tut02_camera_polygons ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in tuts/02_camera_polygons/tests/ -> tut02_camera_polygons_tests
 - Pick and document the up axis + handedness; define GLM_FORCE_DEPTH_ZERO_TO_ONE (per-tutorial DEFS)
 - Depth attachment (Depth32Float) on the surface render pass; recreate on resize
 - Camera (mouse look, WASD, shift boost, Esc releases); pointer lock works on WASM

@@ -1,4 +1,4 @@
-# `world_validate` (`tutorials/11_culling_io_validation/world_validate.*`)
+# `world_validate` (`tuts/11_culling_io_validation/world_validate.*`)
 
 Sealed-level and illegal-geometry checks after a leaf compile. Lesson: [11-culling-io-validation.md](../../docs/tutorials/11-culling-io-validation.md). CPU-only; tests in `tests/world_validate_test.cpp` (suite `Validate`).
 

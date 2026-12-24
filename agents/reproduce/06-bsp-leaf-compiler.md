@@ -40,7 +40,7 @@ Stop when native AND WASM Verify pass. Do not start phase 07. Do not git commit/
 - [ ] Viewer: in the leaf view, hovering a node in the BSP tree window draws its plane as a translucent quad, and with the mouse free the face under the cursor gets a pink fill, a white outline, and its node ring (native and WASM); the inherited `BspPick` and `RenderOverlay` tests pass
 - [ ] Arrow keys fly and turn without mouse capture; the crosshair shows while captured
 - [ ] WASM build runs with the same leaf view as native
-- [ ] ASCII check and gutter check report no hits in `src/` and `tutorials/`
+- [ ] ASCII check and gutter check report no hits in `src/` and `tuts/`
 
 ## Freeze
 

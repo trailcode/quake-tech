@@ -12,7 +12,7 @@ Read first:
 - src/doc/architecture.md, src/doc/geom_polygon.md
 
 Goal:
-- New folder tutorials/03_bsp_node_theory/ = copy of tutorials/02_camera_polygons/ plus this phase; add pvs_add_tutorial(03_bsp_node_theory tut03_bsp_node_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut03_bsp_node_theory_tests
+- New folder tuts/03_bsp_node_theory/ = copy of tuts/02_camera_polygons/ plus this phase; add pvs_add_tutorial(03_bsp_node_theory tut03_bsp_node_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut03_bsp_node_theory_tests
 - geom/polygon, geom/mesh, render/sky, render/camera, and ui/nav_cursor: reuse the lesson 02 modules from quake-tech-lib (`#include <geom/polygon.h> // lesson 02`, `#include <ui/nav_cursor.h> // lesson 02`); do not keep local copies
 - geom/plane: Plane, signed distance, classify_point (front / back / on) with one central epsilon, and polygon_contains_point (unused in this lesson; later tutorials use it)
 - classify_polygon: front / back / on / spanning

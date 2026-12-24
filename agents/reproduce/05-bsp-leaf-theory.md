@@ -12,7 +12,7 @@ Read first:
 - src/doc/plans/bsp-pipeline.md (node storage, memory strategy)
 
 Goal:
-- New folder tutorials/05_bsp_leaf_theory/ = copy of tutorials/04_bsp_node_compiler/ plus this phase; add pvs_add_tutorial(05_bsp_leaf_theory tut05_bsp_leaf_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut05_bsp_leaf_theory_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
+- New folder tuts/05_bsp_leaf_theory/ = copy of tuts/04_bsp_node_compiler/ plus this phase; add pvs_add_tutorial(05_bsp_leaf_theory tut05_bsp_leaf_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut05_bsp_leaf_theory_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
 - bsp_leaf_tree.h: plane-only node (Bsp_leaf_node, named apart from Bsp_node), child link tagged node | leaf | solid (Bsp_child with a kind; traversal checks the kind before moving), leaf (polygon range, bounds, PVS row, c_no_pvs_row until a PVS exists), Bsp_leaf_tree; bsp_leaf_set_bounds
 - pvs_encode_rle: pack one bit per leaf (LSB first); encode / decode with zero-run-length (a zero byte is always 0x00 + count 1-255; longer runs split into several markers); decode refuses corrupt input by returning false
 - Document the array growth strategy in src/doc/plans/bsp-pipeline.md (pre-counting is impossible before splits, so the rule is reserve-then-grow with no per-node allocation)

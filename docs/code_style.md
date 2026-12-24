@@ -1,6 +1,6 @@
 # Coding style
 
-Use this style when editing or adding C/C++ code in this project (files under `src/`, `tests/`, `tutorials/`, and `quake-tech-lib/`, not `third_party/` or build output).
+Use this style when editing or adding C/C++ code in this project (files under `src/`, `tests/`, `tuts/`, and `quake-tech-lib/`, not `third_party/` or build output).
 
 ## Headers
 
@@ -17,7 +17,7 @@ Use this style when editing or adding C/C++ code in this project (files under `s
 - **Enums**: PascalCase; enum values either PascalCase or descriptive with underscores (e.g. `Full`, `_count` for sentinel).
 - **Member variables**: `m_` prefix (e.g. `m_device`, `m_pipeline`). Static members: `s_` prefix.
 - Prefer clear domain prefixes for related member groups (e.g. `m_surface_*`) instead of mixed short forms.
-- **Source file stems** under `src/` / `tests/` / `tutorials/`: broad kind then detail (`decoder_imagery`, not `imagery_decoder`). See [agents/conventions/file-naming.md](../agents/conventions/file-naming.md).
+- **Source file stems** under `src/` / `tests/` / `tuts/`: broad kind then detail (`decoder_imagery`, not `imagery_decoder`). See [agents/conventions/file-naming.md](../agents/conventions/file-naming.md).
 - **Constants** (e.g. lookup arrays for enums): `c_` prefix.
 - **Functions / methods**: snake_case (e.g. `create_pipeline`, `resize_surface`).
 - **Private methods** and **file-local helpers** (anonymous-namespace free functions in a `.cpp`): snake_case with trailing underscore (e.g. `request_adapter_`, `wait_future_`).
@@ -28,7 +28,7 @@ Use this style when editing or adding C/C++ code in this project (files under `s
 
 ### Line endings
 
-- Use **LF** (`\n`) for all project-owned text files: `src/`, `tests/`, `tutorials/`, `scripts/`, `cmake/`, `docs/`, `agents/`, and other project paths listed in **`.gitattributes`**.
+- Use **LF** (`\n`) for all project-owned text files: `src/`, `tests/`, `tuts/`, `scripts/`, `cmake/`, `docs/`, `agents/`, and other project paths listed in **`.gitattributes`**.
 - Do **not** mix CRLF and LF in the same file; mixed endings trigger editor warnings and noisy diffs.
 - **`third_party/`** is vendored upstream code and is not normalized by this rule.
 - On Windows, configure your editor to **LF** for C++ (Visual Studio: *File > Advanced Save Options*, or normalize when prompted). In this repo, run `git config core.autocrlf false` so Git does not reintroduce CRLF on checkout. Git applies the rules in `.gitattributes` on commit.
@@ -140,7 +140,7 @@ case Action::Toggle_aux: m_aux = !m_aux; break;
 
 Do not sprinkle blank lines inside a tight expression, a one-line `if` body, or a run of one-line `case` bodies; the goal is readable beats, not sparse files.
 
-Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tutorials/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. After C++ edits, run `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
+Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tuts/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. After C++ edits, run `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
 
 ### Control flow polarity
 
@@ -209,7 +209,7 @@ Optional local check: `python scripts/code_style_check.py --rule if-initializer`
 
 ## Documentation
 
-User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the style guides) is covered in **[doc_style.md](doc_style.md)**. This file is for **`src/` / `tests/` / `tutorials/` C++ only**.
+User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the style guides) is covered in **[doc_style.md](doc_style.md)**. This file is for **`src/` / `tests/` / `tuts/` C++ only**.
 
 ## Code organization
 
@@ -225,7 +225,7 @@ User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the styl
 - Avoid hasty abstractions: do not generalize too early before patterns are stable.
 - Too much DRY can increase coupling by forcing unrelated code through one shared abstraction.
 - Prefer readability over clever reuse when repetition is small and explicit code is clearer.
-- **When duplication is acceptable**: a few lines repeated across nearby UI or glue code can beat a shared helper if call sites are likely to diverge (different tooltips, widths, or disabled logic) or if extracting would scatter one screen across many symbols. Prefer **locality**: keep a small block self-contained so a reader does not jump to understand one pane. Tutorial snapshots under `tutorials/` intentionally repeat code from `src/`.
+- **When duplication is acceptable**: a few lines repeated across nearby UI or glue code can beat a shared helper if call sites are likely to diverge (different tooltips, widths, or disabled logic) or if extracting would scatter one screen across many symbols. Prefer **locality**: keep a small block self-contained so a reader does not jump to understand one pane. Tutorial snapshots under `tuts/` intentionally repeat code from `src/`.
 - **Rule of thumb**: extract when the behavior is **the same and stable** (or when a bug fix must touch N copies); wait when the pattern is still moving. If you extract, prefer a **file-local helper at the bottom of the `.cpp`** (see **Code organization**) over a generic framework.
 - Context matters: stronger DRY is often good in monolith/shared-library code; some duplication can be healthier in fast-changing or separated systems.
 - Balance DRY with KISS, YAGNI, and overall cognitive load.
@@ -269,12 +269,12 @@ Use explicit error paths (`std::string& error`, `bool` returns, status types) fo
 
 ## Source encoding (ASCII only)
 
-- **Comments, string literals, and documentation** in `src/`, `tests/`, and `tutorials/` must be **7-bit ASCII** only (code points U+0000 through U+007F), including no UTF-8 byte-order mark. Do not use Unicode punctuation or symbols (e.g. en dash, em dash, ellipsis, arrows, multiplication sign, middle dot, math letters like theta) or curly/smart apostrophes.
+- **Comments, string literals, and documentation** in `src/`, `tests/`, and `tuts/` must be **7-bit ASCII** only (code points U+0000 through U+007F), including no UTF-8 byte-order mark. Do not use Unicode punctuation or symbols (e.g. en dash, em dash, ellipsis, arrows, multiplication sign, middle dot, math letters like theta) or curly/smart apostrophes.
 - Use ASCII substitutes instead, for example:
   - Ranges: `0-255`, `1-9` (hyphen), not en dash.
   - Punctuation in prose: `-` for dash; `...` for ellipsis; `->` for "maps to" / arrows in comments; plain `'` for apostrophes.
   - Math in comments: spell out (`sqrt(2)`, `theta`) or use ASCII operators (`x` for cross-product context, `*` for multiply).
-- After editing `src/`, `tests/`, or `tutorials/`, run `python scripts/agent_check.py --style <touched paths>` (ASCII and style). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
+- After editing `src/`, `tests/`, or `tuts/`, run `python scripts/agent_check.py --style <touched paths>` (ASCII and style). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
 - For AI tools: the same rule is summarized in `agents/conventions/ascii-source.md`.
 
 ## C++ usage

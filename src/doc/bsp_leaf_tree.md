@@ -26,5 +26,5 @@ Helpers: `bsp_child_node(i)`, `bsp_child_leaf(i)`, `bsp_child_solid()`, and `bsp
 
 ## Used by
 
-- `tutorials/05_bsp_leaf_theory`: the types and their tests (`tests/bsp_leaf_tree_test.cpp`, suite `BspLeafTree`).
-- `tutorials/06_bsp_leaf_compiler`: the compiler fills the tree, the leaf queries walk it ([bsp_query.md](bsp_query.md)), and `render_world` builds the per-leaf draw ranges ([render_world.md](render_world.md)).
+- `tuts/05_bsp_leaf_theory`: the types and their tests (`tests/bsp_leaf_tree_test.cpp`, suite `BspLeafTree`).
+- `tuts/06_bsp_leaf_compiler`: the compiler fills the tree, the leaf queries walk it ([bsp_query.md](bsp_query.md)), and `render_world` builds the per-leaf draw ranges ([render_world.md](render_world.md)).

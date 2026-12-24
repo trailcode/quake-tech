@@ -1,6 +1,6 @@
 # Plan: BSP / PVS compile and render pipeline
 
-Status: **application started**. The `quake-tech` target in `src/` generates a brush rooms world, compiles a solid-leaf BSP tree and PVS, and walks the result. Tutorial snapshots remain in `tutorials/`.
+Status: **application started**. The `quake-tech` target in `src/` generates a brush rooms world, compiles a solid-leaf BSP tree and PVS, and walks the result. Tutorial snapshots remain in `tuts/`.
 
 ## Intent
 
@@ -27,7 +27,7 @@ Status: **application started**. The `quake-tech` target in `src/` generates a b
 
 ## Constraints
 
-- One folder per tutorial under `tutorials/`, one root CMakeLists, native + WASM every phase ([_dual-target.md](../../../agents/reproduce/_dual-target.md)).
+- One folder per tutorial under `tuts/`, one root CMakeLists, native + WASM every phase ([_dual-target.md](../../../agents/reproduce/_dual-target.md)).
 - Compilers never include WebGPU or GLFW headers (keeps them unit-testable).
 ## Next pass
 

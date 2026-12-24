@@ -6,7 +6,7 @@
 
 You cannot trust a BSP compiler you cannot look at.
 
-Reference code: `tutorials/02_camera_polygons/` (Visual Studio project **tut02_camera_polygons**, tests `tut02_camera_polygons_tests`). It is a snapshot of lesson 01 plus this lesson. File paths below are relative to that folder, so `renderer.cpp` means `tutorials/02_camera_polygons/renderer.cpp`.
+Reference code: `tuts/02_camera_polygons/` (Visual Studio project **tut02_camera_polygons**, tests `tut02_camera_polygons_tests`). It is a snapshot of lesson 01 plus this lesson. File paths below are relative to that folder, so `renderer.cpp` means `tuts/02_camera_polygons/renderer.cpp`.
 
 ## Goal
 

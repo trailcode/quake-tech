@@ -1,4 +1,4 @@
-# `render_world` (`tutorials/07_portal_generation/render_world.*`)
+# `render_world` (`tuts/07_portal_generation/render_world.*`)
 
 CPU-only helpers that turn a solid leaf tree into per-leaf draw data, and (lesson 07) select which leaves to draw from a PVS. Lessons: [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md), [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md). No WebGPU here, so the tests (`tests/render_world_test.cpp`, suite `RenderWorld`, plus `Portals.*` for the PVS selection) run natively. The GPU side stays in [renderer.md](renderer.md).
 

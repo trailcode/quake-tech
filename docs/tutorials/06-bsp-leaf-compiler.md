@@ -8,7 +8,7 @@
 
 Compile polygons into a solid leaf BSP tree, query it, and draw it leaf by leaf with WebGPU.
 
-Reference code: `tutorials/06_bsp_leaf_compiler/` (Visual Studio project **tut06_bsp_leaf_compiler**, tests `tut06_bsp_leaf_compiler_tests`). It is a snapshot of lesson 05 plus this lesson. File paths below are relative to that folder.
+Reference code: `tuts/06_bsp_leaf_compiler/` (Visual Studio project **tut06_bsp_leaf_compiler**, tests `tut06_bsp_leaf_compiler_tests`). It is a snapshot of lesson 05 plus this lesson. File paths below are relative to that folder.
 
 ## Why
 

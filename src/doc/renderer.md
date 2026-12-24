@@ -1,4 +1,4 @@
-# `renderer` (`tutorials/NN_name/renderer.*`)
+# `renderer` (`tuts/NN_name/renderer.*`)
 
 Depth-tested WebGPU mesh renderer used by tutorials 02 and later (tutorial 01 keeps the original single-triangle scaffold renderer). Tutorials 02 and 03 share an identical copy of these files. Tutorial 04 adds `Draw_options::depth_test` (two extra fill pipelines with depth compare `Always` and no depth writes) so painter's order can be shown without the z-buffer; the edge pipeline always depth-tests. Tutorial 04 also adds the overlay slots (`set_overlay` / `draw_overlays`, below) for the node-plane and picked-face highlights. Tutorial 06 adds the optional per-leaf `fill_ranges` to `draw`; lessons 04 and 05 do not have that parameter.
 

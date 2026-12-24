@@ -1,7 +1,7 @@
 // pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
 // Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
 // Application: seeded brush CSG generates a rooms world; the viewer compiles, portals, PVS-culls,
-// saves/loads, and walks that world. Tutorial snapshots stay under tutorials/.
+// saves/loads, and walks that world. Tutorial snapshots stay under tuts/.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
 #include "bsp_compile_leaf.h"
