@@ -4,7 +4,7 @@ Dockable ImGui pane that shows an offscreen color target of the same scene the m
 
 ## Role
 
-The main camera can sit in a leaf or FPV corridor while the aux camera orbits outside so you can see which leaves, portals, and overlays that draw set includes. Fill ranges and overlays come from the main eye (or a locked PVS set). The view-projection uses the aux camera; the headlamp stays at the main camera (plus a higher ambient floor) so an outside orbit is not a dark distant lamp. The image is an `InvisibleButton` so LMB/RMB orbit/pan do not drag the ImGui window.
+The main camera can sit in a leaf or FPV corridor while the aux camera orbits outside so you can see which leaves, portals, and overlays that draw set includes. Fill ranges and overlays come from the main eye (or a locked PVS set). The view-projection uses the aux camera; the headlamp stays at the main camera (plus a higher ambient floor) so an outside orbit is not a dark distant lamp. **Back-face culling** in this pane (default on) is independent of **Render**: walls face into empty, so cull is what makes an outside orbit a dollhouse. The pass always depth-tests because the mesh is sorted for the player eye rather than this camera. The image is an `InvisibleButton` so LMB/RMB orbit/pan do not drag the ImGui window.
 
 ## API
 
@@ -18,6 +18,7 @@ The main camera can sit in a leaf or FPV corridor while the aux camera orbits ou
 | `open` / `hovered` / `camera`             | Window toggle, hover (for routing W/S away from the main Earth camera)                                                        |
 | `follow(player)`                          | Per frame: with **Follow player** on, moves the aux camera and pivot by the player's motion since the last call               |
 | `follow_player`                           | Aux-pane **Follow player** checkbox (default on): the player stays in the same place in the pane; orbit, pan, zoom still work |
+| `back_face_cull`                          | Aux-pane **Back-face culling** checkbox (default on): dollhouse of inward-facing walls; independent of Render                 |
 | `show_frustum`                            | Aux-pane **Camera frustum** checkbox; clip volume is drawn in this pass                                                       |
 | `show_frustum_wireframe`                  | **Annotation colors** **Frustum wireframe** (default on); opaque edge bands of that volume                                    |
 | `show_frustum_fill`                       | **Annotation colors** **Frustum fill** (default on); translucent clip-volume faces                                            |

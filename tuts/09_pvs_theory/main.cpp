@@ -142,7 +142,8 @@ struct Viewer_prefs
   bool      aux_show_frustum_wireframe = true;
   bool      aux_show_frustum_fill      = true;
   float     aux_frustum_alpha         = 0.12f;
-  bool      aux_follow_player = true;
+  bool      aux_follow_player  = true;
+  bool      aux_back_face_cull = true;
   bool      aux_show_hidden_leaves = false;
   float     aux_hidden_leaf_alpha  = 0.35f;
   glm::vec3 aux_hidden_leaf_color          = glm::vec3(0.25f, 0.45f, 0.95f);
@@ -559,7 +560,8 @@ int main(int argc, char** argv)
       aux_view.show_frustum_wireframe() = prefs.aux_show_frustum_wireframe;
       aux_view.show_frustum_fill()      = prefs.aux_show_frustum_fill;
       aux_view.frustum_alpha()          = prefs.aux_frustum_alpha;
-      aux_view.follow_player() = prefs.aux_follow_player;
+      aux_view.follow_player()    = prefs.aux_follow_player;
+      aux_view.back_face_cull()   = prefs.aux_back_face_cull;
       aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
       aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
       aux_view.hidden_leaf_color()            = prefs.aux_hidden_leaf_color;
@@ -1444,8 +1446,12 @@ int main(int argc, char** argv)
 
       if (aux_pass)
       {
-        Draw_options aux_opts = use_leaf_view ? leaf_opts : draw_opts;
-        aux_opts.ambient      = std::max(aux_opts.ambient, 0.45f);
+        // Aux back-face cull is this pane's checkbox (default on): outside orbit of
+        // inward-facing walls is a dollhouse. Always depth-test: BSP order is for the player.
+        Draw_options aux_opts   = use_leaf_view ? leaf_opts : draw_opts;
+        aux_opts.ambient        = std::max(aux_opts.ambient, 0.45f);
+        aux_opts.back_face_cull = aux_view.back_face_cull();
+        aux_opts.depth_test     = true;
         if (use_leaf_view)
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, visible_ptr, Uniform_bank::Aux);
         else
@@ -1534,7 +1540,8 @@ int main(int argc, char** argv)
     prefs.aux_show_frustum_wireframe = aux_view.show_frustum_wireframe();
     prefs.aux_show_frustum_fill      = aux_view.show_frustum_fill();
     prefs.aux_frustum_alpha         = aux_view.frustum_alpha();
-    prefs.aux_follow_player = aux_view.follow_player();
+    prefs.aux_follow_player  = aux_view.follow_player();
+    prefs.aux_back_face_cull = aux_view.back_face_cull();
     prefs.aux_show_hidden_leaves = aux_view.show_hidden_leaves();
     prefs.aux_hidden_leaf_alpha  = aux_view.hidden_leaf_alpha();
     prefs.aux_hidden_leaf_color           = aux_view.hidden_leaf_color();
@@ -2041,6 +2048,8 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.aux_frustum_alpha = std::clamp(v, 0.02f, 1.00f);
     else if (std::sscanf(line, "aux_follow_player=%d", &i) == 1)
       prefs.aux_follow_player = i != 0;
+    else if (std::sscanf(line, "aux_back_face_cull=%d", &i) == 1)
+      prefs.aux_back_face_cull = i != 0;
     else if (std::sscanf(line, "aux_show_hidden_leaves=%d", &i) == 1)
       prefs.aux_show_hidden_leaves = i != 0;
     else if (std::sscanf(line, "aux_hidden_leaf_alpha=%f", &v) == 1)
@@ -2133,6 +2142,7 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "aux_show_frustum_fill=%d\n", prefs.aux_show_frustum_fill ? 1 : 0);
   std::fprintf(f, "aux_frustum_alpha=%.6f\n", prefs.aux_frustum_alpha);
   std::fprintf(f, "aux_follow_player=%d\n", prefs.aux_follow_player ? 1 : 0);
+  std::fprintf(f, "aux_back_face_cull=%d\n", prefs.aux_back_face_cull ? 1 : 0);
   std::fprintf(f, "aux_show_hidden_leaves=%d\n", prefs.aux_show_hidden_leaves ? 1 : 0);
   std::fprintf(f, "aux_hidden_leaf_alpha=%.6f\n", prefs.aux_hidden_leaf_alpha);
   std::fprintf(f, "aux_hidden_leaf_color=%.6f,%.6f,%.6f\n", prefs.aux_hidden_leaf_color.x, prefs.aux_hidden_leaf_color.y,

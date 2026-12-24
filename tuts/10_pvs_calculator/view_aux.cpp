@@ -251,6 +251,9 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
   ImGui::Checkbox("Follow player", &m_follow_player);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Pan this view with the player so the player stays in the same place.");
+  ImGui::Checkbox("Back-face culling", &m_back_face_cull);
+  if (ImGui::IsItemHovered())
+    ImGui::SetTooltip("Drop wall backs so an outside orbit reads as a dollhouse. Independent of Render.");
   ImGui::Checkbox("Camera frustum", &m_show_frustum);
   if (ImGui::IsItemHovered())
     ImGui::SetTooltip("Main camera clip volume. Drawn only in this pane (the eye sits inside it).");

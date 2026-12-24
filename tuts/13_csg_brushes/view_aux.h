@@ -60,6 +60,8 @@ class View_aux
   float             hidden_leaf_outline_px() const { return m_hidden_leaf_outline_px; }
   bool  follow_player() const { return m_follow_player; }
   bool& follow_player() { return m_follow_player; }
+  bool  back_face_cull() const { return m_back_face_cull; }
+  bool& back_face_cull() { return m_back_face_cull; }
   bool              hovered() const { return m_hovered; }
   Camera&       camera() { return m_camera; }
   const Camera& camera() const { return m_camera; }
@@ -102,6 +104,7 @@ class View_aux
   bool      m_open{true};
 
   bool      m_follow_player{true};
+  bool      m_back_face_cull{true};
 
   bool      m_follow_valid{false};
 
