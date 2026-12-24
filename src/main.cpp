@@ -381,8 +381,8 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // Brush CSG rooms world, compiled twice from the same polygons: the solid node tree (the oracle
-  // and the painter's order) and the solid leaf tree, drawn through the clipped PVS.
+  // Brush CSG rooms world: the leaf tree (portals, PVS, draw) is always compiled from the polygons. The solid node
+  // tree (lesson 04 oracle, painter's order, node pick) is built on demand; see ensure_node_tree.
   int                         gen_rooms = 25;
   int                         gen_seed  = 1;
   Csg_gen_params              gen_params; // room size, hall length and so on; rooms and seed come from the two ints
@@ -402,9 +402,10 @@ int main(int argc, char** argv)
     stub.levels         = 1;
     generated           = csg_generate_random_world(stub, csg_timings);
   }
-  std::vector<Convex_polygon> world     = generated.polygons;
+  std::vector<Convex_polygon> world = generated.polygons;
   Bsp_options                 bsp_options;
-  Bsp_tree                    tree = compile_bsp_node(world, bsp_options);
+  Bsp_tree                    tree;
+  bool                        node_tree_ready = false;
   Bsp_leaf_options            leaf_options;
   leaf_options.balance_weight           = bsp_options.balance_weight;
   Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options);
@@ -575,12 +576,36 @@ int main(int argc, char** argv)
   int32_t               shown_face_steps      = 0;  // that outline's width, in 2 mm steps
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
-  Bsp_layout            layout                = compute_bsp_layout(tree);
+  Bsp_layout            layout;
   Bsp_tree              leaf_skeleton         = leaf_skeleton_tree_(leaf_tree);
   Bsp_layout            leaf_layout           = compute_bsp_layout(leaf_skeleton);
   bool                  sort_leaves_painter   = false; // optional: leaf ranges in tree back-to-front order
   Leaf_cull_stats       cull_stats;
   Bsp_tree_view_state   tree_view;
+  auto                  invalidate_node_tree = [&]()
+  {
+    node_tree_ready         = false;
+    tree                    = {};
+    layout                  = {};
+    tree_view.pinned_node   = -1;
+    shown_plane             = -1;
+    shown_face              = -2;
+    shown_order.clear();
+    shown_highlight         = -1;
+    mesh_dirty              = true;
+  };
+
+  auto ensure_node_tree = [&]()
+  {
+    if (node_tree_ready)
+      return;
+
+    tree            = compile_bsp_node(world, bsp_options);
+    layout          = compute_bsp_layout(tree);
+    node_tree_ready = true;
+    mesh_dirty      = true;
+  };
+
   auto                  rebuild_csg_world = [&]()
   {
     auto report = [&](const char* stage, float frac)
@@ -598,11 +623,9 @@ int main(int argc, char** argv)
     world       = generated.polygons;
     shown       = world;
     polygon_bounds(world, world_min, world_max);
-    report("Compiling node tree...", 0.42f);
-    tree                        = compile_bsp_node(world, bsp_options);
-    layout                      = compute_bsp_layout(tree);
+    invalidate_node_tree();
     leaf_options.balance_weight = bsp_options.balance_weight;
-    report("Compiling leaves...", 0.50f);
+    report("Compiling leaf tree...", 0.45f);
     const auto t_leaf           = clock::now();
     leaf_tree                   = compile_bsp_leaf(world, leaf_options);
     csg_timings.leaf_ms         = std::chrono::duration<float, std::milli>(clock::now() - t_leaf).count();
@@ -631,8 +654,7 @@ int main(int argc, char** argv)
     pvs       = std::move(loaded.pvs);
     polygon_bounds(leaf_tree.polygons, world_min, world_max);
     world                 = leaf_tree.polygons;
-    tree                  = compile_bsp_node(world, bsp_options);
-    layout                = compute_bsp_layout(tree);
+    invalidate_node_tree();
     leaf_skeleton         = leaf_skeleton_tree_(leaf_tree);
     leaf_layout           = compute_bsp_layout(leaf_skeleton);
     tree_view.pinned_node = -1;
@@ -791,8 +813,10 @@ int main(int argc, char** argv)
       return false;
     const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
     const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
-    const Bsp_pick     pick  = bsp_pick_polygon(tree, ray);
+    const Bsp_pick_ray ray = bsp_screen_ray(view_proj, ndc_x, ndc_y);
+    Bsp_pick           pick;
+    if (node_tree_ready)
+      pick = bsp_pick_polygon(tree, ray);
     if (pick.polygon < 0)
     {
       // Sky or a gap: keep the pivot under the cursor, at the distance of the old pivot.
@@ -1257,8 +1281,13 @@ int main(int argc, char** argv)
       ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
     ImGui::Separator();
 
-    // Which tree is drawn. The leaf tree is the default; the node tree stays as the oracle and the painter's order.
-    ImGui::Checkbox("Draw the leaf tree (PVS leaves)", &use_leaf_view);
+    // Which tree is drawn. The leaf tree is the default; the node tree is the oracle and the painter's order when built.
+    if (ImGui::Checkbox("Draw the leaf tree (PVS leaves)", &use_leaf_view))
+    {
+      if (!use_leaf_view)
+        ensure_node_tree();
+    }
+
     if (ImGui::Checkbox("Color by leaf", &color_by_leaf))
       rebuild_leaf_mesh();
 
@@ -1280,6 +1309,7 @@ int main(int argc, char** argv)
     {
       tree                        = compile_bsp_node(world, bsp_options);
       layout                      = compute_bsp_layout(tree);
+      node_tree_ready             = true;
       tree_view.pinned_node       = -1; // node numbers belong to the old tree
       shown_plane                 = -1; // so the overlays are rebuilt from the new tree
       shown_face                  = -2;
@@ -1290,16 +1320,26 @@ int main(int argc, char** argv)
       leaf_layout                 = compute_bsp_layout(leaf_skeleton);
       rebuild_leaf_mesh();
     }
-    ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
-    ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
-    ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
-    ImGui::Checkbox("Draw in BSP back-to-front order", &use_bsp_order);
-    ImGui::Checkbox("Depth test", &draw_opts.depth_test);
-    ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
-    ImGui::Text("Camera is in %s space (node tree)", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
-    ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
-    ImGui::Text("Line of sight to target: node tree %s",
-                line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
+
+    if (!node_tree_ready)
+    {
+      ImGui::TextDisabled("Node oracle not built yet (skipped on Generate).");
+      if (ImGui::Button("Build node oracle"))
+        ensure_node_tree();
+    }
+    else
+    {
+      ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
+      ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
+      ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
+      ImGui::Checkbox("Draw in BSP back-to-front order", &use_bsp_order);
+      ImGui::Checkbox("Depth test", &draw_opts.depth_test);
+      ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
+      ImGui::Text("Camera is in %s space (node tree)", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
+      ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
+      ImGui::Text("Line of sight to target: node tree %s",
+                  line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
+    }
 
     // Solid leaf tree plus clipped portals and the lesson-09 PVS (one-way flood, no clipping yet).
     ImGui::Separator();
@@ -1493,6 +1533,8 @@ int main(int argc, char** argv)
     const float                aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4            view_proj = camera.projection(aspect) * camera.view();
     const bool                 portal_hl = tree_view.highlight_kind == Bsp_tree_highlight_kind::Portal;
+    if ((tree_view.open && !portal_hl) || !use_leaf_view)
+      ensure_node_tree();
     const Bsp_tree&            ui_tree   = portal_hl ? leaf_skeleton : tree;
     const Bsp_layout&          ui_layout = portal_hl ? leaf_layout : layout;
     std::vector<Bsp_path_step> camera_path;
@@ -1510,9 +1552,9 @@ int main(int argc, char** argv)
 
     // Picking: with the mouse free (not in fly mode) and not over any ImGui window, the face under the cursor names
     // the node that owns it, and the tree window marks that node. Over a window ImGui wants the mouse, so this never
-    // competes with hovering a node in the tree. Face pick always uses the node tree (it owns the polygons).
+    // competes with hovering a node in the tree. Face pick uses the node oracle when it is built.
     Bsp_pick pick;
-    if (!mouse_captured && !io.WantCaptureMouse && ImGui::IsMousePosValid() && io.DisplaySize.x > 0.0f &&
+    if (node_tree_ready && !mouse_captured && !io.WantCaptureMouse && ImGui::IsMousePosValid() && io.DisplaySize.x > 0.0f &&
         io.DisplaySize.y > 0.0f)
     {
       const float ndc_x = 2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f;
@@ -1634,6 +1676,7 @@ int main(int argc, char** argv)
     }
     else
     {
+      ensure_node_tree();
       // The geom highlight needs the tree's own (split) polygons, so it only applies in BSP order + Node geom mode.
       std::vector<uint32_t> want_order;
       if (use_bsp_order)
@@ -1665,9 +1708,11 @@ int main(int argc, char** argv)
                         glm::vec3 origin, direction;
                         if (!aux_view.screen_ray(sx, sy, origin, direction))
                           return false;
+                        if (!node_tree_ready)
+                          return false;
                         Bsp_pick_ray ray;
-                        ray.origin          = origin;
-                        ray.direction       = direction;
+                        ray.origin    = origin;
+                        ray.direction = direction;
                         const Bsp_pick pick = bsp_pick_polygon(tree, ray);
                         if (pick.polygon < 0)
                           return false;
