@@ -248,6 +248,18 @@ TEST(RenderOverlay, FaceOutlineWidthIsCappedOnASmallFace)
   }
 }
 
+TEST(RenderOverlay, RegionOutlineSkipsSharedEdgesBetweenCoplanarFaces)
+{
+  Convex_polygon left;
+  left.color    = glm::vec3(1.0f);
+  left.vertices = {{0.0f, 0.0f, 0.0f}, {2.0f, 0.0f, 0.0f}, {2.0f, 2.0f, 0.0f}, {0.0f, 2.0f, 0.0f}};
+  Convex_polygon right = left;
+  right.vertices       = {{2.0f, 0.0f, 0.0f}, {4.0f, 0.0f, 0.0f}, {4.0f, 2.0f, 0.0f}, {2.0f, 2.0f, 0.0f}};
+  const size_t per_face_tris = face_outline_mesh(left, 0.1f, 0.01f, glm::vec3(1.0f)).triangle_indices.size();
+  const Mesh   region        = region_outline_mesh({left, right}, 0.1f, 0.01f, glm::vec3(1.0f));
+  EXPECT_LT(region.triangle_indices.size(), 2 * per_face_tris);
+}
+
 TEST(RenderOverlay, FaceOutlineIgnoresARepeatedVertex)
 {
   Convex_polygon doubled = wall_();

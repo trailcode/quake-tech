@@ -1,6 +1,6 @@
 #include "bsp_query.h"
 
-#include <geom/plane.h> // lesson 03
+#include <geom/plane.h>
 
 #include <algorithm>
 #include <cmath>
@@ -14,8 +14,6 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
 bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs);
 void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3& eye, std::vector<uint32_t>& order);
-Bsp_child find_leaf_child_(const Bsp_leaf_tree& tree, const glm::vec3& point);
-bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, const glm::vec3& a, const glm::vec3& b);
 } // namespace
 
 bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point)
@@ -25,7 +23,6 @@ bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point)
   {
     const Bsp_node& node  = tree.nodes[static_cast<size_t>(child)];
     const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
-    // On the plane counts as front, so a point on a wall is in the empty side and never "inside" it.
     child = (classify_point(plane, point) == Side::Back) ? node.back : node.front;
   }
   return child == c_child_solid;
@@ -37,27 +34,6 @@ bool line_of_sight_clear(const Bsp_tree& tree, const glm::vec3& a, const glm::ve
 }
 
 bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const glm::vec3& mins, const glm::vec3& maxs)
-{
-  return aabb_overlaps_solid_(tree.polygons, classify_point_solid(tree, 0.5f * (mins + maxs)), mins, maxs);
-}
-
-int32_t bsp_find_leaf(const Bsp_leaf_tree& tree, const glm::vec3& point)
-{
-  const Bsp_child child = find_leaf_child_(tree, point);
-  return (child.kind == Bsp_child_kind::leaf) ? static_cast<int32_t>(child.index) : -1;
-}
-
-bool classify_point_solid(const Bsp_leaf_tree& tree, const glm::vec3& point)
-{
-  return find_leaf_child_(tree, point).kind == Bsp_child_kind::solid;
-}
-
-bool line_of_sight_clear(const Bsp_leaf_tree& tree, const glm::vec3& a, const glm::vec3& b)
-{
-  return !leaf_segment_blocked_(tree, tree.root, a, b);
-}
-
-bool bsp_aabb_overlaps_solid(const Bsp_leaf_tree& tree, const glm::vec3& mins, const glm::vec3& maxs)
 {
   return aabb_overlaps_solid_(tree.polygons, classify_point_solid(tree, 0.5f * (mins + maxs)), mins, maxs);
 }
@@ -185,11 +161,10 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
     const Bsp_node& node  = tree.nodes[n];
     const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
     if (plane.signed_distance(eye) <= c_plane_epsilon)
-      continue; // the eye is behind (or on) the plane: this node's polygons face away
+      continue;
 
     for (uint32_t k = 0; k < node.polygon_count && !visible[n]; ++k)
     {
-      // Count, per frustum plane, the vertices outside it. A polygon is culled when all of them are outside one plane.
       uint32_t outside[6] = {0, 0, 0, 0, 0, 0};
       const Convex_polygon& poly = tree.polygons[node.first_polygon + k];
       for (const glm::vec3& v : poly.vertices)
@@ -199,7 +174,7 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
         outside[1] += (c.x > c.w);
         outside[2] += (c.y < -c.w);
         outside[3] += (c.y > c.w);
-        outside[4] += (c.z < 0.0f); // WebGPU depth range 0..1: the near plane is z = 0
+        outside[4] += (c.z < 0.0f);
         outside[5] += (c.z > c.w);
       }
       bool culled = false;
@@ -213,7 +188,6 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
 
 namespace
 {
-// Project `poly` and the box onto `axis`. A gap, or an overlap no deeper than 1 mm, separates them.
 bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
 {
   const float len2 = glm::dot(axis, axis);
@@ -301,14 +275,12 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
   const float     da    = plane.signed_distance(a);
   const float     db    = plane.signed_distance(b);
 
-  // Both ends on the front side (or touching the plane): the whole segment lives in front.
   if (da >= -c_plane_epsilon && db >= -c_plane_epsilon)
     return segment_blocked_(tree, node.front, a, b);
 
   if (da <= c_plane_epsilon && db <= c_plane_epsilon)
     return segment_blocked_(tree, node.back, a, b);
 
-  // The segment really crosses the plane: cut it there.
   const float     t   = da / (da - db);
   const glm::vec3 mid = a + t * (b - a);
 
@@ -339,79 +311,5 @@ void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3
   for (uint32_t k = 0; k < node.polygon_count; ++k)
     order.push_back(node.first_polygon + k);
   collect_back_to_front_(tree, near_side, eye, order);
-}
-
-// Walks to the terminator for `point` with a loop (no recursion), so a deep tree cannot overflow the stack. The
-// caller checks the kind before using the index.
-Bsp_child find_leaf_child_(const Bsp_leaf_tree& tree, const glm::vec3& point)
-{
-  Bsp_child child = tree.root;
-  while (child.kind == Bsp_child_kind::node)
-  {
-    const Bsp_leaf_node& node  = tree.nodes[child.index];
-    const Plane&         plane = tree.planes[node.plane];
-    // On the plane counts as front, like the node tree.
-    child = (classify_point(plane, point) == Side::Back) ? node.back : node.front;
-  }
-  return child;
-}
-
-// True if the segment crosses this face inside its boundary. A segment lying in the face's plane, or wholly on
-// one side of it, does not cross it.
-bool segment_hits_face_(const Convex_polygon& face, const glm::vec3& a, const glm::vec3& b)
-{
-  const Plane plane        = plane_from_polygon(face);
-  const float da           = plane.signed_distance(a);
-  const float db           = plane.signed_distance(b);
-  const bool  wholly_front = da > c_plane_epsilon && db > c_plane_epsilon;
-  const bool  wholly_back  = da < -c_plane_epsilon && db < -c_plane_epsilon;
-  const bool  in_plane     = std::fabs(da) <= c_plane_epsilon && std::fabs(db) <= c_plane_epsilon;
-  const bool  crosses      = !(wholly_front || wholly_back || in_plane);
-  if (crosses)
-  {
-    // Here da != db, so t is finite; the point is where the segment meets the face's plane.
-    const float t = da / (da - db);
-    return polygon_contains_point(face, a + t * (b - a));
-  }
-
-  return false;
-}
-
-bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, const glm::vec3& a, const glm::vec3& b)
-{
-  if (child.kind == Bsp_child_kind::solid)
-    return true;
-
-  if (child.kind == Bsp_child_kind::leaf)
-  {
-    // Inside one leaf: the segment is blocked if it crosses one of the leaf's faces (the leaf's walls).
-    const Bsp_leaf& leaf = tree.leaves[child.index];
-    for (uint32_t k = 0; k < leaf.polygon_count; ++k)
-    {
-      if (segment_hits_face_(tree.polygons[leaf.first_polygon + k], a, b))
-        return true;
-    }
-    return false;
-  }
-
-  const Bsp_leaf_node& node  = tree.nodes[child.index];
-  const Plane&         plane = tree.planes[node.plane];
-  const float          da    = plane.signed_distance(a);
-  const float          db    = plane.signed_distance(b);
-
-  // Both ends on the front side (or touching the plane): the whole segment lives in front.
-  if (da >= -c_plane_epsilon && db >= -c_plane_epsilon)
-    return leaf_segment_blocked_(tree, node.front, a, b);
-
-  if (da <= c_plane_epsilon && db <= c_plane_epsilon)
-    return leaf_segment_blocked_(tree, node.back, a, b);
-
-  // The segment crosses the plane: cut it there and test each half in its own subtree.
-  const float     t   = da / (da - db);
-  const glm::vec3 mid = a + t * (b - a);
-  if (da > 0.0f)
-    return leaf_segment_blocked_(tree, node.front, a, mid) || leaf_segment_blocked_(tree, node.back, mid, b);
-
-  return leaf_segment_blocked_(tree, node.back, a, mid) || leaf_segment_blocked_(tree, node.front, mid, b);
 }
 } // namespace

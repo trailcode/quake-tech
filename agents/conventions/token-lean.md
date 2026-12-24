@@ -43,7 +43,8 @@ Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.t
 | [src/doc/main.md](../../src/doc/main.md)                         | `main.cpp` (newest tutorial)                 |
 | [src/doc/renderer.md](../../src/doc/renderer.md)                 | `renderer.*` (newest tutorial)               |
 | [src/doc/bsp_compile_node.md](../../src/doc/bsp_compile_node.md) | `bsp_compile_node.*` (tutorial 04)           |
-| [src/doc/bsp_query.md](../../src/doc/bsp_query.md)               | `bsp_query.*` (tutorial 04)                  |
+| [src/doc/query_leaf.md](../../src/doc/query_leaf.md)             | `bsp/query_leaf` (runtime; lib from 06)      |
+| [src/doc/bsp_query.md](../../src/doc/bsp_query.md)               | `bsp_query.*` node oracle (tutorial 04)      |
 | [src/doc/bsp_layout.md](../../src/doc/bsp_layout.md)             | `bsp_layout.*` (tutorial 04)                 |
 | [src/doc/ui_bsp_tree.md](../../src/doc/ui_bsp_tree.md)           | `ui_bsp_tree.*` (tutorial 04)                |
 | [src/doc/bsp_leaf_tree.md](../../src/doc/bsp_leaf_tree.md)       | `bsp_leaf_tree.*` (tutorials 05-06)          |

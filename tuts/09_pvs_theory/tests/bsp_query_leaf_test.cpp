@@ -1,6 +1,7 @@
 #include "bsp_compile_leaf.h"
 #include <bsp/compile_node.h> // lesson 04
 #include "bsp_query.h"
+#include <bsp/query_leaf.h>
 #include "world_test.h"
 
 #include <gtest/gtest.h>

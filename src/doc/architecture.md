@@ -46,7 +46,8 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `world/test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | lib    |
 | `geom/plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
 | `bsp/compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
-| `bsp_query`        | Point solid test, line of sight, painter's order, leaf-tree queries | 04-06  | exists |
+| `bsp/query_leaf`   | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 06     | lib    |
+| `bsp_query`        | Node-tree oracle queries and BSP tree viewer helpers                | 04     | exists |
 | `bsp_layout`       | Tidy diagram layout of the node tree (pure math, tested)            | 04     | exists |
 | `ui_bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | exists |
 | `bsp_compile_leaf` | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |

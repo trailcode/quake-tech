@@ -12,13 +12,17 @@ Quake-style engines draw large indoor worlds quickly because most of the work is
 
 The repo keeps three related trees straight on purpose:
 
-| Path                  | Role                                                                                                                                                                                                                                                            |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **`tuts/NN_name/`**   | A **frozen snapshot** of the codebase at the end of lesson *NN*: its own `main.cpp`, lesson sources, and `tests/`. Lesson *N* starts as a copy of lesson *N-1*'s folder plus the new work. CMake target `tutNN_name` (and `tutNN_name_tests` when tests exist). |
-| **`docs/tutorials/`** | The **lesson writeups** you are reading now (goals, steps, checklists). Same ladder as [agents/reproduce/](../../agents/reproduce/).                                                                                                                            |
-| **`src/`**            | The **full application** (`quake-tech`): everything the tutorials accumulate, in one place.                                                                                                                                                                     |
+| Path              | Role                                                             |
+| ----------------- | ---------------------------------------------------------------- |
+| `tuts/NN_name/`   | Frozen snapshot of lesson *NN* code (CMake target `tutNN_name`)  |
+| `docs/tutorials/` | Lesson writeups you are reading now (goals, steps, checklists)   |
+| `src/`            | Full application `quake-tech` (everything accumulated, one tree) |
 
-Do not treat `src/doc/` as a tutorial; it documents the current app. When a lesson says "the reference code lives in …", it means the matching folder under **`tuts/`**, not `src/`.
+- **`tuts/`** — End-of-lesson snapshot: `main.cpp`, lesson sources, and `tests/`. Lesson *N* starts as a copy of lesson *N-1*'s folder plus the new work. When tests exist, CMake also builds `tutNN_name_tests`.
+- **`docs/tutorials/`** — Same ladder as [agents/reproduce/](../../agents/reproduce/) (human voice here, implementable gates there).
+- **`src/`** — Not a lesson folder; the living app you extend after the ladder.
+
+Do not treat `src/doc/` as a tutorial; it documents the current app. When a lesson says "the reference code lives in …", it means the matching folder under `tuts/`, not `src/`.
 
 ## You will learn
 
@@ -29,20 +33,24 @@ Do not treat `src/doc/` as a tutorial; it documents the current app. When a less
 
 ## Concepts
 
-| Concept                        | Meaning                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Plane / polygon classification | Every BSP decision is "which side of this plane is that point, polygon, bound box on?"                                                                                                                                                                                                                                                                       |
-| BSP tree                       | Recursive splitting of space by planes taken from the level's own polygons                                                                                                                                                                                                                                                                                   |
-| Solid vs empty space           | A *solid* tree knows whether any point is inside a wall; a PVS needs this                                                                                                                                                                                                                                                                                    |
-| Leaf                           | A convex region of empty space; leaves are the unit of visibility                                                                                                                                                                                                                                                                                            |
-| Portal                         | The opening polygon where two leaves meet                                                                                                                                                                                                                                                                                                                    |
-| PVS                            | Per leaf, the set of leaves that might be visible from anywhere inside it, computed offline                                                                                                                                                                                                                                                                  |
-| Brush                          | Quake's unit of solid geometry: a **convex** polyhedron (intersection of half-spaces). Walls, floors, and scenery are brushes; concave shapes are several brushes. A QBSP-style compiler turns brushes into BSP faces and collision. Early lessons use a hand-listed polygon soup (empty-front / solid-back); lessons 12-13 make brushes the authored input. |
-| CSG                            | Building sealed worlds by combining brushes with union, intersection, and difference (e.g. carve a doorway). Liquids, clip, triggers, and hints are out of scope.                                                                                                                                                                                            |
-| Compile vs render              | The compiler is CPU-only and testable; only the renderer touches WebGPU                                                                                                                                                                                                                                                                                      |
-| Render thread                  | The only place that touches WebGPU / ImGui                                                                                                                                                                                                                                                                                                                   |
+Vocabulary for the compile path and the viewer (short index; detail in later lessons):
 
-Read: [architecture.md](../../src/doc/architecture.md) (skim), [_dual-target.md](../../agents/reproduce/_dual-target.md), [README.md](../../README.md).
+| Concept                        | Summary                                                          |
+| ------------------------------ | ---------------------------------------------------------------- |
+| Plane / polygon classification | Which side of a plane a point or polygon lies on                 |
+| BSP tree                       | Recursive space split using planes from the level geometry       |
+| Solid vs empty space           | Solid tree answers "inside a wall?"; PVS needs that distinction  |
+| Leaf                           | Convex empty region; unit of visibility                          |
+| Portal                         | Opening polygon between two leaves                               |
+| PVS                            | Per-leaf offline set of leaves that might be visible             |
+| Brush                          | Convex solid (half-space intersection); Quake authoring unit     |
+| CSG                            | Union, intersection, difference on brushes to build sealed space |
+| Compile vs render              | CPU-only compiler; GPU only in the renderer                      |
+| Render thread                  | The only thread that may use WebGPU and ImGui                    |
+
+- **Brush** — Walls, floors, and scenery. Concave shapes are several brushes side by side. Editors ship compiled faces, not brushes: a QBSP-style compiler emits BSP polygons and collision. Lessons 02-11 use a hand-listed polygon soup (empty in front of every face, solid behind). Lessons 12-13 make brushes the input.
+- **CSG** — Combine brushes to seal a world (for example difference to carve a doorway). Liquids, clip, triggers, and hints are out of scope in this ladder.
+- **Pipeline order** — Tree, then portals, then PVS offline; at runtime find the camera leaf and draw that leaf's PVS (then frustum cull in lesson 11). Skim [architecture.md](../../src/doc/architecture.md), [_dual-target.md](../../agents/reproduce/_dual-target.md), and [README.md](../../README.md).
 
 ## Steps
 

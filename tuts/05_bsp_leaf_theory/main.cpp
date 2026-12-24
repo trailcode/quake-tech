@@ -835,12 +835,21 @@ int main(int argc, char** argv)
       {
         const Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
         const float     width = static_cast<float>(face_steps) / 500.0f;
+        std::vector<Convex_polygon> node_faces;
+        node_faces.reserve(node.polygon_count);
         for (uint32_t k = 0; k < node.polygon_count; ++k)
         {
           const Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          node_faces.push_back(face);
           append_mesh_(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
-          append_mesh_(outlines, face_outline_mesh(face, width, c_face_lift_m, c_outline_color));
         }
+        if (node.polygon_count <= 1)
+        {
+          if (node.polygon_count == 1)
+            append_mesh_(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
+        }
+        else
+          append_mesh_(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
       }
 
       if (annotate_cell)

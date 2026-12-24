@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
+#include <map>
 
 namespace
 {
@@ -154,6 +155,108 @@ Mesh face_outline_mesh(const Convex_polygon& polygon, float width_m, float lift_
     const uint32_t c = static_cast<uint32_t>(n + (i + 1) % n);
     const uint32_t d = static_cast<uint32_t>(n + i);
     mesh.triangle_indices.insert(mesh.triangle_indices.end(), {a, b, c, a, c, d});
+  }
+  return mesh;
+}
+
+namespace
+{
+glm::ivec3 quant_vertex_(const glm::vec3& v)
+{
+  return glm::ivec3(static_cast<int>(std::lround(v.x * 1.0e4f)), static_cast<int>(std::lround(v.y * 1.0e4f)),
+                    static_cast<int>(std::lround(v.z * 1.0e4f)));
+}
+
+using Edge_key = std::pair<glm::ivec3, glm::ivec3>;
+
+bool ivec3_less_(const glm::ivec3& a, const glm::ivec3& b)
+{
+  if (a.x != b.x)
+    return a.x < b.x;
+
+  if (a.y != b.y)
+    return a.y < b.y;
+
+  return a.z < b.z;
+}
+
+struct Edge_key_less_
+{
+  bool operator()(const Edge_key& u, const Edge_key& v) const
+  {
+    if (ivec3_less_(u.first, v.first))
+      return true;
+
+    if (ivec3_less_(v.first, u.first))
+      return false;
+
+    return ivec3_less_(u.second, v.second);
+  }
+};
+
+Edge_key edge_key_(const glm::vec3& a, const glm::vec3& b)
+{
+  const glm::ivec3 qa = quant_vertex_(a);
+  const glm::ivec3 qb = quant_vertex_(b);
+  if (qa.x < qb.x || (qa.x == qb.x && (qa.y < qb.y || (qa.y == qb.y && qa.z < qb.z))))
+    return {qa, qb};
+
+  return {qb, qa};
+}
+
+struct Boundary_edge
+{
+  glm::vec3 a;
+  glm::vec3 b;
+  glm::vec3 inward;
+  glm::vec3 normal;
+};
+} // namespace
+
+Mesh region_outline_mesh(const std::vector<Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color)
+{
+  if (polygons.empty() || width_m <= 0.0f)
+    return Mesh{};
+
+  std::map<Edge_key, int, Edge_key_less_> counts;
+  std::vector<Boundary_edge>              directed;
+  directed.reserve(polygons.size() * 4);
+
+  for (const Convex_polygon& polygon : polygons)
+  {
+    const std::vector<glm::vec3> p = distinct_vertices_(polygon);
+    if (p.size() < 3)
+      continue;
+
+    Convex_polygon shape;
+    shape.vertices         = p;
+    const glm::vec3 normal = shape.normal();
+    for (size_t i = 0; i < p.size(); ++i)
+    {
+      const glm::vec3 a      = p[i];
+      const glm::vec3 b      = p[(i + 1) % p.size()];
+      counts[edge_key_(a, b)] += 1;
+      const glm::vec3 inward = glm::normalize(glm::cross(normal, b - a));
+      directed.push_back({a, b, inward, normal});
+    }
+  }
+
+  Mesh mesh;
+  for (const Boundary_edge& edge : directed)
+  {
+    if (counts[edge_key_(edge.a, edge.b)] != 1)
+      continue;
+
+    const glm::vec3 outer_a = edge.a + edge.normal * lift_m;
+    const glm::vec3 outer_b = edge.b + edge.normal * lift_m;
+    const glm::vec3 inner_a = outer_a + edge.inward * width_m;
+    const glm::vec3 inner_b = outer_b + edge.inward * width_m;
+    const uint32_t  base    = static_cast<uint32_t>(mesh.vertices.size());
+    mesh.vertices.push_back(Vertex{outer_a, color, edge.normal});
+    mesh.vertices.push_back(Vertex{outer_b, color, edge.normal});
+    mesh.vertices.push_back(Vertex{inner_b, color, edge.normal});
+    mesh.vertices.push_back(Vertex{inner_a, color, edge.normal});
+    mesh.triangle_indices.insert(mesh.triangle_indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
   }
   return mesh;
 }

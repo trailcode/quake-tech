@@ -111,6 +111,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/compile_node.cpp
   quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
+  quake-tech-lib/src/query_leaf.cpp
   quake-tech-lib/src/pvs_set.cpp
   quake-tech-lib/src/ops.cpp
   quake-tech-lib/src/world_test.cpp
@@ -129,6 +130,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/bsp/compile_node.h
   quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
+  quake-tech-lib/include/bsp/query_leaf.h
   quake-tech-lib/include/pvs/set.h
   quake-tech-lib/include/portal/portal.h
   quake-tech-lib/include/portal/ops.h
@@ -183,9 +185,11 @@ source_group("bsp" FILES
   quake-tech-lib/src/compile_node.cpp
   quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
+  quake-tech-lib/src/query_leaf.cpp
   quake-tech-lib/include/bsp/compile_node.h
   quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
+  quake-tech-lib/include/bsp/query_leaf.h
 )
 source_group("portal" FILES
   quake-tech-lib/src/ops.cpp

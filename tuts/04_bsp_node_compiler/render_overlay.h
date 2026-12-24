@@ -36,6 +36,11 @@ Mesh face_overlay_mesh(const Convex_polygon& polygon, float lift_m, const glm::v
 // some fill. Triangles only: the GPU's line primitive is one pixel wide, too thin to stand out.
 Mesh face_outline_mesh(const Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color);
 
+// Outline along the outer boundary of several coplanar polygons (shared internal edges are skipped). Used when a BSP
+// node owns more than one face on its splitting plane so per-face insets do not leave gaps along interior seams.
+Mesh region_outline_mesh(const std::vector<Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color);
+
+
 // An outline width that looks about the same on screen at any distance: proportional to `distance_m`, within limits.
 float outline_width_m(float distance_m);
 

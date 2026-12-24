@@ -88,14 +88,24 @@ Two rules fall out of this: **ImGui is drawn last into the same pass as the scen
 
 ### Native vs WASM differences you can see in `main.cpp`
 
-| Concern   | Native                                                                                              | WASM                                                    |
-| --------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Loop      | `while (!glfwWindowShouldClose)`                                                                    | `EMSCRIPTEN_MAINLOOP_BEGIN/END`                         |
-| Surface   | `create_wgpu_surface_` from the HWND                                                                | canvas selector `#canvas`                               |
-| Present   | `wgpuSurfacePresent`                                                                                | automatic                                               |
-| Font      | Searched on disk (exe dir, `EMGUI_FONT_DIR`)                                                        | `--preload-file` as `/DroidSans.ttf`                    |
-| ImGui ini | `imgui.ini` next to the exe (window pos/size); later lessons also write `viewer.ini` for checkboxes | disabled (`io.IniFilename = nullptr`)                   |
-| HiDPI     | Content scale from the monitor                                                                      | `main_scale = 1.0`; DPR comes via the framebuffer scale |
+- **Loop**
+  - Native: `while (!glfwWindowShouldClose)`
+  - WASM: `EMSCRIPTEN_MAINLOOP_BEGIN/END`
+- **Surface**
+  - Native: `create_wgpu_surface_` from the HWND
+  - WASM: canvas selector `#canvas`
+- **Present**
+  - Native: `wgpuSurfacePresent`
+  - WASM: automatic (browser compositor)
+- **Font**
+  - Native: searched on disk (exe dir, `EMGUI_FONT_DIR`)
+  - WASM: `--preload-file` as `/DroidSans.ttf`
+- **ImGui ini**
+  - Native: `imgui.ini` next to the exe (window pos/size). Later lessons also write `viewer.ini` for checkboxes.
+  - WASM: disabled (`io.IniFilename = nullptr`)
+- **HiDPI**
+  - Native: content scale from the monitor
+  - WASM: `main_scale = 1.0`; device pixel ratio comes from the framebuffer scale
 
 ### The renderer in one paragraph
 
