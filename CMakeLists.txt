@@ -337,7 +337,8 @@ endif()
 #   main.cpp, *.cpp, *.h   the lesson's code; main.cpp is the entry point
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   render_sky.*, camera.* present only in the lesson that introduces them (lesson 02)
-#   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present
+#   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present.
+#                          A later lesson keeps a test only when that file is new or changed.
 #
 # A library module a lesson does not store locally comes from quake-tech-lib.
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)

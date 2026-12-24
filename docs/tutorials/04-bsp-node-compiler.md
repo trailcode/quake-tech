@@ -147,7 +147,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 
 ## Steps
 
-1. Copy `tuts/03_bsp_node_theory/` to `tuts/04_bsp_node_compiler/` and add the `pvs_add_tutorial(...)` line to `CMakeLists.txt` (copy lesson 03's, with the new names).
+1. Copy `tuts/03_bsp_node_theory/` to `tuts/04_bsp_node_compiler/` and add the `pvs_add_tutorial(...)` line to `CMakeLists.txt` (copy lesson 03's, with the new names). Drop any `tests/*.cpp` that is unchanged from an earlier lesson.
 2. Define `Bsp_node` (plane index, front, back, polygon range, depth), `Bsp_tree` (nodes, planes, polygons, root, stats), and the two sentinels (`bsp_compile_node.h`).
 3. Implement the greedy splitter chooser (`choose_splitter_`) with the score `splits + weight * |front - back|`. Score only the first polygon of each distinct plane: later faces on that plane score the same, and a tie goes to the first.
 4. Implement `build` recursively: reserve the node slot first so it precedes its children, partition against the splitter's plane (`partition_polygons` from lesson 03), keep the same-facing on-plane polygons in the node, send the opposite-facing ones to the back list, and recurse. An empty front list ends in `c_child_empty`, an empty back list in `c_child_solid`. Assert the recursion depth in debug builds.
@@ -174,7 +174,7 @@ ctest --test-dir build -C Release -R tut04 --output-on-failure
 .\scripts\check-nonascii-src.ps1
 ```
 
-- [ ] `tut04_bsp_node_compiler_tests` passes: `BspCompileNode.*` (score, invariants, split counts, area conservation, random polygon soup), `BspQuery.*` (point oracle, line of sight oracle, draw order), `BspPick.*`, `RenderOverlay.*`, and the updated world tests
+- [ ] `tut04_bsp_node_compiler_tests` passes: `BspCompileNode.*` (score, invariants, split counts, area conservation, random polygon soup), `BspQuery.*` (point oracle, line of sight oracle, draw order), `BspPick.*`, and `RenderOverlay.*`
 - [ ] The panel reports the test world's tree. Trend with balance weight: more weight -> shallower or equal depth and at least as many splits. Angled pillars should produce splits at the default weight 0.5
 - [ ] "Camera is in empty space" at the start; the line-of-sight target (9, 3, 1.5) reads **clear** through the doorway, and dragging its Y down to about 1 reads **blocked**
 - [ ] With "Draw in BSP back-to-front order" on and "Depth test" off, the world still looks right from every angle and from both rooms

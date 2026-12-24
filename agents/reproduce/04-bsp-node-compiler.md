@@ -12,7 +12,7 @@ Read first:
 - tuts/03_bsp_node_theory/geom/plane.h, src/doc/architecture.md
 
 Goal:
-- New folder tuts/04_bsp_node_compiler/ = copy of tuts/03_bsp_node_theory/ plus this phase; add pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut04_bsp_node_compiler_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
+- New folder tuts/04_bsp_node_compiler/ = copy of tuts/03_bsp_node_theory/ plus this phase; add pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut04_bsp_node_compiler_tests. Drop any test file that is unchanged from an earlier lesson. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
 - bsp_compile_node:
   - Recursive build
   - Flat arrays with indices (nodes, planes, polygons in pre-order)

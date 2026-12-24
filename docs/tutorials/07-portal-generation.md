@@ -87,7 +87,7 @@ ctest --test-dir build -C Release -R tut07 --output-on-failure
 .\scripts\check-nonascii-src.ps1
 ```
 
-- [ ] `tut07_portal_generation_tests` passes: `Portals.*` (large quad, leaf finder, placeholder PVS, solid camera draws nothing), plus the inherited lesson 06 suites
+- [ ] `tut07_portal_generation_tests` passes: `Portals.*` (large quad, leaf finder, placeholder PVS, solid camera draws nothing), plus the earlier tests this snapshot updates
 - [ ] ImGui shows "Camera leaf: N" in empty space and "Camera leaf: none (SOLID...)" when you fly into a wall; the leaf view goes blank in solid space and does not crash
 - [ ] "PVS draws 5 of 5 leaves (placeholder: all)" at the default balance weight (leaf count matches lesson 06)
 - [ ] "Show initial portals" draws cyan translucent quads through the world; turning it off clears them

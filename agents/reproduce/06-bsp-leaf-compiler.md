@@ -54,7 +54,7 @@ Stop when native AND WASM Verify pass. Do not start phase 07. Do not git commit/
 - [ ] `BspLeaf`, `BspLeafQuery`, and `RenderWorld` tests pass natively (`tut06_bsp_leaf_compiler_tests`)
 - [ ] Stats on the test world at balance weight 0.5: 5 leaves; node count within one of lesson 04's (19 against 18); the split count is recorded and higher (14 against 2) because convex leaves need whole wall pieces
 - [ ] Viewer: the leaf view draws the test world; "Color by leaf" gives one color per leaf; collision stops at walls (native and WASM)
-- [ ] Viewer: in the leaf view, hovering a node in the BSP tree window draws its plane as a translucent quad, and with the mouse free the face under the cursor gets a pink fill, a white outline, and its node ring (native and WASM); the inherited `BspPick` and `RenderOverlay` tests pass
+- [ ] Viewer: in the leaf view, hovering a node in the BSP tree window draws its plane as a translucent quad, and with the mouse free the face under the cursor gets a pink fill, a white outline, and its node ring (native and WASM)
 - [ ] Arrow keys fly and turn without mouse capture; the crosshair shows while captured
 - [ ] WASM build runs with the same leaf view as native
 - [ ] ASCII check and gutter check report no hits in `src/` and `tuts/`

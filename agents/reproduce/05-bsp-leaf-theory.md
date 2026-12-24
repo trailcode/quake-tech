@@ -12,7 +12,7 @@ Read first:
 - src/doc/plans/bsp-pipeline.md (node storage, memory strategy)
 
 Goal:
-- New folder tuts/05_bsp_leaf_theory/ = copy of tuts/04_bsp_node_compiler/ plus this phase; add pvs_add_tutorial(05_bsp_leaf_theory tut05_bsp_leaf_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut05_bsp_leaf_theory_tests. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
+- New folder tuts/05_bsp_leaf_theory/ = copy of tuts/04_bsp_node_compiler/ plus this phase; add pvs_add_tutorial(05_bsp_leaf_theory tut05_bsp_leaf_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut05_bsp_leaf_theory_tests. Drop any test file that is unchanged from an earlier lesson. Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid)
 - bsp_leaf_tree.h:
   - Plane-only node (Bsp_leaf_node, named apart from Bsp_node)
   - Child link tagged node | leaf | solid (Bsp_child with a kind; traversal checks the kind before moving)
@@ -45,7 +45,7 @@ Stop when native AND WASM Verify pass. Do not start phase 06. Do not git commit/
 ## Verify
 
 - [ ] `Pvs` RLE tests pass (round trip and adversarial inputs); `BspLeafTree` tests pass
-- [ ] Both targets build; viewer unchanged (the lesson 04 picked-face highlight, outline, and plane quad still work; the inherited `BspPick` and `RenderOverlay` tests pass)
+- [ ] Both targets build; viewer unchanged (the lesson 04 picked-face highlight, outline, and plane quad still work; this snapshot's updated `BspPick` and `RenderOverlay` tests pass)
 - [ ] Arrow keys fly and turn without mouse capture; the crosshair shows while captured
 
 ## Freeze

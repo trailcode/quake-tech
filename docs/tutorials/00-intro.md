@@ -18,7 +18,7 @@ The repo keeps three related trees straight on purpose:
 | `docs/tutorials/` | Lesson writeups you are reading now (goals, steps, checklists)   |
 | `src/`            | Full application `quake-tech` (everything accumulated, one tree) |
 
-- **`tuts/`** — End-of-lesson snapshot: `main.cpp`, lesson sources, and `tests/`. Lesson *N* starts as a copy of lesson *N-1*'s folder plus the new work. When tests exist, CMake also builds `tutNN_name_tests`.
+- **`tuts/`** — End-of-lesson snapshot: `main.cpp`, lesson sources, and `tests/`. Lesson *N* starts as a copy of lesson *N-1*'s folder plus the new work. Drop any test file that is unchanged from an earlier lesson. When tests exist, CMake also builds `tutNN_name_tests`.
 - **`docs/tutorials/`** — Same ladder as [agents/reproduce/](../../agents/reproduce/) (human voice here, implementable gates there).
 - **`src/`** — Not a lesson folder; the living app you extend after the ladder.
 

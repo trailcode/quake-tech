@@ -12,7 +12,7 @@ Read first:
 - src/doc/architecture.md, src/doc/geom_polygon.md
 
 Goal:
-- New folder tuts/03_bsp_node_theory/ = copy of tuts/02_camera_polygons/ plus this phase; add pvs_add_tutorial(03_bsp_node_theory tut03_bsp_node_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut03_bsp_node_theory_tests
+- New folder tuts/03_bsp_node_theory/ = copy of tuts/02_camera_polygons/ plus this phase; add pvs_add_tutorial(03_bsp_node_theory tut03_bsp_node_theory ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in its tests/ folder -> tut03_bsp_node_theory_tests. Drop any test file that is unchanged from an earlier lesson
 - geom/polygon, geom/mesh, render/sky, render/camera, and ui/nav_cursor:
   - Reuse the lesson 02 modules from quake-tech-lib (`#include <geom/polygon.h> // lesson 02`, `#include <ui/nav_cursor.h> // lesson 02`)
   - Do not keep local copies

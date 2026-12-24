@@ -102,7 +102,7 @@ ctest --test-dir build -C Release -R tut05 --output-on-failure
 .\scripts\check-nonascii-src.ps1
 ```
 
-- [ ] `tut05_bsp_leaf_theory_tests` passes: `Pvs.*` (RLE round trips for random and adversarial inputs, corrupt input rejected) and `BspLeafTree.*`, along with lesson 04's tests (`BspPick.*` and `RenderOverlay.*` included)
+- [ ] `tut05_bsp_leaf_theory_tests` passes: `Pvs.*` (RLE round trips for random and adversarial inputs, corrupt input rejected) and `BspLeafTree.*`, plus the lesson 04 tests this snapshot updates (`BspPick.*` and `RenderOverlay.*` included)
 - [ ] `pvs_encode_rle` of an all-zero 10-byte row is the two bytes `00 0A`; 1000 zeros encode as four markers (8 bytes)
 - [ ] The viewer still runs and looks like lesson 04 (no change is expected), including the picked face highlight and the node's plane quad
 - [ ] Your paper comparison of the three tree types matches what lesson 06 will produce
