@@ -18,7 +18,7 @@ The node tree sorts polygons but still visits the whole level. To make frame tim
 
 ## You will build
 
-- `bsp_leaf_tree.h`:
+- `bsp_leaf_tree.h/.cpp`:
   - `Bsp_leaf_node` stores only a plane (named apart from lesson 04's `Bsp_node` on purpose) and two child links
   - `Bsp_child` is a node, a leaf, or solid, tagged with its kind
   - `Bsp_leaf` holds a polygon range, bounds, and a PVS row
@@ -85,7 +85,7 @@ The node tree sorts polygons but still visits the whole level. To make frame tim
 
 ## Steps
 
-1. Use the lesson 04 node compiler, picker, layout, node queries, and BSP tree window from `quake-tech-lib` (`#include <bsp/compile_node.h> // lesson 04`, `#include <bsp/pick.h> // lesson 04`, `#include <ui/bsp_layout_2d.h> // lesson 04`, `#include <bsp/query.h> // lesson 04`, `#include <ui/bsp_tree.h> // lesson 04`). This lesson does not keep its own copies. Write down the node and leaf structures for the solid leaf tree (`bsp_leaf_tree.h`): a plane-only node, a child link tagged node / leaf / solid, a leaf with a polygon range, bounds, and a PVS row.
+1. Use the lesson 04 node compiler, picker, layout, node queries, and BSP tree window from `quake-tech-lib` (`#include <bsp/compile_node.h> // lesson 04`, `#include <bsp/pick.h> // lesson 04`, `#include <ui/bsp_layout_2d.h> // lesson 04`, `#include <bsp/query.h> // lesson 04`, `#include <ui/bsp_tree.h> // lesson 04`). This lesson does not keep its own copies. Write the node and leaf structures for the solid leaf tree (`bsp_leaf_tree.h/.cpp`): a plane-only node, a child link tagged node / leaf / solid, a leaf with a polygon range, bounds, and a PVS row, and `bsp_leaf_set_bounds`.
 2. Write the RLE tests first (`tests/pvs_encode_rle_test.cpp`), then implement `pvs_encode_rle` and `pvs_decode_rle`. Include the adversarial cases: all zeros, runs of 255, 256, and 1000, alternating bytes, and corrupt streams.
 3. Decide how the compiler will grow its arrays; record the rule in [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md).
 4. Hand-compile the "L-shaped room" idea on paper: how many nodes and leaves for node tree vs leaf tree vs solid leaf tree?

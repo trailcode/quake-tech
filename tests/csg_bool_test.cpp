@@ -1,5 +1,6 @@
 #include "bsp_compile_leaf.h"
 #include <bsp/query.h>
+#include <bsp/query_leaf.h>
 #include <csg/bool.h>
 #include "csg_brush.h"
 #include "csg_clip.h"

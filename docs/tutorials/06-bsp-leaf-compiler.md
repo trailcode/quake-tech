@@ -16,12 +16,13 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
 
 ## You will build
 
+- `bsp_leaf_tree.h/.cpp` adds `Bsp_leaf_stats` on the tree (nodes, leaves, polygons in and out, splits, solid terminators, depth)
 - `bsp_compile_leaf.h/.cpp`:
   - Leaf compiler
   - Splitter choice that skips used polygons
   - `validate_bsp_leaf`
 - `used_as_splitter` on `Convex_polygon`, from the library polygon. The library `split_polygon` already copies it to both pieces.
-- `bsp/query_leaf` (library from lesson 06 onward in the app):
+- `bsp_query_leaf.h/.cpp`:
   - `bsp_find_leaf`
   - `classify_point_solid`
   - `line_of_sight_clear` on the leaf tree

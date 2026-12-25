@@ -2,7 +2,7 @@
 
 Leaf-tree queries live in **`quake-tech-lib`**: [bsp/query_leaf.md](query_leaf.md) (`#include <bsp/query_leaf.h>`). Use that header alone when you only need camera leaf, collision, or leaf line of sight (no `compile_node.h`).
 
-This page is the **solid node tree** oracle and BSP tree viewer helpers. Lesson 04 keeps `bsp_query.*` (node-only). Lessons 05+ and the application include `<bsp/query.h>`, which also pulls `<bsp/query_leaf.h>`.
+This page is the **solid node tree** oracle and BSP tree viewer helpers. Lesson 04 keeps `bsp_query.*` (node-only). Lessons 05+ and the application include `<bsp/query.h>`. Leaf runtime is a separate header, `<bsp/query_leaf.h>`.
 
 ## Node API (`<bsp/query.h>`, lesson 04 `bsp_query.h`)
 

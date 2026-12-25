@@ -1,7 +1,7 @@
 #include <portal/ops.h> // lesson 07
 
 #include "bsp_compile_leaf.h"
-#include <bsp/query.h> // lesson 04
+#include <bsp/query_leaf.h> // lesson 06
 #include <geom/plane.h> // lesson 03
 #include "render_overlay.h"
 #include "world_test.h"

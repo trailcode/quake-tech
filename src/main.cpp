@@ -9,6 +9,7 @@
 #include <ui/bsp_layout_2d.h>
 #include <bsp/pick.h>
 #include <bsp/query.h>
+#include <bsp/query_leaf.h>
 #include <render/camera.h>
 #include <ui/nav_cursor.h>
 #include "csg_world.h"

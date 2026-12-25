@@ -43,7 +43,7 @@ Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.t
 | [src/doc/main.md](../../src/doc/main.md)                         | `main.cpp` (newest tutorial)                 |
 | [src/doc/renderer.md](../../src/doc/renderer.md)                 | `renderer.*` (newest tutorial)               |
 | [src/doc/bsp_compile_node.md](../../src/doc/bsp_compile_node.md) | `bsp_compile_node.*` (tutorial 04)           |
-| [src/doc/query_leaf.md](../../src/doc/query_leaf.md)             | `bsp/query_leaf` (runtime; lib from 06)      |
+| [src/doc/query_leaf.md](../../src/doc/query_leaf.md)             | `bsp/query_leaf` (runtime; lib from 07)      |
 | [src/doc/bsp_query.md](../../src/doc/bsp_query.md)               | `bsp/query` node oracle (lib from 05)        |
 | [src/doc/bsp_layout_2d.md](../../src/doc/bsp_layout_2d.md)       | `ui/bsp_layout_2d` (lib from 05)             |
 | [src/doc/ui_bsp_tree.md](../../src/doc/ui_bsp_tree.md)           | `ui/bsp_tree` (lib from 05)                  |

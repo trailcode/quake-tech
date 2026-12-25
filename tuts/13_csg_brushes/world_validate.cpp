@@ -1,6 +1,6 @@
 #include "world_validate.h"
 
-#include <bsp/query.h> // lesson 04
+#include <bsp/query_leaf.h> // lesson 06
 
 #include <sstream>
 

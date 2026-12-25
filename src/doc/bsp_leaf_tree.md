@@ -1,4 +1,4 @@
-# `bsp/leaf_tree` (`quake-tech-lib/include/bsp/leaf_tree.h`, `quake-tech-lib/src/leaf_tree.cpp`; lesson 06 keeps `bsp_leaf_tree.*`)
+# `bsp/leaf_tree` (`quake-tech-lib/include/bsp/leaf_tree.h`, `quake-tech-lib/src/leaf_tree.cpp`; lessons 05-06 keep `bsp_leaf_tree.*`)
 
 Types for the solid leaf tree: plane-only nodes, child links that say whether they point to a node, a leaf, or solid space, leaves that hold convex polygon batches, and the tree that groups them. Lesson 05 introduced the types; lesson 06 adds the compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)) and the stats. Lessons: [05-bsp-leaf-theory.md](../../docs/tutorials/05-bsp-leaf-theory.md), [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md). Solid node trees (lesson 04) are in [bsp_compile_node.md](bsp_compile_node.md).
 
@@ -26,5 +26,5 @@ Helpers: `bsp_child_node(i)`, `bsp_child_leaf(i)`, `bsp_child_solid()`, and `bsp
 
 ## Used by
 
-- `tuts/05_bsp_leaf_theory`: the types and their tests (`tests/bsp_leaf_tree_test.cpp`, suite `BspLeafTree`).
-- `tuts/06_bsp_leaf_compiler`: the compiler fills the tree, the leaf queries walk it ([query_leaf.md](query_leaf.md)), and `render_world` builds the per-leaf draw ranges ([render_world.md](render_world.md)).
+- `tuts/05_bsp_leaf_theory`: local `bsp_leaf_tree.h/.cpp` (types without stats) and their tests (`tests/bsp_leaf_tree_test.cpp`, suite `BspLeafTree`).
+- `tuts/06_bsp_leaf_compiler`: local `bsp_leaf_tree.h/.cpp` with `Bsp_leaf_stats`; the compiler fills the tree, the leaf queries walk it ([query_leaf.md](query_leaf.md)), and `render_world` builds the per-leaf draw ranges ([render_world.md](render_world.md)). Later lessons include `<bsp/leaf_tree.h>`.

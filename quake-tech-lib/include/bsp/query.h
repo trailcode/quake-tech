@@ -4,7 +4,6 @@
 // helpers. Runtime walk / collision / camera leaf live in <bsp/query_leaf.h>.
 
 #include <bsp/compile_node.h> // lesson 04
-#include <bsp/query_leaf.h>   // lesson 06
 
 #include <glm/glm.hpp>
 
