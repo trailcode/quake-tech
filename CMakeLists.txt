@@ -124,6 +124,9 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/csg_bool.cpp
   quake-tech-lib/src/clip2d.cpp
   quake-tech-lib/src/view_aux.cpp
+  quake-tech-lib/src/wgpu_app.cpp
+  quake-tech-lib/src/viewer_glue.cpp
+  quake-tech-lib/src/leaf_skeleton.cpp
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
@@ -147,6 +150,9 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/csg/bool.h
   quake-tech-lib/include/csg/clip2d.h
   quake-tech-lib/include/view/view_aux.h
+  quake-tech-lib/include/platform/wgpu_app.h
+  quake-tech-lib/include/view/viewer_glue.h
+  quake-tech-lib/include/view/leaf_skeleton.h
 )
 target_include_directories(quake-tech-lib PUBLIC
   ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
@@ -160,9 +166,23 @@ target_compile_definitions(quake-tech-lib PUBLIC
   GLM_FORCE_DEPTH_ZERO_TO_ONE
 )
 set_target_properties(quake-tech-lib PROPERTIES FOLDER "libs")
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
+  target_link_libraries(quake-tech-lib PUBLIC quake-tech-imgui)
+  target_compile_definitions(quake-tech-lib PUBLIC ${APP_COMPILE_DEFS})
+endif()
 if(MSVC)
   target_compile_options(quake-tech-lib PRIVATE /EHc /MP)
 endif()
+source_group("platform" FILES
+  quake-tech-lib/src/wgpu_app.cpp
+  quake-tech-lib/include/platform/wgpu_app.h
+)
+source_group("view" FILES
+  quake-tech-lib/src/viewer_glue.cpp
+  quake-tech-lib/src/leaf_skeleton.cpp
+  quake-tech-lib/include/view/viewer_glue.h
+  quake-tech-lib/include/view/leaf_skeleton.h
+)
 source_group("geom" FILES
   quake-tech-lib/src/polygon.cpp
   quake-tech-lib/src/mesh.cpp
@@ -463,20 +483,15 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
     if(_cpu_lib)
       target_link_libraries(${TUT_TARGET} PRIVATE ${_cpu_lib})
     endif()
-    if(_use_lib)
-      target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-lib)
-    endif()
+    target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-lib)
     target_copy_webgpu_binaries(${TUT_TARGET})
   else()
     add_executable(${TUT_TARGET} ${_main} ${_view_srcs} ${_hdrs})
     target_include_directories(${TUT_TARGET} PRIVATE ${_dir})
     target_compile_definitions(${TUT_TARGET} PRIVATE ${ARG_DEFS})
-    target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-imgui)
+    target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-imgui quake-tech-lib)
     if(_cpu_lib)
       target_link_libraries(${TUT_TARGET} PRIVATE ${_cpu_lib})
-    endif()
-    if(_use_lib)
-      target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-lib)
     endif()
     target_copy_webgpu_binaries(${TUT_TARGET})
     if(MSVC)
@@ -555,9 +570,7 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
       if(_cpu_lib)
         target_link_libraries(${TUT_TARGET}_tests PRIVATE ${_cpu_lib})
       endif()
-      if(_use_lib)
-        target_link_libraries(${TUT_TARGET}_tests PRIVATE quake-tech-lib)
-      endif()
+      target_link_libraries(${TUT_TARGET}_tests PRIVATE quake-tech-lib)
       if(MSVC)
         target_compile_options(${TUT_TARGET}_tests PRIVATE /EHc /MP)
       endif()

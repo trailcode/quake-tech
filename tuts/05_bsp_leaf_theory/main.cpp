@@ -16,6 +16,9 @@
 #include <geom/mesh.h> // lesson 02
 #include "render_overlay.h"
 #include "renderer.h"
+#include <platform/wgpu_app.h>
+#include <view/viewer_glue.h>
+
 #include <ui/bsp_tree.h> // lesson 04
 #include "view_aux.h"
 #include "world_test.h"
@@ -61,18 +64,7 @@
 
 namespace
 {
-WGPUInstance             g_instance       = nullptr;
-WGPUDevice               g_device         = nullptr;
-WGPUSurface              g_surface        = nullptr;
-WGPUQueue                g_queue          = nullptr;
-WGPUSurfaceConfiguration g_surface_config = {};
-int                      g_surface_width  = 1280;
-int                      g_surface_height = 800;
 
-// Player body: 5 ft 9 in tall (1.7526 m), eyes 4.5 in below the top. XY half-width is 0.25 m.
-constexpr float c_camera_radius_m    = 0.25f;
-constexpr float c_player_below_eye_m = 1.6383f;
-constexpr float c_player_above_eye_m = 0.1143f;
 
 // Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
 const glm::vec3 c_def_plane_color       = glm::vec3(1.0f, 0.9f, 0.1f); // yellow: the hovered node's plane
@@ -89,231 +81,25 @@ constexpr float c_def_frustum_alpha     = 0.12f;
 const glm::vec3 c_def_frustum_color     = glm::vec3(0.20f, 0.95f, 0.28f); // green: main camera clip volume (Aux)
 glm::vec3       c_frustum_color         = c_def_frustum_color;
 constexpr float c_face_lift_m           = 0.01f;
-
-void glfw_error_callback_(int error, const char* description);
-
-void                        resize_surface_(int width, int height);
-bool                        init_wgpu_(GLFWwindow* window);
-std::vector<Convex_polygon> polygons_in_order_(const Bsp_tree& tree, const std::vector<uint32_t>& order);
-glm::vec3                   slide_move_(const Bsp_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
-void                        player_aabb_(const glm::vec3& eye, glm::vec3& center, glm::vec3& half);
-void                        tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, int32_t node,
-                                            std::vector<Convex_polygon>& shown);
-void                        append_mesh_(Mesh& dst, const Mesh& src);
-#ifndef __EMSCRIPTEN__
-WGPUSurface           create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window);
-std::filesystem::path exe_directory_(int argc, char** argv);
-#endif
-
-// Viewer checkboxes and floats that survive across runs (native viewer.ini next to the exe).
-struct Viewer_prefs
-{
-  bool      collide              = true;
-  bool      use_bsp_order        = true;
-  bool      back_face_cull       = true;
-  bool      edges                = false;
-  bool      lighting             = true;
-  bool      depth_test           = true;
-  bool      grid                 = true;
-  bool      tree_open            = true;
-  bool      aux_open             = true;
-  bool      aux_show_frustum     = true;
-  bool      aux_show_frustum_wireframe = true;
-  bool      aux_show_frustum_fill      = true;
-  float     aux_frustum_alpha         = 0.12f;
-  bool      aux_follow_player  = true;
-  bool      aux_back_face_cull = true;
-  bool      annotate_solid_faces = true;
-  bool      annotate_solid_cell  = true;
-  float     light_radius_m       = 12.0f;
-  float     light_intensity      = 1.2f;
-  float     ambient              = 0.2f;
-  float     grid_spacing_m       = 1.0f;
-  float     move_speed_mps       = 6.0f;
-  float     clear_r              = 0.12f;
-  float     clear_g              = 0.14f;
-  float     clear_b              = 0.18f;
-  bool      colors_open          = false;
-  glm::vec3 color_plane          = c_def_plane_color;
-  glm::vec3 color_face           = c_def_face_color;
-  glm::vec3 color_outline        = c_def_outline_color;
-  glm::vec3 color_solid_cell     = c_def_solid_cell_color;
-  glm::vec3 color_player_aabb    = c_def_player_aabb_color;
-  glm::vec3 color_frustum        = c_def_frustum_color;
-};
-
-#ifndef __EMSCRIPTEN__
-bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs);
-bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& prefs);
-#endif
 } // namespace
 
 int main(int argc, char** argv)
 {
-  glfwSetErrorCallback(glfw_error_callback_);
-  if (!glfwInit())
+  if (!platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-
-  // Start maximized on the primary monitor (native). WASM sizes to the screen but stays windowed:
-  // the browser needs a user gesture for real fullscreen.
-  // glfwGetVideoMode returns null in the Emscripten GLFW port, so WASM keeps the default size.
-  #ifndef __EMSCRIPTEN__
-  GLFWmonitor*       monitor = glfwGetPrimaryMonitor();
-  const GLFWvidmode* mode    = glfwGetVideoMode(monitor);
-  g_surface_width            = mode->width;
-  g_surface_height           = mode->height;
-  #endif
-#ifndef __EMSCRIPTEN__
-  glfwWindowHint(GLFW_MAXIMIZED, GLFW_TRUE);
-  GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "pvs", nullptr, nullptr);
-#else
-  GLFWwindow* window = glfwCreateWindow(g_surface_width, g_surface_height, "pvs", nullptr, nullptr);
-#endif
-  if (!window)
-    return 1;
-
-  float main_scale = 1.0f;
-
-  if (!init_wgpu_(window))
-  {
-    std::fprintf(stderr, "Failed to initialize WebGPU\n");
-    glfwDestroyWindow(window);
-    glfwTerminate();
-    return 1;
-  }
-
-  glfwShowWindow(window);
-
-  // Style / font DPI scale (logical pixels). Do not fold devicePixelRatio into this on
-  // Emscripten+contrib.glfw3: DisplaySize is CSS pixels and FramebufferScale already
-  // carries DPR (rasterizer density). Multiplying FontScaleDpi by DPR made WASM text larger
-  // than native. (The physical-pixel canvas patch in imgui_impl_glfw only applies to
-  // -sUSE_GLFW=3 / EMSCRIPTEN_USE_EMBEDDED_GLFW3, not --use-port=contrib.glfw3.)
-#ifdef __EMSCRIPTEN__
-  main_scale = 1.0f;
-#else
-  {
-    float xscale = 1.0f, yscale = 1.0f;
-    glfwGetWindowContentScale(window, &xscale, &yscale);
-    main_scale = (xscale > yscale) ? xscale : yscale;
-  }
-  if (main_scale < 1.0f)
-    main_scale = 1.0f;
-#endif
-
-  IMGUI_CHECKVERSION();
-  ImGui::CreateContext();
-  ImGuiIO& io = ImGui::GetIO();
-  io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-  io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-  // Multi-viewport is not supported by imgui_impl_wgpu yet.
-#ifndef __EMSCRIPTEN__
-  io.ConfigDpiScaleFonts = true;
-#endif
-
-  ImGui::StyleColorsDark();
-  ImGuiStyle& style = ImGui::GetStyle();
-  style.ScaleAllSizes(main_scale);
-  style.FontScaleDpi = main_scale;
-
-  ImGui_ImplGlfw_InitForOther(window, true);
-#ifndef __EMSCRIPTEN__
-  // Window positions/sizes and viewer.ini live next to the exe (not the CWD).
-  static std::string          s_imgui_ini;
-  const std::filesystem::path exe_dir = exe_directory_(argc, argv);
-  if (!exe_dir.empty())
-  {
-    s_imgui_ini    = (exe_dir / "imgui.ini").string();
-    io.IniFilename = s_imgui_ini.c_str();
-  }
-#else
-  ImGui_ImplGlfw_InstallEmscriptenCallbacks(window, "#canvas");
-  io.IniFilename = nullptr;
-#endif
-
-  ImGui_ImplWGPU_InitInfo init_info;
-  init_info.Device             = g_device;
-  init_info.NumFramesInFlight  = 3;
-  init_info.RenderTargetFormat = g_surface_config.format;
-  init_info.DepthStencilFormat = WGPUTextureFormat_Undefined;
-  ImGui_ImplWGPU_Init(&init_info);
-
-  // Same typeface as WASM (DroidSans). Size is logical px; FontScaleDpi handles HiDPI.
-  constexpr float c_imgui_base_font_size_px = 12.0f;
-  ImFont*         font                      = nullptr;
-#ifdef __EMSCRIPTEN__
-  (void)argc;
-  (void)argv;
-  font = io.Fonts->AddFontFromFileTTF("/DroidSans.ttf", c_imgui_base_font_size_px);
-#else
-  std::vector<std::filesystem::path> font_candidates;
-  font_candidates.emplace_back("DroidSans.ttf");
-
-#if defined(_WIN32)
-  {
-    wchar_t module_path[MAX_PATH] = {};
-    DWORD   n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
-    if (n > 0 && n < MAX_PATH)
-      font_candidates.emplace_back(std::filesystem::path(module_path).parent_path() / "DroidSans.ttf");
-  }
-#endif
-  if (argc > 0 && argv[0] != nullptr)
-  {
-    try
-    {
-      std::filesystem::path exe_dir = std::filesystem::path(argv[0]).parent_path();
-      if (!exe_dir.empty())
-        font_candidates.emplace_back(exe_dir / "DroidSans.ttf");
-    }
-    catch (...)
-    {
-    }
-  }
-#ifdef EMGUI_FONT_DIR
-  font_candidates.emplace_back(std::filesystem::path(EMGUI_FONT_DIR) / "DroidSans.ttf");
-#endif
-  font_candidates.emplace_back("third_party/imgui/fonts/DroidSans.ttf");
-  font_candidates.emplace_back("../third_party/imgui/fonts/DroidSans.ttf");
-  font_candidates.emplace_back("../../third_party/imgui/fonts/DroidSans.ttf");
-
-  for (const auto& candidate : font_candidates)
-  {
-    try
-    {
-      if (!std::filesystem::exists(candidate))
-        continue;
-
-      font = io.Fonts->AddFontFromFileTTF(candidate.string().c_str(), c_imgui_base_font_size_px);
-      if (font)
-      {
-        std::fprintf(stderr, "Loaded UI font: %s\n", candidate.string().c_str());
-        break;
-      }
-    }
-    catch (...)
-    {
-    }
-  }
-#endif
-
-  if (!font)
-  {
-    // Prefer ImGui's embedded scalable sans over the classic ProggyClean bitmap font.
-    std::fprintf(stderr, "DroidSans.ttf not found; using ImGui default vector font\n");
-    font = io.Fonts->AddFontDefaultVector();
-  }
+  GLFWwindow* const window = platform::viewer_platform().window;
+  ImGuiIO&          io       = ImGui::GetIO();
 
   Renderer    renderer;
   std::string render_error;
-  if (!renderer.init(g_device, g_surface_config.format, render_error))
+  if (!renderer.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(g_surface_width), static_cast<uint32_t>(g_surface_height), render_error))
+  if (!renderer.resize_depth(static_cast<uint32_t>(platform::viewer_platform().surface_width), static_cast<uint32_t>(platform::viewer_platform().surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
     return 1;
@@ -321,7 +107,7 @@ int main(int argc, char** argv)
 
   View_aux    aux_view;
   std::string aux_error;
-  if (!aux_view.init(g_device, g_surface_config.format, aux_error))
+  if (!aux_view.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, aux_error))
   {
     std::fprintf(stderr, "Aux view init failed: %s\n", aux_error.c_str());
     return 1;
@@ -357,7 +143,7 @@ int main(int argc, char** argv)
   // The surface and the depth texture must always be resized together.
   auto resize_all = [&](int width, int height)
   {
-    resize_surface_(width, height);
+    platform::viewer_resize_surface(width, height);
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
@@ -404,10 +190,11 @@ int main(int argc, char** argv)
   };
 
 #ifndef __EMSCRIPTEN__
+  const std::filesystem::path exe_dir = platform::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
   {
-    Viewer_prefs prefs;
-    if (!viewer_prefs_path.empty() && load_viewer_prefs_(viewer_prefs_path, prefs))
+    view::Viewer_prefs prefs;
+    if (!viewer_prefs_path.empty() && view::load_viewer_prefs(viewer_prefs_path, prefs))
     {
       collide                        = prefs.collide;
       use_bsp_order                  = prefs.use_bsp_order;
@@ -467,11 +254,11 @@ int main(int argc, char** argv)
       continue;
     }
 
-    if (width != g_surface_width || height != g_surface_height)
+    if (width != platform::viewer_platform().surface_width || height != platform::viewer_platform().surface_height)
       resize_all(width, height);
 
     WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(g_surface, &surface_texture);
+    wgpuSurfaceGetCurrentTexture(platform::viewer_platform().surface, &surface_texture);
     if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
     {
       std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
@@ -611,7 +398,7 @@ int main(int argc, char** argv)
     const glm::vec3 position_before = camera.position;
     camera.update(io.DeltaTime, cam_input);
     if (mouse_captured && collide)
-      camera.position = slide_move_(tree, position_before, camera.position, c_camera_radius_m);
+      camera.position = view::slide_move_solid(tree, position_before, camera.position, view::Player_body::camera_radius_m);
 
     if (ImGui::BeginMainMenuBar())
     {
@@ -873,15 +660,15 @@ int main(int argc, char** argv)
         {
           const Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
           node_faces.push_back(face);
-          append_mesh_(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+          view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         }
         if (node.polygon_count <= 1)
         {
           if (node.polygon_count == 1)
-            append_mesh_(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
+            view::append_mesh(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
         }
         else
-          append_mesh_(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
+          view::append_mesh(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
       }
 
       if (annotate_cell)
@@ -889,13 +676,13 @@ int main(int argc, char** argv)
         const Bsp_layout_terminator& term = layout.terminators[static_cast<size_t>(cell_term)];
         std::vector<Bsp_path_step>   path;
         if (bsp_path_to_terminator(tree, term.parent, term.is_back, path))
-          append_mesh_(faces, solid_cell_overlay_mesh(tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
+          view::append_mesh(faces, solid_cell_overlay_mesh(tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
         const Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
-        append_mesh_(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
-        append_mesh_(outlines,
+        view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+        view::append_mesh(outlines,
                      face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
       }
       // AABB fill is Aux only: overlay cull is off, so from inside the box the front face covers the main view.
@@ -909,9 +696,9 @@ int main(int argc, char** argv)
     const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
     if (mesh_dirty || want_order != shown_order || want_highlight != shown_highlight)
     {
-      shown = want_order.empty() ? world : polygons_in_order_(tree, want_order);
+      shown = want_order.empty() ? world : view::polygons_in_bsp_order(tree, want_order);
       if (want_highlight >= 0)
-        tint_highlight_(tree, want_order, want_highlight, shown);
+        view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
       mesh = build_mesh(shown);
       renderer.set_mesh(mesh);
       shown_order     = std::move(want_order);
@@ -985,7 +772,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = g_surface_config.format;
+    view_desc.format                    = platform::viewer_platform().surface_config.format;
     view_desc.dimension                 = WGPUTextureViewDimension_2D;
     view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
     view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
@@ -994,7 +781,7 @@ int main(int argc, char** argv)
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(g_device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(platform::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -1033,9 +820,9 @@ int main(int argc, char** argv)
     {
       glm::vec3 player_center;
       glm::vec3 player_half;
-      player_aabb_(camera.position, player_center, player_half);
+      view::player_standing_aabb(camera.position, player_center, player_half);
       Mesh faces_aux = overlay_face_scene;
-      append_mesh_(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
     }
 
@@ -1091,12 +878,12 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(g_queue, 1, &cmd_buffer);
+    wgpuQueueSubmit(platform::viewer_platform().queue, 1, &cmd_buffer);
 
 #ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(g_surface);
+    wgpuSurfacePresent(platform::viewer_platform().surface);
 #if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(g_device);
+    wgpuDeviceTick(platform::viewer_platform().device);
 #endif
 #endif
 
@@ -1114,7 +901,7 @@ int main(int argc, char** argv)
 #ifndef __EMSCRIPTEN__
   if (!viewer_prefs_path.empty())
   {
-    Viewer_prefs prefs;
+    view::Viewer_prefs prefs;
     prefs.collide              = collide;
     prefs.use_bsp_order        = use_bsp_order;
     prefs.back_face_cull       = draw_opts.back_face_cull;
@@ -1147,509 +934,12 @@ int main(int argc, char** argv)
     prefs.color_solid_cell     = c_solid_cell_color;
     prefs.color_player_aabb    = c_player_aabb_color;
     prefs.color_frustum        = c_frustum_color;
-    save_viewer_prefs_(viewer_prefs_path, prefs);
+    view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif
 
   aux_view.shutdown();
   renderer.shutdown();
-  ImGui_ImplWGPU_Shutdown();
-  ImGui_ImplGlfw_Shutdown();
-  ImGui::DestroyContext();
-
-  wgpuSurfaceUnconfigure(g_surface);
-  wgpuSurfaceRelease(g_surface);
-  wgpuQueueRelease(g_queue);
-  wgpuDeviceRelease(g_device);
-  wgpuInstanceRelease(g_instance);
-
-  glfwDestroyWindow(window);
-  glfwTerminate();
+  platform::viewer_shutdown();
   return 0;
 }
-
-#ifndef __EMSCRIPTEN__
-#if defined(__linux__) || defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
-#define GLFW_HAS_X11_OR_WAYLAND 1
-#else
-#define GLFW_HAS_X11_OR_WAYLAND 0
-#endif
-#ifdef _WIN32
-#undef APIENTRY
-#ifndef GLFW_EXPOSE_NATIVE_WIN32
-#define GLFW_EXPOSE_NATIVE_WIN32
-#endif
-#elif defined(__APPLE__)
-#ifndef GLFW_EXPOSE_NATIVE_COCOA
-#define GLFW_EXPOSE_NATIVE_COCOA
-#endif
-#elif GLFW_HAS_X11_OR_WAYLAND
-#ifndef GLFW_EXPOSE_NATIVE_X11
-#define GLFW_EXPOSE_NATIVE_X11
-#endif
-#ifndef GLFW_EXPOSE_NATIVE_WAYLAND
-#if defined(__has_include) && __has_include(<wayland-client.h>)
-#define GLFW_EXPOSE_NATIVE_WAYLAND
-#endif
-#endif
-#endif
-#include <GLFW/glfw3native.h>
-#endif
-
-namespace
-{
-void glfw_error_callback_(int error, const char* description)
-{
-  std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
-}
-
-std::vector<Convex_polygon> polygons_in_order_(const Bsp_tree& tree, const std::vector<uint32_t>& order)
-{
-  std::vector<Convex_polygon> out;
-  out.reserve(order.size());
-  for (uint32_t index : order)
-    out.push_back(tree.polygons[index]);
-  return out;
-}
-
-void append_mesh_(Mesh& dst, const Mesh& src)
-{
-  const uint32_t base = static_cast<uint32_t>(dst.vertices.size());
-  dst.vertices.insert(dst.vertices.end(), src.vertices.begin(), src.vertices.end());
-  for (uint32_t index : src.triangle_indices)
-    dst.triangle_indices.push_back(base + index);
-  for (uint32_t index : src.edge_indices)
-    dst.edge_indices.push_back(base + index);
-}
-
-// Tint the polygons of `node` (strong yellow) and of everything below it (faint cyan). `shown[i]` is the polygon
-// tree.polygons[order[i]], so the owner lookup goes through `order`.
-void tint_highlight_(const Bsp_tree& tree, const std::vector<uint32_t>& order, int32_t node, std::vector<Convex_polygon>& shown)
-{
-  const std::vector<int32_t> owners  = bsp_polygon_owners(tree);
-  const std::vector<uint8_t> subtree = bsp_subtree_nodes(tree, node);
-  for (size_t i = 0; i < order.size() && i < shown.size(); ++i)
-    if (const int32_t owner = owners[order[i]]; owner == node)
-      shown[i].color = glm::mix(shown[i].color, glm::vec3(1.0f, 0.9f, 0.1f), 0.85f);
-    else if (owner >= 0 && subtree[static_cast<size_t>(owner)])
-      shown[i].color = glm::mix(shown[i].color, glm::vec3(0.2f, 0.85f, 1.0f), 0.45f);
-}
-
-// Move toward `wanted` one axis at a time, in steps of at most 10 cm. A step is dropped when the standing
-// box would overlap solid space, so the camera slides along walls and stops at stair risers the eyes clear.
-glm::vec3 slide_move_(const Bsp_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
-{
-  constexpr float c_slide_step_m = 0.10f;
-  glm::vec3       position       = from;
-  for (int axis = 0; axis < 3; ++axis)
-    if (const float delta = wanted[axis] - from[axis]; delta != 0.0f)
-    {
-      const int   steps = std::max(1, static_cast<int>(std::ceil(std::fabs(delta) / c_slide_step_m)));
-      const float step  = delta / static_cast<float>(steps);
-      for (int i = 0; i < steps; ++i)
-      {
-        glm::vec3 next = position;
-        next[axis] += step;
-        glm::vec3 center;
-        glm::vec3 half;
-        player_aabb_(next, center, half);
-        half.x = radius;
-        half.y = radius;
-        if (bsp_aabb_overlaps_solid(tree, center - half, center + half))
-          break;
-        else
-          position = next;
-      }
-    }
-  return position;
-}
-
-// Standing box around the eye: same XY as the wall probe, taller in Z, eyes near the top.
-void player_aabb_(const glm::vec3& eye, glm::vec3& center, glm::vec3& half)
-{
-  center   = eye;
-  center.z = eye.z + 0.5f * (c_player_above_eye_m - c_player_below_eye_m);
-  half     = glm::vec3(c_camera_radius_m, c_camera_radius_m, 0.5f * (c_player_below_eye_m + c_player_above_eye_m));
-}
-
-void resize_surface_(int width, int height)
-{
-  g_surface_config.width = g_surface_width = width;
-  g_surface_config.height = g_surface_height = height;
-  wgpuSurfaceConfigure(g_surface, &g_surface_config);
-}
-
-#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-WGPUAdapter request_adapter_(wgpu::Instance& instance)
-{
-  wgpu::Adapter               acquired_adapter;
-  wgpu::RequestAdapterOptions adapter_options;
-  auto on_request_adapter = [&](wgpu::RequestAdapterStatus status, wgpu::Adapter adapter, wgpu::StringView message)
-  {
-    if (status != wgpu::RequestAdapterStatus::Success)
-    {
-      std::printf("Failed to get an adapter: %s\n", message.data);
-      return;
-    }
-
-    acquired_adapter = std::move(adapter);
-  };
-
-  wgpu::Future wait_adapter_func{
-      instance.RequestAdapter(&adapter_options, wgpu::CallbackMode::WaitAnyOnly, on_request_adapter)};
-  wgpu::WaitStatus wait_status_adapter = instance.WaitAny(wait_adapter_func, UINT64_MAX);
-  IM_ASSERT(acquired_adapter != nullptr && wait_status_adapter == wgpu::WaitStatus::Success && "Error on Adapter request");
-  return acquired_adapter.MoveToCHandle();
-}
-
-WGPUDevice request_device_(wgpu::Instance& instance, wgpu::Adapter& adapter)
-{
-  wgpu::DeviceDescriptor device_desc;
-  device_desc.SetDeviceLostCallback(
-      wgpu::CallbackMode::AllowSpontaneous,
-      [](const wgpu::Device&, wgpu::DeviceLostReason type, wgpu::StringView msg)
-      {
-        std::fprintf(stderr, "%s error: %s\n", ImGui_ImplWGPU_GetDeviceLostReasonName((WGPUDeviceLostReason)type), msg.data);
-      });
-  device_desc.SetUncapturedErrorCallback(
-      [](const wgpu::Device&, wgpu::ErrorType type, wgpu::StringView msg)
-      { std::fprintf(stderr, "%s error: %s\n", ImGui_ImplWGPU_GetErrorTypeName((WGPUErrorType)type), msg.data); });
-
-  wgpu::Device acquired_device;
-  auto         on_request_device = [&](wgpu::RequestDeviceStatus status, wgpu::Device local_device, wgpu::StringView message)
-  {
-    if (status != wgpu::RequestDeviceStatus::Success)
-    {
-      std::printf("Failed to get a device: %s\n", message.data);
-      return;
-    }
-
-    acquired_device = std::move(local_device);
-  };
-
-  wgpu::Future     wait_device_func{adapter.RequestDevice(&device_desc, wgpu::CallbackMode::WaitAnyOnly, on_request_device)};
-  wgpu::WaitStatus wait_status_device = instance.WaitAny(wait_device_func, UINT64_MAX);
-  IM_ASSERT(acquired_device != nullptr && wait_status_device == wgpu::WaitStatus::Success && "Error on Device request");
-  return acquired_device.MoveToCHandle();
-}
-#elif defined(IMGUI_IMPL_WEBGPU_BACKEND_WGPU)
-void handle_request_adapter_(WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* userdata1,
-                             void* /*userdata2*/)
-{
-  if (status == WGPURequestAdapterStatus_Success)
-    *static_cast<WGPUAdapter*>(userdata1) = adapter;
-  else
-    std::printf("Request_adapter status=%#.8x message=%.*s\n", status, (int)message.length, message.data);
-}
-
-void handle_request_device_(WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* userdata1,
-                            void* /*userdata2*/)
-{
-  if (status == WGPURequestDeviceStatus_Success)
-    *static_cast<WGPUDevice*>(userdata1) = device;
-  else
-    std::printf("Request_device status=%#.8x message=%.*s\n", status, (int)message.length, message.data);
-}
-
-// wgpu-native v24: WaitAny is unimplemented; drive async ops via ProcessEvents.
-WGPUAdapter request_adapter_(WGPUInstance& instance)
-{
-  WGPURequestAdapterOptions      adapter_options = {};
-  WGPUAdapter                    local_adapter   = nullptr;
-  WGPURequestAdapterCallbackInfo adapter_cb      = {};
-  adapter_cb.mode                                = WGPUCallbackMode_AllowProcessEvents;
-  adapter_cb.callback                            = handle_request_adapter_;
-  adapter_cb.userdata1                           = &local_adapter;
-
-  wgpuInstanceRequestAdapter(instance, &adapter_options, adapter_cb);
-  while (!local_adapter)
-    wgpuInstanceProcessEvents(instance);
-  return local_adapter;
-}
-
-WGPUDevice request_device_(WGPUInstance& instance, WGPUAdapter& adapter)
-{
-  WGPUDevice                    local_device = nullptr;
-  WGPURequestDeviceCallbackInfo device_cb    = {};
-  device_cb.mode                             = WGPUCallbackMode_AllowProcessEvents;
-  device_cb.callback                         = handle_request_device_;
-  device_cb.userdata1                        = &local_device;
-  wgpuAdapterRequestDevice(adapter, nullptr, device_cb);
-  while (!local_device)
-    wgpuInstanceProcessEvents(instance);
-  return local_device;
-}
-#endif
-
-bool init_wgpu_(GLFWwindow* window)
-{
-  WGPUTextureFormat preferred_fmt = WGPUTextureFormat_Undefined;
-
-#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-  // Dawn / emdawnwebgpu (webgpu-headers with InstanceCapabilities).
-  wgpu::InstanceDescriptor instance_desc        = {};
-  instance_desc.capabilities.timedWaitAnyEnable = true;
-  wgpu::Instance instance                       = wgpu::CreateInstance(&instance_desc);
-
-  wgpu::Adapter adapter = request_adapter_(instance);
-  ImGui_ImplWGPU_DebugPrintAdapterInfo(adapter.Get());
-  g_device = request_device_(instance, adapter);
-
-#ifdef __EMSCRIPTEN__
-  wgpu::EmscriptenSurfaceSourceCanvasHTMLSelector canvas_desc = {};
-  canvas_desc.selector                                        = "#canvas";
-  wgpu::SurfaceDescriptor surface_desc                        = {};
-  surface_desc.nextInChain                                    = &canvas_desc;
-  g_surface                                                   = instance.CreateSurface(&surface_desc).MoveToCHandle();
-#else
-  g_surface = create_wgpu_surface_(instance.Get(), window);
-#endif
-  if (!g_surface)
-    return false;
-
-  g_instance = instance.MoveToCHandle();
-
-  WGPUSurfaceCapabilities surface_capabilities = {};
-  wgpuSurfaceGetCapabilities(g_surface, adapter.Get(), &surface_capabilities);
-  preferred_fmt = surface_capabilities.formats[0];
-
-#elif defined(IMGUI_IMPL_WEBGPU_BACKEND_WGPU)
-  (void)window;
-  // Default instance (wgpu-native: no timed WaitAny).
-  g_instance = wgpuCreateInstance(nullptr);
-
-  wgpuSetLogCallback([](WGPULogLevel level, WGPUStringView msg, void*)
-                     { std::fprintf(stderr, "%s: %.*s\n", ImGui_ImplWGPU_GetLogLevelName(level), (int)msg.length, msg.data); },
-                     nullptr);
-  wgpuSetLogLevel(WGPULogLevel_Warn);
-
-  WGPUAdapter adapter = request_adapter_(g_instance);
-  ImGui_ImplWGPU_DebugPrintAdapterInfo(adapter);
-  g_device = request_device_(g_instance, adapter);
-
-  g_surface = create_wgpu_surface_(g_instance, window);
-  if (!g_surface)
-    return false;
-
-  WGPUSurfaceCapabilities surface_capabilities = {};
-  wgpuSurfaceGetCapabilities(g_surface, adapter, &surface_capabilities);
-  preferred_fmt = surface_capabilities.formats[0];
-#endif
-
-  g_surface_config.presentMode = WGPUPresentMode_Fifo;
-  g_surface_config.alphaMode   = WGPUCompositeAlphaMode_Auto;
-  g_surface_config.usage       = WGPUTextureUsage_RenderAttachment;
-  g_surface_config.width       = static_cast<uint32_t>(g_surface_width);
-  g_surface_config.height      = static_cast<uint32_t>(g_surface_height);
-  g_surface_config.device      = g_device;
-  g_surface_config.format      = preferred_fmt;
-
-  wgpuSurfaceConfigure(g_surface, &g_surface_config);
-  g_queue = wgpuDeviceGetQueue(g_device);
-  return true;
-}
-
-#ifndef __EMSCRIPTEN__
-WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window)
-{
-  ImGui_ImplWGPU_CreateSurfaceInfo create_info = {};
-  create_info.Instance                         = instance;
-#if defined(GLFW_EXPOSE_NATIVE_COCOA)
-  create_info.System    = "cocoa";
-  create_info.RawWindow = (void*)glfwGetCocoaWindow(window);
-  return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
-#elif defined(GLFW_EXPOSE_NATIVE_WAYLAND)
-  if (glfwGetPlatform() == GLFW_PLATFORM_WAYLAND)
-  {
-    create_info.System     = "wayland";
-    create_info.RawDisplay = (void*)glfwGetWaylandDisplay();
-    create_info.RawSurface = (void*)glfwGetWaylandWindow(window);
-    return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
-  }
-
-#elif defined(GLFW_EXPOSE_NATIVE_X11)
-  if (glfwGetPlatform() == GLFW_PLATFORM_X11)
-  {
-    create_info.System     = "x11";
-    create_info.RawWindow  = (void*)glfwGetX11Window(window);
-    create_info.RawDisplay = (void*)glfwGetX11Display();
-    return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
-  }
-
-#elif defined(GLFW_EXPOSE_NATIVE_WIN32)
-  create_info.System      = "win32";
-  create_info.RawWindow   = (void*)glfwGetWin32Window(window);
-  create_info.RawInstance = (void*)::GetModuleHandle(nullptr);
-  return ImGui_ImplWGPU_CreateWGPUSurfaceHelper(&create_info);
-#else
-#error "Unsupported WebGPU native platform!"
-#endif
-  return nullptr;
-}
-
-std::filesystem::path exe_directory_(int argc, char** argv)
-{
-  try
-  {
-#if defined(_WIN32)
-    wchar_t     module_path[MAX_PATH] = {};
-    const DWORD n                     = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
-    if (n > 0 && n < MAX_PATH)
-      return std::filesystem::path(module_path).parent_path();
-
-#endif
-    if (argc > 0 && argv[0] != nullptr)
-    {
-      const std::filesystem::path path_exe_dir = std::filesystem::path(argv[0]).parent_path();
-      if (!path_exe_dir.empty())
-        return path_exe_dir;
-    }
-  }
-  catch (...)
-  {
-  }
-  return {};
-}
-
-bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
-{
-  FILE* f = nullptr;
-#if defined(_MSC_VER)
-  if (fopen_s(&f, path.string().c_str(), "rb") != 0 || f == nullptr)
-    return false;
-
-#else
-  f = std::fopen(path.string().c_str(), "rb");
-  if (f == nullptr)
-    return false;
-
-#endif
-  char line[256];
-  while (std::fgets(line, static_cast<int>(sizeof(line)), f) != nullptr)
-  {
-    int   i = 0;
-    float v = 0.0f;
-    float r = 0.0f;
-    float g = 0.0f;
-    float b = 0.0f;
-    if (std::sscanf(line, "collide=%d", &i) == 1)
-      prefs.collide = i != 0;
-    else if (std::sscanf(line, "use_bsp_order=%d", &i) == 1)
-      prefs.use_bsp_order = i != 0;
-    else if (std::sscanf(line, "back_face_cull=%d", &i) == 1)
-      prefs.back_face_cull = i != 0;
-    else if (std::sscanf(line, "edges=%d", &i) == 1)
-      prefs.edges = i != 0;
-    else if (std::sscanf(line, "lighting=%d", &i) == 1)
-      prefs.lighting = i != 0;
-    else if (std::sscanf(line, "depth_test=%d", &i) == 1)
-      prefs.depth_test = i != 0;
-    else if (std::sscanf(line, "grid=%d", &i) == 1)
-      prefs.grid = i != 0;
-    else if (std::sscanf(line, "tree_open=%d", &i) == 1)
-      prefs.tree_open = i != 0;
-    else if (std::sscanf(line, "aux_open=%d", &i) == 1)
-      prefs.aux_open = i != 0;
-    else if (std::sscanf(line, "aux_show_frustum=%d", &i) == 1)
-      prefs.aux_show_frustum = i != 0;
-    else if (std::sscanf(line, "aux_show_frustum_wireframe=%d", &i) == 1)
-      prefs.aux_show_frustum_wireframe = i != 0;
-    else if (std::sscanf(line, "aux_show_frustum_fill=%d", &i) == 1)
-      prefs.aux_show_frustum_fill = i != 0;
-    else if (std::sscanf(line, "aux_frustum_alpha=%f", &v) == 1)
-      prefs.aux_frustum_alpha = std::clamp(v, 0.02f, 1.00f);
-    else if (std::sscanf(line, "aux_follow_player=%d", &i) == 1)
-      prefs.aux_follow_player = i != 0;
-    else if (std::sscanf(line, "aux_back_face_cull=%d", &i) == 1)
-      prefs.aux_back_face_cull = i != 0;
-    else if (std::sscanf(line, "annotate_solid_faces=%d", &i) == 1)
-      prefs.annotate_solid_faces = i != 0;
-    else if (std::sscanf(line, "annotate_solid_cell=%d", &i) == 1)
-      prefs.annotate_solid_cell = i != 0;
-    else if (std::sscanf(line, "light_radius_m=%f", &v) == 1)
-      prefs.light_radius_m = v;
-    else if (std::sscanf(line, "light_intensity=%f", &v) == 1)
-      prefs.light_intensity = v;
-    else if (std::sscanf(line, "ambient=%f", &v) == 1)
-      prefs.ambient = v;
-    else if (std::sscanf(line, "grid_spacing_m=%f", &v) == 1)
-      prefs.grid_spacing_m = v;
-    else if (std::sscanf(line, "move_speed_mps=%f", &v) == 1)
-      prefs.move_speed_mps = v;
-    else if (std::sscanf(line, "clear_r=%f", &v) == 1)
-      prefs.clear_r = v;
-    else if (std::sscanf(line, "clear_g=%f", &v) == 1)
-      prefs.clear_g = v;
-    else if (std::sscanf(line, "clear_b=%f", &v) == 1)
-      prefs.clear_b = v;
-    else if (std::sscanf(line, "colors_open=%d", &i) == 1)
-      prefs.colors_open = i != 0;
-    else if (std::sscanf(line, "color_plane=%f,%f,%f", &r, &g, &b) == 3)
-      prefs.color_plane = glm::vec3(r, g, b);
-    else if (std::sscanf(line, "color_face=%f,%f,%f", &r, &g, &b) == 3)
-      prefs.color_face = glm::vec3(r, g, b);
-    else if (std::sscanf(line, "color_outline=%f,%f,%f", &r, &g, &b) == 3)
-      prefs.color_outline = glm::vec3(r, g, b);
-    else if (std::sscanf(line, "color_solid_cell=%f,%f,%f", &r, &g, &b) == 3)
-      prefs.color_solid_cell = glm::vec3(r, g, b);
-    else if (std::sscanf(line, "color_player_aabb=%f,%f,%f", &r, &g, &b) == 3)
-      prefs.color_player_aabb = glm::vec3(r, g, b);
-    else if (std::sscanf(line, "color_frustum=%f,%f,%f", &r, &g, &b) == 3)
-      prefs.color_frustum = glm::vec3(r, g, b);
-  }
-  std::fclose(f);
-  return true;
-}
-
-bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& prefs)
-{
-  FILE* f = nullptr;
-#if defined(_MSC_VER)
-  if (fopen_s(&f, path.string().c_str(), "wb") != 0 || f == nullptr)
-    return false;
-
-#else
-  f = std::fopen(path.string().c_str(), "wb");
-  if (f == nullptr)
-    return false;
-
-#endif
-  std::fprintf(f, "collide=%d\n", prefs.collide ? 1 : 0);
-  std::fprintf(f, "use_bsp_order=%d\n", prefs.use_bsp_order ? 1 : 0);
-  std::fprintf(f, "back_face_cull=%d\n", prefs.back_face_cull ? 1 : 0);
-  std::fprintf(f, "edges=%d\n", prefs.edges ? 1 : 0);
-  std::fprintf(f, "lighting=%d\n", prefs.lighting ? 1 : 0);
-  std::fprintf(f, "depth_test=%d\n", prefs.depth_test ? 1 : 0);
-  std::fprintf(f, "grid=%d\n", prefs.grid ? 1 : 0);
-  std::fprintf(f, "tree_open=%d\n", prefs.tree_open ? 1 : 0);
-  std::fprintf(f, "aux_open=%d\n", prefs.aux_open ? 1 : 0);
-  std::fprintf(f, "aux_show_frustum=%d\n", prefs.aux_show_frustum ? 1 : 0);
-  std::fprintf(f, "aux_show_frustum_wireframe=%d\n", prefs.aux_show_frustum_wireframe ? 1 : 0);
-  std::fprintf(f, "aux_show_frustum_fill=%d\n", prefs.aux_show_frustum_fill ? 1 : 0);
-  std::fprintf(f, "aux_frustum_alpha=%.6f\n", prefs.aux_frustum_alpha);
-  std::fprintf(f, "aux_follow_player=%d\n", prefs.aux_follow_player ? 1 : 0);
-  std::fprintf(f, "aux_back_face_cull=%d\n", prefs.aux_back_face_cull ? 1 : 0);
-  std::fprintf(f, "annotate_solid_faces=%d\n", prefs.annotate_solid_faces ? 1 : 0);
-  std::fprintf(f, "annotate_solid_cell=%d\n", prefs.annotate_solid_cell ? 1 : 0);
-  std::fprintf(f, "light_radius_m=%.6f\n", prefs.light_radius_m);
-  std::fprintf(f, "light_intensity=%.6f\n", prefs.light_intensity);
-  std::fprintf(f, "ambient=%.6f\n", prefs.ambient);
-  std::fprintf(f, "grid_spacing_m=%.6f\n", prefs.grid_spacing_m);
-  std::fprintf(f, "move_speed_mps=%.6f\n", prefs.move_speed_mps);
-  std::fprintf(f, "clear_r=%.6f\n", prefs.clear_r);
-  std::fprintf(f, "clear_g=%.6f\n", prefs.clear_g);
-  std::fprintf(f, "clear_b=%.6f\n", prefs.clear_b);
-  std::fprintf(f, "colors_open=%d\n", prefs.colors_open ? 1 : 0);
-  std::fprintf(f, "color_plane=%.6f,%.6f,%.6f\n", prefs.color_plane.x, prefs.color_plane.y, prefs.color_plane.z);
-  std::fprintf(f, "color_face=%.6f,%.6f,%.6f\n", prefs.color_face.x, prefs.color_face.y, prefs.color_face.z);
-  std::fprintf(f, "color_outline=%.6f,%.6f,%.6f\n", prefs.color_outline.x, prefs.color_outline.y, prefs.color_outline.z);
-  std::fprintf(f, "color_solid_cell=%.6f,%.6f,%.6f\n", prefs.color_solid_cell.x, prefs.color_solid_cell.y,
-               prefs.color_solid_cell.z);
-  std::fprintf(f, "color_player_aabb=%.6f,%.6f,%.6f\n", prefs.color_player_aabb.x, prefs.color_player_aabb.y,
-               prefs.color_player_aabb.z);
-  std::fprintf(f, "color_frustum=%.6f,%.6f,%.6f\n", prefs.color_frustum.x, prefs.color_frustum.y, prefs.color_frustum.z);
-  std::fclose(f);
-  return true;
-}
-#endif
-} // namespace

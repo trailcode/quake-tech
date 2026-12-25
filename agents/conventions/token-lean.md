@@ -41,6 +41,8 @@ Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.t
 | [src/doc/architecture.md](../../src/doc/architecture.md)         | Cross-cutting pipeline / module map (`arch`) |
 | [src/doc/view_aux.md](../../src/doc/view_aux.md)                 | Aux Earth view pane (`view_aux`)             |
 | [src/doc/main.md](../../src/doc/main.md)                         | `main.cpp` (newest tutorial)                 |
+| [quake-tech-lib/include/platform/wgpu_app.h](../../quake-tech-lib/include/platform/wgpu_app.h) | Viewer GLFW/WebGPU/ImGui bootstrap |
+| [quake-tech-lib/include/view/viewer_glue.h](../../quake-tech-lib/include/view/viewer_glue.h) | Shared viewer glue (`main.cpp`)   |
 | [src/doc/renderer.md](../../src/doc/renderer.md)                 | `renderer.*` (newest tutorial)               |
 | [src/doc/bsp_compile_node.md](../../src/doc/bsp_compile_node.md) | `bsp_compile_node.*` (tutorial 04)           |
 | [src/doc/query_leaf.md](../../src/doc/query_leaf.md)             | `bsp/query_leaf` (runtime; lib from 07)      |

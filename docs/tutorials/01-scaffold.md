@@ -41,7 +41,7 @@ If `cmake` does not list `Visual Studio 18 2026`, update CMake or fix the VS ins
 
 ```
 CMakeLists.txt                          the only CMake file (native and Emscripten)
-tuts/01_scaffold/main.cpp               platform + frame loop (no BSP logic ever goes here)
+tuts/01_scaffold/main.cpp               lesson glue + frame body (platform in quake-tech-lib `platform/wgpu_app.h`)
 tuts/01_scaffold/renderer.*             triangle pipeline: the toolchain smoke test
 tuts/01_scaffold/tests/                 Google Test, native only
 third_party/                            imgui (vendored), glm, stb

@@ -4,9 +4,8 @@ App entry. Owns the platform and frame loop. The application `src/main.cpp` gene
 
 ## Responsibilities
 
-- GLFW init, maximized window on the primary monitor (no client API), HiDPI scale.
-- WebGPU init (`init_wgpu_`): instance, adapter, device, surface, queue; `WGPU` (wgpu-native) or `DAWN` / emdawnwebgpu depending on the `IMGUI_IMPL_WEBGPU_BACKEND_*` define.
-- Dear ImGui (docking enabled) with the GLFW and WebGPU backends; DroidSans loaded from the exe dir, `EMGUI_FONT_DIR`, or the preloaded `/DroidSans.ttf` on WASM, falling back to ImGui's vector font.
+- GLFW, WebGPU, and Dear ImGui bootstrap: `platform::viewer_startup` / `viewer_shutdown` and per-frame `viewer_frame_begin` ([platform/wgpu_app.h](../../quake-tech-lib/include/platform/wgpu_app.h)). Lesson 01 `main.cpp` is the first place that calls these APIs.
+- Shared viewer helpers (standing AABB, slide move, mesh tint, `viewer.ini` prefs): [view/viewer_glue.h](../../quake-tech-lib/include/view/viewer_glue.h). Leaf-tree skeleton for the BSP tree window (lesson 07+): [view/leaf_skeleton.h](../../quake-tech-lib/include/view/leaf_skeleton.h).
 - One `Renderer` ([renderer.md](renderer.md)) and, from lesson 04, a `View_aux` offscreen target ([view_aux.md](view_aux.md)); per-frame: poll, resize surface, ImGui frame, aux pass then offscreen scene pass (`Uniform_bank::Aux` / `Scene`), `Renderer::resolve_scene` onto the swapchain (optional **SSAO**), ImGui draw data, submit, present. The **SSAO** checkbox (default on) shows **SSAO radius (m)**, **SSAO bias (m)**, and **SSAO strength**; native `viewer.ini` stores `ssao`, `ssao_radius_m`, `ssao_bias_m`, and `ssao_strength`. **Aux view** **Hidden leaves** (default off, from lesson 07) fills leaves the main camera is not drawing in one color (default transparent blue) with an **Alpha** slider; **Hidden leaf outlines** (default off) draws screen-space edges (default 2 px) with a separate color. That pane stores `aux_show_hidden_leaves`, `aux_hidden_leaf_alpha`, `aux_hidden_leaf_color`, `aux_show_hidden_leaf_outlines`, `aux_hidden_leaf_outline_color`, and `aux_hidden_leaf_outline_px`. Near and far planes follow the world AABB.
 
 ## Invariants
@@ -18,6 +17,6 @@ App entry. Owns the platform and frame loop. The application `src/main.cpp` gene
 
 ## Extending
 
-New app behavior (camera, world draw, panels) goes in `src/` modules called from the loop. Tutorial snapshots keep glue in their own `main.cpp`.
+New app behavior (camera, world draw, panels) goes in `src/` modules called from the loop. Platform and cross-lesson viewer glue live in quake-tech-lib; tutorial snapshots keep per-lesson wiring in their own `main.cpp`.
 
 UI panes (lessons 02+): **Camera** (position, mode, fly speed, field of view, look sensitivity, collide with walls, orbit pivot, key help), **Render** (culling, wireframe, headlamp, grid, SSAO in the app, space sky, clear color), and **World** (stats, trees, portals, PVS, save/load) are separate ImGui windows, toggled from the View menu with the BSP tree, Aux view, and Annotation colors. Free-mouse drags draw an orbit or pan glyph through `ui_nav_cursor`. Each pass starts with `Renderer::draw_sky` ([render_sky.md](render_sky.md)). **Annotation colors** also holds frustum fill, wireframe, and alpha, plus the portal screen-door opacity, cell size, and pattern (`Renderer::door_options`).
