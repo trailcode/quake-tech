@@ -1,6 +1,7 @@
 // Template implementations for earth_nav.h (included only from that header).
 
 #include "imgui.h"
+#include <ui/nav_cursor.h> // lesson 02
 
 #include <GLFW/glfw3.h>
 
@@ -8,9 +9,34 @@
 
 namespace ui
 {
+namespace
+{
 
 template <typename CameraT>
-void earth_nav_after_imgui(Earth_nav_state& state, CameraT& camera, GLFWwindow* window, const glm::mat4& view_proj,
+glm::mat4 earth_nav_view_proj_(const CameraT& camera, float aspect)
+{
+  return camera.projection(aspect) * camera.view();
+}
+
+template <typename CameraT>
+glm::vec3 earth_nav_zoom_pivot_(Earth_nav_state& state, CameraT& camera, float aspect, float mouse_x, float mouse_y,
+                               const Earth_pivot_pick_fn& pick_pivot)
+{
+  glm::vec3 hit;
+  const glm::mat4 vp = earth_nav_view_proj_(camera, aspect);
+  if (pick_pivot && pick_pivot(vp, mouse_x, mouse_y, hit))
+  {
+    state.orbit_pivot = hit;
+    return hit;
+  }
+
+  return state.orbit_pivot;
+}
+
+} // namespace
+
+template <typename CameraT>
+void earth_nav_after_imgui(Earth_nav_state& state, CameraT& camera, GLFWwindow* window, float aspect,
                            bool& mouse_captured, double& last_cursor_x, double& last_cursor_y,
                            const Earth_pivot_pick_fn& pick_pivot)
 {
@@ -38,7 +64,8 @@ void earth_nav_after_imgui(Earth_nav_state& state, CameraT& camera, GLFWwindow* 
     state.orbit_lmb_moved  = false;
     state.orbit_last_mouse = io.MousePos;
     glm::vec3 hit;
-    if (pick_pivot && pick_pivot(view_proj, io.MousePos.x, io.MousePos.y, hit))
+    const glm::mat4 vp = earth_nav_view_proj_(camera, aspect);
+    if (pick_pivot && pick_pivot(vp, io.MousePos.x, io.MousePos.y, hit))
       state.orbit_pivot = hit;
   }
 
@@ -76,19 +103,52 @@ void earth_nav_after_imgui(Earth_nav_state& state, CameraT& camera, GLFWwindow* 
     state.orbit_rmb_down = false;
 
   if (io.MouseWheel != 0.0f)
-    camera.zoom_toward(state.orbit_pivot, std::exp(-io.MouseWheel * 0.15f));
+  {
+    const glm::vec3 pivot =
+        earth_nav_zoom_pivot_(state, camera, aspect, io.MousePos.x, io.MousePos.y, pick_pivot);
+    camera.zoom_toward(pivot, std::exp(-io.MouseWheel * 0.15f));
+  }
 }
 
 template <typename CameraT>
-void earth_nav_keyboard_zoom(const Earth_nav_state& state, CameraT& camera, const ImGuiIO& io, bool mouse_captured,
-                             bool key_w, bool key_s)
+void earth_nav_keyboard_zoom(Earth_nav_state& state, CameraT& camera, const ImGuiIO& io, float aspect,
+                             bool mouse_captured, bool key_w, bool key_s, const Earth_pivot_pick_fn& pick_pivot)
 {
   if (mouse_captured || io.WantCaptureMouse || io.WantTextInput)
     return;
 
   const float zoom_dir = (key_w ? 1.0f : 0.0f) - (key_s ? 1.0f : 0.0f);
-  if (zoom_dir != 0.0f)
-    camera.zoom_toward(state.orbit_pivot, std::exp(-zoom_dir * 1.5f * io.DeltaTime));
+  if (zoom_dir == 0.0f)
+    return;
+
+  const glm::vec3 pivot = earth_nav_zoom_pivot_(state, camera, aspect, io.MousePos.x, io.MousePos.y, pick_pivot);
+  camera.zoom_toward(pivot, std::exp(-zoom_dir * 1.5f * io.DeltaTime));
+}
+
+template <typename CameraT>
+void earth_nav_draw_feedback(const Earth_nav_state& state, const CameraT& camera, float aspect, bool mouse_captured)
+{
+  Nav_cursor_kind nav_kind = Nav_cursor_kind::None;
+  if (!mouse_captured && state.orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+    nav_kind = Nav_cursor_kind::Orbit;
+  else if (!mouse_captured && state.orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+    nav_kind = Nav_cursor_kind::Pan;
+  if (nav_kind == Nav_cursor_kind::None)
+    return;
+
+  ImGuiIO& io = ImGui::GetIO();
+  if (nav_kind == Nav_cursor_kind::Orbit)
+  {
+    const glm::mat4 view_proj  = earth_nav_view_proj_(camera, aspect);
+    const glm::vec4 pivot_clip = view_proj * glm::vec4(state.orbit_pivot, 1.0f);
+    if (pivot_clip.w > 1.0e-4f)
+    {
+      const float inv_w = 1.0f / pivot_clip.w;
+      draw_pivot_marker(ImVec2((pivot_clip.x * inv_w * 0.5f + 0.5f) * io.DisplaySize.x,
+                               (0.5f - pivot_clip.y * inv_w * 0.5f) * io.DisplaySize.y));
+    }
+  }
+  draw_nav_cursor(nav_kind, io.MousePos);
 }
 
 } // namespace ui

@@ -352,32 +352,13 @@ int main(int argc, char** argv)
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
-    ui::earth_nav_after_imgui(earth, camera, window, view_proj_input, mouse_captured, last_cursor_x, last_cursor_y,
+    ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                               earth_pick_pivot);
     if (!io.WantTextInput)
-      ui::earth_nav_keyboard_zoom(earth, camera, io, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S));
+      ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
     camera.update(io.DeltaTime, cam_input);
 
-    // Earth navigation feedback: an orbit ring while the left button drags, a pan cross for the right button, and a
-    // marker where the orbit pivot lands on screen. The OS cursor is hidden while a glyph shows.
-    {
-      Nav_cursor_kind nav_kind = Nav_cursor_kind::None;
-      if (!mouse_captured && earth.orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
-        nav_kind = Nav_cursor_kind::Orbit;
-      else if (!mouse_captured && earth.orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
-        nav_kind = Nav_cursor_kind::Pan;
-      if (nav_kind != Nav_cursor_kind::None)
-      {
-        const glm::vec4 pivot_clip = view_proj_input * glm::vec4(earth.orbit_pivot, 1.0f);
-        if (pivot_clip.w > 1.0e-4f)
-        {
-          const float inv_w = 1.0f / pivot_clip.w;
-          draw_pivot_marker(ImVec2((pivot_clip.x * inv_w * 0.5f + 0.5f) * io.DisplaySize.x,
-                                   (0.5f - pivot_clip.y * inv_w * 0.5f) * io.DisplaySize.y));
-        }
-        draw_nav_cursor(nav_kind, io.MousePos);
-      }
-    }
+    ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
     {
