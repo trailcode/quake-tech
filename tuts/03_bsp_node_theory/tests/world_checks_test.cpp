@@ -1,4 +1,4 @@
-#include "world_test.h"
+#include <world/test.h> // lesson 02
 
 #include <geom/mesh.h> // lesson 02
 

@@ -61,7 +61,7 @@ The node tree sorts polygons but still visits the whole level. To make frame tim
   - It matches the input rule: empty is always in front of a face, solid behind
 - **Why thickness matters:**
   - If a wall is a single polygon with empty on both sides, the back is not solid and portals/LOS cannot tell a doorway from a wall sheet
-  - Thick walls and closed solids fix that (see the test world in `world_test`)
+  - Thick walls and closed solids fix that (see the test world in `<world/test.h>`)
 - **PVS:**
   - A per-leaf bit set: bit *j* says leaf *j* can possibly be seen from leaf *i*
   - Computed offline (lessons 07-10)

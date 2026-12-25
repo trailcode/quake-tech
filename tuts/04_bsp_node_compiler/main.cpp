@@ -22,7 +22,7 @@
 
 #include "ui_bsp_tree.h"
 #include "view_aux.h"
-#include "world_test.h"
+#include <world/test.h> // lesson 02
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
@@ -114,8 +114,7 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // Hardcoded test world (see world_test.h), compiled into a solid node BSP tree. The mesh holds either the
-  // world as written or the tree's polygons in back-to-front order for the current eye position.
+  // `build_test_world()` from lesson 02 (<world/test.h>). Compiled into a solid node BSP tree; mesh is the world or polygons in painter's order.
   const std::vector<Convex_polygon> world = build_test_world();
   Bsp_options                       bsp_options;
   Bsp_tree                          tree  = compile_bsp_node(world, bsp_options);

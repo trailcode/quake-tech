@@ -2,7 +2,7 @@
 
 #include "bsp_compile_leaf.h"
 #include "render_world.h"
-#include "world_test.h"
+#include <world/test.h> // lesson 02
 
 #include <gtest/gtest.h>
 

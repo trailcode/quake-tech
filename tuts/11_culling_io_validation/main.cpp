@@ -193,8 +193,7 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // Hardcoded test world (see world_test.h), compiled twice from the same polygons: the solid node tree (lesson 04,
-  // the oracle and the painter's order) and the solid leaf tree (lesson 06), drawn through a placeholder PVS.
+  // `build_four_room_hub_world()` from lesson 09 (<world/test.h>). Node tree (lesson 04) and leaf tree (lesson 06); placeholder PVS.
   std::vector<Convex_polygon> world = build_four_room_hub_world();
   Bsp_options                 bsp_options;
   Bsp_tree                    tree = compile_bsp_node(world, bsp_options);

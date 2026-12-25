@@ -27,7 +27,7 @@
 
 #include <ui/bsp_tree.h> // lesson 04
 #include "view_aux.h"
-#include "world_test.h"
+#include <world/test.h> // lesson 02
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
@@ -178,8 +178,7 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // Hardcoded test world (see world_test.h), compiled twice from the same polygons: the solid node tree (lesson 04,
-  // the oracle and the painter's order) and the solid leaf tree (lesson 06), drawn through a placeholder PVS.
+  // `build_test_world()` from lesson 02 (<world/test.h>). Node tree (lesson 04) and leaf tree (lesson 06); placeholder PVS.
   const std::vector<Convex_polygon> world = build_test_world();
   Bsp_options                       bsp_options;
   Bsp_tree                          tree = compile_bsp_node(world, bsp_options);

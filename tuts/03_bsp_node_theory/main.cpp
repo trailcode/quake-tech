@@ -13,7 +13,9 @@
 #include <platform/wgpu_app.h>
 #include <view/viewer_glue.h>
 
-#include "world_test.h"
+#include <world/test.h> // lesson 02
+
+#include "partition_view.h"
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
@@ -54,27 +56,6 @@
 #include <windows.h>
 #endif
 
-namespace
-{
-
-// Debug split view settings (edited from the ImGui panel).
-struct Split_settings
-{
-  bool  enabled           = true;
-  bool  use_polygon_plane = false; // true: plane of world polygon `polygon_index`; false: axis-aligned plane
-  int   polygon_index     = 0;
-  int   axis              = 0;     // 0 = X, 1 = Y, 2 = Z
-  float offset            = 3.0f;  // meters along the axis
-  bool  flip              = false; // swap front and back
-};
-
-Plane                       split_plane_(const Split_settings& settings, const std::vector<Convex_polygon>& world);
-std::vector<Convex_polygon> build_shown_polygons_(const Split_settings& settings, const std::vector<Convex_polygon>& world,
-                                                  Polygon_partition& partition_out);
-#ifndef __EMSCRIPTEN__
-#endif
-} // namespace
-
 int main(int argc, char** argv)
 {
   if (!platform::viewer_startup(argc, argv, "pvs"))
@@ -97,11 +78,11 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // Hardcoded test world (see world_test.h). The split view re-uploads a partitioned, tinted copy when its settings change.
+  // `build_test_world()` from lesson 02 (<world/test.h>). Split view re-uploads a partitioned, tinted copy when settings change.
   const std::vector<Convex_polygon> world = build_test_world();
   Split_settings                    split;
   Polygon_partition                 partition;
-  std::vector<Convex_polygon>       shown = build_shown_polygons_(split, world, partition);
+  std::vector<Convex_polygon>       shown = build_shown_polygons(split, world, partition);
   Mesh                              mesh  = build_mesh(shown);
   renderer.set_mesh(mesh);
 
@@ -433,7 +414,7 @@ int main(int argc, char** argv)
 
     if (split_changed)
     {
-      shown = build_shown_polygons_(split, world, partition);
+      shown = build_shown_polygons(split, world, partition);
       mesh  = build_mesh(shown);
       renderer.set_mesh(mesh);
     }
