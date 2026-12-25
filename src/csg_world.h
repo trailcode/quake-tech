@@ -32,7 +32,7 @@ struct Csg_world_timings
 
 struct Csg_generated_world
 {
-  std::vector<Convex_polygon> polygons;
+  std::vector<qt::Convex_polygon> polygons;
   glm::vec3                   spawn{0.0f};
   glm::vec3                   look_target{0.0f};
   uint32_t                    seed{1};
@@ -107,12 +107,12 @@ glm::vec3 csg_rooms_spawn(int room_count);
 glm::vec3 csg_rooms_look_target(int room_count);
 
 // Lesson-13 two-room script: hull minus room A, room B, and an explicit doorway.
-std::vector<Convex_polygon> csg_scripted_rooms_world();
-std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings);
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world();
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings);
 
 // Linear chain of rooms joined by doorways. `room_count` is clamped to 1..8.
-std::vector<Convex_polygon> csg_generate_rooms_world(int room_count);
-std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings);
+std::vector<qt::Convex_polygon> csg_generate_rooms_world(int room_count);
+std::vector<qt::Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings);
 
 // Seeded random rooms with L-corridors. Same seed and room count rebuild the same world.
 // These two overloads build the original compact flat world (`levels` 1, pre-scale sizes); pass `Csg_gen_params` for stairs.

@@ -23,14 +23,14 @@ Bsp_tree compile_world_(float weight)
 {
   Bsp_options options;
   options.balance_weight = weight;
-  return compile_bsp_node(build_test_world(), options);
+  return compile_bsp_node(qt::build_test_world(), options);
 }
 
 // The node whose plane has this normal and distance (normal . p = distance), or -1.
 int32_t find_node_by_plane_(const Bsp_tree& tree, const glm::vec3& normal, float distance)
 {
   for (size_t n = 0; n < tree.nodes.size(); ++n)
-    if (const Plane& plane = tree.planes[static_cast<size_t>(tree.nodes[n].plane)];
+    if (const qt::Plane& plane = tree.planes[static_cast<size_t>(tree.nodes[n].plane)];
         glm::dot(plane.normal, normal) > 0.999f && std::fabs(plane.distance - distance) < 1e-3f)
       return static_cast<int32_t>(n);
 
@@ -121,7 +121,7 @@ TEST(BspQueryView, SubtreeFlagsCoverTheNodeAndItsDescendantsOnly)
 TEST(BspQueryView, NodesInViewKeepFacingNodesAheadAndDropBehindOrBackFacing)
 {
   const Bsp_tree tree = compile_world_(0.5f);
-  Camera     camera; // starts in room A at (2, 3, 1.6) looking along +X
+  qt::Camera     camera; // starts in room A at (2, 3, 1.6) looking along +X
   const float    aspect = 16.0f / 10.0f;
 
   std::vector<uint8_t> in_view;
@@ -130,7 +130,7 @@ TEST(BspQueryView, NodesInViewKeepFacingNodesAheadAndDropBehindOrBackFacing)
 
   const int32_t room_a_facing_wall = find_node_by_plane_(tree, glm::vec3(-1, 0, 0), -6.0f); // x = 6, faces room A
   const int32_t room_b_facing_wall =
-      find_node_by_plane_(tree, glm::vec3(1, 0, 0), 6.0f + c_wall_thickness_m);            // x = 6.25, faces room B
+      find_node_by_plane_(tree, glm::vec3(1, 0, 0), 6.0f + qt::c_wall_thickness_m);            // x = 6.25, faces room B
   const int32_t west_wall          = find_node_by_plane_(tree, glm::vec3(1, 0, 0), 0.0f);   // x = 0, behind the camera
   ASSERT_GE(room_a_facing_wall, 0);
   ASSERT_GE(room_b_facing_wall, 0);

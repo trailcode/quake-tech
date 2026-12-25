@@ -11,7 +11,7 @@ namespace
 {
 glm::mat4 look_down_x_(const glm::vec3& eye)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.position  = eye;
   cam.yaw_rad   = 0.0f; // +X
   cam.pitch_rad = 0.0f;
@@ -25,7 +25,7 @@ glm::mat4 look_down_x_(const glm::vec3& eye)
 TEST(Cull, PlanesAreNormalized)
 {
   const auto planes = frustum_planes(look_down_x_(glm::vec3(0.0f, 0.0f, 1.5f)));
-  for (const Plane& plane : planes)
+  for (const qt::Plane& plane : planes)
     EXPECT_NEAR(glm::length(plane.normal), 1.0f, 1e-5f);
 }
 
@@ -80,7 +80,7 @@ TEST(Cull, PolygonInFrontOfCameraMeetsFrustum)
 {
   const glm::vec3 eye(0.0f, 0.0f, 1.5f);
   const auto      planes = frustum_planes(look_down_x_(eye));
-  Convex_polygon  poly;
+  qt::Convex_polygon  poly;
   poly.vertices = {glm::vec3(3.0f, -0.5f, 1.0f), glm::vec3(3.0f, 0.5f, 1.0f), glm::vec3(3.0f, 0.5f, 2.0f),
                    glm::vec3(3.0f, -0.5f, 2.0f)};
   EXPECT_TRUE(polygon_in_frustum(poly, planes));
@@ -91,7 +91,7 @@ TEST(Cull, PolygonCloserThanNearStillMeetsViewCone)
   const glm::vec3 eye(0.0f, 0.0f, 1.5f);
   const auto      planes = frustum_planes(look_down_x_(eye));
   // look_down_x_ uses near 0.5 m. A quad at x = 0.2 is in front of the eye and behind the near plane.
-  Convex_polygon poly;
+  qt::Convex_polygon poly;
   poly.vertices = {glm::vec3(0.2f, -0.05f, 1.45f), glm::vec3(0.2f, 0.05f, 1.45f), glm::vec3(0.2f, 0.05f, 1.55f),
                    glm::vec3(0.2f, -0.05f, 1.55f)};
   EXPECT_TRUE(aabb_behind_plane(poly.vertices[0], poly.vertices[0], planes[static_cast<size_t>(Frustum_plane::Near)]));
@@ -102,7 +102,7 @@ TEST(Cull, PolygonBehindCameraMissesFrustum)
 {
   const glm::vec3 eye(0.0f, 0.0f, 1.5f);
   const auto      planes = frustum_planes(look_down_x_(eye));
-  Convex_polygon  poly;
+  qt::Convex_polygon  poly;
   poly.vertices = {glm::vec3(-3.0f, -0.5f, 1.0f), glm::vec3(-3.0f, 0.5f, 1.0f), glm::vec3(-3.0f, 0.5f, 2.0f),
                    glm::vec3(-3.0f, -0.5f, 2.0f)};
   EXPECT_FALSE(polygon_in_frustum(poly, planes));
@@ -114,7 +114,7 @@ TEST(Cull, PolygonStraddlingSidePlaneIsKept)
   const auto      planes = frustum_planes(look_down_x_(eye));
   // Looking +X, 90 deg FOV, aspect 1: the side planes are y = +/- (x - near) roughly. A wide quad at x = 3
   // that sticks far past the right plane still meets the frustum.
-  Convex_polygon poly;
+  qt::Convex_polygon poly;
   poly.vertices = {glm::vec3(3.0f, -8.0f, 1.0f), glm::vec3(3.0f, 8.0f, 1.0f), glm::vec3(3.0f, 8.0f, 2.0f),
                    glm::vec3(3.0f, -8.0f, 2.0f)};
   EXPECT_TRUE(polygon_in_frustum(poly, planes));

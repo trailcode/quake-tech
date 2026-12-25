@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cmath>
 
-std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
+std::vector<qt::Index_range> leaf_index_ranges(const qt::Bsp_leaf_tree& tree)
 {
   // first_index[i] is the first triangle index of polygon i; the last entry is the total.
   std::vector<uint32_t> first_index(tree.polygons.size() + 1, 0);
@@ -16,9 +16,9 @@ std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
     first_index[i + 1] = first_index[i] + static_cast<uint32_t>(3 * (vertex_count - 2));
   }
 
-  std::vector<Index_range> ranges;
+  std::vector<qt::Index_range> ranges;
   ranges.reserve(tree.leaves.size());
-  for (const Bsp_leaf& leaf : tree.leaves)
+  for (const qt::Bsp_leaf& leaf : tree.leaves)
   {
     const uint32_t first = first_index[leaf.first_polygon];
     const uint32_t end   = first_index[leaf.first_polygon + leaf.polygon_count];
@@ -27,15 +27,15 @@ std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
   return ranges;
 }
 
-std::vector<Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf)
+std::vector<qt::Convex_polygon> leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf)
 {
-  std::vector<Convex_polygon> polygons = tree.polygons;
+  std::vector<qt::Convex_polygon> polygons = tree.polygons;
   if (!color_by_leaf)
     return polygons;
 
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
-    const Bsp_leaf& info  = tree.leaves[leaf];
+    const qt::Bsp_leaf& info  = tree.leaves[leaf];
     const glm::vec3 color = leaf_debug_color(static_cast<uint32_t>(leaf));
     for (uint32_t k = 0; k < info.polygon_count; ++k)
       polygons[info.first_polygon + k].color = color;
@@ -72,15 +72,15 @@ glm::vec3 leaf_debug_color(uint32_t leaf_index)
   }
 }
 
-std::vector<Index_range> leaf_ranges_visible(const std::vector<Index_range>& all_ranges, const Pvs_set& pvs,
+std::vector<qt::Index_range> leaf_ranges_visible(const std::vector<qt::Index_range>& all_ranges, const qt::Pvs_set& pvs,
                                              int32_t camera_leaf)
 {
-  std::vector<Index_range> out;
+  std::vector<qt::Index_range> out;
   if (camera_leaf < 0 || static_cast<size_t>(camera_leaf) >= pvs.leaf_count)
     return out;
 
   std::vector<uint32_t> visible;
-  pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
+  qt::pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
   out.reserve(visible.size());
   for (uint32_t leaf : visible)
   {
@@ -90,13 +90,13 @@ std::vector<Index_range> leaf_ranges_visible(const std::vector<Index_range>& all
   return out;
 }
 
-std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, const std::vector<Index_range>& all_ranges,
-                                                 const std::vector<Index_range>* visible, const glm::vec3& color)
+std::vector<qt::Convex_polygon> hidden_leaf_polygons(const qt::Bsp_leaf_tree& tree, const std::vector<qt::Index_range>& all_ranges,
+                                                 const std::vector<qt::Index_range>* visible, const glm::vec3& color)
 {
   std::vector<uint8_t> drawn(tree.leaves.size(), 0);
   if (visible)
   {
-    for (const Index_range& range : *visible)
+    for (const qt::Index_range& range : *visible)
     {
       for (size_t leaf = 0; leaf < all_ranges.size(); ++leaf)
       {
@@ -110,20 +110,20 @@ std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, cons
     }
   }
 
-  std::vector<Convex_polygon> polygons;
+  std::vector<qt::Convex_polygon> polygons;
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
     if (drawn[leaf] != 0)
       continue;
 
-    const Bsp_leaf& info = tree.leaves[leaf];
+    const qt::Bsp_leaf& info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {
       const size_t pi = static_cast<size_t>(info.first_polygon) + k;
       if (!(pi < tree.polygons.size()))
         continue;
 
-      Convex_polygon poly = tree.polygons[pi];
+      qt::Convex_polygon poly = tree.polygons[pi];
       poly.color          = color;
       polygons.push_back(std::move(poly));
     }

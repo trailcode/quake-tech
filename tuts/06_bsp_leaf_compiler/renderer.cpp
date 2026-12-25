@@ -108,17 +108,17 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   // Vertex layout matches Vertex in geom_polygon.h: position, color, normal (36 bytes).
   WGPUVertexAttribute attrs[3] = {};
   attrs[0].format              = WGPUVertexFormat_Float32x3;
-  attrs[0].offset              = offsetof(Vertex, position);
+  attrs[0].offset              = offsetof(qt::Vertex, position);
   attrs[0].shaderLocation      = 0;
   attrs[1].format              = WGPUVertexFormat_Float32x3;
-  attrs[1].offset              = offsetof(Vertex, color);
+  attrs[1].offset              = offsetof(qt::Vertex, color);
   attrs[1].shaderLocation      = 1;
   attrs[2].format              = WGPUVertexFormat_Float32x3;
-  attrs[2].offset              = offsetof(Vertex, normal);
+  attrs[2].offset              = offsetof(qt::Vertex, normal);
   attrs[2].shaderLocation      = 2;
 
   WGPUVertexBufferLayout vbl = {};
-  vbl.arrayStride            = sizeof(Vertex);
+  vbl.arrayStride            = sizeof(qt::Vertex);
   vbl.stepMode               = WGPUVertexStepMode_Vertex;
   vbl.attributeCount         = 3;
   vbl.attributes             = attrs;
@@ -380,7 +380,7 @@ void Renderer::draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, 
   m_sky.draw(pass, view_proj, bank);
 }
 
-void Renderer::set_mesh(const Mesh& mesh)
+void Renderer::set_mesh(const qt::Mesh& mesh)
 {
   assert(m_device && "set_mesh before init");
 
@@ -402,7 +402,7 @@ void Renderer::set_mesh(const Mesh& mesh)
     return;
 
   m_vertex_buffer = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
-                                   mesh.vertices.size() * sizeof(Vertex));
+                                   mesh.vertices.size() * sizeof(qt::Vertex));
   m_triangle_index_buffer = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
                                            mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   m_edge_index_buffer     = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
@@ -413,7 +413,7 @@ void Renderer::set_mesh(const Mesh& mesh)
 }
 
 void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                    const Draw_options& options, const std::vector<Index_range>* fill_ranges, Uniform_bank bank)
+                    const Draw_options& options, const std::vector<qt::Index_range>* fill_ranges, Uniform_bank bank)
 {
   if (!pass || !m_vertex_buffer)
     return;
@@ -438,7 +438,7 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
     wgpuRenderPassEncoderSetIndexBuffer(pass, m_triangle_index_buffer, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
     if (fill_ranges && !fill_ranges->empty())
     {
-      for (const Index_range& range : *fill_ranges)
+      for (const qt::Index_range& range : *fill_ranges)
         wgpuRenderPassEncoderDrawIndexed(pass, range.count, 1, range.first, 0, 0);
     }
     else
@@ -458,7 +458,7 @@ void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, co
   wgpuQueueWriteBuffer(m_queue, buffer, 0, &u, sizeof(u));
 }
 
-void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test, float alpha)
+void Renderer::set_overlay(Overlay_slot slot, const qt::Mesh& mesh, bool depth_test, float alpha)
 {
   assert(m_device && "set_overlay before init");
 
@@ -469,7 +469,7 @@ void Renderer::set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test,
     return;
 
   overlay.vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
-                                  mesh.vertices.size() * sizeof(Vertex));
+                                  mesh.vertices.size() * sizeof(qt::Vertex));
   overlay.index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
                                   mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   overlay.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());

@@ -6,6 +6,9 @@
 #include <cmath>
 #include <cstddef>
 
+namespace qt
+{
+
 namespace
 {
 constexpr float c_aabb_touch_m = 0.001f;
@@ -207,3 +210,5 @@ bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, co
   return leaf_segment_blocked_(tree, node.back, a, mid) || leaf_segment_blocked_(tree, node.front, mid, b);
 }
 } // namespace
+
+} // namespace qt

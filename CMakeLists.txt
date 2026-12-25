@@ -1,8 +1,9 @@
 # quake-tech: CMake + Dear ImGui + WebGPU + GLM (BSP / PVS world generation and rendering)
 # Application target `quake-tech` lives in src/. Shared code lives in quake-tech-lib/.
 # Tutorials under tuts/NN_name/ are self-contained snapshots, except modules a later
-# lesson already introduced: those come from quake-tech-lib (`#include <geom/polygon.h>`, `#include <render/camera.h>`,
-# `#include <ui/nav_cursor.h>`, and the other shared headers under quake-tech-lib/include).
+# lesson already introduced: those come from quake-tech-lib in namespace qt
+# (`#include <geom/polygon.h>`, `#include <render/camera.h>`, `#include <ui/nav_cursor.h>`,
+# and the other shared headers under quake-tech-lib/include).
 # Native: NuGet GLFW + FetchContent WebGPU-distribution (wgpu-native or Dawn).
 # Emscripten: emdawnwebgpu (requires emsdk >= 4.0.10).
 cmake_minimum_required(VERSION 3.22.0 FATAL_ERROR)
@@ -22,6 +23,22 @@ else()
   message(STATUS "C++ compiler: ${CMAKE_CXX_COMPILER_ID}")
 endif()
 
+# MSVC: the earlier *_cpu layout wrote projects next to the other .vcxproj files.
+# Those leftovers share GUIDs with the targets now generated under _cpu_scope.
+if(MSVC AND NOT EMSCRIPTEN_BUILD)
+  file(GLOB _pvs_old_cpu_proj
+    "${CMAKE_BINARY_DIR}/*_cpu.vcxproj"
+    "${CMAKE_BINARY_DIR}/*_cpu.vcxproj.filters")
+  if(_pvs_old_cpu_proj)
+    file(REMOVE ${_pvs_old_cpu_proj})
+  endif()
+  file(GLOB _pvs_old_cpu_dir LIST_DIRECTORIES true "${CMAKE_BINARY_DIR}/*_cpu.dir")
+  foreach(_d ${_pvs_old_cpu_dir})
+    if(IS_DIRECTORY "${_d}")
+      file(REMOVE_RECURSE "${_d}")
+    endif()
+  endforeach()
+endif()
 
 set(BINARY_DIR ${${PROJECT_NAME}_BINARY_DIR})
 set(GLFW_VERSION "3.3.0.1")
@@ -155,6 +172,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/view/view_aux.h
   quake-tech-lib/include/platform/wgpu_app.h
   quake-tech-lib/include/view/viewer_glue.h
+  quake-tech-lib/include/view/viewer_glue.inl
   quake-tech-lib/include/view/leaf_skeleton.h
 )
 target_include_directories(quake-tech-lib PUBLIC
@@ -184,6 +202,7 @@ source_group("view" FILES
   quake-tech-lib/src/viewer_glue.cpp
   quake-tech-lib/src/leaf_skeleton.cpp
   quake-tech-lib/include/view/viewer_glue.h
+  quake-tech-lib/include/view/viewer_glue.inl
   quake-tech-lib/include/view/leaf_skeleton.h
 )
 source_group("geom" FILES
@@ -384,26 +403,33 @@ endif()
 #
 # A library module a lesson does not store locally comes from quake-tech-lib.
 #
-# MSVC lists CPU .cpp on the viewer/tests exe without compiling them (OBJECT $<TARGET_OBJECTS>
-# supplies symbols). Mirrors are hard links to the lesson sources; HEADER_FILE_ONLY applies only
-# to the mirror paths so the _cpu object library still compiles the real files.
-function(pvs_msvc_ide_cpu_mirror OUT_VAR TARGET_LABEL SRC_LIST)
-  set(_mirrors)
-  if(NOT MSVC OR NOT SRC_LIST)
-    set(${OUT_VAR} "" PARENT_SCOPE)
+# CPU objects compile in cmake/cpu_object so this directory can list the same real
+# .cpp paths on the viewer/tests projects with HEADER_FILE_ONLY (IDE only, one compile).
+function(pvs_add_cpu_object_lib TARGET_NAME)
+  cmake_parse_arguments(ARG "" "FOLDER;LIB" "SRCS;HDRS;INCLUDES;DEFS;GEOM" ${ARGN})
+  set(PVS_CPU_TARGET "${TARGET_NAME}")
+  set(PVS_CPU_SRCS ${ARG_SRCS})
+  set(PVS_CPU_HDRS ${ARG_HDRS})
+  set(PVS_CPU_INCLUDES ${ARG_INCLUDES})
+  set(PVS_CPU_DEFS ${ARG_DEFS})
+  set(PVS_CPU_FOLDER "${ARG_FOLDER}")
+  set(PVS_CPU_LIB "${ARG_LIB}")
+  set(PVS_CPU_GEOM ${ARG_GEOM})
+  add_subdirectory("${CMAKE_SOURCE_DIR}/cmake/cpu_object" "${CMAKE_BINARY_DIR}/_cpu_scope/${TARGET_NAME}")
+endfunction()
+
+# MSVC: show the real CPU sources next to main.cpp. HEADER_FILE_ONLY keeps the exe from compiling them.
+function(pvs_msvc_ide_cpu_sources TARGET_NAME)
+  cmake_parse_arguments(ARG "" "" "SRCS;GEOM" ${ARGN})
+  if(NOT MSVC OR CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten" OR NOT ARG_SRCS)
     return()
   endif()
-  set(_mirror_dir "${CMAKE_BINARY_DIR}/_vs_src_mirror/${TARGET_LABEL}")
-  file(MAKE_DIRECTORY "${_mirror_dir}")
-  foreach(_src IN LISTS SRC_LIST)
-    get_filename_component(_name "${_src}" NAME)
-    set(_mirror "${_mirror_dir}/${_name}")
-    if(NOT EXISTS "${_mirror}")
-      file(CREATE_LINK "${_src}" "${_mirror}" COPY_ON_ERROR)
-    endif()
-    list(APPEND _mirrors "${_mirror}")
-  endforeach()
-  set(${OUT_VAR} ${_mirrors} PARENT_SCOPE)
+  target_sources(${TARGET_NAME} PRIVATE ${ARG_SRCS})
+  set_source_files_properties(${ARG_SRCS} PROPERTIES HEADER_FILE_ONLY TRUE)
+  source_group("src" FILES ${ARG_SRCS})
+  if(ARG_GEOM)
+    source_group("geom" FILES ${ARG_GEOM})
+  endif()
 endfunction()
 
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)
@@ -456,22 +482,19 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   set(_cpu_lib "")
   if(_cpu_srcs)
     set(_cpu_lib "${TUT_TARGET}_cpu")
-    add_library(${_cpu_lib} OBJECT ${_cpu_srcs} ${_hdrs})
-    target_include_directories(${_cpu_lib} PRIVATE ${APP_INCLUDE_DIRS} ${_dir})
-    target_compile_definitions(${_cpu_lib} PRIVATE ${APP_COMPILE_DEFS} ${ARG_DEFS})
+    set(_cpu_link "")
     if(_use_lib)
-      target_link_libraries(${_cpu_lib} PUBLIC quake-tech-lib)
+      set(_cpu_link quake-tech-lib)
     endif()
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
-      target_compile_options(${_cpu_lib} PRIVATE "${EMGUI_EMSCRIPTEN_GLFW3}")
-    elseif(MSVC)
-      target_compile_options(${_cpu_lib} PRIVATE /EHc /MP)
-    endif()
-    set_target_properties(${_cpu_lib} PROPERTIES FOLDER "tuts")
-    source_group("src" FILES ${_cpu_srcs} ${_hdrs})
-    if(_geom_srcs OR _geom_hdrs)
-      source_group("geom" FILES ${_geom_srcs} ${_geom_hdrs})
-    endif()
+    set(_cpu_geom ${_geom_srcs} ${_geom_hdrs})
+    pvs_add_cpu_object_lib(${_cpu_lib}
+      SRCS ${_cpu_srcs}
+      HDRS ${_hdrs}
+      INCLUDES ${APP_INCLUDE_DIRS} ${_dir}
+      DEFS ${APP_COMPILE_DEFS} ${ARG_DEFS}
+      FOLDER "tuts"
+      LIB ${_cpu_link}
+      GEOM ${_cpu_geom})
   endif()
 
   if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
@@ -537,14 +560,11 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   endif()
 
   # Visual Studio: viewer .h / .cpp live under a src filter. CPU sources compile on <target>_cpu;
-  # the same .cpp files are also listed here with HEADER_FILE_ONLY so edits stay on the lesson
-  # project without a second compile (CMake links the _cpu .obj files into the viewer and tests).
+  # the same real lesson .cpp files are listed here with HEADER_FILE_ONLY so the viewer project
+  # opens tuts/NN_name/... next to main.cpp without a second compile.
   source_group("src" FILES ${_main} ${_view_srcs} ${_hdrs})
-  if(_cpu_lib AND MSVC AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
-    pvs_msvc_ide_cpu_mirror(_cpu_ide_mirror ${TUT_TARGET} "${_cpu_srcs}")
-    target_sources(${TUT_TARGET} PRIVATE ${_cpu_ide_mirror})
-    set_source_files_properties(${_cpu_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
-    source_group("src" FILES ${_cpu_ide_mirror})
+  if(_cpu_lib)
+    pvs_msvc_ide_cpu_sources(${TUT_TARGET} SRCS ${_cpu_srcs} GEOM ${_geom_srcs})
   endif()
   if(ARG_DOC)
     source_group("" FILES ${ARG_DOC})
@@ -586,11 +606,8 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
       target_copy_webgpu_binaries(${TUT_TARGET}_tests)
       set_target_properties(${TUT_TARGET}_tests PROPERTIES FOLDER "tests")
       source_group("src" FILES ${_hdrs})
-      if(_cpu_lib AND MSVC)
-        pvs_msvc_ide_cpu_mirror(_cpu_ide_mirror ${TUT_TARGET} "${_cpu_srcs}")
-        target_sources(${TUT_TARGET}_tests PRIVATE ${_cpu_ide_mirror})
-        set_source_files_properties(${_cpu_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
-        source_group("src" FILES ${_cpu_ide_mirror})
+      if(_cpu_lib)
+        pvs_msvc_ide_cpu_sources(${TUT_TARGET}_tests SRCS ${_cpu_srcs} GEOM ${_geom_srcs})
       endif()
       if(_tests_need_renderer AND _renderer_src)
         source_group("src" FILES "${_renderer_src}")
@@ -643,17 +660,13 @@ list(REMOVE_ITEM _pvs_app_srcs "${_pvs_app_main}")
 set(_pvs_app_cpu_srcs ${_pvs_app_srcs})
 list(REMOVE_ITEM _pvs_app_cpu_srcs "${_pvs_app_renderer}")
 
-add_library(quake-tech_cpu OBJECT ${_pvs_app_cpu_srcs} ${_pvs_app_hdrs})
-target_include_directories(quake-tech_cpu PRIVATE ${APP_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/src)
-target_compile_definitions(quake-tech_cpu PRIVATE ${APP_COMPILE_DEFS} GLM_FORCE_DEPTH_ZERO_TO_ONE)
-target_link_libraries(quake-tech_cpu PUBLIC quake-tech-lib)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
-  target_compile_options(quake-tech_cpu PRIVATE "${EMGUI_EMSCRIPTEN_GLFW3}")
-elseif(MSVC)
-  target_compile_options(quake-tech_cpu PRIVATE /EHc /MP)
-endif()
-set_target_properties(quake-tech_cpu PROPERTIES FOLDER "app")
-source_group("src" FILES ${_pvs_app_cpu_srcs} ${_pvs_app_hdrs})
+pvs_add_cpu_object_lib(quake-tech_cpu
+  SRCS ${_pvs_app_cpu_srcs}
+  HDRS ${_pvs_app_hdrs}
+  INCLUDES ${APP_INCLUDE_DIRS} ${CMAKE_SOURCE_DIR}/src
+  DEFS ${APP_COMPILE_DEFS} GLM_FORCE_DEPTH_ZERO_TO_ONE
+  FOLDER "app"
+  LIB quake-tech-lib)
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
   add_executable(quake-tech ${_pvs_app_main} ${_pvs_app_renderer} ${_pvs_app_hdrs} ${IMGUI_SRCS})
@@ -710,15 +723,10 @@ endif()
 set_target_properties(quake-tech PROPERTIES FOLDER "app")
 if(MSVC)
   set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT quake-tech)
-  pvs_msvc_ide_cpu_mirror(_pvs_app_ide_mirror quake-tech "${_pvs_app_cpu_srcs}")
-  target_sources(quake-tech PRIVATE ${_pvs_app_ide_mirror})
-  set_source_files_properties(${_pvs_app_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
+  pvs_msvc_ide_cpu_sources(quake-tech SRCS ${_pvs_app_cpu_srcs})
   if(_pvs_app_tests)
-    target_sources(quake-tech_tests PRIVATE ${_pvs_app_ide_mirror})
-    set_source_files_properties(${_pvs_app_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
-    source_group("src" FILES ${_pvs_app_ide_mirror})
+    pvs_msvc_ide_cpu_sources(quake-tech_tests SRCS ${_pvs_app_cpu_srcs})
   endif()
-  source_group("src" FILES ${_pvs_app_ide_mirror})
 endif()
 source_group("src" FILES ${_pvs_app_main} ${_pvs_app_renderer} ${_pvs_app_hdrs})
 

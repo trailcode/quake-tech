@@ -10,6 +10,9 @@
 #include <cstdint>
 #include <vector>
 
+namespace qt
+{
+
 bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point);
 bool line_of_sight_clear(const Bsp_tree& tree, const glm::vec3& a, const glm::vec3& b);
 bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const glm::vec3& mins, const glm::vec3& maxs);
@@ -27,3 +30,5 @@ std::vector<int32_t> bsp_polygon_owners(const Bsp_tree& tree);
 std::vector<uint8_t> bsp_subtree_nodes(const Bsp_tree& tree, int32_t node);
 void                 bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const glm::vec3& eye,
                                        std::vector<uint8_t>& visible);
+
+} // namespace qt

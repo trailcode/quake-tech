@@ -5,6 +5,9 @@
 #include <cmath>
 #include <limits>
 
+namespace qt
+{
+
 namespace
 {
 constexpr uint32_t c_max_clip_depth = 256;
@@ -288,3 +291,5 @@ std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, F
   return out;
 }
 } // namespace
+
+} // namespace qt

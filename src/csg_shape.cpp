@@ -10,10 +10,10 @@
 
 namespace
 {
-void add_tri_(std::vector<Convex_polygon>& out, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c,
+void add_tri_(std::vector<qt::Convex_polygon>& out, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c,
               const glm::vec3& color)
 {
-  Convex_polygon poly;
+  qt::Convex_polygon poly;
   poly.vertices = {a, b, c};
   poly.color    = color;
   const glm::vec3 n = poly.normal();
@@ -23,7 +23,7 @@ void add_tri_(std::vector<Convex_polygon>& out, const glm::vec3& a, const glm::v
     out.push_back(poly);
 }
 
-void add_fan_(std::vector<Convex_polygon>& out, const glm::vec3& center, const std::vector<glm::vec3>& rim, bool flip,
+void add_fan_(std::vector<qt::Convex_polygon>& out, const glm::vec3& center, const std::vector<glm::vec3>& rim, bool flip,
               const glm::vec3& color)
 {
   if (rim.size() < 3)
@@ -42,7 +42,7 @@ void add_fan_(std::vector<Convex_polygon>& out, const glm::vec3& center, const s
   }
 }
 
-std::vector<Convex_polygon> box_faces_(const glm::vec3& mn, const glm::vec3& mx)
+std::vector<qt::Convex_polygon> box_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   return csg_box_faces({mn, mx});
 }
@@ -60,9 +60,9 @@ std::vector<glm::vec3> icosa_verts_()
   return v;
 }
 
-void fix_outward_(std::vector<Convex_polygon>& faces, const glm::vec3& solid_point)
+void fix_outward_(std::vector<qt::Convex_polygon>& faces, const glm::vec3& solid_point)
 {
-  for (Convex_polygon& poly : faces)
+  for (qt::Convex_polygon& poly : faces)
   {
     if (poly.vertices.size() < 3)
       continue;
@@ -100,12 +100,12 @@ void subdivide_sphere_(std::vector<glm::ivec3>& faces, std::vector<glm::vec3>& v
   faces.swap(next);
 }
 
-std::vector<Convex_polygon> sphere_faces_(const glm::vec3& mn, const glm::vec3& mx)
+std::vector<qt::Convex_polygon> sphere_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 center = 0.5f * (mn + mx);
   const glm::vec3 ext    = mx - mn;
   const float     radius = 0.5f * std::min(ext.x, std::min(ext.y, ext.z));
-  if (radius <= c_plane_epsilon)
+  if (radius <= qt::c_plane_epsilon)
     return {};
 
   std::vector<glm::vec3> verts = icosa_verts_();
@@ -119,7 +119,7 @@ std::vector<Convex_polygon> sphere_faces_(const glm::vec3& mn, const glm::vec3& 
     subdivide_sphere_(faces, verts);
 
   const glm::vec3 color(0.55f, 0.55f, 0.60f);
-  std::vector<Convex_polygon> out;
+  std::vector<qt::Convex_polygon> out;
   out.reserve(faces.size());
   for (const glm::ivec3& f : faces)
   {
@@ -144,19 +144,19 @@ std::vector<glm::vec3> ring_(const glm::vec3& center, float radius, float z, int
   return rim;
 }
 
-std::vector<Convex_polygon> cone_faces_(const glm::vec3& mn, const glm::vec3& mx)
+std::vector<qt::Convex_polygon> cone_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 center = 0.5f * (mn + mx);
   const glm::vec3 ext    = mx - mn;
   const float     radius = 0.5f * std::min(ext.x, ext.y);
-  if (radius <= c_plane_epsilon || ext.z <= c_plane_epsilon)
+  if (radius <= qt::c_plane_epsilon || ext.z <= qt::c_plane_epsilon)
     return {};
 
   const glm::vec3 color(0.55f, 0.55f, 0.60f);
   const glm::vec3 apex(center.x, center.y, mx.z);
   const std::vector<glm::vec3> base = ring_({center.x, center.y, mn.z}, radius, mn.z, c_csg_shape_segments);
 
-  std::vector<Convex_polygon> out;
+  std::vector<qt::Convex_polygon> out;
   out.reserve(static_cast<size_t>(c_csg_shape_segments) * 2u);
   // Base: normal -Z into empty below the cone.
   add_fan_(out, {center.x, center.y, mn.z}, base, true, color);
@@ -170,12 +170,12 @@ std::vector<Convex_polygon> cone_faces_(const glm::vec3& mn, const glm::vec3& mx
   return out;
 }
 
-std::vector<Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec3& mx)
+std::vector<qt::Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 c   = 0.5f * (mn + mx);
   const glm::vec3 ext = mx - mn;
   const float     s   = 0.5f * std::min(ext.x, std::min(ext.y, ext.z));
-  if (s <= c_plane_epsilon)
+  if (s <= qt::c_plane_epsilon)
     return {};
 
   // Regular tetrahedron, scaled so it sits inside the AABB.
@@ -186,7 +186,7 @@ std::vector<Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec3& m
   const glm::vec3 v3 = c + glm::vec3(-1, -1, 1) * k;
   const glm::vec3 color(0.55f, 0.55f, 0.60f);
 
-  std::vector<Convex_polygon> out;
+  std::vector<qt::Convex_polygon> out;
   out.reserve(4);
   // Winding so each normal points away from the centroid.
   add_tri_(out, v0, v1, v2, color);
@@ -197,19 +197,19 @@ std::vector<Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec3& m
   return out;
 }
 
-std::vector<Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::vec3& mx)
+std::vector<qt::Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 center = 0.5f * (mn + mx);
   const glm::vec3 ext    = mx - mn;
   const float     radius = 0.5f * std::min(ext.x, ext.y);
-  if (radius <= c_plane_epsilon || ext.z <= c_plane_epsilon)
+  if (radius <= qt::c_plane_epsilon || ext.z <= qt::c_plane_epsilon)
     return {};
 
   const glm::vec3 color(0.55f, 0.55f, 0.60f);
   const std::vector<glm::vec3> bot = ring_({center.x, center.y, mn.z}, radius, mn.z, c_csg_shape_segments);
   const std::vector<glm::vec3> top = ring_({center.x, center.y, mx.z}, radius, mx.z, c_csg_shape_segments);
 
-  std::vector<Convex_polygon> out;
+  std::vector<qt::Convex_polygon> out;
   out.reserve(static_cast<size_t>(c_csg_shape_segments) * 3u);
   add_fan_(out, {center.x, center.y, mn.z}, bot, true, color);
   add_fan_(out, {center.x, center.y, mx.z}, top, false, color);
@@ -224,10 +224,10 @@ std::vector<Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::vec3
 }
 } // namespace
 
-std::vector<Convex_polygon> csg_shape_faces(Csg_shape shape, const glm::vec3& bounds_min, const glm::vec3& bounds_max)
+std::vector<qt::Convex_polygon> csg_shape_faces(Csg_shape shape, const glm::vec3& bounds_min, const glm::vec3& bounds_max)
 {
   const glm::vec3 d = bounds_max - bounds_min;
-  if (d.x <= c_plane_epsilon || d.y <= c_plane_epsilon || d.z <= c_plane_epsilon)
+  if (d.x <= qt::c_plane_epsilon || d.y <= qt::c_plane_epsilon || d.z <= qt::c_plane_epsilon)
     return {};
 
   if (shape == Csg_shape::Sphere)

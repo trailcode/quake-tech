@@ -7,6 +7,9 @@
 
 #include <cmath>
 
+namespace qt
+{
+
 namespace ui
 {
 namespace
@@ -144,11 +147,13 @@ void earth_nav_draw_feedback(const Earth_nav_state& state, const CameraT& camera
     if (pivot_clip.w > 1.0e-4f)
     {
       const float inv_w = 1.0f / pivot_clip.w;
-      draw_pivot_marker(ImVec2((pivot_clip.x * inv_w * 0.5f + 0.5f) * io.DisplaySize.x,
-                               (0.5f - pivot_clip.y * inv_w * 0.5f) * io.DisplaySize.y));
+      qt::draw_pivot_marker(ImVec2((pivot_clip.x * inv_w * 0.5f + 0.5f) * io.DisplaySize.x,
+                                   (0.5f - pivot_clip.y * inv_w * 0.5f) * io.DisplaySize.y));
     }
   }
-  draw_nav_cursor(nav_kind, io.MousePos);
+  qt::draw_nav_cursor(nav_kind, io.MousePos);
 }
 
 } // namespace ui
+
+} // namespace qt

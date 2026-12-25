@@ -23,7 +23,7 @@ struct Csg_fragment
   Csg_brush_id   source{Csg_brush_id::A};
   int            face{0}; // 0:-X 1:+X 2:-Y 3:+Y 4:-Z 5:+Z on the source box
   bool           flipped{false};
-  Convex_polygon polygon;
+  qt::Convex_polygon polygon;
 };
 
 struct Csg_box
@@ -33,7 +33,7 @@ struct Csg_box
 };
 
 // Six outward quads, face order -X +X -Y +Y -Z +Z.
-std::vector<Convex_polygon> csg_box_faces(const Csg_box& box);
+std::vector<qt::Convex_polygon> csg_box_faces(const Csg_box& box);
 
 bool csg_point_in_box(const Csg_box& box, const glm::vec3& p);
 

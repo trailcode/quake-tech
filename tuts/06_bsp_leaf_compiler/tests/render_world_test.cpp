@@ -10,8 +10,8 @@
 
 TEST(RenderWorld, LeafRangesTileTheTriangleList)
 {
-  const Bsp_leaf_tree tree = compile_bsp_leaf(build_test_world());
-  const Mesh          mesh = build_mesh(tree.polygons);
+  const Bsp_leaf_tree tree = compile_bsp_leaf(qt::build_test_world());
+  const qt::Mesh          mesh = qt::build_mesh(tree.polygons);
   const auto          ranges = leaf_index_ranges(tree);
 
   ASSERT_EQ(ranges.size(), tree.leaves.size());
@@ -29,7 +29,7 @@ TEST(RenderWorld, LeafRangesTileTheTriangleList)
 
 TEST(RenderWorld, LeafRangeHasThreeIndicesPerFanTriangle)
 {
-  const Bsp_leaf_tree tree   = compile_bsp_leaf(build_test_world());
+  const Bsp_leaf_tree tree   = compile_bsp_leaf(qt::build_test_world());
   const auto          ranges = leaf_index_ranges(tree);
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
@@ -43,8 +43,8 @@ TEST(RenderWorld, LeafRangeHasThreeIndicesPerFanTriangle)
 
 TEST(RenderWorld, LeafRangeOnlyReferencesThatLeafsVertices)
 {
-  const Bsp_leaf_tree tree   = compile_bsp_leaf(build_test_world());
-  const Mesh          mesh   = build_mesh(tree.polygons);
+  const Bsp_leaf_tree tree   = compile_bsp_leaf(qt::build_test_world());
+  const qt::Mesh          mesh   = qt::build_mesh(tree.polygons);
   const auto          ranges = leaf_index_ranges(tree);
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
@@ -86,9 +86,9 @@ TEST(RenderWorld, NeighbouringLeafColorsDiffer)
 
 TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
 {
-  const Bsp_leaf_tree tree = compile_bsp_leaf(build_test_world());
+  const Bsp_leaf_tree tree = compile_bsp_leaf(qt::build_test_world());
 
-  const std::vector<Convex_polygon> colored = leaf_polygons(tree, true);
+  const std::vector<qt::Convex_polygon> colored = leaf_polygons(tree, true);
   ASSERT_EQ(colored.size(), tree.polygons.size());
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
@@ -101,7 +101,7 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
   for (size_t i = 0; i < colored.size(); ++i)
     EXPECT_EQ(colored[i].vertices.size(), tree.polygons[i].vertices.size());
 
-  const std::vector<Convex_polygon> plain = leaf_polygons(tree, false);
+  const std::vector<qt::Convex_polygon> plain = leaf_polygons(tree, false);
   ASSERT_EQ(plain.size(), tree.polygons.size());
   for (size_t i = 0; i < plain.size(); ++i)
     EXPECT_EQ(plain[i].color, tree.polygons[i].color);

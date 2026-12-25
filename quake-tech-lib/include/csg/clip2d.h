@@ -9,6 +9,9 @@
 
 #include <vector>
 
+namespace qt
+{
+
 struct Csg_seg2
 {
   glm::vec2 a{0.0f};
@@ -27,3 +30,5 @@ std::vector<Csg_seg2> csg_clip_segment_inside(const std::vector<Plane>& inward, 
 std::vector<Csg_seg2> csg_clip_segment_outside(const std::vector<Plane>& inward, const Csg_seg2& seg);
 
 float csg_seg2_length(const Csg_seg2& seg);
+
+} // namespace qt

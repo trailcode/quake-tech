@@ -15,7 +15,7 @@ TEST(Portals, PlaceholderSeesEveryLeafIncludingItself)
   constexpr size_t k_leaves = 5;
   const Pvs_set    pvs      = pvs_placeholder_all_visible(k_leaves);
   ASSERT_EQ(pvs.leaf_count, k_leaves);
-  ASSERT_EQ(pvs.bits.size(), k_leaves * pvs_row_bytes(k_leaves));
+  ASSERT_EQ(pvs.bits.size(), k_leaves * qt::pvs_row_bytes(k_leaves));
 
   for (uint32_t from = 0; from < k_leaves; ++from)
   {
@@ -51,10 +51,10 @@ TEST(Portals, EmptyPlaceholderIsEmpty)
 
 TEST(Portals, VisibleRangesMatchThePlaceholderOnTheTestWorld)
 {
-  const Bsp_leaf_tree          tree       = compile_bsp_leaf(build_test_world());
-  const std::vector<Index_range> all      = leaf_index_ranges(tree);
+  const qt::Bsp_leaf_tree          tree       = compile_bsp_leaf(qt::build_test_world());
+  const std::vector<qt::Index_range> all      = leaf_index_ranges(tree);
   const Pvs_set                pvs        = pvs_placeholder_all_visible(tree.leaves.size());
-  const std::vector<Index_range> visible  = leaf_ranges_visible(all, pvs, 0);
+  const std::vector<qt::Index_range> visible  = leaf_ranges_visible(all, pvs, 0);
 
   ASSERT_EQ(visible.size(), all.size());
   for (size_t i = 0; i < all.size(); ++i)
@@ -66,8 +66,8 @@ TEST(Portals, VisibleRangesMatchThePlaceholderOnTheTestWorld)
 
 TEST(Portals, SolidCameraLeafDrawsNothing)
 {
-  const Bsp_leaf_tree            tree = compile_bsp_leaf(build_test_world());
-  const std::vector<Index_range> all  = leaf_index_ranges(tree);
+  const qt::Bsp_leaf_tree            tree = compile_bsp_leaf(qt::build_test_world());
+  const std::vector<qt::Index_range> all  = leaf_index_ranges(tree);
   const Pvs_set                  pvs  = pvs_placeholder_all_visible(tree.leaves.size());
   EXPECT_TRUE(leaf_ranges_visible(all, pvs, -1).empty());
   EXPECT_TRUE(leaf_ranges_visible(all, pvs, static_cast<int32_t>(tree.leaves.size())).empty());

@@ -21,6 +21,10 @@
 #include <vector>
 
 // Convex polygon: ordered vertices bounding a face, plus a flat color.
+
+namespace qt
+{
+
 struct Convex_polygon
 {
   std::vector<glm::vec3> vertices;
@@ -37,3 +41,5 @@ struct Convex_polygon
   // Area in square meters (half the length of the Newell sum).
   float area() const;
 };
+
+} // namespace qt

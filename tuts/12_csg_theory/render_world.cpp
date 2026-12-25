@@ -3,7 +3,7 @@
 #include <cassert>
 #include <cmath>
 
-std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
+std::vector<qt::Index_range> leaf_index_ranges(const qt::Bsp_leaf_tree& tree)
 {
   // first_index[i] is the first triangle index of polygon i; the last entry is the total.
   std::vector<uint32_t> first_index(tree.polygons.size() + 1, 0);
@@ -15,9 +15,9 @@ std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
     first_index[i + 1] = first_index[i] + static_cast<uint32_t>(3 * (vertex_count - 2));
   }
 
-  std::vector<Index_range> ranges;
+  std::vector<qt::Index_range> ranges;
   ranges.reserve(tree.leaves.size());
-  for (const Bsp_leaf& leaf : tree.leaves)
+  for (const qt::Bsp_leaf& leaf : tree.leaves)
   {
     const uint32_t first = first_index[leaf.first_polygon];
     const uint32_t end   = first_index[leaf.first_polygon + leaf.polygon_count];
@@ -26,15 +26,15 @@ std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
   return ranges;
 }
 
-std::vector<Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf)
+std::vector<qt::Convex_polygon> leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf)
 {
-  std::vector<Convex_polygon> polygons = tree.polygons;
+  std::vector<qt::Convex_polygon> polygons = tree.polygons;
   if (!color_by_leaf)
     return polygons;
 
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
-    const Bsp_leaf&  info  = tree.leaves[leaf];
+    const qt::Bsp_leaf&  info  = tree.leaves[leaf];
     const glm::vec3  color = leaf_debug_color(static_cast<uint32_t>(leaf));
     for (uint32_t k = 0; k < info.polygon_count; ++k)
       polygons[info.first_polygon + k].color = color;
@@ -71,15 +71,15 @@ glm::vec3 leaf_debug_color(uint32_t leaf_index)
   }
 }
 
-std::vector<Index_range> leaf_ranges_visible(const std::vector<Index_range>& all_ranges, const Pvs_set& pvs,
+std::vector<qt::Index_range> leaf_ranges_visible(const std::vector<qt::Index_range>& all_ranges, const qt::Pvs_set& pvs,
                                              int32_t camera_leaf)
 {
-  std::vector<Index_range> out;
+  std::vector<qt::Index_range> out;
   if (camera_leaf < 0 || static_cast<size_t>(camera_leaf) >= pvs.leaf_count)
     return out;
 
   std::vector<uint32_t> visible;
-  pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
+  qt::pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
   out.reserve(visible.size());
   for (uint32_t leaf : visible)
   {
@@ -89,21 +89,21 @@ std::vector<Index_range> leaf_ranges_visible(const std::vector<Index_range>& all
   return out;
 }
 
-std::vector<Index_range> leaf_ranges_visible_frustum(const std::vector<Index_range>& all_ranges, const Pvs_set& pvs,
-                                                     int32_t camera_leaf, const Bsp_leaf_tree& tree,
-                                                     const std::array<Plane, c_frustum_plane_count>& frustum,
+std::vector<qt::Index_range> leaf_ranges_visible_frustum(const std::vector<qt::Index_range>& all_ranges, const qt::Pvs_set& pvs,
+                                                     int32_t camera_leaf, const qt::Bsp_leaf_tree& tree,
+                                                     const std::array<qt::Plane, qt::c_frustum_plane_count>& frustum,
                                                      Leaf_cull_stats*                                stats)
 {
   Leaf_cull_stats local;
   Leaf_cull_stats& out_stats = stats ? *stats : local;
   out_stats                  = {};
 
-  std::vector<Index_range> out;
+  std::vector<qt::Index_range> out;
   if (camera_leaf < 0 || static_cast<size_t>(camera_leaf) >= pvs.leaf_count)
     return out;
 
   std::vector<uint32_t> visible;
-  pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
+  qt::pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
   out_stats.pvs_count = visible.size();
   out.reserve(visible.size());
   for (uint32_t leaf : visible)
@@ -111,8 +111,8 @@ std::vector<Index_range> leaf_ranges_visible_frustum(const std::vector<Index_ran
     if (!(leaf < all_ranges.size() && leaf < tree.leaves.size()))
       continue;
 
-    const Bsp_leaf& info = tree.leaves[leaf];
-    if (!aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
+    const qt::Bsp_leaf& info = tree.leaves[leaf];
+    if (!qt::aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
       continue;
 
     out.push_back(all_ranges[leaf]);
@@ -124,7 +124,7 @@ std::vector<Index_range> leaf_ranges_visible_frustum(const std::vector<Index_ran
 
 namespace
 {
-int32_t leaf_of_range_(const std::vector<Index_range>& all_ranges, const Index_range& range)
+int32_t leaf_of_range_(const std::vector<qt::Index_range>& all_ranges, const qt::Index_range& range)
 {
   for (size_t i = 0; i < all_ranges.size(); ++i)
   {
@@ -134,30 +134,30 @@ int32_t leaf_of_range_(const std::vector<Index_range>& all_ranges, const Index_r
   return -1;
 }
 
-bool leaf_portal_in_frustum_(const Portal_set& portal_set, int32_t leaf,
-                             const std::array<Plane, c_frustum_plane_count>& frustum)
+bool leaf_portal_in_frustum_(const qt::Portal_set& portal_set, int32_t leaf,
+                             const std::array<qt::Plane, qt::c_frustum_plane_count>& frustum)
 {
   if (leaf < 0 || static_cast<size_t>(leaf) >= portal_set.by_leaf.size())
     return false;
 
   for (uint32_t pi : portal_set.by_leaf[static_cast<size_t>(leaf)])
   {
-    if (pi < portal_set.portals.size() && polygon_in_frustum(portal_set.portals[pi].polygon, frustum))
+    if (pi < portal_set.portals.size() && qt::polygon_in_frustum(portal_set.portals[pi].polygon, frustum))
       return true;
   }
   return false;
 }
 } // namespace
 
-std::vector<Index_range> leaf_ranges_keep_portal_frustum(const std::vector<Index_range>& in_ranges,
-                                                         const std::vector<Index_range>& all_ranges,
-                                                         const Portal_set& portal_set, int32_t keep_leaf,
+std::vector<qt::Index_range> leaf_ranges_keep_portal_frustum(const std::vector<qt::Index_range>& in_ranges,
+                                                         const std::vector<qt::Index_range>& all_ranges,
+                                                         const qt::Portal_set& portal_set, int32_t keep_leaf,
                                                          int32_t keep_pvs_leaf,
-                                                         const std::array<Plane, c_frustum_plane_count>& frustum)
+                                                         const std::array<qt::Plane, qt::c_frustum_plane_count>& frustum)
 {
-  std::vector<Index_range> out;
+  std::vector<qt::Index_range> out;
   out.reserve(in_ranges.size());
-  for (const Index_range& range : in_ranges)
+  for (const qt::Index_range& range : in_ranges)
   {
     const int32_t leaf = leaf_of_range_(all_ranges, range);
     if (leaf < 0)

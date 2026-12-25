@@ -3,6 +3,9 @@
 #include <cstdint>
 #include <vector>
 
+namespace qt
+{
+
 namespace view
 {
 
@@ -63,3 +66,5 @@ Bsp_tree leaf_skeleton_from_leaf_tree(const Bsp_leaf_tree& leaf)
 }
 
 } // namespace view
+
+} // namespace qt

@@ -2,6 +2,9 @@
 
 #include <cassert>
 
+namespace qt
+{
+
 size_t pvs_row_stride(const Pvs_set& pvs)
 {
   return pvs_row_bytes(pvs.leaf_count);
@@ -52,3 +55,5 @@ void pvs_visible_leaves(const Pvs_set& pvs, uint32_t from, std::vector<uint32_t>
       out.push_back(leaf);
   }
 }
+
+} // namespace qt

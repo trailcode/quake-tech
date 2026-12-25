@@ -9,6 +9,10 @@
 #include <vector>
 
 // One portal polygon. `leaf_a` / `leaf_b` are set by lesson 08 once the portal joins two empty leaves (-1 until then).
+
+namespace qt
+{
+
 struct Portal
 {
   Convex_polygon polygon;
@@ -24,3 +28,5 @@ struct Portal_set
   std::vector<Portal>                 portals;
   std::vector<std::vector<uint32_t>> by_leaf; // size == leaf count
 };
+
+} // namespace qt

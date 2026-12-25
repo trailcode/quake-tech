@@ -2,6 +2,9 @@
 
 #include <cassert>
 
+namespace qt
+{
+
 void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<Convex_polygon>& polygons)
 {
   assert(static_cast<size_t>(leaf.first_polygon) + leaf.polygon_count <= polygons.size());
@@ -26,3 +29,5 @@ void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<Convex_polygon>& poly
   leaf.bounds_min = lo;
   leaf.bounds_max = hi;
 }
+
+} // namespace qt

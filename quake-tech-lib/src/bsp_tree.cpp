@@ -5,6 +5,9 @@
 #include <cstdio>
 #include <string>
 
+namespace qt
+{
+
 namespace
 {
 constexpr ImU32 c_col_edge        = IM_COL32(120, 120, 130, 255);
@@ -304,3 +307,5 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
   ImGui::End();
   return highlight;
 }
+
+} // namespace qt

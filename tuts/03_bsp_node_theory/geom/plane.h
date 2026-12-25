@@ -46,40 +46,40 @@ enum class Polygon_class
 };
 
 // Plane containing the polygon, normal pointing to the polygon's front side.
-Plane plane_from_polygon(const Convex_polygon& polygon);
+Plane plane_from_polygon(const qt::Convex_polygon& polygon);
 
 // Plane through `point` with the given normal (normalized here; must be non-zero).
 Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal);
 
 // True if `point` (assumed to lie on the polygon's plane) is inside the polygon or within `epsilon` of its edge.
 // Later tutorials use this for segment queries: a segment that crosses a node plane inside a node polygon hits a wall.
-bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon = c_plane_epsilon);
+bool polygon_contains_point(const qt::Convex_polygon& polygon, const glm::vec3& point, float epsilon = c_plane_epsilon);
 
 // Same plane, front and back swapped.
 Plane flip_plane(const Plane& plane);
 
 Side          classify_point(const Plane& plane, const glm::vec3& point, float epsilon = c_plane_epsilon);
-Polygon_class classify_polygon(const Plane& plane, const Convex_polygon& polygon, float epsilon = c_plane_epsilon);
+Polygon_class classify_polygon(const Plane& plane, const qt::Convex_polygon& polygon, float epsilon = c_plane_epsilon);
 
 // The two pieces of a spanning polygon. Both keep the original winding and color. The new vertices lie on
 // the plane and are shared by the two pieces (the same positions appear in both).
 struct Polygon_split
 {
-  Convex_polygon front;
-  Convex_polygon back;
+  qt::Convex_polygon front;
+  qt::Convex_polygon back;
 };
 
 // Precondition: classify_polygon(plane, polygon, epsilon) == Polygon_class::Spanning (asserted).
-Polygon_split split_polygon(const Plane& plane, const Convex_polygon& polygon, float epsilon = c_plane_epsilon);
+Polygon_split split_polygon(const Plane& plane, const qt::Convex_polygon& polygon, float epsilon = c_plane_epsilon);
 
 // Sort polygons against a plane, splitting the spanning ones. This is one step of the BSP recursion.
 struct Polygon_partition
 {
-  std::vector<Convex_polygon> front;
-  std::vector<Convex_polygon> back;
-  std::vector<Convex_polygon> on;
+  std::vector<qt::Convex_polygon> front;
+  std::vector<qt::Convex_polygon> back;
+  std::vector<qt::Convex_polygon> on;
   size_t                      split_count{0}; // how many input polygons were split
 };
 
-Polygon_partition partition_polygons(const Plane& plane, const std::vector<Convex_polygon>& polygons,
+Polygon_partition partition_polygons(const Plane& plane, const std::vector<qt::Convex_polygon>& polygons,
                                      float epsilon = c_plane_epsilon);

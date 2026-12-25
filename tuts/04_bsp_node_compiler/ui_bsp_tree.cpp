@@ -41,7 +41,7 @@ void tooltip_node_(const Bsp_tree_view_frame& f, int32_t node_index)
 {
   const Bsp_tree& tree = *f.tree;
   const Bsp_node& node = tree.nodes[static_cast<size_t>(node_index)];
-  const Plane&    pl   = tree.planes[static_cast<size_t>(node.plane)];
+  const qt::Plane&    pl   = tree.planes[static_cast<size_t>(node.plane)];
 
   const float eye_d = pl.signed_distance(f.eye);
   ImGui::BeginTooltip();

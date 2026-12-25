@@ -18,6 +18,10 @@
 #include <vector>
 
 // Bytes in one row for `leaf_count` leaves (one bit each, rounded up to whole bytes).
+
+namespace qt
+{
+
 size_t pvs_row_bytes(size_t leaf_count);
 
 // Bit access on a row sized by pvs_row_bytes. `leaf` must be below 8 * row.size() (asserts).
@@ -31,3 +35,5 @@ void pvs_encode_rle(const std::vector<uint8_t>& row, std::vector<uint8_t>& out);
 // the input is corrupt: a marker with no count, a zero count, output longer or shorter than `row_bytes`. Corrupt input
 // is an expected failure (files), so it returns false instead of asserting.
 bool pvs_decode_rle(const std::vector<uint8_t>& encoded, size_t row_bytes, std::vector<uint8_t>& row);
+
+} // namespace qt

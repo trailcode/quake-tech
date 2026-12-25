@@ -11,14 +11,14 @@ glm::vec4 row_(const glm::mat4& m, int r)
 }
 
 // Clip plane (a,b,c,d) with a*x+b*y+c*z+d >= 0 inside, as a unit-normal Plane (front = inside).
-Plane from_clip_(const glm::vec4& c)
+qt::Plane from_clip_(const glm::vec4& c)
 {
   const glm::vec3 n(c.x, c.y, c.z);
   const float     len = glm::length(n);
   if (len < 1e-12f)
-    return Plane{};
+    return qt::Plane{};
 
-  Plane plane;
+  qt::Plane plane;
   plane.normal   = n / len;
   plane.distance = -c.w / len;
   return plane;
@@ -31,14 +31,14 @@ glm::vec3 positive_vertex_(const glm::vec3& box_min, const glm::vec3& box_max, c
 }
 } // namespace
 
-std::array<Plane, c_frustum_plane_count> frustum_planes(const glm::mat4& view_proj)
+std::array<qt::Plane, c_frustum_plane_count> frustum_planes(const glm::mat4& view_proj)
 {
   const glm::vec4 r0 = row_(view_proj, 0);
   const glm::vec4 r1 = row_(view_proj, 1);
   const glm::vec4 r2 = row_(view_proj, 2);
   const glm::vec4 r3 = row_(view_proj, 3);
 
-  std::array<Plane, c_frustum_plane_count> out{};
+  std::array<qt::Plane, c_frustum_plane_count> out{};
   out[static_cast<size_t>(Frustum_plane::Left)]   = from_clip_(r3 + r0);
   out[static_cast<size_t>(Frustum_plane::Right)]  = from_clip_(r3 - r0);
   out[static_cast<size_t>(Frustum_plane::Bottom)] = from_clip_(r3 + r1);
@@ -49,21 +49,21 @@ std::array<Plane, c_frustum_plane_count> frustum_planes(const glm::mat4& view_pr
   return out;
 }
 
-bool aabb_behind_plane(const glm::vec3& box_min, const glm::vec3& box_max, const Plane& plane)
+bool aabb_behind_plane(const glm::vec3& box_min, const glm::vec3& box_max, const qt::Plane& plane)
 {
   const glm::vec3 p = positive_vertex_(box_min, box_max, plane.normal);
-  return plane.signed_distance(p) < -c_plane_epsilon;
+  return plane.signed_distance(p) < -qt::c_plane_epsilon;
 }
 
 bool aabb_in_frustum(const glm::vec3& box_min, const glm::vec3& box_max,
-                     const std::array<Plane, c_frustum_plane_count>& planes)
+                     const std::array<qt::Plane, c_frustum_plane_count>& planes)
 {
   glm::vec3 lo = box_min;
   glm::vec3 hi = box_max;
   if (hi.x < lo.x || hi.y < lo.y || hi.z < lo.z)
     hi = lo;
 
-  for (const Plane& plane : planes)
+  for (const qt::Plane& plane : planes)
   {
     if (aabb_behind_plane(lo, hi, plane))
       return false;
@@ -71,24 +71,24 @@ bool aabb_in_frustum(const glm::vec3& box_min, const glm::vec3& box_max,
   return true;
 }
 
-bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c_frustum_plane_count>& planes)
+bool polygon_in_frustum(const qt::Convex_polygon& polygon, const std::array<qt::Plane, c_frustum_plane_count>& planes)
 {
   if (polygon.vertices.size() < 3)
     return false;
 
-  Convex_polygon poly = polygon;
+  qt::Convex_polygon poly = polygon;
   for (size_t i = 0; i < planes.size(); ++i)
   {
     if (!(i != static_cast<size_t>(Frustum_plane::Near)))
       continue;
 
-    const Plane&        plane = planes[i];
-    const Polygon_class cls   = classify_polygon(plane, poly);
-    if (cls == Polygon_class::Back)
+    const qt::Plane&        plane = planes[i];
+    const qt::Polygon_class cls   = qt::classify_polygon(plane, poly);
+    if (cls == qt::Polygon_class::Back)
       return false;
-    else if (cls == Polygon_class::Spanning)
+    else if (cls == qt::Polygon_class::Spanning)
     {
-      const Polygon_split split = split_polygon(plane, poly);
+      const qt::Polygon_split split = qt::split_polygon(plane, poly);
       if (split.front.vertices.size() < 3)
         return false;
       else

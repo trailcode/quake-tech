@@ -4,7 +4,7 @@
 
 size_t pvs_row_stride(const Pvs_set& pvs)
 {
-  return pvs_row_bytes(pvs.leaf_count);
+  return qt::pvs_row_bytes(pvs.leaf_count);
 }
 
 Pvs_set pvs_placeholder_all_visible(size_t leaf_count)
@@ -14,7 +14,7 @@ Pvs_set pvs_placeholder_all_visible(size_t leaf_count)
   if (leaf_count == 0)
     return pvs;
 
-  const size_t stride = pvs_row_bytes(leaf_count);
+  const size_t stride = qt::pvs_row_bytes(leaf_count);
   pvs.bits.assign(leaf_count * stride, 0xFF);
   // Clear the unused high bits of the last byte of every row so a partial final byte does not invent leaves.
   const size_t used_bits = leaf_count % 8;

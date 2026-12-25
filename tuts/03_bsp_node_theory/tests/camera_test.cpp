@@ -8,7 +8,7 @@
 
 TEST(CameraFpv, BasisIsOrthonormalForManyAngles)
 {
-  Camera cam;
+  qt::Camera cam;
   const float yaws[]   = {0.0f, 0.7f, 2.1f, -1.3f, glm::pi<float>()};
   const float pitches[] = {-1.2f, -0.3f, 0.0f, 0.5f, 1.4f};
 
@@ -35,7 +35,7 @@ TEST(CameraFpv, BasisIsOrthonormalForManyAngles)
 
 TEST(CameraFpv, YawZeroLooksAlongPlusXWithRightAlongMinusY)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.yaw_rad   = 0.0f;
   cam.pitch_rad = 0.0f;
   EXPECT_NEAR(cam.forward().x, 1.0f, 1e-6f);
@@ -45,13 +45,13 @@ TEST(CameraFpv, YawZeroLooksAlongPlusXWithRightAlongMinusY)
 
 TEST(CameraFpv, PitchClampsAtEightyNineDegrees)
 {
-  Camera cam;
-  Camera_input look_up;
+  qt::Camera cam;
+  qt::Camera_input look_up;
   look_up.look_dy = -1.0e6f; // huge upward motion
   cam.update(0.016f, look_up);
   EXPECT_NEAR(glm::degrees(cam.pitch_rad), 89.0f, 1e-3f);
 
-  Camera_input look_down;
+  qt::Camera_input look_down;
   look_down.look_dy = 1.0e6f;
   cam.update(0.016f, look_down);
   EXPECT_NEAR(glm::degrees(cam.pitch_rad), -89.0f, 1e-3f);
@@ -59,13 +59,13 @@ TEST(CameraFpv, PitchClampsAtEightyNineDegrees)
 
 TEST(CameraFpv, ForwardMovementMatchesSpeedTimesDt)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.position      = glm::vec3(0.0f);
   cam.yaw_rad       = 0.0f;
   cam.pitch_rad     = 0.0f;
   cam.move_speed_mps = 6.0f;
 
-  Camera_input in;
+  qt::Camera_input in;
   in.move_forward = 1.0f;
   cam.update(0.5f, in);
   EXPECT_NEAR(cam.position.x, 3.0f, 1e-5f);
@@ -75,11 +75,11 @@ TEST(CameraFpv, ForwardMovementMatchesSpeedTimesDt)
 
 TEST(CameraFpv, ShiftMultipliesSpeedByFour)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.position       = glm::vec3(0.0f);
   cam.move_speed_mps = 2.0f;
 
-  Camera_input in;
+  qt::Camera_input in;
   in.move_forward = 1.0f;
   in.fast         = true;
   cam.update(1.0f, in);
@@ -88,12 +88,12 @@ TEST(CameraFpv, ShiftMultipliesSpeedByFour)
 
 TEST(CameraFpv, MouseRightTurnsRight)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.yaw_rad   = 0.0f;
   cam.pitch_rad = 0.0f;
   const glm::vec3 old_right = cam.right();
 
-  Camera_input in;
+  qt::Camera_input in;
   in.look_dx = 100.0f;
   cam.update(0.016f, in);
 
@@ -103,18 +103,18 @@ TEST(CameraFpv, MouseRightTurnsRight)
 
 TEST(CameraFpv, RightArrowTurnsRightAtTheKeyRate)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.yaw_rad   = 0.0f;
   cam.pitch_rad = 0.0f;
   const glm::vec3 old_right = cam.right();
 
-  Camera_input in;
+  qt::Camera_input in;
   in.turn_right = 1.0f;
   cam.update(0.5f, in); // 120 deg/s * 0.5 s = 60 degrees
   EXPECT_GT(glm::dot(cam.forward(), old_right), 0.0f);
   EXPECT_NEAR(glm::degrees(-cam.yaw_rad), 60.0f, 1e-3f);
 
-  Camera_input left;
+  qt::Camera_input left;
   left.turn_right = -1.0f;
   cam.update(0.5f, left);
   EXPECT_NEAR(glm::degrees(cam.yaw_rad), 0.0f, 1e-3f);
@@ -122,8 +122,8 @@ TEST(CameraFpv, RightArrowTurnsRightAtTheKeyRate)
 
 TEST(CameraFpv, ShiftDoublesKeyboardTurnRate)
 {
-  Camera cam;
-  Camera_input in;
+  qt::Camera cam;
+  qt::Camera_input in;
   in.turn_right = 1.0f;
   in.fast       = true;
   cam.update(0.25f, in); // 120 * 2 * 0.25 = 60 degrees
@@ -132,18 +132,18 @@ TEST(CameraFpv, ShiftDoublesKeyboardTurnRate)
 
 TEST(CameraFpv, PageKeysTiltAndEndLevels)
 {
-  Camera cam;
-  Camera_input up;
+  qt::Camera cam;
+  qt::Camera_input up;
   up.look_up_key = 1.0f;
   cam.update(0.5f, up); // 90 deg/s * 0.5 s = 45 degrees
   EXPECT_NEAR(glm::degrees(cam.pitch_rad), 45.0f, 1e-3f);
 
-  Camera_input level;
+  qt::Camera_input level;
   level.center_pitch = true;
   cam.update(0.016f, level);
   EXPECT_NEAR(cam.pitch_rad, 0.0f, 1e-6f);
 
-  Camera_input down;
+  qt::Camera_input down;
   down.look_up_key = -1.0f;
   cam.update(10.0f, down); // far beyond the limit
   EXPECT_NEAR(glm::degrees(cam.pitch_rad), -89.0f, 1e-3f);
@@ -152,7 +152,7 @@ TEST(CameraFpv, PageKeysTiltAndEndLevels)
 TEST(CameraFpv, ProjectionMapsNearToZeroAndFarToOne)
 {
   // Depth range check: with GLM_FORCE_DEPTH_ZERO_TO_ONE and perspectiveRH_ZO, near maps to 0, far to 1.
-  Camera cam;
+  qt::Camera cam;
   const glm::mat4 p = cam.projection(16.0f / 9.0f);
 
   const glm::vec4 near_pt = p * glm::vec4(0.0f, 0.0f, -cam.near_m, 1.0f);
@@ -163,7 +163,7 @@ TEST(CameraFpv, ProjectionMapsNearToZeroAndFarToOne)
 
 TEST(CameraFpv, OrbitKeepsDistanceAndLooksAtPivot)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.position  = glm::vec3(10.0f, 0.0f, 0.0f);
   cam.yaw_rad   = 0.0f;
   cam.pitch_rad = 0.0f;
@@ -178,7 +178,7 @@ TEST(CameraFpv, OrbitKeepsDistanceAndLooksAtPivot)
 
 TEST(CameraFpv, OrbitAroundAnOffAxisPivotDoesNotRecenter)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.position = glm::vec3(8.0f, -6.0f, 4.5f);
   cam.look_at(glm::vec3(1.5f, 1.5f, 1.0f));
   const glm::vec3 pivot(1.5f, 1.5f, 0.0f);
@@ -196,7 +196,7 @@ TEST(CameraFpv, OrbitAroundAnOffAxisPivotDoesNotRecenter)
 
 TEST(CameraFpv, ZoomTowardScalesDistance)
 {
-  Camera cam;
+  qt::Camera cam;
   cam.position = glm::vec3(0.0f, 0.0f, 10.0f);
   const glm::vec3 pivot(0.0f, 0.0f, 0.0f);
   cam.look_at(pivot);

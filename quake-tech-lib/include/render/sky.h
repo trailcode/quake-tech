@@ -10,6 +10,9 @@
 
 #include <string>
 
+namespace qt
+{
+
 struct Sky_options
 {
   bool  enabled         = true;
@@ -40,3 +43,5 @@ class Sky_renderer
   WGPUPipelineLayout  m_layout{nullptr};
   WGPURenderPipeline  m_pipeline{nullptr};
 };
+
+} // namespace qt

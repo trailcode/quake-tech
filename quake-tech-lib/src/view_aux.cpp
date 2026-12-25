@@ -9,6 +9,9 @@
 #include <cmath>
 #include <cstdio>
 
+namespace qt
+{
+
 namespace
 {
 constexpr WGPUTextureFormat c_depth_format = WGPUTextureFormat_Depth32Float;
@@ -427,3 +430,5 @@ void View_aux::end_pass(WGPURenderPassEncoder pass)
   wgpuRenderPassEncoderEnd(pass);
   wgpuRenderPassEncoderRelease(pass);
 }
+
+} // namespace qt

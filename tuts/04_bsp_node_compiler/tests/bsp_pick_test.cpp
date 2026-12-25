@@ -15,7 +15,7 @@
 
 namespace
 {
-glm::vec3 centroid_(const Convex_polygon& polygon)
+glm::vec3 centroid_(const qt::Convex_polygon& polygon)
 {
   glm::vec3 sum(0.0f);
   for (const glm::vec3& v : polygon.vertices)
@@ -60,13 +60,13 @@ TEST(BspPick, ScreenEdgesTurnTheRayTheWayTheyShould)
 
 TEST(BspPick, EveryFaceIsPickedFromInFrontOfIt)
 {
-  const Bsp_tree tree   = compile_bsp_node(build_test_world());
+  const Bsp_tree tree   = compile_bsp_node(qt::build_test_world());
   const auto     owners = bsp_polygon_owners(tree);
   ASSERT_EQ(owners.size(), tree.polygons.size());
 
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_polygon& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
     Bsp_pick_ray          ray;
     ray.origin    = centroid_(polygon) + normal * 0.25f; // just in front of the face, in empty space
@@ -81,10 +81,10 @@ TEST(BspPick, EveryFaceIsPickedFromInFrontOfIt)
 
 TEST(BspPick, AFaceSeenFromBehindIsNotPicked)
 {
-  const Bsp_tree tree = compile_bsp_node(build_test_world());
+  const Bsp_tree tree = compile_bsp_node(qt::build_test_world());
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_polygon& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
     Bsp_pick_ray          ray;
     ray.origin    = centroid_(polygon) - normal * 0.25f; // behind the face, in solid space
@@ -97,7 +97,7 @@ TEST(BspPick, AFaceSeenFromBehindIsNotPicked)
 
 TEST(BspPick, ARayThatLeavesTheWorldHitsNothing)
 {
-  const Bsp_tree tree = compile_bsp_node(build_test_world());
+  const Bsp_tree tree = compile_bsp_node(qt::build_test_world());
   Bsp_pick_ray   ray;
   ray.origin    = glm::vec3(1000.0f, 0.0f, 0.0f);
   ray.direction = glm::vec3(1.0f, 0.0f, 0.0f);
@@ -109,7 +109,7 @@ TEST(BspPick, ARayThatLeavesTheWorldHitsNothing)
 
 TEST(BspPick, HitsFaceTheRayAndTheOwnerMatchesTheOwnerTable)
 {
-  const Bsp_tree tree   = compile_bsp_node(build_test_world());
+  const Bsp_tree tree   = compile_bsp_node(qt::build_test_world());
   const auto     owners = bsp_polygon_owners(tree);
 
   // Rays from just inside the first polygon's room, fanned over a Fibonacci sphere.

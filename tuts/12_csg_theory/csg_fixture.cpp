@@ -18,7 +18,7 @@ struct Face_rect
   float        v1;
 };
 
-Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped);
+qt::Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped);
 void           add_rect_(std::vector<Face_rect>& out, Csg_brush_id source, int face, bool flipped, float u0, float u1, float v0,
                          float v1);
 void           add_full_(std::vector<Face_rect>& out, const Csg_box& box, Csg_brush_id source, int face, bool flipped);
@@ -35,9 +35,9 @@ bool           same_box_(const Csg_box& a, const Csg_box& b);
 const Csg_box& source_box_(const Csg_box& a, const Csg_box& b, Csg_brush_id source);
 } // namespace
 
-std::vector<Convex_polygon> csg_box_faces(const Csg_box& box)
+std::vector<qt::Convex_polygon> csg_box_faces(const Csg_box& box)
 {
-  std::vector<Convex_polygon> faces;
+  std::vector<qt::Convex_polygon> faces;
   faces.reserve(6);
   for (int face = 0; face < 6; ++face)
   {
@@ -73,8 +73,8 @@ std::vector<Convex_polygon> csg_box_faces(const Csg_box& box)
 
 bool csg_point_in_box(const Csg_box& box, const glm::vec3& p)
 {
-  return p.x >= box.min.x - c_plane_epsilon && p.x <= box.max.x + c_plane_epsilon && p.y >= box.min.y - c_plane_epsilon &&
-         p.y <= box.max.y + c_plane_epsilon && p.z >= box.min.z - c_plane_epsilon && p.z <= box.max.z + c_plane_epsilon;
+  return p.x >= box.min.x - qt::c_plane_epsilon && p.x <= box.max.x + qt::c_plane_epsilon && p.y >= box.min.y - qt::c_plane_epsilon &&
+         p.y <= box.max.y + qt::c_plane_epsilon && p.z >= box.min.z - qt::c_plane_epsilon && p.z <= box.max.z + qt::c_plane_epsilon;
 }
 
 Csg_box csg_fixture_corner_a() { return {{0.0f, 0.0f, 0.0f}, {2.0f, 2.0f, 2.0f}}; }
@@ -218,9 +218,9 @@ float csg_fragments_volume(const std::vector<Csg_fragment>& fragments)
 
 namespace
 {
-Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped)
+qt::Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped)
 {
-  Convex_polygon poly;
+  qt::Convex_polygon poly;
   if (face == 0)
   {
     const float x = box.min.x;
@@ -258,7 +258,7 @@ Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, fl
 
 void add_rect_(std::vector<Face_rect>& out, Csg_brush_id source, int face, bool flipped, float u0, float u1, float v0, float v1)
 {
-  if (u1 - u0 <= c_plane_epsilon || v1 - v0 <= c_plane_epsilon)
+  if (u1 - u0 <= qt::c_plane_epsilon || v1 - v0 <= qt::c_plane_epsilon)
     return;
   else
     out.push_back({source, face, flipped, u0, u1, v0, v1});
@@ -393,7 +393,7 @@ void add_touch_difference_(std::vector<Face_rect>& out)
 
 bool same_box_(const Csg_box& a, const Csg_box& b)
 {
-  return glm::length(a.min - b.min) <= c_plane_epsilon && glm::length(a.max - b.max) <= c_plane_epsilon;
+  return glm::length(a.min - b.min) <= qt::c_plane_epsilon && glm::length(a.max - b.max) <= qt::c_plane_epsilon;
 }
 
 const Csg_box& source_box_(const Csg_box& a, const Csg_box& b, Csg_brush_id source)

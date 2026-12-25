@@ -21,6 +21,9 @@
 #include <string>
 #include <vector>
 
+namespace qt
+{
+
 constexpr int32_t c_child_solid = -1; // the region behind a polygon with nothing further to split it
 constexpr int32_t c_child_empty = -2; // the region in front of a polygon with nothing further to split it
 
@@ -73,3 +76,5 @@ Bsp_tree compile_bsp_node(const std::vector<Convex_polygon>& polygons, const Bsp
 // exactly once, polygon ranges cover the polygon array once, every node polygon lies on its plane and faces
 // the same way, stats agree with the arrays. Returns false and fills `error` on the first failure.
 bool validate_bsp(const Bsp_tree& tree, std::string& error);
+
+} // namespace qt

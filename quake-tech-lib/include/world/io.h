@@ -23,6 +23,9 @@
 #include <string>
 #include <vector>
 
+namespace qt
+{
+
 constexpr uint32_t c_world_file_magic   = 0x57535650u; // 'PVSW' little-endian
 constexpr uint32_t c_world_file_version = 1;
 
@@ -39,3 +42,5 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
 
 bool save_world_file(const std::string& path, const Compiled_world& world, std::string& error);
 bool load_world_file(const std::string& path, Compiled_world& world, std::string& error);
+
+} // namespace qt

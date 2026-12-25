@@ -11,18 +11,18 @@
 
 namespace
 {
-Bsp_tree compile_world_(float weight)
+qt::Bsp_tree compile_world_(float weight)
 {
-  Bsp_options options;
+  qt::Bsp_options options;
   options.balance_weight = weight;
-  return compile_bsp_node(build_test_world(), options);
+  return qt::compile_bsp_node(qt::build_test_world(), options);
 }
 } // namespace
 
 TEST(BspLayout, NoGeometryIsOneLoneTerminator)
 {
-  const Bsp_tree   tree   = compile_bsp_node({});
-  const Bsp_layout layout = compute_bsp_layout(tree);
+  const qt::Bsp_tree   tree   = qt::compile_bsp_node({});
+  const qt::Bsp_layout layout = qt::compute_bsp_layout(tree);
   EXPECT_TRUE(layout.node_pos.empty());
   ASSERT_EQ(layout.terminators.size(), 1u);
   EXPECT_EQ(layout.terminators[0].parent, -1);
@@ -33,10 +33,10 @@ TEST(BspLayout, NoGeometryIsOneLoneTerminator)
 
 TEST(BspLayout, OnePolygonIsARootOverTwoTerminators)
 {
-  Convex_polygon floor;
+  qt::Convex_polygon floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}};
-  const Bsp_tree   tree   = compile_bsp_node({floor});
-  const Bsp_layout layout = compute_bsp_layout(tree);
+  const qt::Bsp_tree   tree   = qt::compile_bsp_node({floor});
+  const qt::Bsp_layout layout = qt::compute_bsp_layout(tree);
 
   ASSERT_EQ(layout.node_pos.size(), 1u);
   ASSERT_EQ(layout.terminators.size(), 2u);
@@ -57,8 +57,8 @@ TEST(BspLayout, TestWorldLayoutIsConsistentForEveryBalanceWeight)
 {
   for (float weight : {0.0f, 0.5f, 2.0f})
   {
-    const Bsp_tree   tree   = compile_world_(weight);
-    const Bsp_layout layout = compute_bsp_layout(tree);
+    const qt::Bsp_tree   tree   = compile_world_(weight);
+    const qt::Bsp_layout layout = qt::compute_bsp_layout(tree);
 
     ASSERT_EQ(layout.node_pos.size(), tree.nodes.size());
     EXPECT_EQ(layout.terminators.size(), tree.stats.empty_terminators + tree.stats.solid_terminators);
@@ -74,7 +74,7 @@ TEST(BspLayout, TestWorldLayoutIsConsistentForEveryBalanceWeight)
       if (child >= 0)
         return layout.node_pos[static_cast<size_t>(child)];
 
-      for (const Bsp_layout_terminator& t : layout.terminators)
+      for (const qt::Bsp_layout_terminator& t : layout.terminators)
       {
         if (t.parent == parent && t.is_back == is_back)
           return t.pos;
@@ -85,7 +85,7 @@ TEST(BspLayout, TestWorldLayoutIsConsistentForEveryBalanceWeight)
 
     for (size_t n = 0; n < tree.nodes.size(); ++n)
     {
-      const Bsp_node& node = tree.nodes[n];
+      const qt::Bsp_node& node = tree.nodes[n];
       EXPECT_FLOAT_EQ(layout.node_pos[n].y, static_cast<float>(node.depth - 1)); // root is depth 1, row 0
       const glm::vec2 f = child_pos(node.front, static_cast<int32_t>(n), false);
       const glm::vec2 b = child_pos(node.back, static_cast<int32_t>(n), true);

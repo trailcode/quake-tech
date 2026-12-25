@@ -2,6 +2,9 @@
 
 #include <cmath>
 
+namespace qt
+{
+
 namespace
 {
 constexpr float c_pi = 3.14159265f;
@@ -95,3 +98,5 @@ void draw_pivot_marker(const ImVec2& pos)
   dl->AddPolyline(pts, 4, IM_COL32(255, 210, 80, 240), ImDrawFlags_Closed, 2.0f);
   dl->AddCircleFilled(pos, 2.0f, IM_COL32(255, 210, 80, 240));
 }
+
+} // namespace qt

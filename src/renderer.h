@@ -98,14 +98,14 @@ class Renderer
                      const Ssao_options& ssao);
 
   // Upload vertex and index buffers, replacing any previous mesh. An empty mesh draws nothing.
-  void     set_mesh(const Mesh& mesh);
+  void     set_mesh(const qt::Mesh& mesh);
   uint32_t triangle_index_count() const { return m_triangle_index_count; }
   uint32_t edge_index_count() const { return m_edge_index_count; }
 
   void set_clear_color(const glm::vec4& color) { m_clear_color = color; }
 
   // Space sky backdrop. Call first in a pass, before draw(). bank 0 is the main pass, 1 the aux pass.
-  Sky_options& sky_options() { return m_sky.options; }
+  qt::Sky_options& sky_options() { return m_sky.options; }
   void         draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
 
   // Screen-door look for portal overlays.
@@ -118,7 +118,7 @@ class Renderer
   // fill_ranges (optional, filled triangles only): one draw call per range, in index order (lesson 06 draws one
   // range per leaf). Null or empty draws the whole triangle list in one call.
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
-            const std::vector<Index_range>* fill_ranges = nullptr, Uniform_bank bank = Uniform_bank::Scene);
+            const std::vector<qt::Index_range>* fill_ranges = nullptr, Uniform_bank bank = Uniform_bank::Scene);
 
   // Overlays (lesson 04): small meshes drawn over the scene, triangles only. Each slot holds one mesh; an empty mesh
   // clears the slot. Plane and Face are alpha blended (no depth write); Frustum is additive so overlapping faces
@@ -128,7 +128,7 @@ class Renderer
   // camera_pos, options, and Uniform_bank: overlays use per-slot uniform buffers so each slot
   // keeps its own alpha. Queue writes apply before the pass runs.
   // alpha 0 keeps the slot default. Hidden_leaves passes the Aux pane alpha.
-  void set_overlay(Overlay_slot slot, const Mesh& mesh, bool depth_test = true, float alpha = 0.0f);
+  void set_overlay(Overlay_slot slot, const qt::Mesh& mesh, bool depth_test = true, float alpha = 0.0f);
   void draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                      const Draw_options& options, Uniform_bank bank = Uniform_bank::Scene);
 
@@ -141,7 +141,7 @@ class Renderer
   bool rebuild_ssao_bind_groups_(std::string& error);
   void write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao);
 
-  Sky_renderer m_sky;
+  qt::Sky_renderer m_sky;
   Door_options m_door;
 
   WGPUDevice        m_device{nullptr};

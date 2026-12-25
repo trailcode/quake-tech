@@ -11,6 +11,9 @@
 
 struct GLFWwindow;
 
+namespace qt
+{
+
 namespace ui
 {
 
@@ -40,5 +43,7 @@ template <typename CameraT>
 void earth_nav_draw_feedback(const Earth_nav_state& state, const CameraT& camera, float aspect, bool mouse_captured);
 
 } // namespace ui
+
+} // namespace qt
 
 #include "earth_nav.inl"

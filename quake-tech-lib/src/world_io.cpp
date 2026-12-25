@@ -6,6 +6,9 @@
 #include <cstring>
 #include <fstream>
 
+namespace qt
+{
+
 namespace
 {
 constexpr uint32_t c_max_count = 1'000'000u;
@@ -447,3 +450,5 @@ bool load_world_file(const std::string& path, Compiled_world& world, std::string
 
   return load_world(bytes.data(), bytes.size(), world, error);
 }
+
+} // namespace qt

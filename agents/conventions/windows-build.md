@@ -28,10 +28,10 @@ cmake --build build-dawn --config Release
 
 If you build from the Visual Studio UI:
 
-- Open the solution with **Visual Studio 2026** (`...\18\...`).
+- Open `build/quake-tech.sln` with **Visual Studio 2026** (`...\18\...`). CMake names the solution from `project(quake-tech)`. An older `build/pvs.sln` is not regenerated and omits the `_cpu` projects.
 - **Do not** open or Rebuild in **Visual Studio 2022** (`...\2022\...`).
 
-File Explorer: right-click the `.sln` → Open with → Visual Studio 2026. Or start VS 2026 first, then File → Open → Project/Solution.
+File Explorer: right-click `quake-tech.sln` → Open with → Visual Studio 2026. Or start VS 2026 first, then File → Open → Project/Solution.
 
 ## MSB8020 / missing v145
 

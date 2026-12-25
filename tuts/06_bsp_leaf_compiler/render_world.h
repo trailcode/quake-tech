@@ -15,11 +15,11 @@
 #include <vector>
 
 // One triangle index range per leaf, in leaf order. Every polygon must have at least 3 vertices.
-std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree);
+std::vector<qt::Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree);
 
 // tree.polygons, optionally recolored so each leaf has one flat color (the "color by leaf" view). The tree itself
 // is not changed. With color_by_leaf false this is a plain copy.
-std::vector<Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf);
+std::vector<qt::Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf);
 
 // A color per leaf number. Neighbouring numbers get far-apart hues (golden-ratio steps), so neighbours differ.
 glm::vec3 leaf_debug_color(uint32_t leaf_index);

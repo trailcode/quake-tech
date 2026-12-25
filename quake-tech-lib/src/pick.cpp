@@ -5,6 +5,9 @@
 #include <cassert>
 #include <limits>
 
+namespace qt
+{
+
 namespace
 {
 // A ray must run against the normal by at least this much (cosine) to count as hitting the front.
@@ -90,3 +93,5 @@ int32_t owner_node_(const Bsp_tree& tree, size_t polygon_index)
   return -1;
 }
 } // namespace
+
+} // namespace qt

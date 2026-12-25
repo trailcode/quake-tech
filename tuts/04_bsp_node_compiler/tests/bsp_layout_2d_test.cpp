@@ -15,7 +15,7 @@ Bsp_tree compile_world_(float weight)
 {
   Bsp_options options;
   options.balance_weight = weight;
-  return compile_bsp_node(build_test_world(), options);
+  return compile_bsp_node(qt::build_test_world(), options);
 }
 } // namespace
 
@@ -33,7 +33,7 @@ TEST(BspLayout, NoGeometryIsOneLoneTerminator)
 
 TEST(BspLayout, OnePolygonIsARootOverTwoTerminators)
 {
-  Convex_polygon floor;
+  qt::Convex_polygon floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}};
   const Bsp_tree   tree   = compile_bsp_node({floor});
   const Bsp_layout layout = compute_bsp_layout(tree);

@@ -28,8 +28,8 @@ constexpr uint32_t c_world_file_version = 1;
 
 struct Compiled_world
 {
-  Bsp_leaf_tree tree;
-  Pvs_set       pvs;
+  qt::Bsp_leaf_tree tree;
+  qt::Pvs_set       pvs;
 };
 
 // Encode `world` into `bytes`. False only when the in-memory tree is internally inconsistent (counts disagree).

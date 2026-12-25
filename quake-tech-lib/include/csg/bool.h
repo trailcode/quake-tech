@@ -15,6 +15,9 @@
 
 #include <cstdint>
 
+namespace qt
+{
+
 enum class Csg_op : uint8_t
 {
   Union,
@@ -32,3 +35,5 @@ bool csg_keep_coplanar_same_facing(Csg_op op, bool from_a);
 // Opposite-facing coplanar overlap. Union keeps neither. Intersection keeps neither (touching
 // volumes have empty interior). Difference keeps A's fragment.
 bool csg_keep_coplanar_opposite_facing(Csg_op op, bool from_a);
+
+} // namespace qt

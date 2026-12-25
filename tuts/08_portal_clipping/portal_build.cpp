@@ -12,22 +12,22 @@ constexpr uint32_t c_max_clip_depth = 256;
 // A portal fragment while it walks the tree: polygon on `plane`, plus up to two leaf owners found so far.
 struct Fragment_
 {
-  Convex_polygon polygon;
-  Plane          plane;
+  qt::Convex_polygon polygon;
+  qt::Plane          plane;
   int32_t        node{-1};
   int32_t        leaves[2]{-1, -1};
   int            leaf_count{0};
 };
 
-bool clip_polygon_keep_(const Plane& plane, Convex_polygon& polygon, bool keep_front);
-std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, Fragment_ frag, uint32_t depth);
+bool clip_polygon_keep_(const qt::Plane& plane, qt::Convex_polygon& polygon, bool keep_front);
+std::vector<Fragment_> clip_fragment_(const qt::Bsp_leaf_tree& tree, qt::Bsp_child at, Fragment_ frag, uint32_t depth);
 void                   add_leaf_owner_(Fragment_& frag, int32_t leaf);
 bool                   same_leaf_pair_(int32_t a0, int32_t b0, int32_t a1, int32_t b1);
-void                   order_leaves_by_plane_(const Bsp_leaf_tree& tree, Portal& portal);
-glm::vec3              leaf_center_(const Bsp_leaf_tree& tree, int32_t leaf);
+void                   order_leaves_by_plane_(const qt::Bsp_leaf_tree& tree, Portal& portal);
+glm::vec3              leaf_center_(const qt::Bsp_leaf_tree& tree, int32_t leaf);
 } // namespace
 
-Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
+qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
 {
   // A basis (u, v) in the plane with u x v = normal, so the square is counterclockwise seen from the front. The
   // helper is the axis farthest from the normal, so it is never parallel to it.
@@ -42,13 +42,13 @@ Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, c
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
   const float     half   = 2.0f * glm::length(box_max - box_min);
 
-  Convex_polygon square;
+  qt::Convex_polygon square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
   return square;
 }
 
-std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
+std::vector<Portal> build_initial_portals(const qt::Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
 {
   std::vector<Portal> portals;
   portals.reserve(tree.nodes.size());
@@ -63,12 +63,12 @@ std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const glm::
   return portals;
 }
 
-bool clip_portal_to_plane(const Plane& plane, Convex_polygon& polygon, bool keep_front)
+bool clip_portal_to_plane(const qt::Plane& plane, qt::Convex_polygon& polygon, bool keep_front)
 {
   return clip_polygon_keep_(plane, polygon, keep_front);
 }
 
-Portal_set build_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
+Portal_set build_portals(const qt::Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
 {
   Portal_set out;
   out.by_leaf.resize(tree.leaves.size());
@@ -147,7 +147,7 @@ int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin,
     else
     {
       const float t = (portal.plane.distance - glm::dot(n, origin)) / den;
-      if (t >= 0.0f && t < best_t && polygon_contains_point(portal.polygon, origin + t * direction))
+      if (t >= 0.0f && t < best_t && qt::polygon_contains_point(portal.polygon, origin + t * direction))
       {
         best_t = t;
         best   = static_cast<int32_t>(i);
@@ -162,24 +162,24 @@ int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin,
 
 namespace
 {
-bool clip_polygon_keep_(const Plane& plane, Convex_polygon& polygon, bool keep_front)
+bool clip_polygon_keep_(const qt::Plane& plane, qt::Convex_polygon& polygon, bool keep_front)
 {
-  const Polygon_class where = classify_polygon(plane, polygon);
+  const qt::Polygon_class where = qt::classify_polygon(plane, polygon);
   if (keep_front)
   {
-    if (where == Polygon_class::Back)
+    if (where == qt::Polygon_class::Back)
       return false;
 
-    if (where == Polygon_class::Spanning)
-      polygon = split_polygon(plane, polygon).front;
+    if (where == qt::Polygon_class::Spanning)
+      polygon = qt::split_polygon(plane, polygon).front;
     return polygon.vertices.size() >= 3;
   }
 
-  if (where == Polygon_class::Front)
+  if (where == qt::Polygon_class::Front)
     return false;
 
-  if (where == Polygon_class::Spanning)
-    polygon = split_polygon(plane, polygon).back;
+  if (where == qt::Polygon_class::Spanning)
+    polygon = qt::split_polygon(plane, polygon).back;
   return polygon.vertices.size() >= 3;
 }
 
@@ -201,13 +201,13 @@ bool same_leaf_pair_(int32_t a0, int32_t b0, int32_t a1, int32_t b1)
   return (a0 == a1 && b0 == b1) || (a0 == b1 && b0 == a1);
 }
 
-glm::vec3 leaf_center_(const Bsp_leaf_tree& tree, int32_t leaf)
+glm::vec3 leaf_center_(const qt::Bsp_leaf_tree& tree, int32_t leaf)
 {
-  const Bsp_leaf& info = tree.leaves[static_cast<size_t>(leaf)];
+  const qt::Bsp_leaf& info = tree.leaves[static_cast<size_t>(leaf)];
   return 0.5f * (info.bounds_min + info.bounds_max);
 }
 
-void order_leaves_by_plane_(const Bsp_leaf_tree& tree, Portal& portal)
+void order_leaves_by_plane_(const qt::Bsp_leaf_tree& tree, Portal& portal)
 {
   const float da = portal.plane.signed_distance(leaf_center_(tree, portal.leaf_a));
   const float db = portal.plane.signed_distance(leaf_center_(tree, portal.leaf_b));
@@ -215,32 +215,32 @@ void order_leaves_by_plane_(const Bsp_leaf_tree& tree, Portal& portal)
     std::swap(portal.leaf_a, portal.leaf_b);
 }
 
-std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, Fragment_ frag, uint32_t depth)
+std::vector<Fragment_> clip_fragment_(const qt::Bsp_leaf_tree& tree, qt::Bsp_child at, Fragment_ frag, uint32_t depth)
 {
   assert(depth <= c_max_clip_depth && "portal clip recursion exceeded debug limit");
 
-  if (at.kind == Bsp_child_kind::solid)
+  if (at.kind == qt::Bsp_child_kind::solid)
     return {};
 
-  if (at.kind == Bsp_child_kind::leaf)
+  if (at.kind == qt::Bsp_child_kind::leaf)
   {
     add_leaf_owner_(frag, static_cast<int32_t>(at.index));
     return {frag};
   }
 
-  const Bsp_leaf_node& node  = tree.nodes[at.index];
-  const Plane&         plane = tree.planes[node.plane];
-  const Polygon_class  where = classify_polygon(plane, frag.polygon);
+  const qt::Bsp_leaf_node& node  = tree.nodes[at.index];
+  const qt::Plane&         plane = tree.planes[node.plane];
+  const qt::Polygon_class  where = qt::classify_polygon(plane, frag.polygon);
 
-  if (where == Polygon_class::Front)
+  if (where == qt::Polygon_class::Front)
     return clip_fragment_(tree, node.front, frag, depth + 1);
 
-  if (where == Polygon_class::Back)
+  if (where == qt::Polygon_class::Back)
     return clip_fragment_(tree, node.back, frag, depth + 1);
 
-  if (where == Polygon_class::Spanning)
+  if (where == qt::Polygon_class::Spanning)
   {
-    const Polygon_split split = split_polygon(plane, frag.polygon);
+    const qt::Polygon_split split = qt::split_polygon(plane, frag.polygon);
     std::vector<Fragment_> out;
 
     Fragment_ front_frag = frag;
@@ -250,7 +250,7 @@ std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, F
       out.insert(out.end(), front_list.begin(), front_list.end());
     }
 
-    if (node.back.kind == Bsp_child_kind::solid)
+    if (node.back.kind == qt::Bsp_child_kind::solid)
       return out;
 
     Fragment_ back_frag = frag;
@@ -265,7 +265,7 @@ std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, F
   // On plane: send the same fragment down the front, then each survivor down the back. That is how a portal records
   // one leaf on each side of its own plane. On-plane matches classify_polygon (same epsilon as the leaf compiler).
   std::vector<Fragment_> front_list;
-  if (node.front.kind == Bsp_child_kind::leaf)
+  if (node.front.kind == qt::Bsp_child_kind::leaf)
   {
     add_leaf_owner_(frag, static_cast<int32_t>(node.front.index));
     front_list.push_back(frag);
@@ -276,7 +276,7 @@ std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, F
   if (front_list.empty())
     return {};
 
-  if (node.back.kind == Bsp_child_kind::solid)
+  if (node.back.kind == qt::Bsp_child_kind::solid)
     return front_list;
 
   std::vector<Fragment_> out;

@@ -18,6 +18,10 @@
 #include <vector>
 
 // No PVS row yet (before lesson 07-10 compute visibility). Leaves are numbered from 0 once the PVS exists.
+
+namespace qt
+{
+
 constexpr uint32_t c_no_pvs_row = UINT32_MAX;
 
 enum class Bsp_child_kind : uint8_t
@@ -93,3 +97,5 @@ struct Bsp_leaf_tree
 // Sets leaf.bounds_min / bounds_max from the leaf's polygon range in `polygons`. A leaf with no polygons gets zero
 // bounds.
 void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<Convex_polygon>& polygons);
+
+} // namespace qt

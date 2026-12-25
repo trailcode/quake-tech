@@ -60,29 +60,121 @@
 namespace
 {
 
-Mesh csg_scene_mesh_(int shape_a, int shape_b, int pair, int op, bool show, size_t& frag_count, float& volume, float& area,
-                     float& clip_m);
-#ifndef __EMSCRIPTEN__
-#endif
+qt::Convex_polygon flat_floor_()
+{
+  qt::Convex_polygon  poly;
+  constexpr float s = 12.0f;
+  poly.vertices     = {{-s, -s, 0.0f}, {s, -s, 0.0f}, {s, s, 0.0f}, {-s, s, 0.0f}};
+  poly.color        = glm::vec3(0.42f, 0.44f, 0.40f);
+  return poly;
+}
+
+void placement_bounds_(int pair, Csg_box& a, Csg_box& b)
+{
+  a = csg_fixture_corner_a();
+  b = csg_fixture_corner_b();
+  if (pair != 0)
+  {
+    if (pair == 1)
+    {
+      a = csg_fixture_aligned_a();
+      b = csg_fixture_aligned_b();
+    }
+    else
+    {
+      a = csg_fixture_touch_a();
+      b = csg_fixture_touch_b();
+    }
+  }
+}
+
+Csg_shape shape_from_ui_(int value)
+{
+  if (value == 1)
+    return Csg_shape::Sphere;
+  else if (value == 2)
+    return Csg_shape::Cone;
+  else if (value == 3)
+    return Csg_shape::Tetrahedron;
+  else if (value == 4)
+    return Csg_shape::Cylinder;
+  else
+    return Csg_shape::Box;
+}
+
+Csg_op op_from_ui_(int value)
+{
+  if (value == 1)
+    return Csg_op::Intersection;
+  else if (value == 2)
+    return Csg_op::Difference;
+  else
+    return Csg_op::Union;
+}
+
+qt::Mesh csg_scene_mesh_(int shape_a, int shape_b, int pair, int op, bool show, size_t& frag_count, float& volume, float& area,
+                     float& clip_m)
+{
+  Csg_box a_box;
+  Csg_box b_box;
+  placement_bounds_(pair, a_box, b_box);
+
+  const std::vector<qt::Convex_polygon> faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box.min, a_box.max);
+  const std::vector<qt::Convex_polygon> faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box.min, b_box.max);
+  const std::vector<Csg_fragment>   frags   = csg_clip_convex(op_from_ui_(op), faces_a, faces_b);
+  frag_count                                = frags.size();
+  volume                                    = csg_fragments_volume(frags);
+  area                                      = csg_fragments_area(frags);
+
+  const std::vector<qt::Plane>    square = csg_square2d_planes(glm::vec2(0.0f, 0.0f), glm::vec2(2.0f, 2.0f));
+  const Csg_seg2              probe{{-1.0f, 1.0f}, {3.0f, 1.0f}};
+  const std::vector<Csg_seg2> inside = csg_clip_segment_inside(square, probe);
+  if (inside.empty())
+    clip_m = 0.0f;
+  else
+    clip_m = csg_seg2_length(inside[0]);
+  (void)csg_clip_segment_outside(square, probe);
+
+  std::vector<qt::Convex_polygon> polys;
+  polys.push_back(flat_floor_());
+  if (show)
+  {
+    for (const Csg_fragment& frag : frags)
+    {
+      qt::Convex_polygon poly = frag.polygon;
+      if (frag.flipped)
+        poly.color = glm::vec3(1.0f, 0.30f, 0.70f);
+      else if (frag.source == Csg_brush_id::B)
+        poly.color = glm::vec3(1.0f, 0.55f, 0.15f);
+      else
+        poly.color = glm::vec3(0.25f, 0.55f, 1.00f);
+      for (glm::vec3& v : poly.vertices)
+        v.z += 0.01f;
+      polys.push_back(poly);
+    }
+  }
+  return qt::build_mesh(polys);
+}
+
 } // namespace
 
 int main(int argc, char** argv)
 {
-  if (!platform::viewer_startup(argc, argv, "pvs"))
+  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  GLFWwindow* const window = platform::viewer_platform().window;
+  GLFWwindow* const window = qt::platform::viewer_platform().window;
   ImGuiIO&          io       = ImGui::GetIO();
 
   Renderer    renderer;
   std::string render_error;
-  if (!renderer.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, render_error))
+  if (!renderer.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(platform::viewer_platform().surface_width), static_cast<uint32_t>(platform::viewer_platform().surface_height), render_error))
+  if (!renderer.resize_depth(static_cast<uint32_t>(qt::platform::viewer_platform().surface_width), static_cast<uint32_t>(qt::platform::viewer_platform().surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
     return 1;
@@ -104,13 +196,13 @@ int main(int argc, char** argv)
   // The surface and the depth texture must always be resized together.
   auto resize_all = [&](int width, int height)
   {
-    platform::viewer_resize_surface(width, height);
+    qt::platform::viewer_resize_surface(width, height);
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
   };
 
-  Camera camera;
+  qt::Camera camera;
   camera.position = glm::vec3(8.0f, -6.0f, 4.5f);
   camera.look_at(glm::vec3(1.5f, 1.5f, 1.0f));
   Draw_options draw_opts;
@@ -124,10 +216,10 @@ int main(int argc, char** argv)
   double       last_cursor_y  = 0.0;
 
   // Free-mouse Google Earth style: orbit/pan around a floor-plane pick; double-click enters FPV.
-  ui::Earth_nav_state earth;
+  qt::ui::Earth_nav_state earth;
 
 
-  const ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
@@ -173,11 +265,11 @@ int main(int argc, char** argv)
       continue;
     }
 
-    if (width != platform::viewer_platform().surface_width || height != platform::viewer_platform().surface_height)
+    if (width != qt::platform::viewer_platform().surface_width || height != qt::platform::viewer_platform().surface_height)
       resize_all(width, height);
 
     WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(platform::viewer_platform().surface, &surface_texture);
+    wgpuSurfaceGetCurrentTexture(qt::platform::viewer_platform().surface, &surface_texture);
     if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
     {
       std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
@@ -212,7 +304,7 @@ int main(int argc, char** argv)
     const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
 
     // WASD and mouse look only while captured. The Doom / Quake arrow keys work any time ImGui is not typing.
-    Camera_input cam_input;
+    qt::Camera_input cam_input;
     auto         key_down = [&](int key)
     {
       return glfwGetKey(window, key) == GLFW_PRESS;
@@ -321,7 +413,7 @@ int main(int argc, char** argv)
       if (draw_opts.grid)
         ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
       ImGui::SeparatorText("Sky");
-      Sky_options& sky_opts = renderer.sky_options();
+      qt::Sky_options& sky_opts = renderer.sky_options();
       ImGui::Checkbox("Space sky", &sky_opts.enabled);
       if (sky_opts.enabled)
       {
@@ -367,13 +459,13 @@ int main(int argc, char** argv)
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
-    ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
+    qt::ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                               earth_pick_pivot);
     if (!io.WantTextInput)
-      ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
+      qt::ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
     camera.update(io.DeltaTime, cam_input);
 
-    ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
@@ -397,7 +489,7 @@ int main(int argc, char** argv)
 
     if (csg_dirty)
     {
-      const Mesh mesh = csg_scene_mesh_(csg_shape_a, csg_shape_b, csg_pair, csg_op, csg_show, csg_frag_count, csg_volume,
+      const qt::Mesh mesh = csg_scene_mesh_(csg_shape_a, csg_shape_b, csg_pair, csg_op, csg_show, csg_frag_count, csg_volume,
                                         csg_area, csg_clip2d_m);
       triangle_count  = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
       renderer.set_mesh(mesh);
@@ -407,7 +499,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = platform::viewer_platform().surface_config.format;
+    view_desc.format                    = qt::platform::viewer_platform().surface_config.format;
     view_desc.dimension                 = WGPUTextureViewDimension_2D;
     view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
     view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
@@ -416,7 +508,7 @@ int main(int argc, char** argv)
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -466,12 +558,12 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(platform::viewer_platform().queue, 1, &cmd_buffer);
+    wgpuQueueSubmit(qt::platform::viewer_platform().queue, 1, &cmd_buffer);
 
 #ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(platform::viewer_platform().surface);
+    wgpuSurfacePresent(qt::platform::viewer_platform().surface);
 #if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(platform::viewer_platform().device);
+    wgpuDeviceTick(qt::platform::viewer_platform().device);
 #endif
 #endif
 
@@ -487,6 +579,6 @@ int main(int argc, char** argv)
 #endif
 
   renderer.shutdown();
-  platform::viewer_shutdown();
+  qt::platform::viewer_shutdown();
   return 0;
 }

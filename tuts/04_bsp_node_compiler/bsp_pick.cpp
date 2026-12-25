@@ -34,14 +34,14 @@ Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray)
 
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_polygon& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
     const float           facing  = glm::dot(normal, ray.direction);
     if (facing < -c_min_facing)
     {
       // The ray crosses the polygon's plane at t; it hits the polygon when that point is inside it.
       const float t = (glm::dot(normal, polygon.vertices[0]) - glm::dot(normal, ray.origin)) / facing;
-      if (t >= 0.0f && t < best_t && polygon_contains_point(polygon, ray.origin + t * ray.direction))
+      if (t >= 0.0f && t < best_t && qt::polygon_contains_point(polygon, ray.origin + t * ray.direction))
       {
         best_t       = t;
         best.polygon = static_cast<int32_t>(i);

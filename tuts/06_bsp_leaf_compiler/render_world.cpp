@@ -3,7 +3,7 @@
 #include <cassert>
 #include <cmath>
 
-std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
+std::vector<qt::Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
 {
   // first_index[i] is the first triangle index of polygon i; the last entry is the total.
   std::vector<uint32_t> first_index(tree.polygons.size() + 1, 0);
@@ -15,7 +15,7 @@ std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
     first_index[i + 1] = first_index[i] + static_cast<uint32_t>(3 * (vertex_count - 2));
   }
 
-  std::vector<Index_range> ranges;
+  std::vector<qt::Index_range> ranges;
   ranges.reserve(tree.leaves.size());
   for (const Bsp_leaf& leaf : tree.leaves)
   {
@@ -26,9 +26,9 @@ std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
   return ranges;
 }
 
-std::vector<Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf)
+std::vector<qt::Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf)
 {
-  std::vector<Convex_polygon> polygons = tree.polygons;
+  std::vector<qt::Convex_polygon> polygons = tree.polygons;
   if (!color_by_leaf)
     return polygons;
 

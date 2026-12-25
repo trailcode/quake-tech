@@ -26,11 +26,11 @@ struct Leaf_cull_stats
 };
 
 // One triangle index range per leaf, in leaf order. Every polygon must have at least 3 vertices.
-std::vector<Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree);
+std::vector<qt::Index_range> leaf_index_ranges(const qt::Bsp_leaf_tree& tree);
 
 // tree.polygons, optionally recolored so each leaf has one flat color (the "color by leaf" view). The tree itself
 // is not changed. With color_by_leaf false this is a plain copy.
-std::vector<Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf);
+std::vector<qt::Convex_polygon> leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf);
 
 // A color per leaf number. Neighbouring numbers get far-apart hues (golden-ratio steps), so neighbours differ.
 glm::vec3 leaf_debug_color(uint32_t leaf_index);
@@ -38,24 +38,24 @@ glm::vec3 leaf_debug_color(uint32_t leaf_index);
 // The ranges for the leaves that `camera_leaf` can see according to `pvs`, in ascending leaf order. `all_ranges` is
 // the full per-leaf list from leaf_index_ranges (one entry per leaf). Empty when `camera_leaf` is negative (the
 // camera is in solid space: draw nothing) or out of range.
-std::vector<Index_range> leaf_ranges_visible(const std::vector<Index_range>& all_ranges, const Pvs_set& pvs,
+std::vector<qt::Index_range> leaf_ranges_visible(const std::vector<qt::Index_range>& all_ranges, const qt::Pvs_set& pvs,
                                              int32_t camera_leaf);
 
 // Like leaf_ranges_visible, then drop leaves whose AABB is fully outside `frustum`. `stats` is optional.
-std::vector<Index_range> leaf_ranges_visible_frustum(const std::vector<Index_range>& all_ranges, const Pvs_set& pvs,
-                                                     int32_t camera_leaf, const Bsp_leaf_tree& tree,
-                                                     const std::array<Plane, c_frustum_plane_count>& frustum,
+std::vector<qt::Index_range> leaf_ranges_visible_frustum(const std::vector<qt::Index_range>& all_ranges, const qt::Pvs_set& pvs,
+                                                     int32_t camera_leaf, const qt::Bsp_leaf_tree& tree,
+                                                     const std::array<qt::Plane, qt::c_frustum_plane_count>& frustum,
                                                      Leaf_cull_stats*                                stats = nullptr);
 
 // Keep a PVS+AABB leaf only when it is `keep_leaf` or `keep_pvs_leaf`, or at least one of its portals
 // meets the view cone (`polygon_in_frustum`: sides and far, not near). The camera leaf stays even when
 // every doorway is off-screen. Not a portal-chain frustum clip: a portal can still meet the view behind a wall.
-std::vector<Index_range> leaf_ranges_keep_portal_frustum(const std::vector<Index_range>& in_ranges,
-                                                         const std::vector<Index_range>& all_ranges,
-                                                         const Portal_set& portal_set, int32_t keep_leaf, int32_t keep_pvs_leaf,
-                                                         const std::array<Plane, c_frustum_plane_count>& frustum);
+std::vector<qt::Index_range> leaf_ranges_keep_portal_frustum(const std::vector<qt::Index_range>& in_ranges,
+                                                         const std::vector<qt::Index_range>& all_ranges,
+                                                         const qt::Portal_set& portal_set, int32_t keep_leaf, int32_t keep_pvs_leaf,
+                                                         const std::array<qt::Plane, qt::c_frustum_plane_count>& frustum);
 
 // Polygons of leaves whose ranges are not in `visible`, all recolored to `color`. Null `visible` treats every leaf
 // as hidden. The tree itself is not changed.
-std::vector<Convex_polygon> hidden_leaf_polygons(const Bsp_leaf_tree& tree, const std::vector<Index_range>& all_ranges,
-                                                 const std::vector<Index_range>* visible, const glm::vec3& color);
+std::vector<qt::Convex_polygon> hidden_leaf_polygons(const qt::Bsp_leaf_tree& tree, const std::vector<qt::Index_range>& all_ranges,
+                                                 const std::vector<qt::Index_range>* visible, const glm::vec3& color);

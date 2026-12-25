@@ -11,5 +11,5 @@
 
 // Boolean of two closed convex solids given as face lists. Result fragments use source A/B and
 // flipped for difference cavity walls.
-std::vector<Csg_fragment> csg_clip_convex(Csg_op op, const std::vector<Convex_polygon>& faces_a,
-                                          const std::vector<Convex_polygon>& faces_b);
+std::vector<Csg_fragment> csg_clip_convex(qt::Csg_op op, const std::vector<qt::Convex_polygon>& faces_a,
+                                          const std::vector<qt::Convex_polygon>& faces_b);

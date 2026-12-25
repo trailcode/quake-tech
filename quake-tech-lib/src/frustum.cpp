@@ -2,6 +2,9 @@
 
 #include <cmath>
 
+namespace qt
+{
+
 namespace
 {
 // Row `r` of a column-major GLM matrix as (a, b, c, d) for a*x + b*y + c*z + d.
@@ -97,3 +100,5 @@ bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c
   }
   return poly.vertices.size() >= 3;
 }
+
+} // namespace qt

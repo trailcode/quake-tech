@@ -10,7 +10,7 @@ namespace
 {
 constexpr float c_aabb_touch_m = 0.001f;
 
-bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const std::vector<qt::Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs);
 void collect_leaves_back_to_front_(const Bsp_leaf_tree& tree, const Bsp_child& child, const glm::vec3& eye,
                                    std::vector<uint32_t>& order);
@@ -47,7 +47,7 @@ void bsp_leaves_back_to_front(const Bsp_leaf_tree& tree, const glm::vec3& eye, s
 
 namespace
 {
-bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
+bool axis_separates_(const qt::Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
 {
   const float len2 = glm::dot(axis, axis);
   if (len2 < 1.0e-12f)
@@ -70,7 +70,7 @@ bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const gl
   return p1 <= (c - radius) + gap || (c + radius) <= p0 + gap;
 }
 
-bool polygon_overlaps_aabb_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs)
+bool polygon_overlaps_aabb_(const qt::Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs)
 {
   if (poly.vertices.size() < 3)
     return false;
@@ -107,13 +107,13 @@ bool polygon_overlaps_aabb_(const Convex_polygon& poly, const glm::vec3& mins, c
   return true;
 }
 
-bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const std::vector<qt::Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs)
 {
   if (center_solid)
     return true;
 
-  for (const Convex_polygon& poly : polygons)
+  for (const qt::Convex_polygon& poly : polygons)
   {
     if (polygon_overlaps_aabb_(poly, mins, maxs))
       return true;
@@ -134,7 +134,7 @@ void collect_leaves_back_to_front_(const Bsp_leaf_tree& tree, const Bsp_child& c
   }
 
   const Bsp_leaf_node& node      = tree.nodes[child.index];
-  const Plane&         plane     = tree.planes[node.plane];
+  const qt::Plane&         plane     = tree.planes[node.plane];
   const bool           eye_front = plane.signed_distance(eye) >= 0.0f;
   const Bsp_child&     far_side  = eye_front ? node.back : node.front;
   const Bsp_child&     near_side = eye_front ? node.front : node.back;
@@ -148,25 +148,25 @@ Bsp_child find_leaf_child_(const Bsp_leaf_tree& tree, const glm::vec3& point)
   while (child.kind == Bsp_child_kind::node)
   {
     const Bsp_leaf_node& node  = tree.nodes[child.index];
-    const Plane&         plane = tree.planes[node.plane];
-    child = (classify_point(plane, point) == Side::Back) ? node.back : node.front;
+    const qt::Plane&         plane = tree.planes[node.plane];
+    child = (qt::classify_point(plane, point) == qt::Side::Back) ? node.back : node.front;
   }
   return child;
 }
 
-bool segment_hits_face_(const Convex_polygon& face, const glm::vec3& a, const glm::vec3& b)
+bool segment_hits_face_(const qt::Convex_polygon& face, const glm::vec3& a, const glm::vec3& b)
 {
-  const Plane plane        = plane_from_polygon(face);
+  const qt::Plane plane        = qt::plane_from_polygon(face);
   const float da           = plane.signed_distance(a);
   const float db           = plane.signed_distance(b);
-  const bool  wholly_front = da > c_plane_epsilon && db > c_plane_epsilon;
-  const bool  wholly_back  = da < -c_plane_epsilon && db < -c_plane_epsilon;
-  const bool  in_plane     = std::fabs(da) <= c_plane_epsilon && std::fabs(db) <= c_plane_epsilon;
+  const bool  wholly_front = da > qt::c_plane_epsilon && db > qt::c_plane_epsilon;
+  const bool  wholly_back  = da < -qt::c_plane_epsilon && db < -qt::c_plane_epsilon;
+  const bool  in_plane     = std::fabs(da) <= qt::c_plane_epsilon && std::fabs(db) <= qt::c_plane_epsilon;
   const bool  crosses      = !(wholly_front || wholly_back || in_plane);
   if (crosses)
   {
     const float t = da / (da - db);
-    return polygon_contains_point(face, a + t * (b - a));
+    return qt::polygon_contains_point(face, a + t * (b - a));
   }
 
   return false;
@@ -189,14 +189,14 @@ bool leaf_segment_blocked_(const Bsp_leaf_tree& tree, const Bsp_child& child, co
   }
 
   const Bsp_leaf_node& node  = tree.nodes[child.index];
-  const Plane&         plane = tree.planes[node.plane];
+  const qt::Plane&         plane = tree.planes[node.plane];
   const float          da    = plane.signed_distance(a);
   const float          db    = plane.signed_distance(b);
 
-  if (da >= -c_plane_epsilon && db >= -c_plane_epsilon)
+  if (da >= -qt::c_plane_epsilon && db >= -qt::c_plane_epsilon)
     return leaf_segment_blocked_(tree, node.front, a, b);
 
-  if (da <= c_plane_epsilon && db <= c_plane_epsilon)
+  if (da <= qt::c_plane_epsilon && db <= qt::c_plane_epsilon)
     return leaf_segment_blocked_(tree, node.back, a, b);
 
   const float     t   = da / (da - db);

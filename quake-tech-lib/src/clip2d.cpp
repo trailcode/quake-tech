@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cmath>
 
+namespace qt
+{
+
 namespace
 {
 Plane plane_xy_(const glm::vec2& point, const glm::vec2& inward);
@@ -110,3 +113,5 @@ bool clip_inside_plane_(const Plane& plane, Csg_seg2& seg)
   }
 }
 } // namespace
+
+} // namespace qt

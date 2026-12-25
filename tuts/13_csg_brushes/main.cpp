@@ -165,21 +165,21 @@ constexpr float c_portal_outline_m     = 0.04f; // edge band width so small open
 
 int main(int argc, char** argv)
 {
-  if (!platform::viewer_startup(argc, argv, "pvs"))
+  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  GLFWwindow* const window = platform::viewer_platform().window;
+  GLFWwindow* const window = qt::platform::viewer_platform().window;
   ImGuiIO&          io       = ImGui::GetIO();
 
   Renderer    renderer;
   std::string render_error;
-  if (!renderer.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, render_error))
+  if (!renderer.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(platform::viewer_platform().surface_width), static_cast<uint32_t>(platform::viewer_platform().surface_height), render_error))
+  if (!renderer.resize_depth(static_cast<uint32_t>(qt::platform::viewer_platform().surface_width), static_cast<uint32_t>(qt::platform::viewer_platform().surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
     return 1;
@@ -187,7 +187,7 @@ int main(int argc, char** argv)
 
   View_aux    aux_view;
   std::string aux_error;
-  if (!aux_view.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, aux_error))
+  if (!aux_view.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, aux_error))
   {
     std::fprintf(stderr, "Aux view init failed: %s\n", aux_error.c_str());
     return 1;
@@ -196,14 +196,14 @@ int main(int argc, char** argv)
   // Brush CSG rooms world, compiled twice from the same polygons: the solid node tree (lesson 04,
   // the oracle and the painter's order) and the solid leaf tree (lesson 06), drawn through the clipped PVS.
   Csg_world_timings           csg_timings;
-  std::vector<Convex_polygon> world = csg_scripted_rooms_world(csg_timings); // This tutorial
-  Bsp_options                 bsp_options;
-  Bsp_tree                    tree = compile_bsp_node(world, bsp_options); // Tutorial 04
+  std::vector<qt::Convex_polygon> world = csg_scripted_rooms_world(csg_timings); // This tutorial
+  qt::Bsp_options                 bsp_options;
+  qt::Bsp_tree                    tree = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
   Bsp_leaf_options            leaf_options;
   leaf_options.balance_weight           = bsp_options.balance_weight;
-  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options); // Tutorial 06
-  std::vector<Convex_polygon> shown     = world;
-  Mesh                        mesh      = build_mesh(shown); // Tutorial 02
+  qt::Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options); // Tutorial 06
+  std::vector<qt::Convex_polygon> shown     = world;
+  qt::Mesh                        mesh      = qt::build_mesh(shown); // Tutorial 02
   glm::vec3                   world_min;
   glm::vec3                   world_max;
   polygon_bounds(world, world_min, world_max); // the hover highlight's plane is clipped to this box
@@ -212,21 +212,21 @@ int main(int argc, char** argv)
   // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the lesson-10 clipped PVS.
   bool                     color_by_leaf   = true;
   bool                     leaf_mesh_dirty = true;
-  Mesh                     leaf_mesh;
-  std::vector<Index_range> leaf_ranges;             // one range per leaf; the PVS selects a subset each frame
+  qt::Mesh                     leaf_mesh;
+  std::vector<qt::Index_range> leaf_ranges;             // one range per leaf; the PVS selects a subset each frame
   bool                     lock_render_set = false; // freeze the PVS draw set; collision stays off while locked
   int32_t                  locked_leaf     = -1;
-  std::vector<Index_range> locked_visible;
-  Pvs_set                  pvs;
+  std::vector<qt::Index_range> locked_visible;
+  qt::Pvs_set                  pvs;
   Pvs_calc_stats           pvs_stats;
   size_t                   pvs_rle_bytes        = 0;
   size_t                   pvs_visible_pairs    = 0;
   bool                     pvs_cancel_requested = false;
-  Portal_set               portal_set;
+  qt::Portal_set               portal_set;
   Pvs_portals              pvs_portals;
   int32_t                  debug_one_way_portal = -1; // index into pvs_portals.portals; -1: none
   bool                     draw_portal_possible = false;
-  std::vector<Portal>      initial_portals;
+  std::vector<qt::Portal>      initial_portals;
   bool                     show_clipped_portals  = true;
   bool                     show_initial_portals  = false;
   int32_t                  shown_portal_tree     = -1; // leaf-tree node whose portals are accented (-1: none)
@@ -237,42 +237,42 @@ int main(int argc, char** argv)
     shown_portal_look = look_portal;
     if (!show_clipped_portals && !show_initial_portals)
     {
-      renderer.set_overlay(Overlay_slot::Portals, Mesh{});
+      renderer.set_overlay(Overlay_slot::Portals, qt::Mesh{});
       return;
     }
 
-    Mesh mesh;
+    qt::Mesh mesh;
     if (show_clipped_portals)
     {
       // Fill plus a white edge band so the small openings read against the walls.
       for (size_t i = 0; i < portal_set.portals.size(); ++i)
       {
-        const Portal&  portal = portal_set.portals[i];
-        Convex_polygon poly   = portal.polygon;
+        const qt::Portal&  portal = portal_set.portals[i];
+        qt::Convex_polygon poly   = portal.polygon;
         if (static_cast<int32_t>(i) == look_portal)
           poly.color = c_portal_look_color;
         else if (tree_portal_node >= 0 && portal.node == tree_portal_node)
           poly.color = c_portal_tree_color;
         else
           poly.color = c_portal_color;
-        const std::vector<Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
-        view::append_mesh(mesh, build_mesh(lifted));
-        view::append_mesh(mesh, face_outline_mesh(poly, c_portal_outline_m, c_face_lift_m, c_portal_outline_color));
+        const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
+        qt::view::append_mesh(mesh, qt::build_mesh(lifted));
+        qt::view::append_mesh(mesh, face_outline_mesh(poly, c_portal_outline_m, c_face_lift_m, c_portal_outline_color));
       }
     }
 
     if (show_initial_portals)
     {
-      std::vector<Convex_polygon> polys;
+      std::vector<qt::Convex_polygon> polys;
       polys.reserve(initial_portals.size() * 2);
-      for (const Portal& portal : initial_portals)
+      for (const qt::Portal& portal : initial_portals)
       {
-        Convex_polygon poly                      = portal.polygon;
+        qt::Convex_polygon poly                      = portal.polygon;
         poly.color                               = c_portal_initial_color;
-        const std::vector<Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
+        const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
         polys.insert(polys.end(), lifted.begin(), lifted.end());
       }
-      view::append_mesh(mesh, build_mesh(polys));
+      qt::view::append_mesh(mesh, qt::build_mesh(polys));
     }
     renderer.set_overlay(Overlay_slot::Portals, mesh);
   };
@@ -282,7 +282,7 @@ int main(int argc, char** argv)
   char        world_path[512] = "/worlds/test_world.pvsb";
 #ifndef __EMSCRIPTEN__
   {
-    const std::filesystem::path dir = platform::viewer_exe_directory(argc, argv);
+    const std::filesystem::path dir = qt::platform::viewer_exe_directory(argc, argv);
     const std::string           p   = dir.empty() ? std::string("test_world.pvsb") : (dir / "test_world.pvsb").string();
     std::snprintf(world_path, sizeof(world_path), "%s", p.c_str());
   }
@@ -290,10 +290,10 @@ int main(int argc, char** argv)
 
   auto rebuild_leaf_mesh = [&](bool calculate = true)
   {
-    leaf_mesh       = build_mesh(leaf_polygons(leaf_tree, color_by_leaf));
+    leaf_mesh       = qt::build_mesh(leaf_polygons(leaf_tree, color_by_leaf));
     leaf_ranges     = leaf_index_ranges(leaf_tree);
-    initial_portals = build_initial_portals(leaf_tree, world_min, world_max);
-    portal_set      = build_portals(leaf_tree, world_min, world_max);
+    initial_portals = qt::build_initial_portals(leaf_tree, world_min, world_max);
+    portal_set      = qt::build_portals(leaf_tree, world_min, world_max);
     pvs_portals     = make_one_way_portals(portal_set);
     if (calculate)
     {
@@ -326,7 +326,7 @@ int main(int argc, char** argv)
     {
       for (uint32_t b = 0; b < pvs.leaf_count; ++b)
       {
-        if (pvs_sees(pvs, a, b))
+        if (qt::pvs_sees(pvs, a, b))
           ++pvs_visible_pairs;
       }
     }
@@ -358,25 +358,25 @@ int main(int argc, char** argv)
   int32_t               shown_face_steps      = 0;  // that outline's width, in 2 mm steps
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
-  Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
-  Bsp_layout            layout                = compute_bsp_layout(tree); // Tutorial 04
-  Bsp_tree              leaf_skeleton         = view::leaf_skeleton_from_leaf_tree(leaf_tree);
-  Bsp_layout            leaf_layout           = compute_bsp_layout(leaf_skeleton); // Tutorial 04
+  qt::Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
+  qt::Bsp_layout            layout                = qt::compute_bsp_layout(tree); // Tutorial 04
+  qt::Bsp_tree              leaf_skeleton         = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
+  qt::Bsp_layout            leaf_layout           = qt::compute_bsp_layout(leaf_skeleton); // Tutorial 04
   bool                  sort_leaves_painter   = false; // optional: leaf ranges in tree back-to-front order
   Leaf_cull_stats       cull_stats;
-  Bsp_tree_view_state     tree_view;
+  qt::Bsp_tree_view_state     tree_view;
   Bsp_tree_highlight_kind highlight_kind = Bsp_tree_highlight_kind::Node_geom;
   auto                    rebuild_csg_world = [&]()
   {
     world = csg_scripted_rooms_world(csg_timings);
     shown = world;
     polygon_bounds(world, world_min, world_max);
-    tree                        = compile_bsp_node(world, bsp_options);
-    layout                      = compute_bsp_layout(tree);
+    tree                        = qt::compile_bsp_node(world, bsp_options);
+    layout                      = qt::compute_bsp_layout(tree);
     leaf_options.balance_weight = bsp_options.balance_weight;
     leaf_tree                   = compile_bsp_leaf(world, leaf_options);
-    leaf_skeleton               = view::leaf_skeleton_from_leaf_tree(leaf_tree);
-    leaf_layout                 = compute_bsp_layout(leaf_skeleton);
+    leaf_skeleton               = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
+    leaf_layout                 = qt::compute_bsp_layout(leaf_skeleton);
     tree_view.pinned_node       = -1;
     shown_plane                 = -1;
     shown_face                  = -2;
@@ -385,16 +385,16 @@ int main(int argc, char** argv)
     aux_view.reset_camera(world_min, world_max);
   };
 
-  auto apply_loaded_world = [&](Compiled_world loaded, const std::string& src_path)
+  auto apply_loaded_world = [&](qt::Compiled_world loaded, const std::string& src_path)
   {
     leaf_tree = std::move(loaded.tree);
     pvs       = std::move(loaded.pvs);
     polygon_bounds(leaf_tree.polygons, world_min, world_max);
     world                 = leaf_tree.polygons;
-    tree                  = compile_bsp_node(world, bsp_options);
-    layout                = compute_bsp_layout(tree);
-    leaf_skeleton         = view::leaf_skeleton_from_leaf_tree(leaf_tree);
-    leaf_layout           = compute_bsp_layout(leaf_skeleton);
+    tree                  = qt::compile_bsp_node(world, bsp_options);
+    layout                = qt::compute_bsp_layout(tree);
+    leaf_skeleton         = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
+    leaf_layout           = qt::compute_bsp_layout(leaf_skeleton);
     tree_view.pinned_node = -1;
     shown_plane           = -1;
     shown_face            = -2;
@@ -405,11 +405,11 @@ int main(int argc, char** argv)
 
   auto save_compiled_world = [&]()
   {
-    Compiled_world cw;
+    qt::Compiled_world cw;
     cw.tree = leaf_tree;
     cw.pvs  = pvs;
     std::string err;
-    if (!save_world_file(world_path, cw, err))
+    if (!qt::save_world_file(world_path, cw, err))
       world_io_status = err;
     else
       world_io_status = std::string("Saved ") + world_path;
@@ -417,9 +417,9 @@ int main(int argc, char** argv)
 
   auto load_compiled_world = [&]()
   {
-    Compiled_world loaded;
+    qt::Compiled_world loaded;
     std::string    err;
-    if (!load_world_file(world_path, loaded, err))
+    if (!qt::load_world_file(world_path, loaded, err))
       world_io_status = err;
     else
       apply_loaded_world(std::move(loaded), world_path);
@@ -431,13 +431,13 @@ int main(int argc, char** argv)
   // The surface and the depth texture must always be resized together.
   auto resize_all = [&](int width, int height)
   {
-    platform::viewer_resize_surface(width, height);
+    qt::platform::viewer_resize_surface(width, height);
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
   };
 
-  Camera camera;
+  qt::Camera camera;
   camera.position = glm::vec3(3.0f, 3.0f, 1.64f); // room A, looking +X through the doorway
   aux_view.reset_camera(world_min, world_max);
   Draw_options draw_opts;
@@ -452,18 +452,18 @@ int main(int argc, char** argv)
   double       last_cursor_x  = 0.0;
   double       last_cursor_y  = 0.0;
   // Free-mouse Google Earth style: orbit/pan around a depth-picked pivot; double-click enters FPV.
-  ui::Earth_nav_state earth;
+  qt::ui::Earth_nav_state earth;
 
 
-  const ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
 
     const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
     const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
-    const Bsp_pick     pick  = bsp_pick_polygon(tree, ray);
+    const qt::Bsp_pick_ray ray   = qt::bsp_screen_ray(view_proj, ndc_x, ndc_y);
+    const qt::Bsp_pick     pick  = qt::bsp_pick_polygon(tree, ray);
     if (pick.polygon < 0)
     {
       // Sky or a gap: keep the pivot under the cursor, at the distance of the old pivot.
@@ -476,11 +476,11 @@ int main(int argc, char** argv)
   };
 
 #ifndef __EMSCRIPTEN__
-  const std::filesystem::path exe_dir = platform::viewer_exe_directory(argc, argv);
+  const std::filesystem::path exe_dir = qt::platform::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
   {
-    view::Viewer_prefs prefs;
-    if (!viewer_prefs_path.empty() && view::load_viewer_prefs(viewer_prefs_path, prefs))
+    qt::view::Viewer_prefs prefs;
+    if (!viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs))
     {
       collide                        = prefs.collide;
       use_leaf_view                  = prefs.use_leaf_view;
@@ -563,11 +563,11 @@ int main(int argc, char** argv)
       continue;
     }
 
-    if (width != platform::viewer_platform().surface_width || height != platform::viewer_platform().surface_height)
+    if (width != qt::platform::viewer_platform().surface_width || height != qt::platform::viewer_platform().surface_height)
       resize_all(width, height);
 
     WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(platform::viewer_platform().surface, &surface_texture);
+    wgpuSurfaceGetCurrentTexture(qt::platform::viewer_platform().surface, &surface_texture);
     if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
     {
       std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
@@ -601,7 +601,7 @@ int main(int argc, char** argv)
     const float     aspect_input    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
 
-    Camera_input cam_input;
+    qt::Camera_input cam_input;
     auto         key_down = [&](int key)
     {
       return glfwGetKey(window, key) == GLFW_PRESS;
@@ -648,7 +648,7 @@ int main(int argc, char** argv)
       lock_render_set = !lock_render_set;
       if (lock_render_set)
       {
-        locked_leaf    = bsp_find_leaf(leaf_tree, camera.position);
+        locked_leaf    = qt::bsp_find_leaf(leaf_tree, camera.position);
         locked_visible = leaf_ranges_visible(leaf_ranges, pvs, locked_leaf);
       }
       else
@@ -760,7 +760,7 @@ int main(int argc, char** argv)
       if (draw_opts.grid)
         ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
       ImGui::SeparatorText("Sky");
-      Sky_options& sky_opts = renderer.sky_options();
+      qt::Sky_options& sky_opts = renderer.sky_options();
       ImGui::Checkbox("Space sky", &sky_opts.enabled);
       if (sky_opts.enabled)
       {
@@ -818,16 +818,16 @@ int main(int argc, char** argv)
     ImGui::Text("Solid node BSP tree");
     if (ImGui::SliderFloat("Balance weight (both trees)", &bsp_options.balance_weight, 0.0f, 4.0f))
     {
-      tree                        = compile_bsp_node(world, bsp_options);
-      layout                      = compute_bsp_layout(tree);
+      tree                        = qt::compile_bsp_node(world, bsp_options);
+      layout                      = qt::compute_bsp_layout(tree);
       tree_view.pinned_node       = -1; // node numbers belong to the old tree
       shown_plane                 = -1; // so the overlays are rebuilt from the new tree
       shown_face                  = -2;
       mesh_dirty                  = true;
       leaf_options.balance_weight = bsp_options.balance_weight;
       leaf_tree                   = compile_bsp_leaf(world, leaf_options);
-      leaf_skeleton               = view::leaf_skeleton_from_leaf_tree(leaf_tree);
-      leaf_layout                 = compute_bsp_layout(leaf_skeleton);
+      leaf_skeleton               = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
+      leaf_layout                 = qt::compute_bsp_layout(leaf_skeleton);
       rebuild_leaf_mesh();
     }
     ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
@@ -836,10 +836,10 @@ int main(int argc, char** argv)
     ImGui::Checkbox("Draw in BSP back-to-front order", &use_bsp_order);
     ImGui::Checkbox("Depth test", &draw_opts.depth_test);
     ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
-    ImGui::Text("Camera is in %s space (node tree)", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
+    ImGui::Text("Camera is in %s space (node tree)", qt::classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
     ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
     ImGui::Text("Line of sight to target: node tree %s",
-                line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
+                qt::line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
 
     // Solid leaf tree plus clipped portals and the lesson-09 PVS (one-way flood, no clipping yet).
     ImGui::Separator();
@@ -870,15 +870,15 @@ int main(int argc, char** argv)
         std::vector<uint32_t> poss;
         for (size_t leaf = 0; leaf < leaf_tree.leaves.size(); ++leaf)
         {
-          if (pvs_get_bit(pv.possible, leaf))
+          if (qt::pvs_get_bit(pv.possible, leaf))
             poss.push_back(static_cast<uint32_t>(leaf));
         }
         ImGui::Text("Possible leaves (%zu):", poss.size());
         for (uint32_t leaf : poss)
-          ImGui::Text("  %u%s", leaf, pvs_get_bit(pv.actual, leaf) ? " (actual)" : "");
+          ImGui::Text("  %u%s", leaf, qt::pvs_get_bit(pv.actual, leaf) ? " (actual)" : "");
       }
     }
-    const int32_t camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
+    const int32_t camera_leaf = qt::bsp_find_leaf(leaf_tree, camera.position);
     if (camera_leaf >= 0)
       ImGui::Text("Camera leaf: %d (empty space)", camera_leaf);
     else
@@ -888,13 +888,13 @@ int main(int argc, char** argv)
       if (lock_render_set)
       {
         if (locked_leaf >= 0)
-          pvs_visible_leaves(pvs, static_cast<uint32_t>(locked_leaf), visible);
+          qt::pvs_visible_leaves(pvs, static_cast<uint32_t>(locked_leaf), visible);
         ImGui::Text("PVS locked: %zu of %zu leaves (from leaf %d)", visible.size(), leaf_tree.leaves.size(), locked_leaf);
       }
       else
       {
         if (camera_leaf >= 0)
-          pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
+          qt::pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
         ImGui::Text("PVS draws %zu of %zu leaves", visible.size(), leaf_tree.leaves.size());
       }
       ImGui::Text("Cull: PVS %zu  frustum %zu  portal %zu  drawn %zu", cull_stats.pvs_count, cull_stats.frustum_count,
@@ -911,20 +911,20 @@ int main(int argc, char** argv)
       ImGui::Text("Camera leaf portals: %zu", leaf_ports.size());
       for (uint32_t pi : leaf_ports)
       {
-        const Portal& p     = portal_set.portals[pi];
+        const qt::Portal& p     = portal_set.portals[pi];
         const int32_t other = (p.leaf_a == camera_leaf) ? p.leaf_b : p.leaf_a;
         ImGui::Text("  portal %u -> leaf %d", pi, other);
       }
     }
     ImGui::Text("Line of sight to target: leaf tree %s",
-                line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
+                qt::line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
     {
       const bool was_locked = lock_render_set;
       if (ImGui::Checkbox("Lock render set (L)", &lock_render_set))
       {
         if (lock_render_set && !was_locked)
         {
-          locked_leaf    = bsp_find_leaf(leaf_tree, camera.position);
+          locked_leaf    = qt::bsp_find_leaf(leaf_tree, camera.position);
           locked_visible = leaf_ranges_visible(leaf_ranges, pvs, locked_leaf);
         }
         else if (!lock_render_set && was_locked)
@@ -1053,14 +1053,14 @@ int main(int argc, char** argv)
     const float                aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4            view_proj = camera.projection(aspect) * camera.view();
     const bool                 portal_hl = highlight_kind == Bsp_tree_highlight_kind::Portal;
-    const Bsp_tree&            ui_tree   = portal_hl ? leaf_skeleton : tree;
-    const Bsp_layout&          ui_layout = portal_hl ? leaf_layout : layout;
-    std::vector<Bsp_path_step> camera_path;
-    const int32_t              camera_terminator = bsp_find_path(ui_tree, camera.position, camera_path);
+    const qt::Bsp_tree&            ui_tree   = portal_hl ? leaf_skeleton : tree;
+    const qt::Bsp_layout&          ui_layout = portal_hl ? leaf_layout : layout;
+    std::vector<qt::Bsp_path_step> camera_path;
+    const int32_t              camera_terminator = qt::bsp_find_path(ui_tree, camera.position, camera_path);
     std::vector<uint8_t>       in_view;
-    bsp_nodes_in_view(ui_tree, view_proj, camera.position, in_view);
+    qt::bsp_nodes_in_view(ui_tree, view_proj, camera.position, in_view);
 
-    Bsp_tree_view_frame tree_frame;
+    qt::Bsp_tree_view_frame tree_frame;
     tree_frame.tree              = &ui_tree;
     tree_frame.layout            = &ui_layout;
     tree_frame.camera_path       = &camera_path;
@@ -1071,13 +1071,13 @@ int main(int argc, char** argv)
     // Picking: with the mouse free (not in fly mode) and not over any ImGui window, the face under the cursor names
     // the node that owns it, and the tree window marks that node. Over a window ImGui wants the mouse, so this never
     // competes with hovering a node in the tree. Face pick always uses the node tree (it owns the polygons).
-    Bsp_pick pick;
+    qt::Bsp_pick pick;
     if (!mouse_captured && !io.WantCaptureMouse && ImGui::IsMousePosValid() && io.DisplaySize.x > 0.0f &&
         io.DisplaySize.y > 0.0f)
     {
       const float ndc_x = 2.0f * io.MousePos.x / io.DisplaySize.x - 1.0f;
       const float ndc_y = 1.0f - 2.0f * io.MousePos.y / io.DisplaySize.y;
-      pick              = bsp_pick_polygon(tree, bsp_screen_ray(view_proj, ndc_x, ndc_y));
+      pick              = qt::bsp_pick_polygon(tree, qt::bsp_screen_ray(view_proj, ndc_x, ndc_y));
       if (!portal_hl)
         tree_frame.picked_node = pick.node;
     }
@@ -1090,7 +1090,7 @@ int main(int argc, char** argv)
     tree_frame.after_legend      = draw_bsp_tree_highlight_radios_;
     tree_frame.after_legend_user = &highlight_ui;
     tree_frame.hover_help        = &hover_help;
-    const int32_t highlight = draw_bsp_tree_window(tree_view, tree_frame);
+    const int32_t highlight = qt::draw_bsp_tree_window(tree_view, tree_frame);
 
     // Switching highlight kind clears the other mode's 3D cues so plane and portal accents cannot fight.
     if (highlight_kind != shown_highlight_kind)
@@ -1100,7 +1100,7 @@ int main(int argc, char** argv)
       shown_highlight      = -2; // force a node-mesh rebuild without the old tint
       mesh_dirty           = true;
       if (portal_hl)
-        renderer.set_overlay(Overlay_slot::Plane, Mesh{});
+        renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
     }
 
     // Solid S hover: optional parent-face and solid-cell annotations (BSP tree window checkboxes).
@@ -1124,15 +1124,15 @@ int main(int argc, char** argv)
                                world_max, c_plane_color, c_face_lift_m),
             false);
       else
-        renderer.set_overlay(Overlay_slot::Plane, Mesh{});
+        renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
     }
 
     // FPV: the portal under the crosshair (screen center). Free mouse keeps look accent cleared.
     int32_t look_portal = -1;
     if (mouse_captured && show_clipped_portals && !portal_set.portals.empty())
     {
-      const Bsp_pick_ray ray = bsp_screen_ray(view_proj, 0.0f, 0.0f);
-      look_portal            = pick_portal(portal_set.portals, ray.origin, ray.direction, nullptr);
+      const qt::Bsp_pick_ray ray = qt::bsp_screen_ray(view_proj, 0.0f, 0.0f);
+      look_portal            = qt::pick_portal(portal_set.portals, ray.origin, ray.direction, nullptr);
     }
     // Tree "Portal" mode accents every portal that started on the hovered leaf-tree node (Portal::node).
     const int32_t tree_portal_node = (portal_hl && highlight >= 0) ? highlight : -1;
@@ -1152,41 +1152,41 @@ int main(int argc, char** argv)
       shown_face_steps      = face_steps;
       shown_solid_cell_term = cell_term;
       shown_player_aabb     = camera.position;
-      Mesh faces;
-      Mesh outlines;
+      qt::Mesh faces;
+      qt::Mesh outlines;
       if (tree_faces)
       {
-        const Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
+        const qt::Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
         const float     width = static_cast<float>(face_steps) / 500.0f;
-        std::vector<Convex_polygon> node_faces;
+        std::vector<qt::Convex_polygon> node_faces;
         node_faces.reserve(node.polygon_count);
         for (uint32_t k = 0; k < node.polygon_count; ++k)
         {
-          const Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
           node_faces.push_back(face);
-          view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+          qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         }
         if (node.polygon_count <= 1)
         {
           if (node.polygon_count == 1)
-            view::append_mesh(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
+            qt::view::append_mesh(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
         }
         else
-          view::append_mesh(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
+          qt::view::append_mesh(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
       }
 
       if (annotate_cell)
       {
-        const Bsp_layout_terminator& term = ui_layout.terminators[static_cast<size_t>(cell_term)];
-        std::vector<Bsp_path_step>   path;
-        if (bsp_path_to_terminator(ui_tree, term.parent, term.is_back, path))
-          view::append_mesh(faces, solid_cell_overlay_mesh(ui_tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
+        const qt::Bsp_layout_terminator& term = ui_layout.terminators[static_cast<size_t>(cell_term)];
+        std::vector<qt::Bsp_path_step>   path;
+        if (qt::bsp_path_to_terminator(ui_tree, term.parent, term.is_back, path))
+          qt::view::append_mesh(faces, solid_cell_overlay_mesh(ui_tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
-        const Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
-        view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
-        view::append_mesh(outlines,
+        const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
+        qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+        qt::view::append_mesh(outlines,
                      face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
       }
       // AABB fill is Aux only: overlay cull is off, so from inside the box the front face covers the main view.
@@ -1211,14 +1211,14 @@ int main(int argc, char** argv)
       // The geom highlight needs the tree's own (split) polygons, so it only applies in BSP order + Node geom mode.
       std::vector<uint32_t> want_order;
       if (use_bsp_order)
-        bsp_back_to_front(tree, camera.position, want_order);
+        qt::bsp_back_to_front(tree, camera.position, want_order);
       const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
       if (mesh_dirty || shown_leaf || want_order != shown_order || want_highlight != shown_highlight)
       {
-        shown = want_order.empty() ? world : view::polygons_in_bsp_order(tree, want_order);
+        shown = want_order.empty() ? world : qt::view::polygons_in_bsp_order(tree, want_order);
         if (want_highlight >= 0)
-          view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
-        mesh = build_mesh(shown);
+          qt::view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
+        mesh = qt::build_mesh(shown);
         renderer.set_mesh(mesh);
         shown_order     = std::move(want_order);
         shown_highlight = want_highlight;
@@ -1240,10 +1240,10 @@ int main(int argc, char** argv)
                         if (!aux_view.screen_ray(sx, sy, origin, direction))
                           return false;
 
-                        Bsp_pick_ray ray;
+                        qt::Bsp_pick_ray ray;
                         ray.origin          = origin;
                         ray.direction       = direction;
-                        const Bsp_pick pick = bsp_pick_polygon(tree, ray);
+                        const qt::Bsp_pick pick = qt::bsp_pick_polygon(tree, ray);
                         if (pick.polygon < 0)
                           return false;
 
@@ -1251,18 +1251,18 @@ int main(int argc, char** argv)
                         return true;
                       });
 
-    ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
+    qt::ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                               earth_pick_pivot);
     if (!io.WantTextInput)
-      ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
+      qt::ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
     const glm::vec3 position_before = camera.position;
     camera.update(io.DeltaTime, cam_input);
     // Collision only in FPV: Earth orbit sits on a sphere and should not slide off the pivot.
     if (mouse_captured && collide && !lock_render_set)
-      camera.position = view::slide_move_solid(leaf_tree, position_before, camera.position, view::Player_body::camera_radius_m);
+      camera.position = qt::view::slide_move_solid(leaf_tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
 
-    ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
@@ -1286,7 +1286,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = platform::viewer_platform().surface_config.format;
+    view_desc.format                    = qt::platform::viewer_platform().surface_config.format;
     view_desc.dimension                 = WGPUTextureViewDimension_2D;
     view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
     view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
@@ -1295,7 +1295,7 @@ int main(int argc, char** argv)
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -1321,12 +1321,12 @@ int main(int argc, char** argv)
     // Same leaf set the main camera sees (not the aux eye): the aux pane shows what the main view is drawing.
     Draw_options leaf_opts = draw_opts;
     leaf_opts.depth_test   = true;
-    std::vector<Index_range>                 visible_storage;
-    const std::vector<Index_range>*          visible_ptr = nullptr;
-    std::array<Plane, c_frustum_plane_count> frustum{};
+    std::vector<qt::Index_range>                 visible_storage;
+    const std::vector<qt::Index_range>*          visible_ptr = nullptr;
+    std::array<qt::Plane, qt::c_frustum_plane_count> frustum{};
     if (use_leaf_view)
     {
-      frustum                = frustum_planes(view_proj);
+      frustum                = qt::frustum_planes(view_proj);
       const int32_t pvs_leaf = lock_render_set ? locked_leaf : camera_leaf;
       if (draw_portal_possible && debug_one_way_portal >= 0 &&
           static_cast<size_t>(debug_one_way_portal) < pvs_portals.portals.size())
@@ -1335,12 +1335,12 @@ int main(int argc, char** argv)
         cull_stats           = {};
         for (size_t leaf = 0; leaf < leaf_ranges.size(); ++leaf)
         {
-          if (!pvs_get_bit(pv.possible, leaf))
+          if (!qt::pvs_get_bit(pv.possible, leaf))
             continue;
 
           ++cull_stats.pvs_count;
           if (leaf < leaf_tree.leaves.size() &&
-              aabb_in_frustum(leaf_tree.leaves[leaf].bounds_min, leaf_tree.leaves[leaf].bounds_max, frustum))
+              qt::aabb_in_frustum(leaf_tree.leaves[leaf].bounds_min, leaf_tree.leaves[leaf].bounds_max, frustum))
           {
             visible_storage.push_back(leaf_ranges[leaf]);
             ++cull_stats.frustum_count;
@@ -1365,9 +1365,9 @@ int main(int argc, char** argv)
       if (sort_leaves_painter && !visible_storage.empty())
       {
         std::vector<uint32_t> order;
-        bsp_leaves_back_to_front(leaf_tree, camera.position, order);
+        qt::bsp_leaves_back_to_front(leaf_tree, camera.position, order);
         std::vector<uint8_t> keep(leaf_ranges.size(), 0);
-        for (const Index_range& range : visible_storage)
+        for (const qt::Index_range& range : visible_storage)
         {
           for (size_t i = 0; i < leaf_ranges.size(); ++i)
           {
@@ -1386,37 +1386,37 @@ int main(int argc, char** argv)
 
     if (!aux_view.open())
     {
-      renderer.set_overlay(Overlay_slot::Hidden_leaves, Mesh{});
-      renderer.set_overlay(Overlay_slot::Active_portals, Mesh{});
-      renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
-      renderer.set_overlay(Overlay_slot::Frustum_edges, Mesh{});
+      renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Active_portals, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Frustum, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Frustum_edges, qt::Mesh{});
     }
     else
     {
       // Aux only: the main camera sits inside this volume, so the same mesh would fill the scene pass.
       glm::vec3 player_center;
       glm::vec3 player_half;
-      view::player_standing_aabb(camera.position, player_center, player_half);
-      Mesh faces_aux = overlay_face_scene;
-      view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      qt::view::player_standing_aabb(camera.position, player_center, player_half);
+      qt::Mesh faces_aux = overlay_face_scene;
+      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
-      Mesh camera_lines = aabb_outline_mesh(player_center, player_half, c_camera_line_color,
+      qt::Mesh camera_lines = aabb_outline_mesh(player_center, player_half, c_camera_line_color,
                                             hairline_width_m(glm::length(aux_view.camera().position - camera.position)));
       if (aux_view.show_frustum() && aux_view.show_frustum_wireframe())
-        view::append_mesh(camera_lines, frustum_outline_mesh(view_proj, c_camera_line_color, aux_view.camera().position));
+        qt::view::append_mesh(camera_lines, frustum_outline_mesh(view_proj, c_camera_line_color, aux_view.camera().position));
 
       if (aux_view.show_frustum() && aux_view.show_frustum_fill())
         renderer.set_overlay(Overlay_slot::Frustum, frustum_overlay_mesh(view_proj, c_frustum_color), true,
                              aux_view.frustum_alpha());
       else
-        renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
+        renderer.set_overlay(Overlay_slot::Frustum, qt::Mesh{});
 
       if (aux_view.show_active_portals())
       {
         std::vector<uint8_t> drawn_leaf(leaf_ranges.size(), 0);
         if (visible_ptr)
         {
-          for (const Index_range& range : *visible_ptr)
+          for (const qt::Index_range& range : *visible_ptr)
           {
             for (size_t leaf = 0; leaf < leaf_ranges.size(); ++leaf)
             {
@@ -1430,31 +1430,31 @@ int main(int argc, char** argv)
         }
         else if (camera_leaf >= 0 && static_cast<size_t>(camera_leaf) < drawn_leaf.size())
           drawn_leaf[static_cast<size_t>(camera_leaf)] = 1;
-        const std::array<Plane, c_frustum_plane_count>* split = (use_leaf_view && cull_portal_frustum) ? &frustum : nullptr;
+        const std::array<qt::Plane, qt::c_frustum_plane_count>* split = (use_leaf_view && cull_portal_frustum) ? &frustum : nullptr;
         renderer.set_overlay(Overlay_slot::Active_portals,
                              active_portal_overlay_mesh(portal_set.portals, drawn_leaf, c_active_portal_color, c_face_lift_m,
                                                         split, c_active_miss_color),
                              true);
-        view::append_mesh(camera_lines, active_portal_outline_mesh(portal_set.portals, drawn_leaf, c_active_edge_color,
+        qt::view::append_mesh(camera_lines, active_portal_outline_mesh(portal_set.portals, drawn_leaf, c_active_edge_color,
                                                               c_face_lift_m, aux_view.camera().position,
                                                               aux_view.portal_edge_px(), split, c_active_miss_edge));
       }
       else
-        renderer.set_overlay(Overlay_slot::Active_portals, Mesh{});
-      std::vector<Convex_polygon> hidden;
+        renderer.set_overlay(Overlay_slot::Active_portals, qt::Mesh{});
+      std::vector<qt::Convex_polygon> hidden;
       if (use_leaf_view && aux_view.show_hidden_leaves())
       {
         hidden = hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color());
         if (aux_view.show_hidden_leaf_outlines())
-          view::append_mesh(camera_lines, hidden_leaf_outline_mesh(hidden, aux_view.camera().position,
+          qt::view::append_mesh(camera_lines, hidden_leaf_outline_mesh(hidden, aux_view.camera().position,
                                                               aux_view.hidden_leaf_outline_px(),
                                                               aux_view.hidden_leaf_outline_color(), c_face_lift_m));
       }
       renderer.set_overlay(Overlay_slot::Frustum_edges, camera_lines, true);
       if (use_leaf_view && aux_view.show_hidden_leaves())
-        renderer.set_overlay(Overlay_slot::Hidden_leaves, build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
+        renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
       else
-        renderer.set_overlay(Overlay_slot::Hidden_leaves, Mesh{});
+        renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::Mesh{});
     }
 
     if (aux_view.open() && aux_view.has_target())
@@ -1520,12 +1520,12 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(platform::viewer_platform().queue, 1, &cmd_buffer);
+    wgpuQueueSubmit(qt::platform::viewer_platform().queue, 1, &cmd_buffer);
 
 #ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(platform::viewer_platform().surface);
+    wgpuSurfacePresent(qt::platform::viewer_platform().surface);
 #if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(platform::viewer_platform().device);
+    wgpuDeviceTick(qt::platform::viewer_platform().device);
 #endif
 #endif
 
@@ -1543,7 +1543,7 @@ int main(int argc, char** argv)
 #ifndef __EMSCRIPTEN__
   if (!viewer_prefs_path.empty())
   {
-    view::Viewer_prefs prefs;
+    qt::view::Viewer_prefs prefs;
     prefs.collide                 = collide;
     prefs.use_leaf_view           = use_leaf_view;
     prefs.color_by_leaf           = color_by_leaf;
@@ -1598,12 +1598,12 @@ int main(int argc, char** argv)
     prefs.color_active_edge       = c_active_edge_color;
     prefs.color_active_miss       = c_active_miss_color;
     prefs.color_active_miss_edge  = c_active_miss_edge;
-    view::save_viewer_prefs(viewer_prefs_path, prefs);
+    qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif
 
   aux_view.shutdown();
   renderer.shutdown();
-  platform::viewer_shutdown();
+  qt::platform::viewer_shutdown();
   return 0;
 }

@@ -82,17 +82,17 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   // Vertex layout matches Vertex in geom_polygon.h: position, color, normal (36 bytes).
   WGPUVertexAttribute attrs[3] = {};
   attrs[0].format              = WGPUVertexFormat_Float32x3;
-  attrs[0].offset              = offsetof(Vertex, position);
+  attrs[0].offset              = offsetof(qt::Vertex, position);
   attrs[0].shaderLocation      = 0;
   attrs[1].format              = WGPUVertexFormat_Float32x3;
-  attrs[1].offset              = offsetof(Vertex, color);
+  attrs[1].offset              = offsetof(qt::Vertex, color);
   attrs[1].shaderLocation      = 1;
   attrs[2].format              = WGPUVertexFormat_Float32x3;
-  attrs[2].offset              = offsetof(Vertex, normal);
+  attrs[2].offset              = offsetof(qt::Vertex, normal);
   attrs[2].shaderLocation      = 2;
 
   WGPUVertexBufferLayout vbl = {};
-  vbl.arrayStride            = sizeof(Vertex);
+  vbl.arrayStride            = sizeof(qt::Vertex);
   vbl.stepMode               = WGPUVertexStepMode_Vertex;
   vbl.attributeCount         = 3;
   vbl.attributes             = attrs;
@@ -262,7 +262,7 @@ void Renderer::draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, 
   m_sky.draw(pass, view_proj, bank);
 }
 
-void Renderer::set_mesh(const Mesh& mesh)
+void Renderer::set_mesh(const qt::Mesh& mesh)
 {
   assert(m_device && "set_mesh before init");
 
@@ -284,7 +284,7 @@ void Renderer::set_mesh(const Mesh& mesh)
     return;
 
   m_vertex_buffer = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
-                                   mesh.vertices.size() * sizeof(Vertex));
+                                   mesh.vertices.size() * sizeof(qt::Vertex));
   m_triangle_index_buffer = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
                                            mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   m_edge_index_buffer     = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,

@@ -27,7 +27,7 @@ enum class Portal_vis_status : uint8_t
 struct Portal_vis
 {
   std::vector<glm::vec3> points; // master vertices; never mutated while calculating
-  Plane                  plane;
+  qt::Plane                  plane;
   int32_t                owner_leaf{-1};
   int32_t                neighbor_leaf{-1};
   int32_t                source_portal{-1}; // index into Portal_set::portals this side came from; -1 if unknown
@@ -64,24 +64,24 @@ struct Pvs_calc_stats
 
 struct Pvs_leaf_output
 {
-  Pvs_set              decoded;   // one bit row per leaf for the renderer
+  qt::Pvs_set              decoded;   // one bit row per leaf for the renderer
   std::vector<uint8_t> rle;       // concatenated RLE rows (lesson 05 format)
   std::vector<size_t>  rle_offsets; // start index of each leaf's RLE row in `rle` (size leaf_count + 1)
 };
 
 // Duplicate each two-sided portal into two one-way records (owner, neighbor, normal into neighbor).
-Pvs_portals make_one_way_portals(const Portal_set& set);
+Pvs_portals make_one_way_portals(const qt::Portal_set& set);
 
 // Clip planes of the anti-penumbra of (source, target): source edge x target vertex, kept only when the plane
 // cleanly separates the two portals.
-std::vector<Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vis& target);
+std::vector<qt::Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vis& target);
 
 // Keep the part of `points` on the front (keep_front) or back side of `plane`. Mutates `points` in place.
 // Returns false when fewer than three points remain.
-bool clip_portal_points(std::vector<glm::vec3>& points, const Plane& plane, bool keep_front);
+bool clip_portal_points(std::vector<glm::vec3>& points, const qt::Plane& plane, bool keep_front);
 
 // Clip `points` by every plane in `planes`, keeping the front half-space of each. Returns false when degenerate.
-bool clip_to_anti_penumbra(std::vector<glm::vec3>& points, const std::vector<Plane>& planes);
+bool clip_to_anti_penumbra(std::vector<glm::vec3>& points, const std::vector<qt::Plane>& planes);
 
 // Fill each portal's `possible` bits. Only rejects; never clears a leaf that could be visible.
 void initial_portal_vis(Pvs_portals& portals);
@@ -96,7 +96,7 @@ void flood_portal_vis_skeleton(Pvs_portals& portals);
 Pvs_calc_stats calculate_pvs(Pvs_portals& portals, const Pvs_progress_fn& progress = {});
 
 // Union each leaf's portals' actual bits (and the leaf itself) into a Pvs_set for the renderer.
-Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count);
+qt::Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count);
 
 // Same union, then RLE-encode each row (for size stats and later world files).
 Pvs_leaf_output write_leaf_pvs(const Pvs_portals& portals, size_t leaf_count);

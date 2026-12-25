@@ -42,9 +42,9 @@ Csg_brush box_brush_(const glm::vec3& min, const glm::vec3& max, int32_t id)
   return csg_brush_box(min, max, glm::mat4(1.0f), id);
 }
 
-std::vector<Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
+std::vector<qt::Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
 {
-  std::vector<Convex_polygon> faces;
+  std::vector<qt::Convex_polygon> faces;
   faces.reserve(frags.size());
   for (const Csg_fragment& frag : frags)
   {
@@ -58,11 +58,11 @@ std::vector<Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& f
 
 Csg_brush subtract_(const Csg_brush& solid, const Csg_brush& cavity, int32_t id)
 {
-  return csg_brush_from_faces(faces_from_frags_(csg_clip(Csg_op::Difference, solid, cavity)), glm::mat4(1.0f), id);
+  return csg_brush_from_faces(faces_from_frags_(csg_clip(qt::Csg_op::Difference, solid, cavity)), glm::mat4(1.0f), id);
 }
 
 // Outer hull faces sit on the AABB; cavity walls have centroids strictly inside the hull.
-bool interior_centroid_(const Convex_polygon& poly, const glm::vec3& hull_min, const glm::vec3& hull_max)
+bool interior_centroid_(const qt::Convex_polygon& poly, const glm::vec3& hull_min, const glm::vec3& hull_max)
 {
   if (poly.vertices.empty())
     return false;
@@ -76,11 +76,11 @@ bool interior_centroid_(const Convex_polygon& poly, const glm::vec3& hull_min, c
          c.z < hull_max.z - e;
 }
 
-std::vector<Convex_polygon> keep_interior_(const Csg_brush& carved, const glm::vec3& hull_min, const glm::vec3& hull_max)
+std::vector<qt::Convex_polygon> keep_interior_(const Csg_brush& carved, const glm::vec3& hull_min, const glm::vec3& hull_max)
 {
-  std::vector<Convex_polygon> polys;
+  std::vector<qt::Convex_polygon> polys;
   polys.reserve(carved.faces.size());
-  for (const Convex_polygon& face : carved.faces)
+  for (const qt::Convex_polygon& face : carved.faces)
   {
     if (interior_centroid_(face, hull_min, hull_max))
       polys.push_back(face);
@@ -88,12 +88,12 @@ std::vector<Convex_polygon> keep_interior_(const Csg_brush& carved, const glm::v
   return polys;
 }
 
-void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_timings& timings,
+void fill_compile_timings_(const std::vector<qt::Convex_polygon>& polys, Csg_world_timings& timings,
                            const Csg_progress_fn& progress)
 {
   report_progress_(progress, "Compiling leaves...", 0.45f);
   const auto    t_leaf = clock::now();
-  Bsp_leaf_tree tree   = compile_bsp_leaf(polys);
+  qt::Bsp_leaf_tree tree   = compile_bsp_leaf(polys);
   timings.leaf_ms      = ms_since_(t_leaf);
   timings.leaf_count   = tree.leaves.size();
 
@@ -104,7 +104,7 @@ void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_t
 
   report_progress_(progress, "Building portals...", 0.58f);
   const auto t_portal  = clock::now();
-  Portal_set portals   = build_portals(tree, lo, hi);
+  qt::Portal_set portals   = qt::build_portals(tree, lo, hi);
   timings.portal_ms    = ms_since_(t_portal);
   timings.portal_count = portals.portals.size();
 
@@ -134,7 +134,7 @@ void fill_compile_timings_(const std::vector<Convex_polygon>& polys, Csg_world_t
   timings.validate_message = check.message;
 }
 
-std::vector<Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
+std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
 {
   // Outer solid hull. Rooms as unions of cavities; doorway as an extra difference through the shared wall.
   //   Room A empty:  x 0.25..5.75,  y 0.25..5.75,  z 0.25..2.75
@@ -151,15 +151,15 @@ std::vector<Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
   if (timings != nullptr)
     timings->brush_ms = ms_since_(t0);
 
-  Bsp_tree hull_copy = csg_copy_tree(hull.tree);
+  qt::Bsp_tree hull_copy = csg_copy_tree(hull.tree);
   (void)hull_copy;
 
   const auto t_clip = clock::now();
-  Csg_brush  rooms  = csg_brush_from_faces(faces_from_frags_(csg_clip(Csg_op::Union, room_a, room_b)), glm::mat4(1.0f), 4);
+  Csg_brush  rooms  = csg_brush_from_faces(faces_from_frags_(csg_clip(qt::Csg_op::Union, room_a, room_b)), glm::mat4(1.0f), 4);
   Csg_brush  carved = subtract_(hull, rooms, 5);
   carved            = subtract_(carved, door, 6);
 
-  std::vector<Convex_polygon> polys = keep_interior_(carved, hull_min, hull_max);
+  std::vector<qt::Convex_polygon> polys = keep_interior_(carved, hull_min, hull_max);
   if (timings != nullptr)
   {
     timings->clip_ms        = ms_since_(t_clip);
@@ -170,7 +170,7 @@ std::vector<Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
 
 float room_x0_(int index) { return c_margin_m + static_cast<float>(index) * (c_room_m + c_wall_m); }
 
-std::vector<Convex_polygon> build_generated_polys_(int room_count, Csg_world_timings* timings)
+std::vector<qt::Convex_polygon> build_generated_polys_(int room_count, Csg_world_timings* timings)
 {
   const int       n = std::min(csg_rooms_clamp_count(room_count), c_csg_chain_max);
   const glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
@@ -201,7 +201,7 @@ std::vector<Convex_polygon> build_generated_polys_(int room_count, Csg_world_tim
   for (size_t i = 0; i < cavities.size(); ++i)
     solid = subtract_(solid, cavities[i], id++);
 
-  std::vector<Convex_polygon> polys = keep_interior_(solid, hull_min, hull_max);
+  std::vector<qt::Convex_polygon> polys = keep_interior_(solid, hull_min, hull_max);
   if (timings != nullptr)
   {
     timings->clip_ms        = ms_since_(t_clip);
@@ -1000,10 +1000,10 @@ Csg_brush wedge_brush_(const Hall_xy& xy, float z0, float c_lo, float c_hi, bool
   const std::vector<std::vector<glm::vec3>> quads = {
     {a0, a1, a2, a3}, {b0, b1, b2, b3}, {a0, a1, b1, b0}, {a1, a2, b2, b1}, {a2, a3, b3, b2}, {a3, a0, b0, b3}};
 
-  std::vector<Convex_polygon> faces;
+  std::vector<qt::Convex_polygon> faces;
   for (const std::vector<glm::vec3>& quad : quads)
   {
-    Convex_polygon poly;
+    qt::Convex_polygon poly;
     poly.vertices = quad;
     glm::vec3 mid(0.0f);
     for (const glm::vec3& v : quad)
@@ -1015,7 +1015,7 @@ Csg_brush wedge_brush_(const Hall_xy& xy, float z0, float c_lo, float c_hi, bool
   return csg_brush_from_faces(faces, glm::mat4(1.0f), id);
 }
 
-bool poly_overlaps_bounds_(const Convex_polygon& poly, const glm::vec3& bmin, const glm::vec3& bmax)
+bool poly_overlaps_bounds_(const qt::Convex_polygon& poly, const glm::vec3& bmin, const glm::vec3& bmax)
 {
   glm::vec3 lo(1.0e9f);
   glm::vec3 hi(-1.0e9f);
@@ -1027,7 +1027,7 @@ bool poly_overlaps_bounds_(const Convex_polygon& poly, const glm::vec3& bmin, co
   return csg_bounds_overlap(lo, hi, bmin, bmax);
 }
 
-Convex_polygon flip_winding_(Convex_polygon poly)
+qt::Convex_polygon flip_winding_(qt::Convex_polygon poly)
 {
   std::reverse(poly.vertices.begin(), poly.vertices.end());
   return poly;
@@ -1038,42 +1038,42 @@ Convex_polygon flip_winding_(Convex_polygon poly)
 //   - each surface face is clipped to outside the new cavity (the cavity is a small tree), and
 //   - each wall of the new cavity survives only outside the earlier cavities, then faces into the cavity.
 // Coplanar walls shared with an earlier cavity are dropped from the later one, so each wall appears once.
-std::vector<Convex_polygon> carve_cavities_(const Csg_brush& hull, const std::vector<Csg_brush>& cavities,
+std::vector<qt::Convex_polygon> carve_cavities_(const Csg_brush& hull, const std::vector<Csg_brush>& cavities,
                                             const Csg_progress_fn& progress)
 {
-  std::vector<Convex_polygon> surface = hull.faces;
+  std::vector<qt::Convex_polygon> surface = hull.faces;
   const float                 n       = static_cast<float>(std::max<size_t>(cavities.size(), 1));
   for (size_t k = 0; k < cavities.size(); ++k)
   {
     report_progress_(progress, "Carving CSG...", 0.08f + 0.32f * static_cast<float>(k) / n);
     const Csg_brush&            cut = cavities[k];
-    std::vector<Convex_polygon> next;
+    std::vector<qt::Convex_polygon> next;
     next.reserve(surface.size() + 8);
-    for (const Convex_polygon& face : surface)
+    for (const qt::Convex_polygon& face : surface)
     {
       if (!poly_overlaps_bounds_(face, cut.bounds_min, cut.bounds_max))
         next.push_back(face);
       else
-        csg_clip_poly_to_tree(face, cut.tree, cut.tree.root, false, Csg_op::Difference, true, next);
+        csg_clip_poly_to_tree(face, cut.tree, cut.tree.root, false, qt::Csg_op::Difference, true, next);
     }
 
-    for (const Convex_polygon& wall : cut.faces)
+    for (const qt::Convex_polygon& wall : cut.faces)
     {
-      std::vector<Convex_polygon> pieces{wall};
+      std::vector<qt::Convex_polygon> pieces{wall};
       for (size_t j = 0; j < k && !pieces.empty(); ++j)
       {
         const Csg_brush&            prior = cavities[j];
-        std::vector<Convex_polygon> kept;
-        for (const Convex_polygon& piece : pieces)
+        std::vector<qt::Convex_polygon> kept;
+        for (const qt::Convex_polygon& piece : pieces)
         {
           if (!poly_overlaps_bounds_(piece, prior.bounds_min, prior.bounds_max))
             kept.push_back(piece);
           else
-            csg_clip_poly_to_tree(piece, prior.tree, prior.tree.root, false, Csg_op::Union, false, kept);
+            csg_clip_poly_to_tree(piece, prior.tree, prior.tree.root, false, qt::Csg_op::Union, false, kept);
         }
         pieces.swap(kept);
       }
-      for (const Convex_polygon& piece : pieces)
+      for (const qt::Convex_polygon& piece : pieces)
         next.push_back(flip_winding_(piece));
     }
     surface.swap(next);
@@ -1245,22 +1245,22 @@ glm::vec3 csg_rooms_look_target(int room_count)
   return glm::vec3(x0 + 0.5f * c_room_m, 0.5f * c_hull_y_m, c_eye_z_m);
 }
 
-std::vector<Convex_polygon> csg_scripted_rooms_world() { return build_scripted_polys_(nullptr); }
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world() { return build_scripted_polys_(nullptr); }
 
-std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
 {
   timings                           = Csg_world_timings{};
-  std::vector<Convex_polygon> polys = build_scripted_polys_(&timings);
+  std::vector<qt::Convex_polygon> polys = build_scripted_polys_(&timings);
   fill_compile_timings_(polys, timings, {});
   return polys;
 }
 
-std::vector<Convex_polygon> csg_generate_rooms_world(int room_count) { return build_generated_polys_(room_count, nullptr); }
+std::vector<qt::Convex_polygon> csg_generate_rooms_world(int room_count) { return build_generated_polys_(room_count, nullptr); }
 
-std::vector<Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings)
+std::vector<qt::Convex_polygon> csg_generate_rooms_world(int room_count, Csg_world_timings& timings)
 {
   timings                           = Csg_world_timings{};
-  std::vector<Convex_polygon> polys = build_generated_polys_(room_count, &timings);
+  std::vector<qt::Convex_polygon> polys = build_generated_polys_(room_count, &timings);
   fill_compile_timings_(polys, timings, {});
   return polys;
 }

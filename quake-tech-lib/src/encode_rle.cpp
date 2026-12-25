@@ -2,6 +2,9 @@
 
 #include <cassert>
 
+namespace qt
+{
+
 namespace
 {
 constexpr size_t c_max_zero_run = 255; // the count is one byte
@@ -87,3 +90,5 @@ bool pvs_decode_rle(const std::vector<uint8_t>& encoded, size_t row_bytes, std::
 
   return true;
 }
+
+} // namespace qt

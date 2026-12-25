@@ -2,7 +2,7 @@
 
 #include <cassert>
 
-void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<Convex_polygon>& polygons)
+void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<qt::Convex_polygon>& polygons)
 {
   assert(static_cast<size_t>(leaf.first_polygon) + leaf.polygon_count <= polygons.size());
 

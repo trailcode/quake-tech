@@ -12,6 +12,9 @@
 #include <cstdint>
 #include <vector>
 
+namespace qt
+{
+
 struct Pvs_set
 {
   size_t               leaf_count{0};
@@ -30,3 +33,5 @@ bool pvs_sees(const Pvs_set& pvs, uint32_t from, uint32_t to);
 // Append every leaf that `from` can see, in ascending index order. `out` is cleared first. Empty when `from` is out of
 // range or the set has no leaves.
 void pvs_visible_leaves(const Pvs_set& pvs, uint32_t from, std::vector<uint32_t>& out);
+
+} // namespace qt

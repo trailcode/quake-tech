@@ -13,15 +13,15 @@
 
 namespace
 {
-Compiled_world compile_hub_()
+qt::Compiled_world compile_hub_()
 {
-  const std::vector<Convex_polygon> world = csg_scripted_rooms_world();
-  Compiled_world                    out;
+  const std::vector<qt::Convex_polygon> world = csg_scripted_rooms_world();
+  qt::Compiled_world                    out;
   out.tree = compile_bsp_leaf(world);
   glm::vec3 lo;
   glm::vec3 hi;
   polygon_bounds(world, lo, hi);
-  const Portal_set set     = build_portals(out.tree, lo, hi);
+  const qt::Portal_set set     = qt::build_portals(out.tree, lo, hi);
   Pvs_portals      portals = make_one_way_portals(set);
   calculate_pvs(portals);
   const Pvs_leaf_output leaf_out = write_leaf_pvs(portals, out.tree.leaves.size());
@@ -31,7 +31,7 @@ Compiled_world compile_hub_()
   return out;
 }
 
-void expect_equal_(const Compiled_world& a, const Compiled_world& b)
+void expect_equal_(const qt::Compiled_world& a, const qt::Compiled_world& b)
 {
   EXPECT_EQ(a.tree.nodes.size(), b.tree.nodes.size());
   EXPECT_EQ(a.tree.planes.size(), b.tree.planes.size());
@@ -60,14 +60,14 @@ void expect_equal_(const Compiled_world& a, const Compiled_world& b)
 
 TEST(WorldIo, RoundTripCsgRoomsWorld)
 {
-  const Compiled_world src = compile_hub_();
+  const qt::Compiled_world src = compile_hub_();
   std::vector<uint8_t> bytes;
   std::string          error;
-  ASSERT_TRUE(save_world(src, bytes, error)) << error;
+  ASSERT_TRUE(qt::save_world(src, bytes, error)) << error;
   ASSERT_FALSE(bytes.empty());
 
-  Compiled_world loaded;
-  ASSERT_TRUE(load_world(bytes.data(), bytes.size(), loaded, error)) << error;
+  qt::Compiled_world loaded;
+  ASSERT_TRUE(qt::load_world(bytes.data(), bytes.size(), loaded, error)) << error;
   expect_equal_(src, loaded);
 
 #ifdef PVS_TUTORIAL_DIR
@@ -75,36 +75,36 @@ TEST(WorldIo, RoundTripCsgRoomsWorld)
   std::error_code             ec;
   std::filesystem::create_directories(dir, ec);
   const std::string path = (dir / "test_world.pvsb").string();
-  ASSERT_TRUE(save_world_file(path, src, error)) << error;
-  Compiled_world from_file;
-  ASSERT_TRUE(load_world_file(path, from_file, error)) << error;
+  ASSERT_TRUE(qt::save_world_file(path, src, error)) << error;
+  qt::Compiled_world from_file;
+  ASSERT_TRUE(qt::load_world_file(path, from_file, error)) << error;
   expect_equal_(src, from_file);
 #endif
 }
 
 TEST(WorldIo, RejectsTruncatedFile)
 {
-  const Compiled_world src = compile_hub_();
+  const qt::Compiled_world src = compile_hub_();
   std::vector<uint8_t> bytes;
   std::string          error;
-  ASSERT_TRUE(save_world(src, bytes, error)) << error;
+  ASSERT_TRUE(qt::save_world(src, bytes, error)) << error;
   ASSERT_GT(bytes.size(), 16u);
 
   bytes.resize(bytes.size() / 2);
-  Compiled_world loaded;
-  EXPECT_FALSE(load_world(bytes.data(), bytes.size(), loaded, error));
+  qt::Compiled_world loaded;
+  EXPECT_FALSE(qt::load_world(bytes.data(), bytes.size(), loaded, error));
   EXPECT_FALSE(error.empty());
 }
 
 TEST(WorldIo, RejectsBadMagic)
 {
-  const Compiled_world src = compile_hub_();
+  const qt::Compiled_world src = compile_hub_();
   std::vector<uint8_t> bytes;
   std::string          error;
-  ASSERT_TRUE(save_world(src, bytes, error)) << error;
+  ASSERT_TRUE(qt::save_world(src, bytes, error)) << error;
   bytes[0] ^= 0xFF;
-  Compiled_world loaded;
-  EXPECT_FALSE(load_world(bytes.data(), bytes.size(), loaded, error));
+  qt::Compiled_world loaded;
+  EXPECT_FALSE(qt::load_world(bytes.data(), bytes.size(), loaded, error));
   EXPECT_NE(error.find("magic"), std::string::npos);
 }
 
@@ -119,14 +119,14 @@ TEST(WorldIo, RejectsHugeCount)
     bytes.push_back(static_cast<uint8_t>(v >> 24));
   };
 
-  put_u32(c_world_file_magic);
-  put_u32(c_world_file_version);
+  put_u32(qt::c_world_file_magic);
+  put_u32(qt::c_world_file_version);
   put_u32(2'000'000u); // node_count
   put_u32(0);
   put_u32(0);
   put_u32(0);
-  Compiled_world loaded;
+  qt::Compiled_world loaded;
   std::string    error;
-  EXPECT_FALSE(load_world(bytes.data(), bytes.size(), loaded, error));
+  EXPECT_FALSE(qt::load_world(bytes.data(), bytes.size(), loaded, error));
   EXPECT_NE(error.find("too large"), std::string::npos);
 }

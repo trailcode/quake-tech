@@ -7,9 +7,9 @@
 
 namespace
 {
-Convex_polygon quad_at_(float x, float y, float z, float size)
+qt::Convex_polygon quad_at_(float x, float y, float z, float size)
 {
-  Convex_polygon p;
+  qt::Convex_polygon p;
   p.vertices = {{x, y, z}, {x + size, y, z}, {x + size, y + size, z}, {x, y + size, z}};
   return p;
 }
@@ -49,7 +49,7 @@ TEST(BspLeafTree, LeafHasNoPvsRowUntilOneIsAssigned)
 TEST(BspLeafTree, LeafBoundsCoverItsOwnPolygonsOnly)
 {
   // Three polygons; the leaf owns the middle two (indices 1 and 2). The first sits far away and must not count.
-  const std::vector<Convex_polygon> polygons = {
+  const std::vector<qt::Convex_polygon> polygons = {
       quad_at_(-50.0f, -50.0f, 0.0f, 1.0f),
       quad_at_(1.0f, 2.0f, 0.0f, 3.0f), // x 1..4, y 2..5
       quad_at_(2.0f, 1.0f, 4.0f, 1.0f), // x 2..3, y 1..2, z 4
@@ -66,7 +66,7 @@ TEST(BspLeafTree, LeafBoundsCoverItsOwnPolygonsOnly)
 
 TEST(BspLeafTree, LeafWithNoPolygonsHasZeroBounds)
 {
-  const std::vector<Convex_polygon> polygons = {quad_at_(5.0f, 5.0f, 5.0f, 1.0f)};
+  const std::vector<qt::Convex_polygon> polygons = {quad_at_(5.0f, 5.0f, 5.0f, 1.0f)};
   Bsp_leaf                          leaf;
   leaf.first_polygon = 0;
   leaf.polygon_count = 0;

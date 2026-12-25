@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-Plane split_plane(const Split_settings& settings, const std::vector<Convex_polygon>& world)
+Plane split_plane(const Split_settings& settings, const std::vector<qt::Convex_polygon>& world)
 {
   Plane plane;
   if (settings.use_polygon_plane)
@@ -25,7 +25,7 @@ Plane split_plane(const Split_settings& settings, const std::vector<Convex_polyg
   return settings.flip ? flip_plane(plane) : plane;
 }
 
-std::vector<Convex_polygon> build_shown_polygons(const Split_settings& settings, const std::vector<Convex_polygon>& world,
+std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& settings, const std::vector<qt::Convex_polygon>& world,
                                                  Polygon_partition& partition_out)
 {
   if (!settings.enabled)
@@ -41,12 +41,12 @@ std::vector<Convex_polygon> build_shown_polygons(const Split_settings& settings,
   const glm::vec3 c_back_tint(1.00f, 0.55f, 0.15f);
   const glm::vec3 c_on_tint(1.00f, 1.00f, 1.00f);
 
-  std::vector<Convex_polygon> shown;
+  std::vector<qt::Convex_polygon> shown;
   shown.reserve(partition_out.front.size() + partition_out.back.size() + partition_out.on.size());
 
-  auto append_tinted = [&](const std::vector<Convex_polygon>& polys, const glm::vec3& tint)
+  auto append_tinted = [&](const std::vector<qt::Convex_polygon>& polys, const glm::vec3& tint)
   {
-    for (Convex_polygon poly : polys)
+    for (qt::Convex_polygon poly : polys)
     {
       poly.color = glm::mix(poly.color, tint, c_tint_strength);
       shown.push_back(std::move(poly));

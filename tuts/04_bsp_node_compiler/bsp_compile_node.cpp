@@ -24,8 +24,8 @@ struct Build_context
   Bsp_tree&          tree;
 };
 
-size_t  choose_splitter_(const std::vector<Convex_polygon>& polygons, float balance_weight);
-int32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, uint32_t depth);
+size_t  choose_splitter_(const std::vector<qt::Convex_polygon>& polygons, float balance_weight);
+int32_t build_node_(Build_context& ctx, std::vector<qt::Convex_polygon> polygons, uint32_t depth);
 } // namespace
 
 float score_splitter(size_t splits, size_t front, size_t back, float balance_weight)
@@ -34,7 +34,7 @@ float score_splitter(size_t splits, size_t front, size_t back, float balance_wei
   return static_cast<float>(splits) + balance_weight * static_cast<float>(imbalance);
 }
 
-Bsp_tree compile_bsp_node(const std::vector<Convex_polygon>& polygons, const Bsp_options& options)
+Bsp_tree compile_bsp_node(const std::vector<qt::Convex_polygon>& polygons, const Bsp_options& options)
 {
   Bsp_tree tree;
   tree.stats.polygons_in = polygons.size();
@@ -120,11 +120,11 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
       return false;
     }
 
-    const Plane& plane = tree.planes[static_cast<size_t>(node.plane)];
+    const qt::Plane& plane = tree.planes[static_cast<size_t>(node.plane)];
     for (uint32_t k = 0; k < node.polygon_count; ++k)
     {
       const size_t            pi      = node.first_polygon + k;
-      const Convex_polygon&   polygon = tree.polygons[pi];
+      const qt::Convex_polygon&   polygon = tree.polygons[pi];
       ++owners[pi];
       for (const glm::vec3& v : polygon.vertices)
       {
@@ -162,12 +162,12 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
 namespace
 {
 // Greedy, one level of lookahead: try every polygon's plane, keep the lowest score. Only classifies; nothing is cut.
-size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balance_weight)
+size_t choose_splitter_(const std::vector<qt::Convex_polygon>& polygons, float balance_weight)
 {
-  std::vector<Plane> planes;
+  std::vector<qt::Plane> planes;
   planes.reserve(polygons.size());
-  for (const Convex_polygon& polygon : polygons)
-    planes.push_back(plane_from_polygon(polygon));
+  for (const qt::Convex_polygon& polygon : polygons)
+    planes.push_back(qt::plane_from_polygon(polygon));
 
   // Polygons on one plane (same facing) score identically, and the first one wins ties, so only the
   // first polygon of each distinct plane needs scoring. Axis-aligned CSG worlds have thousands of faces
@@ -176,7 +176,7 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
   std::unordered_map<int64_t, std::vector<size_t>> reps;
   for (size_t i = 0; i < polygons.size(); ++i)
   {
-    const Plane& pl = planes[i];
+    const qt::Plane& pl = planes[i];
     const int64_t key = (static_cast<int64_t>(std::lround(pl.normal.x * 64.0f)) * 131 +
                          static_cast<int64_t>(std::lround(pl.normal.y * 64.0f))) * 131 +
                         static_cast<int64_t>(std::lround(pl.normal.z * 64.0f));
@@ -200,23 +200,23 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
     size_t splits = 0, front = 0, back = 0;
     for (size_t j = 0; j < polygons.size(); ++j)
     {
-      switch (classify_polygon(planes[i], polygons[j]))
+      switch (qt::classify_polygon(planes[i], polygons[j]))
       {
-      case Polygon_class::Front:
+      case qt::Polygon_class::Front:
         ++front;
         break;
 
-      case Polygon_class::Back:
+      case qt::Polygon_class::Back:
         ++back;
         break;
 
-      case Polygon_class::Spanning:
+      case qt::Polygon_class::Spanning:
         ++splits;
         ++front;
         ++back;
         break;
 
-      case Polygon_class::On:
+      case qt::Polygon_class::On:
         // Same facing stays in the node; opposite facing goes behind it.
         if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)
           ++back;
@@ -233,7 +233,7 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
   return best;
 }
 
-int32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, uint32_t depth)
+int32_t build_node_(Build_context& ctx, std::vector<qt::Convex_polygon> polygons, uint32_t depth)
 {
   assert(!polygons.empty());
   assert(depth <= c_max_depth && "runaway BSP recursion: a splitter is not removing polygons");
@@ -241,8 +241,8 @@ int32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, ui
   Bsp_tree& tree = ctx.tree;
 
   const size_t pick  = choose_splitter_(polygons, ctx.options.balance_weight);
-  const Plane  plane = plane_from_polygon(polygons[pick]);
-  Polygon_partition parts = partition_polygons(plane, polygons);
+  const qt::Plane  plane = qt::plane_from_polygon(polygons[pick]);
+  qt::Polygon_partition parts = qt::partition_polygons(plane, polygons);
   tree.stats.split_count += parts.split_count;
 
   // Reserve the slot first so the node precedes its children in the array (pre-order).
@@ -254,7 +254,7 @@ int32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, ui
   node.plane         = static_cast<int32_t>(tree.planes.size() - 1);
   node.depth         = depth;
   node.first_polygon = static_cast<uint32_t>(tree.polygons.size());
-  for (Convex_polygon& polygon : parts.on)
+  for (qt::Convex_polygon& polygon : parts.on)
   {
     if (glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
       tree.polygons.push_back(std::move(polygon));

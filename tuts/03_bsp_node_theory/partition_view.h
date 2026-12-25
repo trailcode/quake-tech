@@ -16,8 +16,8 @@ struct Split_settings
   bool  flip              = false;
 };
 
-Plane split_plane(const Split_settings& settings, const std::vector<Convex_polygon>& world);
+Plane split_plane(const Split_settings& settings, const std::vector<qt::Convex_polygon>& world);
 
-std::vector<Convex_polygon> build_shown_polygons(const Split_settings& settings,
-                                                 const std::vector<Convex_polygon>& world,
+std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& settings,
+                                                 const std::vector<qt::Convex_polygon>& world,
                                                  Polygon_partition& partition_out);

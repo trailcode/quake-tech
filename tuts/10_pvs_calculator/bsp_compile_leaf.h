@@ -28,14 +28,14 @@ struct Bsp_leaf_options
 // The splitter the compiler would pick next: the lowest-score polygon among the unused ones. Returns
 // polygons.size() when every polygon is already used (there is nothing left to split with). Exposed so the
 // tests can check that a used polygon is never picked again.
-size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float balance_weight);
+size_t choose_leaf_splitter(const std::vector<qt::Convex_polygon>& polygons, float balance_weight);
 
 // Compile a polygon list. Every polygon must be convex, planar, and non-degenerate. The input is not modified;
 // its used_as_splitter flags are ignored (the compiler owns them). An empty list gives a single empty leaf root.
-Bsp_leaf_tree compile_bsp_leaf(const std::vector<Convex_polygon>& polygons, const Bsp_leaf_options& options = {});
+qt::Bsp_leaf_tree compile_bsp_leaf(const std::vector<qt::Convex_polygon>& polygons, const Bsp_leaf_options& options = {});
 
 // Structural checks: child indices in range, every node and leaf reachable exactly once, leaves hang only off a
 // node's front, every leaf polygon is used and owned by one leaf, every leaf is convex (all leaf vertices lie in
 // front of or on each leaf polygon), and the stats agree with the arrays. Returns false and fills `error` on the
 // first failure.
-bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error);
+bool validate_bsp_leaf(const qt::Bsp_leaf_tree& tree, std::string& error);

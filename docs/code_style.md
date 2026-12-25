@@ -240,11 +240,13 @@ User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the styl
 
 - **Shared API origin (`quake-tech-lib` and tutorial glue):** Library headers use a trailing include comment for the lesson that introduced the module: `#include <world/test.h> // lesson 02`. In tutorial `main.cpp`, tag **main-scope** calls to borrowed APIs on the same line as the statement (not a block comment above):
 
+  Library APIs live in `namespace qt`. Lesson snapshots keep their own copies of the module they introduce, so those local names stay unqualified.
+
   ```cpp
   // lesson 04 main.cpp (startup block)
-  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
-  Bsp_tree                          tree  = compile_bsp_node(world, bsp_options); // This tutorial
-  Mesh                              mesh  = build_mesh(shown); // Tutorial 02
+  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
+  Bsp_tree                              tree  = compile_bsp_node(world, bsp_options); // This tutorial
+  qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   ```
 
   Use the lesson where the function was **introduced** (see [src/doc/architecture.md](../src/doc/architecture.md)), not the folder you are reading. When the call is in the lesson that introduced it, write `// This tutorial` instead of `// Tutorial NN`. Typical origins: `build_test_world` and `build_mesh` (02), `build_shown_polygons` (03), `compile_bsp_node` and `compute_bsp_layout` (04), `compile_bsp_leaf` (06), `build_four_room_hub_world` (09), `csg_scripted_rooms_world` (13). Deeper callbacks and UI handlers omit the tag so the startup block stays the map.

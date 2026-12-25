@@ -9,7 +9,7 @@ namespace
 Side side_of_(float signed_distance, float epsilon);
 } // namespace
 
-Plane plane_from_polygon(const Convex_polygon& polygon)
+Plane plane_from_polygon(const qt::Convex_polygon& polygon)
 {
   const glm::vec3 n = polygon.normal();
 
@@ -33,7 +33,7 @@ Plane plane_from_point_normal(const glm::vec3& point, const glm::vec3& normal)
   return plane;
 }
 
-bool polygon_contains_point(const Convex_polygon& polygon, const glm::vec3& point, float epsilon)
+bool polygon_contains_point(const qt::Convex_polygon& polygon, const glm::vec3& point, float epsilon)
 {
   const glm::vec3 n     = polygon.normal();
   const size_t    count = polygon.vertices.size();
@@ -67,7 +67,7 @@ Side classify_point(const Plane& plane, const glm::vec3& point, float epsilon)
   return side_of_(plane.signed_distance(point), epsilon);
 }
 
-Polygon_class classify_polygon(const Plane& plane, const Convex_polygon& polygon, float epsilon)
+Polygon_class classify_polygon(const Plane& plane, const qt::Convex_polygon& polygon, float epsilon)
 {
   size_t front = 0;
   size_t back  = 0;
@@ -90,7 +90,7 @@ Polygon_class classify_polygon(const Plane& plane, const Convex_polygon& polygon
   return Polygon_class::Spanning;
 }
 
-Polygon_split split_polygon(const Plane& plane, const Convex_polygon& polygon, float epsilon)
+Polygon_split split_polygon(const Plane& plane, const qt::Convex_polygon& polygon, float epsilon)
 {
   assert(classify_polygon(plane, polygon, epsilon) == Polygon_class::Spanning && "split_polygon needs a spanning polygon");
 
@@ -134,10 +134,10 @@ Polygon_split split_polygon(const Plane& plane, const Convex_polygon& polygon, f
   return result;
 }
 
-Polygon_partition partition_polygons(const Plane& plane, const std::vector<Convex_polygon>& polygons, float epsilon)
+Polygon_partition partition_polygons(const Plane& plane, const std::vector<qt::Convex_polygon>& polygons, float epsilon)
 {
   Polygon_partition out;
-  for (const Convex_polygon& polygon : polygons)
+  for (const qt::Convex_polygon& polygon : polygons)
   {
     switch (classify_polygon(plane, polygon, epsilon))
     {

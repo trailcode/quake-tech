@@ -24,9 +24,9 @@ Csg_brush box_brush_(const glm::vec3& min, const glm::vec3& max, int32_t id)
   return csg_brush_box(min, max, glm::mat4(1.0f), id);
 }
 
-std::vector<Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
+std::vector<qt::Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
 {
-  std::vector<Convex_polygon> faces;
+  std::vector<qt::Convex_polygon> faces;
   faces.reserve(frags.size());
   for (const Csg_fragment& frag : frags)
   {
@@ -40,11 +40,11 @@ std::vector<Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& f
 
 Csg_brush subtract_(const Csg_brush& solid, const Csg_brush& cavity, int32_t id)
 {
-  return csg_brush_from_faces(faces_from_frags_(csg_clip(Csg_op::Difference, solid, cavity)), glm::mat4(1.0f), id);
+  return csg_brush_from_faces(faces_from_frags_(csg_clip(qt::Csg_op::Difference, solid, cavity)), glm::mat4(1.0f), id);
 }
 
 // Outer hull faces sit on the AABB; cavity walls have centroids strictly inside the hull.
-bool interior_centroid_(const Convex_polygon& poly, const glm::vec3& hull_min, const glm::vec3& hull_max)
+bool interior_centroid_(const qt::Convex_polygon& poly, const glm::vec3& hull_min, const glm::vec3& hull_max)
 {
   if (poly.vertices.empty())
     return false;
@@ -58,7 +58,7 @@ bool interior_centroid_(const Convex_polygon& poly, const glm::vec3& hull_min, c
          c.z > hull_min.z + e && c.z < hull_max.z - e;
 }
 
-std::vector<Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
+std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
 {
   // Outer solid hull. Rooms as unions of cavities; doorway as an extra difference through the shared wall.
   //   Room A empty:  x 0.25..5.75,  y 0.25..5.75,  z 0.25..2.75
@@ -75,18 +75,18 @@ std::vector<Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
   if (timings != nullptr)
     timings->brush_ms = ms_since_(t0);
 
-  Bsp_tree hull_copy = csg_copy_tree(hull.tree);
+  qt::Bsp_tree hull_copy = csg_copy_tree(hull.tree);
   (void)hull_copy;
 
   const auto t_clip = clock::now();
   // Rooms unioned first; doorway carved as a difference so the shared-wall opening is explicit.
-  Csg_brush rooms = csg_brush_from_faces(faces_from_frags_(csg_clip(Csg_op::Union, room_a, room_b)), glm::mat4(1.0f), 4);
+  Csg_brush rooms = csg_brush_from_faces(faces_from_frags_(csg_clip(qt::Csg_op::Union, room_a, room_b)), glm::mat4(1.0f), 4);
   Csg_brush carved = subtract_(hull, rooms, 5);
   carved           = subtract_(carved, door, 6);
 
-  std::vector<Convex_polygon> polys;
+  std::vector<qt::Convex_polygon> polys;
   polys.reserve(carved.faces.size());
-  for (const Convex_polygon& face : carved.faces)
+  for (const qt::Convex_polygon& face : carved.faces)
   {
     if (interior_centroid_(face, hull_min, hull_max))
       polys.push_back(face);
@@ -100,18 +100,18 @@ std::vector<Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
 }
 } // namespace
 
-std::vector<Convex_polygon> csg_scripted_rooms_world()
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world()
 {
   return build_scripted_polys_(nullptr);
 }
 
-std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
 {
   timings                           = Csg_world_timings{};
-  std::vector<Convex_polygon> polys = build_scripted_polys_(&timings);
+  std::vector<qt::Convex_polygon> polys = build_scripted_polys_(&timings);
 
   const auto    t_leaf = clock::now();
-  Bsp_leaf_tree tree   = compile_bsp_leaf(polys);
+  qt::Bsp_leaf_tree tree   = compile_bsp_leaf(polys);
   timings.leaf_ms      = ms_since_(t_leaf);
   timings.leaf_count   = tree.leaves.size();
 
@@ -121,7 +121,7 @@ std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
     polygon_bounds(polys, lo, hi);
 
   const auto t_portal  = clock::now();
-  Portal_set portals   = build_portals(tree, lo, hi);
+  qt::Portal_set portals   = qt::build_portals(tree, lo, hi);
   timings.portal_ms    = ms_since_(t_portal);
   timings.portal_count = portals.portals.size();
 

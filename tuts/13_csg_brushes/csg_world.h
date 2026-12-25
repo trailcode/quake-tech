@@ -31,7 +31,7 @@ struct Csg_world_timings
 
 // Two rooms joined by a corridor cavity, carved from a sealed solid hull. Doorway is an explicit
 // difference through the shared wall remnant so the opening is a true carved tunnel.
-std::vector<Convex_polygon> csg_scripted_rooms_world();
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world();
 
 // Same geometry, plus compile / portal / PVS timings and validator result for the ImGui panel and tests.
-std::vector<Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings);
+std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings);

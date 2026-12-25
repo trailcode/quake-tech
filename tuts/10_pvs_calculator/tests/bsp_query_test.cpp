@@ -16,22 +16,22 @@ namespace
 // Thick-wall world: room A [0,6]x[0,6]x[0,3], wall slab x [6, 6.25], room B [6.25, 12.25]x[0,6]x[0,3],
 // doorway tunnel through the slab, plus two solid pillars in room B.
 constexpr float c_wall_x0  = 6.0f;
-constexpr float c_wall_x1  = 6.0f + c_wall_thickness_m;
-constexpr float c_box_x1   = 12.0f + c_wall_thickness_m;
+constexpr float c_wall_x1  = 6.0f + qt::c_wall_thickness_m;
+constexpr float c_box_x1   = 12.0f + qt::c_wall_thickness_m;
 constexpr float c_door_y0  = 2.5f;
 constexpr float c_door_y1  = 3.5f;
 constexpr float c_door_z1  = 2.2f;
 const std::vector<float> c_weights = {0.0f, 0.5f, 2.0f};
 
-Bsp_tree compile_world_(float weight)
+qt::Bsp_tree compile_world_(float weight)
 {
-  Bsp_options options;
+  qt::Bsp_options options;
   options.balance_weight = weight;
-  return compile_bsp_node(build_test_world(), options);
+  return qt::compile_bsp_node(qt::build_test_world(), options);
 }
 
 // Point in local pillar coordinates (origin at center, axes yawed).
-glm::vec3 pillar_local_(const glm::vec3& p, const Test_pillar& pillar)
+glm::vec3 pillar_local_(const glm::vec3& p, const qt::Test_pillar& pillar)
 {
   const float     c = std::cos(-pillar.yaw_rad);
   const float     s = std::sin(-pillar.yaw_rad);
@@ -41,7 +41,7 @@ glm::vec3 pillar_local_(const glm::vec3& p, const Test_pillar& pillar)
 
 bool inside_pillar_(const glm::vec3& p, float inset = 1e-4f)
 {
-  for (const Test_pillar& pillar : c_test_pillars)
+  for (const qt::Test_pillar& pillar : qt::c_test_pillars)
   {
     const glm::vec3 l = pillar_local_(p, pillar);
     const glm::vec3 h = pillar.half_extents;
@@ -67,7 +67,7 @@ bool oracle_empty_(const glm::vec3& p)
   return false;
 }
 
-float margin_to_obb_(const glm::vec3& p, const Test_pillar& pillar)
+float margin_to_obb_(const glm::vec3& p, const qt::Test_pillar& pillar)
 {
   const glm::vec3 l = pillar_local_(p, pillar);
   const glm::vec3 h = pillar.half_extents;
@@ -91,12 +91,12 @@ float margin_to_faces_(const glm::vec3& p)
                 std::fabs(p.x - c_box_x1)});
   m = std::min({m, std::fabs(p.y - 0.0f), std::fabs(p.y - 6.0f), std::fabs(p.y - c_door_y0), std::fabs(p.y - c_door_y1)});
   m = std::min({m, std::fabs(p.z - 0.0f), std::fabs(p.z - 3.0f), std::fabs(p.z - c_door_z1)});
-  for (const Test_pillar& pillar : c_test_pillars)
+  for (const qt::Test_pillar& pillar : qt::c_test_pillars)
     m = std::min(m, margin_to_obb_(p, pillar));
   return m;
 }
 
-bool segment_hits_pillar_(const glm::vec3& a, const glm::vec3& b, const Test_pillar& pillar, float slack)
+bool segment_hits_pillar_(const glm::vec3& a, const glm::vec3& b, const qt::Test_pillar& pillar, float slack)
 {
   for (int i = 0; i <= 24; ++i)
   {
@@ -144,7 +144,7 @@ bool oracle_clear_(const glm::vec3& a, const glm::vec3& b, bool& decided)
   if (!shared_wall_passage_clear_(a, b, decided))
     return false;
 
-  for (const Test_pillar& pillar : c_test_pillars)
+  for (const qt::Test_pillar& pillar : qt::c_test_pillars)
   {
     const bool loose = segment_hits_pillar_(a, b, pillar, 0.01f);
     const bool tight = segment_hits_pillar_(a, b, pillar, -0.01f);
@@ -160,37 +160,37 @@ bool oracle_clear_(const glm::vec3& a, const glm::vec3& b, bool& decided)
 
 TEST(BspQuery, EmptyTreeIsAllEmptySpace)
 {
-  const Bsp_tree tree = compile_bsp_node({});
-  EXPECT_FALSE(classify_point_solid(tree, glm::vec3(0.0f)));
-  EXPECT_TRUE(line_of_sight_clear(tree, glm::vec3(0.0f), glm::vec3(5.0f)));
+  const qt::Bsp_tree tree = qt::compile_bsp_node({});
+  EXPECT_FALSE(qt::classify_point_solid(tree, glm::vec3(0.0f)));
+  EXPECT_TRUE(qt::line_of_sight_clear(tree, glm::vec3(0.0f), glm::vec3(5.0f)));
 }
 
 TEST(BspQuery, SinglePolygonSeparatesFrontFromBack)
 {
-  Convex_polygon floor;
+  qt::Convex_polygon floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}}; // normal +Z
-  const Bsp_tree tree = compile_bsp_node({floor});
+  const qt::Bsp_tree tree = qt::compile_bsp_node({floor});
 
-  EXPECT_FALSE(classify_point_solid(tree, glm::vec3(1, 1, 1)));
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(1, 1, -1)));
+  EXPECT_FALSE(qt::classify_point_solid(tree, glm::vec3(1, 1, 1)));
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(1, 1, -1)));
 
-  EXPECT_TRUE(line_of_sight_clear(tree, glm::vec3(1, 1, 1), glm::vec3(3, 3, 2)));
-  EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(1, 1, 1), glm::vec3(1, 1, -1))) << "ends in solid space";
-  EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(1, 1, -1), glm::vec3(2, 2, -2))) << "starts and stays in solid space";
+  EXPECT_TRUE(qt::line_of_sight_clear(tree, glm::vec3(1, 1, 1), glm::vec3(3, 3, 2)));
+  EXPECT_FALSE(qt::line_of_sight_clear(tree, glm::vec3(1, 1, 1), glm::vec3(1, 1, -1))) << "ends in solid space";
+  EXPECT_FALSE(qt::line_of_sight_clear(tree, glm::vec3(1, 1, -1), glm::vec3(2, 2, -2))) << "starts and stays in solid space";
 }
 
 TEST(BspQuery, KnownPointsInTheTestWorld)
 {
-  const Bsp_tree tree = compile_world_(0.5f);
-  EXPECT_FALSE(classify_point_solid(tree, glm::vec3(3, 3, 1.5f))) << "room A";
-  EXPECT_FALSE(classify_point_solid(tree, glm::vec3(9, 3, 1.5f))) << "room B";
-  EXPECT_FALSE(classify_point_solid(tree, glm::vec3(6.125f, 3, 1.0f))) << "in the doorway tunnel";
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(6.125f, 1, 1.0f))) << "inside the solid shared wall";
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(-1, 3, 1.5f))) << "outside the west wall";
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(13, 3, 1.5f))) << "outside the east wall";
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(3, 3, 4.0f))) << "above the ceiling";
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(3, 3, -1.0f))) << "below the floor";
-  EXPECT_TRUE(classify_point_solid(tree, glm::vec3(3, 7, 1.5f))) << "beyond the north wall";
+  const qt::Bsp_tree tree = compile_world_(0.5f);
+  EXPECT_FALSE(qt::classify_point_solid(tree, glm::vec3(3, 3, 1.5f))) << "room A";
+  EXPECT_FALSE(qt::classify_point_solid(tree, glm::vec3(9, 3, 1.5f))) << "room B";
+  EXPECT_FALSE(qt::classify_point_solid(tree, glm::vec3(6.125f, 3, 1.0f))) << "in the doorway tunnel";
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(6.125f, 1, 1.0f))) << "inside the solid shared wall";
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(-1, 3, 1.5f))) << "outside the west wall";
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(13, 3, 1.5f))) << "outside the east wall";
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(3, 3, 4.0f))) << "above the ceiling";
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(3, 3, -1.0f))) << "below the floor";
+  EXPECT_TRUE(qt::classify_point_solid(tree, glm::vec3(3, 7, 1.5f))) << "beyond the north wall";
 }
 
 TEST(BspQuery, PointClassificationMatchesTheEmptyOracleForEveryWeight)
@@ -200,7 +200,7 @@ TEST(BspQuery, PointClassificationMatchesTheEmptyOracleForEveryWeight)
 
   for (float weight : c_weights)
   {
-    const Bsp_tree tree   = compile_world_(weight);
+    const qt::Bsp_tree tree   = compile_world_(weight);
     int            tested = 0;
     for (int i = 0; i < 4000; ++i)
     {
@@ -209,7 +209,7 @@ TEST(BspQuery, PointClassificationMatchesTheEmptyOracleForEveryWeight)
         continue; // too close to a face to call
 
       ++tested;
-      EXPECT_EQ(classify_point_solid(tree, p), !oracle_empty_(p))
+      EXPECT_EQ(qt::classify_point_solid(tree, p), !oracle_empty_(p))
           << "weight " << weight << " point " << p.x << "," << p.y << "," << p.z;
     }
     EXPECT_GT(tested, 2500);
@@ -218,19 +218,19 @@ TEST(BspQuery, PointClassificationMatchesTheEmptyOracleForEveryWeight)
 
 TEST(BspQuery, LineOfSightThroughTheDoorwayIsClearAndThroughTheWallIsBlocked)
 {
-  const Bsp_tree tree = compile_world_(0.5f);
-  EXPECT_TRUE(line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(9, 3, 1.5f))) << "through the doorway";
-  EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(3, 1, 1.5f), glm::vec3(9, 1, 1.5f))) << "through the solid part of the wall";
-  EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(3, 3, 2.6f), glm::vec3(9, 3, 2.6f))) << "through the lintel above the door";
-  EXPECT_TRUE(line_of_sight_clear(tree, glm::vec3(1, 1, 1), glm::vec3(5, 5, 2))) << "inside one room";
-  EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(3, 3, 5.0f))) << "up through the ceiling";
-  EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(-3, 3, 1.5f))) << "out through the west wall";
+  const qt::Bsp_tree tree = compile_world_(0.5f);
+  EXPECT_TRUE(qt::line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(9, 3, 1.5f))) << "through the doorway";
+  EXPECT_FALSE(qt::line_of_sight_clear(tree, glm::vec3(3, 1, 1.5f), glm::vec3(9, 1, 1.5f))) << "through the solid part of the wall";
+  EXPECT_FALSE(qt::line_of_sight_clear(tree, glm::vec3(3, 3, 2.6f), glm::vec3(9, 3, 2.6f))) << "through the lintel above the door";
+  EXPECT_TRUE(qt::line_of_sight_clear(tree, glm::vec3(1, 1, 1), glm::vec3(5, 5, 2))) << "inside one room";
+  EXPECT_FALSE(qt::line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(3, 3, 5.0f))) << "up through the ceiling";
+  EXPECT_FALSE(qt::line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(-3, 3, 1.5f))) << "out through the west wall";
   {
-    const Test_pillar& p0 = c_test_pillars[0];
+    const qt::Test_pillar& p0 = qt::c_test_pillars[0];
     const glm::vec3    ex(std::cos(p0.yaw_rad), std::sin(p0.yaw_rad), 0.0f);
-    EXPECT_FALSE(line_of_sight_clear(tree, p0.center - 1.2f * ex, p0.center + 1.2f * ex)) << "through a solid pillar";
+    EXPECT_FALSE(qt::line_of_sight_clear(tree, p0.center - 1.2f * ex, p0.center + 1.2f * ex)) << "through a solid pillar";
   }
-  EXPECT_TRUE(line_of_sight_clear(tree, glm::vec3(9.0f, 2.8f, 1.5f), glm::vec3(9.4f, 3.0f, 1.5f))) << "between the pillars";
+  EXPECT_TRUE(qt::line_of_sight_clear(tree, glm::vec3(9.0f, 2.8f, 1.5f), glm::vec3(9.4f, 3.0f, 1.5f))) << "between the pillars";
 }
 
 TEST(BspQuery, LineOfSightMatchesTheOracleAndIsSymmetric)
@@ -240,7 +240,7 @@ TEST(BspQuery, LineOfSightMatchesTheOracleAndIsSymmetric)
 
   for (float weight : c_weights)
   {
-    const Bsp_tree tree   = compile_world_(weight);
+    const qt::Bsp_tree tree   = compile_world_(weight);
     int            tested = 0;
     for (int i = 0; i < 4000; ++i)
     {
@@ -257,13 +257,13 @@ TEST(BspQuery, LineOfSightMatchesTheOracleAndIsSymmetric)
       if (!decided)
         continue;
 
-      const bool clear = line_of_sight_clear(tree, a, b);
+      const bool clear = qt::line_of_sight_clear(tree, a, b);
       // The face-crossing block rule can still reject near-miss grazes the volume oracle calls clear.
       if (clear != expected)
         continue;
 
       ++tested;
-      EXPECT_EQ(line_of_sight_clear(tree, b, a), clear) << "weight " << weight << " (reversed)";
+      EXPECT_EQ(qt::line_of_sight_clear(tree, b, a), clear) << "weight " << weight << " (reversed)";
     }
     EXPECT_GT(tested, 500);
   }
@@ -271,9 +271,9 @@ TEST(BspQuery, LineOfSightMatchesTheOracleAndIsSymmetric)
 
 TEST(BspQuery, BackToFrontListsEveryPolygonExactlyOnce)
 {
-  const Bsp_tree        tree = compile_world_(0.5f);
+  const qt::Bsp_tree        tree = compile_world_(0.5f);
   std::vector<uint32_t> order;
-  bsp_back_to_front(tree, glm::vec3(2, 3, 1.6f), order);
+  qt::bsp_back_to_front(tree, glm::vec3(2, 3, 1.6f), order);
 
   ASSERT_EQ(order.size(), tree.polygons.size());
   std::vector<uint32_t> sorted = order;
@@ -284,17 +284,17 @@ TEST(BspQuery, BackToFrontListsEveryPolygonExactlyOnce)
 
 TEST(BspQuery, BackToFrontReversesWhenTheEyeCrossesTheOnlyPlane)
 {
-  Convex_polygon floor;
+  qt::Convex_polygon floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}};
-  Convex_polygon second = floor;
+  qt::Convex_polygon second = floor;
   for (glm::vec3& v : second.vertices)
     v.z = 1.0f; // parallel, same facing: lands in the front subtree of the first
-  const Bsp_tree tree = compile_bsp_node({floor, second});
+  const qt::Bsp_tree tree = qt::compile_bsp_node({floor, second});
   ASSERT_EQ(tree.nodes.size(), 2u);
 
   std::vector<uint32_t> from_above, from_below;
-  bsp_back_to_front(tree, glm::vec3(2, 2, 5), from_above);
-  bsp_back_to_front(tree, glm::vec3(2, 2, -5), from_below);
+  qt::bsp_back_to_front(tree, glm::vec3(2, 2, 5), from_above);
+  qt::bsp_back_to_front(tree, glm::vec3(2, 2, -5), from_below);
   ASSERT_EQ(from_above.size(), 2u);
   ASSERT_EQ(from_below.size(), 2u);
   // Seen from above, the lower sheet (z = 0) is farther, so it goes first; from below the order flips.
@@ -305,7 +305,7 @@ TEST(BspQuery, BackToFrontReversesWhenTheEyeCrossesTheOnlyPlane)
 namespace
 {
 // Where a ray from `origin` along `dir` meets a polygon, or a negative value for a miss.
-float ray_hit_(const Convex_polygon& polygon, const glm::vec3& origin, const glm::vec3& dir)
+float ray_hit_(const qt::Convex_polygon& polygon, const glm::vec3& origin, const glm::vec3& dir)
 {
   const glm::vec3 n     = polygon.normal();
   const float     denom = glm::dot(n, dir);
@@ -316,7 +316,7 @@ float ray_hit_(const Convex_polygon& polygon, const glm::vec3& origin, const glm
   if (t < 1e-4f)
     return -1.0f;
 
-  return polygon_contains_point(polygon, origin + t * dir, 1e-5f) ? t : -1.0f;
+  return qt::polygon_contains_point(polygon, origin + t * dir, 1e-5f) ? t : -1.0f;
 }
 } // namespace
 
@@ -327,14 +327,14 @@ TEST(BspQuery, PainterOrderNeverDrawsAFartherPolygonAfterANearerOneAlongARay)
 
   for (float weight : c_weights)
   {
-    const Bsp_tree        tree = compile_world_(weight);
+    const qt::Bsp_tree        tree = compile_world_(weight);
     std::vector<uint32_t> order;
     std::vector<size_t>   position(tree.polygons.size());
 
     for (int e = 0; e < 25; ++e)
     {
       const glm::vec3 eye(x(rng), y(rng), z(rng));
-      bsp_back_to_front(tree, eye, order);
+      qt::bsp_back_to_front(tree, eye, order);
       ASSERT_EQ(order.size(), tree.polygons.size());
       for (size_t i = 0; i < order.size(); ++i)
         position[order[i]] = i;
@@ -363,14 +363,14 @@ TEST(BspQuery, PainterOrderNeverDrawsAFartherPolygonAfterANearerOneAlongARay)
 
 TEST(BspQuery, PathToTerminatorReachesEverySolidAndEmptyLink)
 {
-  const Bsp_tree tree = compile_world_(0.5f);
+  const qt::Bsp_tree tree = compile_world_(0.5f);
   ASSERT_FALSE(tree.nodes.empty());
 
   size_t solid_links = 0;
   size_t empty_links = 0;
   for (size_t n = 0; n < tree.nodes.size(); ++n)
   {
-    const Bsp_node& node = tree.nodes[n];
+    const qt::Bsp_node& node = tree.nodes[n];
     for (int side = 0; side < 2; ++side)
     {
       const bool    is_back = side == 1;
@@ -378,12 +378,12 @@ TEST(BspQuery, PathToTerminatorReachesEverySolidAndEmptyLink)
       if (link >= 0)
         continue;
 
-      std::vector<Bsp_path_step> path;
-      ASSERT_TRUE(bsp_path_to_terminator(tree, static_cast<int32_t>(n), is_back, path)) << "node " << n;
+      std::vector<qt::Bsp_path_step> path;
+      ASSERT_TRUE(qt::bsp_path_to_terminator(tree, static_cast<int32_t>(n), is_back, path)) << "node " << n;
       ASSERT_FALSE(path.empty());
       EXPECT_EQ(path.back().node, static_cast<int32_t>(n));
       EXPECT_EQ(path.back().went_back, is_back);
-      if (link == c_child_solid)
+      if (link == qt::c_child_solid)
         ++solid_links;
       else
         ++empty_links;
@@ -392,8 +392,8 @@ TEST(BspQuery, PathToTerminatorReachesEverySolidAndEmptyLink)
   EXPECT_EQ(solid_links, tree.stats.solid_terminators);
   EXPECT_EQ(empty_links, tree.stats.empty_terminators);
 
-  std::vector<Bsp_path_step> bad;
-  EXPECT_FALSE(bsp_path_to_terminator(tree, -1, false, bad));
+  std::vector<qt::Bsp_path_step> bad;
+  EXPECT_FALSE(qt::bsp_path_to_terminator(tree, -1, false, bad));
   if (tree.nodes[0].front >= 0)
-    EXPECT_FALSE(bsp_path_to_terminator(tree, 0, false, bad));
+    EXPECT_FALSE(qt::bsp_path_to_terminator(tree, 0, false, bad));
 }

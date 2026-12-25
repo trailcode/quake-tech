@@ -14,7 +14,7 @@ namespace
 constexpr float c_probe_m = 0.05f;
 constexpr int   c_grid    = 64;
 
-glm::vec3 centroid_(const Convex_polygon& poly)
+glm::vec3 centroid_(const qt::Convex_polygon& poly)
 {
   glm::vec3 c(0.0f);
   for (const glm::vec3& v : poly.vertices)
@@ -183,7 +183,7 @@ TEST(Csg, BoxFacesPointOutOfTheSolid)
 
 TEST(Csg, Clip2dKeepsInsideAndOutsidePieces)
 {
-  const std::vector<Plane> square = csg_square2d_planes(glm::vec2(0.0f, 0.0f), glm::vec2(2.0f, 2.0f));
+  const std::vector<qt::Plane> square = csg_square2d_planes(glm::vec2(0.0f, 0.0f), glm::vec2(2.0f, 2.0f));
   EXPECT_TRUE(csg_point_in_brush2d(square, glm::vec2(1.0f, 1.0f)));
   EXPECT_FALSE(csg_point_in_brush2d(square, glm::vec2(-0.5f, 1.0f)));
 
@@ -223,7 +223,7 @@ TEST(Csg, ShapesEmitClosedOutwardFaces)
   {
     const auto faces = csg_shape_faces(kind, mn, mx);
     ASSERT_FALSE(faces.empty());
-    for (const Convex_polygon& face : faces)
+    for (const qt::Convex_polygon& face : faces)
     {
       ASSERT_GE(face.vertices.size(), 3u);
       const glm::vec3 n   = face.normal();

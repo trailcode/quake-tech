@@ -6,14 +6,14 @@
 #include <geom/mesh.h>
 #include <geom/polygon.h>
 
-struct Bsp_tree;
-struct Bsp_leaf_tree;
-
 #include <glm/glm.hpp>
 
 #include <cstdint>
 #include <filesystem>
 #include <vector>
+
+namespace qt
+{
 
 namespace view
 {
@@ -28,16 +28,19 @@ struct Player_body
 
 void player_standing_aabb(const glm::vec3& eye, glm::vec3& center, glm::vec3& half);
 
-std::vector<Convex_polygon> polygons_in_bsp_order(const Bsp_tree& tree, const std::vector<uint32_t>& order);
+// Tree is the lesson-local or library BSP type: same fields, possibly a different C++ type. Query
+// helpers are found by ADL on Tree.
+template <typename Tree>
+std::vector<Convex_polygon> polygons_in_bsp_order(const Tree& tree, const std::vector<uint32_t>& order);
 
 void append_mesh(Mesh& dst, const Mesh& src);
 
-void tint_bsp_node_highlight(const Bsp_tree& tree, const std::vector<uint32_t>& order, int32_t node,
+template <typename Tree>
+void tint_bsp_node_highlight(const Tree& tree, const std::vector<uint32_t>& order, int32_t node,
                              std::vector<Convex_polygon>& shown);
 
-glm::vec3 slide_move_solid(const Bsp_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
-
-glm::vec3 slide_move_solid(const Bsp_leaf_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
+template <typename Tree>
+glm::vec3 slide_move_solid(const Tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
 
 struct Viewer_prefs
 {
@@ -107,3 +110,7 @@ bool save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& pr
 #endif
 
 } // namespace view
+
+} // namespace qt
+
+#include "viewer_glue.inl"

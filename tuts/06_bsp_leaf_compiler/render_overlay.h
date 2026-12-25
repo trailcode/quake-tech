@@ -14,31 +14,31 @@
 #include <vector>
 
 // Axis-aligned box around every polygon vertex. `polygons` must not be empty.
-void polygon_bounds(const std::vector<Convex_polygon>& polygons, glm::vec3& box_min, glm::vec3& box_max);
+void polygon_bounds(const std::vector<qt::Convex_polygon>& polygons, glm::vec3& box_min, glm::vec3& box_max);
 
 // A node's splitting plane as one convex polygon, clipped to the box [box_min, box_max] (the hover highlight draws
 // it). When lift_m is non-zero, the mesh is two copies moved +/- lift_m along the plane normal so either side clears
 // coplanar walls. Returns an empty mesh when the plane misses the box. Triangles only (no edge list).
-Mesh plane_overlay_mesh(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max, const glm::vec3& color,
+qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max, const glm::vec3& color,
                         float lift_m);
 
 // Copies of `polygon` for a translucent overlay: one unmoved copy when lift_m is 0, otherwise two copies moved
 // +/- lift_m along unit_normal so either side clears coplanar geometry. Color is taken from `polygon.color`.
-std::vector<Convex_polygon> overlay_lifted_polygons(const Convex_polygon& polygon, const glm::vec3& unit_normal,
+std::vector<qt::Convex_polygon> overlay_lifted_polygons(const qt::Convex_polygon& polygon, const glm::vec3& unit_normal,
                                                     float lift_m);
 
 // The polygon as a fill, moved `lift_m` along its normal so it does not fight the wall for depth. Triangles only.
 // An empty mesh for a polygon with fewer than three vertices.
-Mesh face_overlay_mesh(const Convex_polygon& polygon, float lift_m, const glm::vec3& color);
+qt::Mesh face_overlay_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color);
 
 // The polygon's edges as a band `width_m` wide, drawn just inside each edge (so the outline never leaves the face),
 // moved `lift_m` along the normal. The width is capped at a quarter of the polygon's inradius so a small face keeps
 // some fill. Triangles only: the GPU's line primitive is one pixel wide, too thin to stand out.
-Mesh face_outline_mesh(const Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color);
+qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color);
 
 // Outline along the outer boundary of several coplanar polygons (shared internal edges are skipped). Used when a BSP
 // node owns more than one face on its splitting plane so per-face insets do not leave gaps along interior seams.
-Mesh region_outline_mesh(const std::vector<Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color);
+qt::Mesh region_outline_mesh(const std::vector<qt::Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color);
 
 
 // An outline width that looks about the same on screen at any distance: proportional to `distance_m`, within limits.
@@ -50,16 +50,16 @@ float hairline_width_m(float distance_m, float pixels = 1.0f);
 // Convex solid cell for a terminator path from bsp_path_to_terminator: the intersection of the half-spaces along
 // `path` (front or back of each node plane) clipped to [box_min, box_max]. Each bounding plane contributes one
 // translucent face. Empty mesh when the cell vanishes or `path` is empty.
-Mesh solid_cell_overlay_mesh(const Bsp_tree& tree, const std::vector<Bsp_path_step>& path, const glm::vec3& box_min,
+qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt::Bsp_path_step>& path, const glm::vec3& box_min,
                              const glm::vec3& box_max, const glm::vec3& color, float lift_m);
 
 // Axis-aligned box as six translucent faces. Empty when any half-extent is not positive.
-Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color);
+qt::Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color);
 // Main-camera clip volume as six faces. `view_proj` is the same matrix the scene uses (WebGPU 0..1 depth).
 // Empty when the matrix is not invertible.
-Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color);
+qt::Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color);
 
 // Opaque edge bands of that volume. `viewer_pos` sets per-face width so the lines stay about two pixels
 // from that eye (the Aux camera). Empty when the matrix is not invertible.
-Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos);
+qt::Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos);
 

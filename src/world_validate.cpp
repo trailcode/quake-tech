@@ -18,7 +18,7 @@ std::string point_msg_(const char* prefix, const glm::vec3& p)
   return out.str();
 }
 
-glm::vec3 centroid_(const Convex_polygon& poly)
+glm::vec3 centroid_(const qt::Convex_polygon& poly)
 {
   glm::vec3 sum(0.0f);
   for (const glm::vec3& v : poly.vertices)
@@ -27,7 +27,7 @@ glm::vec3 centroid_(const Convex_polygon& poly)
 }
 } // namespace
 
-World_check validate_world_sealed(const Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max)
+World_check validate_world_sealed(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max)
 {
   const glm::vec3 lo = world_min - glm::vec3(c_outside_step_m);
   const glm::vec3 hi = world_max + glm::vec3(c_outside_step_m);
@@ -41,7 +41,7 @@ World_check validate_world_sealed(const Bsp_leaf_tree& tree, const glm::vec3& wo
 
   for (const glm::vec3& p : samples)
   {
-    if (!classify_point_solid(tree, p))
+    if (!qt::classify_point_solid(tree, p))
     {
       World_check check;
       check.ok      = false;
@@ -52,14 +52,14 @@ World_check validate_world_sealed(const Bsp_leaf_tree& tree, const glm::vec3& wo
   return {};
 }
 
-World_check validate_world_faces(const Bsp_leaf_tree& tree)
+World_check validate_world_faces(const qt::Bsp_leaf_tree& tree)
 {
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
-    const Bsp_leaf& info = tree.leaves[leaf];
+    const qt::Bsp_leaf& info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {
-      const Convex_polygon& face = tree.polygons[info.first_polygon + k];
+      const qt::Convex_polygon& face = tree.polygons[info.first_polygon + k];
       if (face.vertices.size() < 3)
         continue;
 
@@ -68,7 +68,7 @@ World_check validate_world_faces(const Bsp_leaf_tree& tree)
       const glm::vec3 front  = mid + n * c_face_step_m;
       const glm::vec3 back   = mid - n * c_face_step_m;
 
-      if (classify_point_solid(tree, front))
+      if (qt::classify_point_solid(tree, front))
       {
         World_check check;
         check.ok      = false;
@@ -76,7 +76,7 @@ World_check validate_world_faces(const Bsp_leaf_tree& tree)
         return check;
       }
 
-      if (!classify_point_solid(tree, back))
+      if (!qt::classify_point_solid(tree, back))
       {
         World_check check;
         check.ok      = false;
@@ -88,7 +88,7 @@ World_check validate_world_faces(const Bsp_leaf_tree& tree)
   return {};
 }
 
-World_check validate_compiled_world(const Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max)
+World_check validate_compiled_world(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max)
 {
   const World_check sealed = validate_world_sealed(tree, world_min, world_max);
   if (!sealed.ok)

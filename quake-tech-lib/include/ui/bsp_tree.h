@@ -25,6 +25,9 @@
 #include <cstdint>
 #include <vector>
 
+namespace qt
+{
+
 struct Bsp_tree_view_state
 {
   bool    open{true};
@@ -53,3 +56,5 @@ struct Bsp_tree_view_frame
 // the node under the mouse, else the parent of a hovered terminator, else the pinned node, else -1.
 // Changes `state` (zoom, pin, hovered_terminator, annotate flags).
 int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_frame& frame);
+
+} // namespace qt

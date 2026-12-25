@@ -25,10 +25,10 @@
 
 int main(int argc, char** argv)
 {
-  if (!platform::viewer_startup(argc, argv, "pvs"))
+  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  platform::Viewer_platform& plat = platform::viewer_platform();
+  qt::platform::Viewer_platform& plat = qt::platform::viewer_platform();
   GLFWwindow* const          window = plat.window;
 
   Renderer    renderer;
@@ -36,7 +36,7 @@ int main(int argc, char** argv)
   if (!renderer.init(plat.device, plat.surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
-    platform::viewer_shutdown();
+    qt::platform::viewer_shutdown();
     return 1;
   }
 
@@ -50,12 +50,12 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    platform::Viewer_swapchain swapchain;
-    const platform::Viewer_frame_status frame_status = platform::viewer_frame_begin(swapchain);
-    if (frame_status == platform::Viewer_frame_status::Quit)
+    qt::platform::Viewer_swapchain swapchain;
+    const qt::platform::Viewer_frame_status frame_status = qt::platform::viewer_frame_begin(swapchain);
+    if (frame_status == qt::platform::Viewer_frame_status::Quit)
       break;
 
-    if (frame_status == platform::Viewer_frame_status::Retry)
+    if (frame_status == qt::platform::Viewer_frame_status::Retry)
       continue;
 
     if (ImGui::BeginMainMenuBar())
@@ -114,15 +114,15 @@ int main(int argc, char** argv)
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
 
-    platform::viewer_submit_frame(cmd_buffer);
-    platform::viewer_present_frame();
-    platform::viewer_release_swapchain(swapchain);
+    qt::platform::viewer_submit_frame(cmd_buffer);
+    qt::platform::viewer_present_frame();
+    qt::platform::viewer_release_swapchain(swapchain);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;
 #endif
 
   renderer.shutdown();
-  platform::viewer_shutdown();
+  qt::platform::viewer_shutdown();
   return 0;
 }

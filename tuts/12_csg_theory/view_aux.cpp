@@ -329,7 +329,7 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
   {
     const float dx   = io.MousePos.x - m_orbit_last_x;
     const float dy   = io.MousePos.y - m_orbit_last_y;
-    const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(m_camera.position - m_orbit_pivot));
+    const float dist = std::max(qt::Camera::c_orbit_min_distance_m, glm::length(m_camera.position - m_orbit_pivot));
     m_camera.pan_along_view(m_orbit_pivot, dx, dy, 0.0015f * dist);
     m_orbit_last_x = io.MousePos.x;
     m_orbit_last_y = io.MousePos.y;

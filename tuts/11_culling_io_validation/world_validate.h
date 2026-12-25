@@ -21,10 +21,10 @@ struct World_check
 };
 
 // Points a short step outside [world_min, world_max] must be solid.
-World_check validate_world_sealed(const Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max);
+World_check validate_world_sealed(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max);
 
 // Each leaf polygon: front sample empty, back sample solid.
-World_check validate_world_faces(const Bsp_leaf_tree& tree);
+World_check validate_world_faces(const qt::Bsp_leaf_tree& tree);
 
 // Sealed first, then faces. First failure wins.
-World_check validate_compiled_world(const Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max);
+World_check validate_compiled_world(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max);

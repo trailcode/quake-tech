@@ -62,6 +62,9 @@
 #include <GLFW/glfw3native.h>
 #endif
 
+namespace qt
+{
+
 namespace platform
 {
 namespace
@@ -587,3 +590,5 @@ std::filesystem::path viewer_exe_directory(int argc, char** argv)
 #endif
 
 } // namespace platform
+
+} // namespace qt

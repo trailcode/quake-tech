@@ -2,6 +2,9 @@
 
 #include <glm/gtc/matrix_inverse.hpp>
 
+namespace qt
+{
+
 namespace
 {
 constexpr WGPUTextureFormat c_depth_format = WGPUTextureFormat_Depth32Float;
@@ -407,3 +410,5 @@ void Sky_renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, 
     wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
   }
 }
+
+} // namespace qt

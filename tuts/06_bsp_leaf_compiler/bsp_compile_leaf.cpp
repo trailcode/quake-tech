@@ -27,18 +27,18 @@ struct Build_context
   Bsp_leaf_tree&          tree;
 };
 
-bool     has_unused_(const std::vector<Convex_polygon>& polygons);
-uint32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, uint32_t depth);
-uint32_t make_leaf_(Build_context& ctx, std::vector<Convex_polygon> polygons);
+bool     has_unused_(const std::vector<qt::Convex_polygon>& polygons);
+uint32_t build_node_(Build_context& ctx, std::vector<qt::Convex_polygon> polygons, uint32_t depth);
+uint32_t make_leaf_(Build_context& ctx, std::vector<qt::Convex_polygon> polygons);
 bool     child_ok_(const Bsp_leaf_tree& tree, const Bsp_child& child);
 } // namespace
 
-size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float balance_weight)
+size_t choose_leaf_splitter(const std::vector<qt::Convex_polygon>& polygons, float balance_weight)
 {
-  std::vector<Plane> planes;
+  std::vector<qt::Plane> planes;
   planes.reserve(polygons.size());
-  for (const Convex_polygon& polygon : polygons)
-    planes.push_back(plane_from_polygon(polygon));
+  for (const qt::Convex_polygon& polygon : polygons)
+    planes.push_back(qt::plane_from_polygon(polygon));
 
   // Greedy, one level of lookahead, as in lesson 04, but a used polygon is not a candidate.
   size_t best       = polygons.size();
@@ -51,30 +51,30 @@ size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float b
     size_t splits = 0, front = 0, back = 0;
     for (size_t j = 0; j < polygons.size(); ++j)
     {
-      switch (classify_polygon(planes[i], polygons[j]))
+      switch (qt::classify_polygon(planes[i], polygons[j]))
       {
-      case Polygon_class::Front:
+      case qt::Polygon_class::Front:
         ++front;
         break;
 
-      case Polygon_class::Back:
+      case qt::Polygon_class::Back:
         ++back;
         break;
 
-      case Polygon_class::Spanning:
+      case qt::Polygon_class::Spanning:
         ++splits;
         ++front;
         ++back;
         break;
 
-      case Polygon_class::On:
+      case qt::Polygon_class::On:
         // Same facing stays in front; opposite facing goes behind (the same rule the compiler applies).
         if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)
           ++back;
         break;
       }
     }
-    const float score = score_splitter(splits, front, back, balance_weight);
+    const float score = qt::score_splitter(splits, front, back, balance_weight);
     if (score < best_score)
     {
       best_score = score;
@@ -84,14 +84,14 @@ size_t choose_leaf_splitter(const std::vector<Convex_polygon>& polygons, float b
   return best;
 }
 
-Bsp_leaf_tree compile_bsp_leaf(const std::vector<Convex_polygon>& polygons, const Bsp_leaf_options& options)
+Bsp_leaf_tree compile_bsp_leaf(const std::vector<qt::Convex_polygon>& polygons, const Bsp_leaf_options& options)
 {
   Bsp_leaf_tree tree;
   tree.stats.polygons_in = polygons.size();
 
   // The used flag is compiler state: start every polygon unused, whatever the caller passed in.
-  std::vector<Convex_polygon> work = polygons;
-  for (Convex_polygon& polygon : work)
+  std::vector<qt::Convex_polygon> work = polygons;
+  for (qt::Convex_polygon& polygon : work)
     polygon.used_as_splitter = false;
 
   Build_context ctx{options, tree};
@@ -232,7 +232,7 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
     const Bsp_leaf& leaf = tree.leaves[i];
     for (uint32_t a = 0; a < leaf.polygon_count; ++a)
     {
-      const Plane face = plane_from_polygon(tree.polygons[leaf.first_polygon + a]);
+      const qt::Plane face = qt::plane_from_polygon(tree.polygons[leaf.first_polygon + a]);
       for (uint32_t b = 0; b < leaf.polygon_count; ++b)
       {
         for (const glm::vec3& v : tree.polygons[leaf.first_polygon + b].vertices)
@@ -260,9 +260,9 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
 
 namespace
 {
-bool has_unused_(const std::vector<Convex_polygon>& polygons)
+bool has_unused_(const std::vector<qt::Convex_polygon>& polygons)
 {
-  for (const Convex_polygon& polygon : polygons)
+  for (const qt::Convex_polygon& polygon : polygons)
   {
     if (!polygon.used_as_splitter)
       return true;
@@ -271,7 +271,7 @@ bool has_unused_(const std::vector<Convex_polygon>& polygons)
 }
 
 // Splits `polygons` (at least one unused) with the best unused splitter and returns the node index.
-uint32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, uint32_t depth)
+uint32_t build_node_(Build_context& ctx, std::vector<qt::Convex_polygon> polygons, uint32_t depth)
 {
   assert(has_unused_(polygons) && "a region with nothing unused is a leaf or solid, not a node");
   assert(depth <= c_max_depth && "runaway BSP recursion: a splitter is not removing polygons");
@@ -280,17 +280,17 @@ uint32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, u
 
   const size_t pick = choose_leaf_splitter(polygons, ctx.options.balance_weight);
   assert(pick < polygons.size());
-  const Plane plane = plane_from_polygon(polygons[pick]);
+  const qt::Plane plane = qt::plane_from_polygon(polygons[pick]);
   // Mark before partitioning, so the copies that land in the front list carry the flag. The splitter is used, and so
   // is every polygon on its plane facing the same way: those lie in this node's front list as faces, and a node of
   // their own would only repeat this plane.
-  for (Convex_polygon& polygon : polygons)
+  for (qt::Convex_polygon& polygon : polygons)
   {
-    if (classify_polygon(plane, polygon) == Polygon_class::On && glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
+    if (qt::classify_polygon(plane, polygon) == qt::Polygon_class::On && glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
       polygon.used_as_splitter = true;
   }
   assert(polygons[pick].used_as_splitter);
-  Polygon_partition parts = partition_polygons(plane, polygons);
+  qt::Polygon_partition parts = qt::partition_polygons(plane, polygons);
   tree.stats.split_count += parts.split_count;
   tree.stats.max_depth = std::max(tree.stats.max_depth, depth);
 
@@ -303,7 +303,7 @@ uint32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, u
   node.plane = static_cast<uint32_t>(tree.planes.size() - 1);
 
   // Coplanar polygons: same facing as the splitter goes in front, opposite facing goes behind.
-  for (Convex_polygon& polygon : parts.on)
+  for (qt::Convex_polygon& polygon : parts.on)
   {
     if (glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
       parts.front.push_back(std::move(polygon));
@@ -330,14 +330,14 @@ uint32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, u
 }
 
 // Stores a leaf whose polygons are all used, grouped in tree.polygons, and returns the leaf index.
-uint32_t make_leaf_(Build_context& ctx, std::vector<Convex_polygon> polygons)
+uint32_t make_leaf_(Build_context& ctx, std::vector<qt::Convex_polygon> polygons)
 {
   Bsp_leaf_tree& tree = ctx.tree;
 
   Bsp_leaf leaf;
   leaf.first_polygon = static_cast<uint32_t>(tree.polygons.size());
   leaf.polygon_count = static_cast<uint32_t>(polygons.size());
-  for (Convex_polygon& polygon : polygons)
+  for (qt::Convex_polygon& polygon : polygons)
   {
     assert(polygon.used_as_splitter && "a leaf holds only used polygons: an unused one still needs a split");
     tree.polygons.push_back(std::move(polygon));

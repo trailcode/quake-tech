@@ -18,6 +18,9 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace qt
+{
+
 constexpr size_t c_frustum_plane_count = 6;
 
 enum class Frustum_plane : uint8_t
@@ -45,3 +48,5 @@ bool aabb_in_frustum(const glm::vec3& box_min, const glm::vec3& box_max,
 // front piece. The near plane is skipped: a portal between the eye and near can still open onto geometry
 // past near. Empty or fewer than three vertices: false. A polygon that only touches a plane stays.
 bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c_frustum_plane_count>& planes);
+
+} // namespace qt

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <limits>
 
-Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
+qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
 {
   // A basis (u, v) in the plane with u x v = normal, so the square is counterclockwise seen from the front. The
   // helper is the axis farthest from the normal, so it is never parallel to it.
@@ -18,13 +18,13 @@ Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, c
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
   const float     half   = 2.0f * glm::length(box_max - box_min);
 
-  Convex_polygon square;
+  qt::Convex_polygon square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
   return square;
 }
 
-std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
+std::vector<Portal> build_initial_portals(const qt::Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
 {
   std::vector<Portal> portals;
   portals.reserve(tree.nodes.size());
@@ -56,7 +56,7 @@ int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin,
     else
     {
       const float t = (portal.plane.distance - glm::dot(n, origin)) / den;
-      if (t >= 0.0f && t < best_t && polygon_contains_point(portal.polygon, origin + t * direction))
+      if (t >= 0.0f && t < best_t && qt::polygon_contains_point(portal.polygon, origin + t * direction))
       {
         best_t = t;
         best   = static_cast<int32_t>(i);

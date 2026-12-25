@@ -13,6 +13,9 @@
 #include <functional>
 #include <string>
 
+namespace qt
+{
+
 class View_aux
 {
  public:
@@ -129,3 +132,5 @@ class View_aux
   float     m_image_size_x{0.0f};
   float     m_image_size_y{0.0f};
 };
+
+} // namespace qt

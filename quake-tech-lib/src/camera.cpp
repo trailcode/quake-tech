@@ -6,6 +6,9 @@
 #include <algorithm>
 #include <cmath>
 
+namespace qt
+{
+
 namespace
 {
 constexpr float c_pitch_limit_rad = glm::radians(89.0f);
@@ -117,3 +120,5 @@ glm::mat4 Camera::projection(float aspect) const
   // _ZO: depth maps near to 0 and far to 1, which is what WebGPU expects.
   return glm::perspectiveRH_ZO(glm::radians(fov_y_deg), aspect, near_m, far_m);
 }
+
+} // namespace qt

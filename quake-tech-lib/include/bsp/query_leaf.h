@@ -12,6 +12,10 @@
 
 // The leaf that contains `point`, or -1 when the point is in solid space. A point on a node plane counts as front.
 // Iterative (no recursion): a deep tree cannot overflow the stack.
+
+namespace qt
+{
+
 int32_t bsp_find_leaf(const Bsp_leaf_tree& tree, const glm::vec3& point);
 
 // True if `point` is in solid space (same answer as the solid node oracle for every point; tests check this).
@@ -25,3 +29,5 @@ bool bsp_aabb_overlaps_solid(const Bsp_leaf_tree& tree, const glm::vec3& mins, c
 
 // Painter's order for leaf indices (into tree.leaves), farthest first. Solid children emit nothing.
 void bsp_leaves_back_to_front(const Bsp_leaf_tree& tree, const glm::vec3& eye, std::vector<uint32_t>& order);
+
+} // namespace qt

@@ -20,9 +20,9 @@ const std::vector<float> c_weights = {0.0f, 0.5f, 2.0f};
 constexpr uint32_t       c_seed    = 6u;
 
 // Closed box with outward faces (same construction as bsp_compile_leaf_test).
-std::vector<Convex_polygon> make_box_(const glm::vec3& lo, const glm::vec3& hi)
+std::vector<qt::Convex_polygon> make_box_(const glm::vec3& lo, const glm::vec3& hi)
 {
-  std::vector<Convex_polygon> faces;
+  std::vector<qt::Convex_polygon> faces;
   for (int axis = 0; axis < 3; ++axis)
   {
     const int u = (axis + 1) % 3;
@@ -32,7 +32,7 @@ std::vector<Convex_polygon> make_box_(const glm::vec3& lo, const glm::vec3& hi)
       const float c      = (side == 1) ? hi[axis] : lo[axis];
       const float us[4] = {lo[u], hi[u], hi[u], lo[u]};
       const float vs[4] = {lo[v], lo[v], hi[v], hi[v]};
-      Convex_polygon face;
+      qt::Convex_polygon face;
       for (int k = 0; k < 4; ++k)
       {
         glm::vec3 p{0.0f};
@@ -58,18 +58,18 @@ glm::vec3 random_in_(std::mt19937& rng, const glm::vec3& lo, const glm::vec3& hi
 }
 
 // One plane per polygon of the world (its wall or face).
-std::vector<Plane> face_planes_(const std::vector<Convex_polygon>& polygons)
+std::vector<qt::Plane> face_planes_(const std::vector<qt::Convex_polygon>& polygons)
 {
-  std::vector<Plane> planes;
-  for (const Convex_polygon& polygon : polygons)
-    planes.push_back(plane_from_polygon(polygon));
+  std::vector<qt::Plane> planes;
+  for (const qt::Convex_polygon& polygon : polygons)
+    planes.push_back(qt::plane_from_polygon(polygon));
   return planes;
 }
 
 // True if `p` is within a millimetre of any of the planes.
-bool near_any_plane_(const std::vector<Plane>& planes, const glm::vec3& p)
+bool near_any_plane_(const std::vector<qt::Plane>& planes, const glm::vec3& p)
 {
-  for (const Plane& plane : planes)
+  for (const qt::Plane& plane : planes)
   {
     if (std::fabs(plane.signed_distance(p)) < 1e-3f)
       return true;
@@ -77,7 +77,7 @@ bool near_any_plane_(const std::vector<Plane>& planes, const glm::vec3& p)
   return false;
 }
 
-Bsp_leaf_tree leaf_tree_(const std::vector<Convex_polygon>& polygons, float weight)
+Bsp_leaf_tree leaf_tree_(const std::vector<qt::Convex_polygon>& polygons, float weight)
 {
   Bsp_leaf_options options;
   options.balance_weight = weight;
@@ -87,8 +87,8 @@ Bsp_leaf_tree leaf_tree_(const std::vector<Convex_polygon>& polygons, float weig
 
 TEST(BspLeafQuery, SolidAgreesWithNodeTreeOnRandomPoints)
 {
-  const std::vector<Convex_polygon> world = build_test_world();
-  const Bsp_tree                    nodes = compile_bsp_node(world);
+  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  const qt::Bsp_tree                    nodes = qt::compile_bsp_node(world);
   std::mt19937                      rng(c_seed);
   for (float weight : c_weights)
   {
@@ -112,7 +112,7 @@ TEST(BspLeafQuery, SolidAgreesWithNodeTreeOnRandomPoints)
 TEST(BspLeafQuery, FoundLeafContainsThePoint)
 {
   // The leaf a point lands in must have it in front of (or on) every one of its polygons. -1 means solid.
-  const std::vector<Convex_polygon> world  = build_test_world();
+  const std::vector<qt::Convex_polygon> world  = qt::build_test_world();
   const Bsp_leaf_tree               leaves = leaf_tree_(world, 0.5f);
   std::mt19937                      rng(c_seed + 1);
   int                               empty_hits = 0;
@@ -129,7 +129,7 @@ TEST(BspLeafQuery, FoundLeafContainsThePoint)
       const Bsp_leaf& info = leaves.leaves[static_cast<size_t>(leaf)];
       for (uint32_t k = 0; k < info.polygon_count; ++k)
       {
-        const Plane face = plane_from_polygon(leaves.polygons[info.first_polygon + k]);
+        const qt::Plane face = qt::plane_from_polygon(leaves.polygons[info.first_polygon + k]);
         EXPECT_GE(face.signed_distance(p), -1e-3f);
       }
     }
@@ -139,9 +139,9 @@ TEST(BspLeafQuery, FoundLeafContainsThePoint)
 
 TEST(BspLeafQuery, LineOfSightAgreesWithNodeTreeOnRandomSegments)
 {
-  const std::vector<Convex_polygon> world       = build_test_world();
-  const Bsp_tree                    nodes       = compile_bsp_node(world);
-  const std::vector<Plane>          wall_planes = face_planes_(world);
+  const std::vector<qt::Convex_polygon> world       = qt::build_test_world();
+  const qt::Bsp_tree                    nodes       = qt::compile_bsp_node(world);
+  const std::vector<qt::Plane>          wall_planes = face_planes_(world);
   std::mt19937                      rng(c_seed + 2);
   for (float weight : c_weights)
   {
@@ -185,7 +185,7 @@ TEST(BspLeafQuery, LineOfSightAgreesWithNodeTreeOnRandomSegments)
 
 TEST(BspLeafQuery, WallsDoorwayAndXWallsBlockSightAsExpected)
 {
-  const std::vector<Convex_polygon> world  = build_test_world();
+  const std::vector<qt::Convex_polygon> world  = qt::build_test_world();
   const Bsp_leaf_tree               leaves = leaf_tree_(world, 0.5f);
 
   // Through the solid part of the shared wall (y = 1 is below the doorway): blocked.
@@ -194,7 +194,7 @@ TEST(BspLeafQuery, WallsDoorwayAndXWallsBlockSightAsExpected)
   EXPECT_TRUE(line_of_sight_clear(leaves, glm::vec3(3.0f, 3.0f, 1.0f), glm::vec3(9.0f, 3.0f, 1.0f)));
   // Through a solid pillar in room B: blocked.
   {
-    const Test_pillar& p0 = c_test_pillars[0];
+    const qt::Test_pillar& p0 = qt::c_test_pillars[0];
     const glm::vec3    ex(std::cos(p0.yaw_rad), std::sin(p0.yaw_rad), 0.0f);
     EXPECT_FALSE(line_of_sight_clear(leaves, p0.center - 1.2f * ex, p0.center + 1.2f * ex));
   }
@@ -204,7 +204,7 @@ TEST(BspLeafQuery, WallsDoorwayAndXWallsBlockSightAsExpected)
 
 TEST(BspLeafQuery, ClosedBoxInteriorIsSolidAndOutsideIsEmpty)
 {
-  const std::vector<Convex_polygon> box    = make_box_(glm::vec3(0.0f), glm::vec3(2.0f, 3.0f, 4.0f));
+  const std::vector<qt::Convex_polygon> box    = make_box_(glm::vec3(0.0f), glm::vec3(2.0f, 3.0f, 4.0f));
   const Bsp_leaf_tree               leaves = leaf_tree_(box, 0.5f);
 
   EXPECT_TRUE(classify_point_solid(leaves, glm::vec3(1.0f, 1.5f, 2.0f)));

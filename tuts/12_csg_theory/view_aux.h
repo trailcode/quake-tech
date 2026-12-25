@@ -43,8 +43,8 @@ class View_aux
   float       portal_edge_px() const { return m_portal_edge_px; }
   float&      portal_edge_px() { return m_portal_edge_px; }
   bool        hovered() const { return m_hovered; }
-  Camera& camera() { return m_camera; }
-  const Camera& camera() const { return m_camera; }
+  qt::Camera& camera() { return m_camera; }
+  const qt::Camera& camera() const { return m_camera; }
 
   uint32_t width() const { return m_width; }
   uint32_t height() const { return m_height; }
@@ -73,7 +73,7 @@ class View_aux
   uint32_t        m_width{0};
   uint32_t        m_height{0};
 
-  Camera m_camera;
+  qt::Camera m_camera;
   glm::vec3  m_orbit_pivot{0.0f};
   bool       m_orbit_lmb_down{false};
   bool       m_orbit_rmb_down{false};

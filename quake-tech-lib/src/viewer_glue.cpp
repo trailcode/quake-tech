@@ -2,15 +2,11 @@
 
 #include <view/viewer_glue.h>
 
-#include <bsp/compile_node.h>
-#include <bsp/leaf_tree.h>
-#include <bsp/query.h>
-#include <bsp/query_leaf.h>
-
-#include <algorithm>
-#include <cmath>
 #include <cstdio>
 #include <cstdlib>
+
+namespace qt
+{
 
 namespace view
 {
@@ -23,15 +19,6 @@ void player_standing_aabb(const glm::vec3& eye, glm::vec3& center, glm::vec3& ha
                        0.5f * (Player_body::player_below_eye_m + Player_body::player_above_eye_m));
 }
 
-std::vector<Convex_polygon> polygons_in_bsp_order(const Bsp_tree& tree, const std::vector<uint32_t>& order)
-{
-  std::vector<Convex_polygon> out;
-  out.reserve(order.size());
-  for (uint32_t index : order)
-    out.push_back(tree.polygons[index]);
-  return out;
-}
-
 void append_mesh(Mesh& dst, const Mesh& src)
 {
   const uint32_t base = static_cast<uint32_t>(dst.vertices.size());
@@ -40,61 +27,6 @@ void append_mesh(Mesh& dst, const Mesh& src)
     dst.triangle_indices.push_back(base + index);
   for (uint32_t index : src.edge_indices)
     dst.edge_indices.push_back(base + index);
-}
-
-void tint_bsp_node_highlight(const Bsp_tree& tree, const std::vector<uint32_t>& order, int32_t node,
-                             std::vector<Convex_polygon>& shown)
-{
-  const std::vector<int32_t> owners  = bsp_polygon_owners(tree);
-  const std::vector<uint8_t> subtree = bsp_subtree_nodes(tree, node);
-  for (size_t i = 0; i < order.size() && i < shown.size(); ++i)
-    if (const int32_t owner = owners[order[i]]; owner == node)
-      shown[i].color = glm::mix(shown[i].color, glm::vec3(1.0f, 0.9f, 0.1f), 0.85f);
-    else if (owner >= 0 && subtree[static_cast<size_t>(owner)])
-      shown[i].color = glm::mix(shown[i].color, glm::vec3(0.2f, 0.85f, 1.0f), 0.45f);
-}
-
-namespace
-{
-
-template<typename Tree>
-glm::vec3 slide_move_solid_impl(const Tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
-{
-  constexpr float c_slide_step_m = 0.10f;
-  glm::vec3       position       = from;
-  for (int axis = 0; axis < 3; ++axis)
-    if (const float delta = wanted[axis] - from[axis]; delta != 0.0f)
-    {
-      const int   steps = std::max(1, static_cast<int>(std::ceil(std::fabs(delta) / c_slide_step_m)));
-      const float step  = delta / static_cast<float>(steps);
-      for (int i = 0; i < steps; ++i)
-      {
-        glm::vec3 next = position;
-        next[axis] += step;
-        glm::vec3 center;
-        glm::vec3 half;
-        player_standing_aabb(next, center, half);
-        half.x = radius;
-        half.y = radius;
-        if (bsp_aabb_overlaps_solid(tree, center - half, center + half))
-          break;
-        else
-          position = next;
-      }
-    }
-  return position;
-}
-
-} // namespace
-
-glm::vec3 slide_move_solid(const Bsp_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
-{
-  return slide_move_solid_impl(tree, from, wanted, radius);
-}
-
-glm::vec3 slide_move_solid(const Bsp_leaf_tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius)
-{
-  return slide_move_solid_impl(tree, from, wanted, radius);
 }
 
 #ifndef __EMSCRIPTEN__
@@ -330,3 +262,5 @@ bool save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& pr
 #endif
 
 } // namespace view
+
+} // namespace qt

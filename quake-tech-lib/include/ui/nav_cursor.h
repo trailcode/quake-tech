@@ -5,6 +5,9 @@
 
 #include "imgui.h"
 
+namespace qt
+{
+
 enum class Nav_cursor_kind
 {
   None,
@@ -17,3 +20,5 @@ void draw_nav_cursor(Nav_cursor_kind kind, const ImVec2& pos);
 
 // A small diamond with a dot where the orbit pivot lands on screen.
 void draw_pivot_marker(const ImVec2& pos);
+
+} // namespace qt

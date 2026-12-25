@@ -10,8 +10,8 @@
 
 TEST(RenderWorld, LeafRangesTileTheTriangleList)
 {
-  const Bsp_leaf_tree tree   = compile_bsp_leaf(build_test_world());
-  const Mesh          mesh   = build_mesh(tree.polygons);
+  const qt::Bsp_leaf_tree tree   = compile_bsp_leaf(qt::build_test_world());
+  const qt::Mesh          mesh   = qt::build_mesh(tree.polygons);
   const auto          ranges = leaf_index_ranges(tree);
 
   ASSERT_EQ(ranges.size(), tree.leaves.size());
@@ -29,11 +29,11 @@ TEST(RenderWorld, LeafRangesTileTheTriangleList)
 
 TEST(RenderWorld, LeafRangeHasThreeIndicesPerFanTriangle)
 {
-  const Bsp_leaf_tree tree   = compile_bsp_leaf(build_test_world());
+  const qt::Bsp_leaf_tree tree   = compile_bsp_leaf(qt::build_test_world());
   const auto          ranges = leaf_index_ranges(tree);
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
-    const Bsp_leaf& info     = tree.leaves[leaf];
+    const qt::Bsp_leaf& info     = tree.leaves[leaf];
     uint32_t        expected = 0;
     for (uint32_t k = 0; k < info.polygon_count; ++k)
       expected += 3u * static_cast<uint32_t>(tree.polygons[info.first_polygon + k].vertices.size() - 2);
@@ -43,14 +43,14 @@ TEST(RenderWorld, LeafRangeHasThreeIndicesPerFanTriangle)
 
 TEST(RenderWorld, LeafRangeOnlyReferencesThatLeafsVertices)
 {
-  const Bsp_leaf_tree tree   = compile_bsp_leaf(build_test_world());
-  const Mesh          mesh   = build_mesh(tree.polygons);
+  const qt::Bsp_leaf_tree tree   = compile_bsp_leaf(qt::build_test_world());
+  const qt::Mesh          mesh   = qt::build_mesh(tree.polygons);
   const auto          ranges = leaf_index_ranges(tree);
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
     // Positions of this leaf's polygon vertices. Every index in the leaf's range must point at one of them.
     std::vector<glm::vec3> own;
-    const Bsp_leaf&        info = tree.leaves[leaf];
+    const qt::Bsp_leaf&        info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {
       for (const glm::vec3& v : tree.polygons[info.first_polygon + k].vertices)
@@ -86,13 +86,13 @@ TEST(RenderWorld, NeighbouringLeafColorsDiffer)
 
 TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
 {
-  const Bsp_leaf_tree tree = compile_bsp_leaf(build_test_world());
+  const qt::Bsp_leaf_tree tree = compile_bsp_leaf(qt::build_test_world());
 
-  const std::vector<Convex_polygon> colored = leaf_polygons(tree, true);
+  const std::vector<qt::Convex_polygon> colored = leaf_polygons(tree, true);
   ASSERT_EQ(colored.size(), tree.polygons.size());
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
-    const Bsp_leaf& info = tree.leaves[leaf];
+    const qt::Bsp_leaf& info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
       EXPECT_EQ(colored[info.first_polygon + k].color, leaf_debug_color(static_cast<uint32_t>(leaf)));
   }
@@ -101,7 +101,7 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
   for (size_t i = 0; i < colored.size(); ++i)
     EXPECT_EQ(colored[i].vertices.size(), tree.polygons[i].vertices.size());
 
-  const std::vector<Convex_polygon> plain = leaf_polygons(tree, false);
+  const std::vector<qt::Convex_polygon> plain = leaf_polygons(tree, false);
   ASSERT_EQ(plain.size(), tree.polygons.size());
   for (size_t i = 0; i < plain.size(); ++i)
     EXPECT_EQ(plain[i].color, tree.polygons[i].color);
@@ -109,12 +109,12 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
 
 TEST(RenderWorld, HiddenLeafPolygonsExcludeVisible)
 {
-  const Bsp_leaf_tree tree   = compile_bsp_leaf(build_test_world());
+  const qt::Bsp_leaf_tree tree   = compile_bsp_leaf(qt::build_test_world());
   const auto          ranges = leaf_index_ranges(tree);
   ASSERT_GE(tree.leaves.size(), 2u);
   ASSERT_EQ(ranges.size(), tree.leaves.size());
 
-  const std::vector<Index_range> visible{ranges[0]};
+  const std::vector<qt::Index_range> visible{ranges[0]};
   const glm::vec3                color(0.25f, 0.45f, 0.95f);
   const auto                     hidden = hidden_leaf_polygons(tree, ranges, &visible, color);
 
@@ -122,7 +122,7 @@ TEST(RenderWorld, HiddenLeafPolygonsExcludeVisible)
   for (size_t leaf = 1; leaf < tree.leaves.size(); ++leaf)
     expected += tree.leaves[leaf].polygon_count;
   ASSERT_EQ(hidden.size(), expected);
-  for (const Convex_polygon& poly : hidden)
+  for (const qt::Convex_polygon& poly : hidden)
     EXPECT_EQ(poly.color, color);
 
   const auto all_hidden = hidden_leaf_polygons(tree, ranges, nullptr, color);

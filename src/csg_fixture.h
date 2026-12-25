@@ -23,7 +23,7 @@ struct Csg_fragment
   Csg_brush_id   source{Csg_brush_id::A};
   int            face{0}; // 0:-X 1:+X 2:-Y 3:+Y 4:-Z 5:+Z on the source box
   bool           flipped{false};
-  Convex_polygon polygon;
+  qt::Convex_polygon polygon;
 };
 
 struct Csg_box
@@ -33,7 +33,7 @@ struct Csg_box
 };
 
 // Six outward quads, face order -X +X -Y +Y -Z +Z.
-std::vector<Convex_polygon> csg_box_faces(const Csg_box& box);
+std::vector<qt::Convex_polygon> csg_box_faces(const Csg_box& box);
 
 bool csg_point_in_box(const Csg_box& box, const glm::vec3& p);
 
@@ -49,11 +49,11 @@ Csg_box csg_fixture_aligned_b();
 Csg_box csg_fixture_touch_a();
 Csg_box csg_fixture_touch_b();
 
-std::vector<Csg_fragment> csg_fixture_fragments(const Csg_box& a, const Csg_box& b, Csg_op op);
+std::vector<Csg_fragment> csg_fixture_fragments(const Csg_box& a, const Csg_box& b, qt::Csg_op op);
 
 // Lesson 12 operations on a known fixture pair. Each call evaluates the boolean rules, then returns
 // the surviving fragments. Unknown pairs return an empty list.
-std::vector<Csg_fragment> csg_apply(Csg_op op, const Csg_box& a, const Csg_box& b);
+std::vector<Csg_fragment> csg_apply(qt::Csg_op op, const Csg_box& a, const Csg_box& b);
 std::vector<Csg_fragment> csg_union(const Csg_box& a, const Csg_box& b);
 std::vector<Csg_fragment> csg_intersection(const Csg_box& a, const Csg_box& b);
 std::vector<Csg_fragment> csg_difference(const Csg_box& a, const Csg_box& b);
@@ -61,7 +61,7 @@ std::vector<Csg_fragment> csg_difference(const Csg_box& a, const Csg_box& b);
 // Axis-aligned inclusion-exclusion volumes (independent of the fragment lists).
 float csg_box_volume(const Csg_box& box);
 float csg_overlap_volume(const Csg_box& a, const Csg_box& b);
-float csg_result_volume(const Csg_box& a, const Csg_box& b, Csg_op op);
+float csg_result_volume(const Csg_box& a, const Csg_box& b, qt::Csg_op op);
 
 float csg_fragments_area(const std::vector<Csg_fragment>& fragments);
 

@@ -1,5 +1,8 @@
 #include <geom/mesh.h> // lesson 02
 
+namespace qt
+{
+
 std::vector<uint32_t> triangulate_fan(size_t vertex_count)
 {
   std::vector<uint32_t> indices;
@@ -51,3 +54,5 @@ Mesh build_mesh(const std::vector<Convex_polygon>& polygons)
 
   return mesh;
 }
+
+} // namespace qt

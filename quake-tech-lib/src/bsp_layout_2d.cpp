@@ -2,6 +2,9 @@
 
 #include <algorithm>
 
+namespace qt
+{
+
 namespace
 {
 // Place the subtree at `child` on `row`; returns the x of its root. Recursion depth equals tree depth.
@@ -41,3 +44,5 @@ float place_(const Bsp_tree& tree, int32_t child, int32_t parent, bool is_back, 
   return out.node_pos[static_cast<size_t>(child)].x;
 }
 } // namespace
+
+} // namespace qt

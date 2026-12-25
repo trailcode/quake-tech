@@ -10,29 +10,29 @@
 
 namespace
 {
-Convex_polygon make_polygon(std::vector<glm::vec3> verts)
+qt::Convex_polygon make_polygon(std::vector<glm::vec3> verts)
 {
-  Convex_polygon p;
+  qt::Convex_polygon p;
   p.vertices = std::move(verts);
   return p;
 }
 
 // Unit square in the XY plane, counterclockwise seen from +Z, so the normal is +Z.
-Convex_polygon ccw_quad() { return make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}}); }
+qt::Convex_polygon ccw_quad() { return make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}}); }
 } // namespace
 
-TEST(GeomPolygon, QuadFanGivesTwoTriangles) { EXPECT_EQ(triangulate_fan(4).size(), 2u * 3u); }
+TEST(GeomPolygon, QuadFanGivesTwoTriangles) { EXPECT_EQ(qt::triangulate_fan(4).size(), 2u * 3u); }
 
-TEST(GeomPolygon, PentagonFanGivesThreeTriangles) { EXPECT_EQ(triangulate_fan(5).size(), 3u * 3u); }
+TEST(GeomPolygon, PentagonFanGivesThreeTriangles) { EXPECT_EQ(qt::triangulate_fan(5).size(), 3u * 3u); }
 
 TEST(GeomPolygon, FanUsesOriginalVertexOrder)
 {
-  const std::vector<uint32_t> idx      = triangulate_fan(5);
+  const std::vector<uint32_t> idx      = qt::triangulate_fan(5);
   const std::vector<uint32_t> expected = {0, 1, 2, 0, 2, 3, 0, 3, 4};
   EXPECT_EQ(idx, expected);
 }
 
-TEST(GeomPolygon, DegenerateFanIsEmpty) { EXPECT_TRUE(triangulate_fan(2).empty()); }
+TEST(GeomPolygon, DegenerateFanIsEmpty) { EXPECT_TRUE(qt::triangulate_fan(2).empty()); }
 
 TEST(GeomPolygon, CcwQuadNormalIsPlusZ)
 {
@@ -44,17 +44,17 @@ TEST(GeomPolygon, CcwQuadNormalIsPlusZ)
 
 TEST(GeomPolygon, ReversedWindingFlipsNormal)
 {
-  Convex_polygon reversed = make_polygon({{0, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, 0, 0}});
+  qt::Convex_polygon reversed = make_polygon({{0, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, 0, 0}});
   EXPECT_LT(reversed.normal().z, 0.0f);
 }
 
 TEST(GeomPolygon, TriangleNormalsAgreeWithPolygonNormal)
 {
   // Convex pentagon on the tilted plane z = 0.3 x + 0.2 y, so the normal is not axis-aligned.
-  Convex_polygon  p = make_polygon({{0, 0, 0}, {2, 0, 0.6f}, {2.5f, 1, 0.95f}, {1, 2, 0.7f}, {-0.5f, 1, 0.05f}});
+  qt::Convex_polygon  p = make_polygon({{0, 0, 0}, {2, 0, 0.6f}, {2.5f, 1, 0.95f}, {1, 2, 0.7f}, {-0.5f, 1, 0.05f}});
   const glm::vec3 n = p.normal();
 
-  const std::vector<uint32_t> idx = triangulate_fan(p.vertices.size());
+  const std::vector<uint32_t> idx = qt::triangulate_fan(p.vertices.size());
   ASSERT_EQ(idx.size() % 3, 0u);
   for (size_t t = 0; t < idx.size(); t += 3)
   {
@@ -68,10 +68,10 @@ TEST(GeomPolygon, TriangleNormalsAgreeWithPolygonNormal)
 
 TEST(GeomPolygon, BuildMeshCountsAndIndexRanges)
 {
-  std::vector<Convex_polygon> polys = {ccw_quad(), make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0.5f, 1.5f, 0}, {0, 1, 0}})};
+  std::vector<qt::Convex_polygon> polys = {ccw_quad(), make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0.5f, 1.5f, 0}, {0, 1, 0}})};
   polys[1].color                    = glm::vec3(1, 0, 0);
 
-  const Mesh mesh = build_mesh(polys);
+  const qt::Mesh mesh = qt::build_mesh(polys);
   EXPECT_EQ(mesh.vertices.size(), 4u + 5u);
   EXPECT_EQ(mesh.triangle_indices.size(), 3u * (2u + 3u));
   EXPECT_EQ(mesh.edge_indices.size(), 2u * (4u + 5u));
@@ -88,15 +88,15 @@ TEST(GeomPolygon, BuildMeshCountsAndIndexRanges)
 
 TEST(GeomPolygon, VertexLayoutIs36Bytes)
 {
-  EXPECT_EQ(sizeof(Vertex), 36u);
-  EXPECT_EQ(offsetof(Vertex, color), 12u);
-  EXPECT_EQ(offsetof(Vertex, normal), 24u);
+  EXPECT_EQ(sizeof(qt::Vertex), 36u);
+  EXPECT_EQ(offsetof(qt::Vertex, color), 12u);
+  EXPECT_EQ(offsetof(qt::Vertex, normal), 24u);
 }
 
 TEST(GeomPolygon, NormalSurvivesCollinearLeadingVertices)
 {
   // First three vertices are collinear, which a three-point cross product cannot handle. Split pieces can look like this.
-  Convex_polygon  p = make_polygon({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {2, 1, 0}, {0, 1, 0}});
+  qt::Convex_polygon  p = make_polygon({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {2, 1, 0}, {0, 1, 0}});
   const glm::vec3 n = p.normal();
   EXPECT_NEAR(n.z, 1.0f, 1e-6f);
   EXPECT_NEAR(p.area(), 2.0f, 1e-6f);
@@ -106,7 +106,7 @@ TEST(GeomPolygon, AreaOfUnitQuadIsOne) { EXPECT_NEAR(ccw_quad().area(), 1.0f, 1e
 
 TEST(GeomPolygon, NormalIgnoresWhichVertexComesFirst)
 {
-  Convex_polygon  p  = make_polygon({{0, 0, 0}, {2, 0, 1}, {2, 3, 1}, {0, 3, 0}}); // tilted plane
+  qt::Convex_polygon  p  = make_polygon({{0, 0, 0}, {2, 0, 1}, {2, 3, 1}, {0, 3, 0}}); // tilted plane
   const glm::vec3 n0 = p.normal();
   std::rotate(p.vertices.begin(), p.vertices.begin() + 2, p.vertices.end());
   const glm::vec3 n1 = p.normal();
@@ -117,7 +117,7 @@ TEST(GeomPolygon, FarAxisAlignedWallKeepsAnAxisNormal)
 {
   // A 50-room world puts walls near x = 287 m. Newell on those absolute coordinates used to tilt this
   // normal by about 5e-5, enough for a later split to shave a sliver off the neighboring ceiling.
-  Convex_polygon  wall = make_polygon({{287.25f, 117.191200f, 5.125000f},
+  qt::Convex_polygon  wall = make_polygon({{287.25f, 117.191200f, 5.125000f},
                                        {287.25f, 117.191200f, 5.465909f},
                                        {287.25f, 117.470596f, 5.295457f},
                                        {287.25f, 117.470596f, 5.125000f}});

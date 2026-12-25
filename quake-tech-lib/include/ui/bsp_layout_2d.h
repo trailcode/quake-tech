@@ -15,6 +15,9 @@
 #include <cstdint>
 #include <vector>
 
+namespace qt
+{
+
 struct Bsp_layout_terminator
 {
   glm::vec2 pos{0.0f};      // slot, row
@@ -32,3 +35,5 @@ struct Bsp_layout
 };
 
 Bsp_layout compute_bsp_layout(const Bsp_tree& tree);
+
+} // namespace qt

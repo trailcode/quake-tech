@@ -6,6 +6,9 @@
 #include <cmath>
 #include <cstddef>
 
+namespace qt
+{
+
 namespace
 {
 constexpr float c_aabb_touch_m = 0.001f;
@@ -313,3 +316,5 @@ void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3
   collect_back_to_front_(tree, near_side, eye, order);
 }
 } // namespace
+
+} // namespace qt

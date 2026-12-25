@@ -8,6 +8,9 @@
 
 struct GLFWwindow;
 
+namespace qt
+{
+
 namespace platform
 {
 
@@ -62,3 +65,5 @@ std::filesystem::path viewer_exe_directory(int argc, char** argv);
 #endif
 
 } // namespace platform
+
+} // namespace qt

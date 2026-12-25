@@ -17,6 +17,10 @@
 // so compiling must split room faces for real.
 //
 // Normals always point into empty space.
+
+namespace qt
+{
+
 std::vector<Convex_polygon> build_test_world();
 
 // The same two rooms and doorway as build_test_world, without the pillars in room B.
@@ -50,3 +54,5 @@ constexpr Test_pillar c_test_pillars[2] = {
     {{8.5f, 1.8f, 1.5f}, {0.35f, 1.10f, 1.10f}, 0.6981317f},  // ~40 deg
     {{10.2f, 4.0f, 1.5f}, {0.35f, 1.00f, 1.10f}, -0.8726646f}, // ~-50 deg
 };
+
+} // namespace qt

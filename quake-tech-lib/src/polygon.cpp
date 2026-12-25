@@ -2,6 +2,9 @@
 
 #include <cassert>
 
+namespace qt
+{
+
 namespace
 {
 // Newell sum: its direction is the polygon normal (counterclockwise = toward the viewer) and
@@ -50,3 +53,5 @@ glm::vec3 newell_sum_(const std::vector<glm::vec3>& verts)
   return n;
 }
 } // namespace
+
+} // namespace qt

@@ -1,5 +1,8 @@
 #include <csg/bool.h> // lesson 12
 
+namespace qt
+{
+
 bool csg_solid(Csg_op op, bool a_solid, bool b_solid)
 {
   if (op == Csg_op::Difference)
@@ -29,3 +32,5 @@ bool csg_keep_coplanar_opposite_facing(Csg_op op, bool from_a)
   else
     return from_a;
 }
+
+} // namespace qt

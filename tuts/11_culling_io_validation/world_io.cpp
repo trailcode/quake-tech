@@ -68,7 +68,7 @@ struct Reader_
 
   bool vec3(glm::vec3& v) { return f32(v.x) && f32(v.y) && f32(v.z); }
 
-  bool kind(Bsp_child_kind& k)
+  bool kind(qt::Bsp_child_kind& k)
   {
     uint32_t raw = 0;
     if (!u32(raw))
@@ -77,14 +77,14 @@ struct Reader_
     if (raw > 2)
       return fail_("world file: invalid child kind");
 
-    k = static_cast<Bsp_child_kind>(raw);
+    k = static_cast<qt::Bsp_child_kind>(raw);
     return true;
   }
 };
 
-bool child_ok_(Bsp_child_kind kind, uint32_t index, uint32_t node_count, uint32_t leaf_count, std::string& error)
+bool child_ok_(qt::Bsp_child_kind kind, uint32_t index, uint32_t node_count, uint32_t leaf_count, std::string& error)
 {
-  if (kind == Bsp_child_kind::node)
+  if (kind == qt::Bsp_child_kind::node)
   {
     if (index >= node_count)
     {
@@ -92,7 +92,7 @@ bool child_ok_(Bsp_child_kind kind, uint32_t index, uint32_t node_count, uint32_
       return false;
     }
   }
-  else if (kind == Bsp_child_kind::leaf)
+  else if (kind == qt::Bsp_child_kind::leaf)
   {
     if (index >= leaf_count)
     {
@@ -109,7 +109,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
   error.clear();
   bytes.clear();
 
-  const Bsp_leaf_tree& tree = world.tree;
+  const qt::Bsp_leaf_tree& tree = world.tree;
   if (world.pvs.leaf_count != tree.leaves.size())
   {
     error = "world file: PVS leaf count does not match the tree";
@@ -137,12 +137,12 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
   put_u32_(bytes, static_cast<uint32_t>(tree.stats.solid_terminators));
   put_u32_(bytes, tree.stats.max_depth);
 
-  for (const Plane& plane : tree.planes)
+  for (const qt::Plane& plane : tree.planes)
   {
     put_vec3_(bytes, plane.normal);
     put_f32_(bytes, plane.distance);
   }
-  for (const Bsp_leaf_node& node : tree.nodes)
+  for (const qt::Bsp_leaf_node& node : tree.nodes)
   {
     put_u32_(bytes, node.plane);
     put_u32_(bytes, static_cast<uint32_t>(node.front.kind));
@@ -150,7 +150,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
     put_u32_(bytes, static_cast<uint32_t>(node.back.kind));
     put_u32_(bytes, node.back.index);
   }
-  for (const Bsp_leaf& leaf : tree.leaves)
+  for (const qt::Bsp_leaf& leaf : tree.leaves)
   {
     put_u32_(bytes, leaf.first_polygon);
     put_u32_(bytes, leaf.polygon_count);
@@ -158,7 +158,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
     put_vec3_(bytes, leaf.bounds_max);
     put_u32_(bytes, leaf.pvs_row);
   }
-  for (const Convex_polygon& poly : tree.polygons)
+  for (const qt::Convex_polygon& poly : tree.polygons)
   {
     put_vec3_(bytes, poly.color);
     put_u32_(bytes, poly.used_as_splitter ? 1u : 0u);
@@ -168,7 +168,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
   }
 
   const size_t leaf_count = tree.leaves.size();
-  const size_t stride     = pvs_row_bytes(leaf_count);
+  const size_t stride     = qt::pvs_row_bytes(leaf_count);
   if (world.pvs.bits.size() != stride * leaf_count)
   {
     error = "world file: PVS bit buffer size does not match the leaf count";
@@ -183,7 +183,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
     std::vector<uint8_t> row(world.pvs.bits.begin() + static_cast<std::ptrdiff_t>(leaf * stride),
                              world.pvs.bits.begin() + static_cast<std::ptrdiff_t>(leaf * stride + stride));
     std::vector<uint8_t> encoded;
-    pvs_encode_rle(row, encoded);
+    qt::pvs_encode_rle(row, encoded);
     rle.insert(rle.end(), encoded.begin(), encoded.end());
   }
   offsets[leaf_count] = static_cast<uint32_t>(rle.size());
@@ -237,7 +237,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     return false;
   }
 
-  Bsp_leaf_tree tree;
+  qt::Bsp_leaf_tree tree;
   if (!in.kind(tree.root.kind) || !in.u32(tree.root.index))
   {
     error = in.err;
@@ -261,7 +261,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   tree.stats.leaf_count        = leaf_count;
 
   tree.planes.resize(plane_count);
-  for (Plane& plane : tree.planes)
+  for (qt::Plane& plane : tree.planes)
   {
     if (!in.vec3(plane.normal) || !in.f32(plane.distance))
     {
@@ -273,7 +273,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   tree.nodes.resize(node_count);
   for (size_t i = 0; i < tree.nodes.size(); ++i)
   {
-    Bsp_leaf_node& node = tree.nodes[i];
+    qt::Bsp_leaf_node& node = tree.nodes[i];
     if (!in.u32(node.plane) || !in.kind(node.front.kind) || !in.u32(node.front.index) || !in.kind(node.back.kind) ||
         !in.u32(node.back.index))
     {
@@ -295,7 +295,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     return false;
 
   tree.leaves.resize(leaf_count);
-  for (Bsp_leaf& leaf : tree.leaves)
+  for (qt::Bsp_leaf& leaf : tree.leaves)
   {
     if (!in.u32(leaf.first_polygon) || !in.u32(leaf.polygon_count) || !in.vec3(leaf.bounds_min) ||
         !in.vec3(leaf.bounds_max) || !in.u32(leaf.pvs_row))
@@ -311,7 +311,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
       return false;
     }
 
-    if (leaf.pvs_row != c_no_pvs_row && leaf.pvs_row >= leaf_count)
+    if (leaf.pvs_row != qt::c_no_pvs_row && leaf.pvs_row >= leaf_count)
     {
       error = "world file: leaf PVS row out of range";
       return false;
@@ -319,7 +319,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   }
 
   tree.polygons.resize(polygon_count);
-  for (Convex_polygon& poly : tree.polygons)
+  for (qt::Convex_polygon& poly : tree.polygons)
   {
     uint32_t used = 0, vertex_count = 0;
     if (!in.vec3(poly.color) || !in.u32(used) || !in.u32(vertex_count))
@@ -372,7 +372,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   }
 
   const uint8_t* rle_base = data + in.i;
-  const size_t   stride   = pvs_row_bytes(leaf_count);
+  const size_t   stride   = qt::pvs_row_bytes(leaf_count);
   world.pvs.leaf_count    = leaf_count;
   world.pvs.bits.assign(stride * leaf_count, 0);
   for (size_t leaf = 0; leaf < leaf_count; ++leaf)
@@ -381,7 +381,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     const uint32_t end   = offsets[leaf + 1];
     std::vector<uint8_t> encoded(rle_base + begin, rle_base + end);
     std::vector<uint8_t> row;
-    if (!pvs_decode_rle(encoded, stride, row))
+    if (!qt::pvs_decode_rle(encoded, stride, row))
     {
       error = "world file: corrupt PVS RLE row";
       return false;

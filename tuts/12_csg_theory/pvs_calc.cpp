@@ -13,7 +13,7 @@ namespace
 {
 void clear_bits_(std::vector<uint8_t>& row, size_t leaf_count)
 {
-  row.assign(pvs_row_bytes(leaf_count), 0);
+  row.assign(qt::pvs_row_bytes(leaf_count), 0);
 }
 
 int32_t count_bits_(const std::vector<uint8_t>& row, size_t leaf_count)
@@ -21,35 +21,35 @@ int32_t count_bits_(const std::vector<uint8_t>& row, size_t leaf_count)
   int32_t n = 0;
   for (size_t i = 0; i < leaf_count; ++i)
   {
-    if (pvs_get_bit(row, i))
+    if (qt::pvs_get_bit(row, i))
       ++n;
   }
   return n;
 }
 
 // True when every point is on the back of `plane` or on it (nothing strictly in front).
-bool entirely_back_or_on_(const Plane& plane, const std::vector<glm::vec3>& points)
+bool entirely_back_or_on_(const qt::Plane& plane, const std::vector<glm::vec3>& points)
 {
   for (const glm::vec3& p : points)
   {
-    if (classify_point(plane, p) == Side::Front)
+    if (qt::classify_point(plane, p) == qt::Side::Front)
       return false;
   }
   return true;
 }
 
 // True when every point is on the front of `plane` or on it (nothing strictly in back).
-bool entirely_front_or_on_(const Plane& plane, const std::vector<glm::vec3>& points)
+bool entirely_front_or_on_(const qt::Plane& plane, const std::vector<glm::vec3>& points)
 {
   for (const glm::vec3& p : points)
   {
-    if (classify_point(plane, p) == Side::Back)
+    if (qt::classify_point(plane, p) == qt::Side::Back)
       return false;
   }
   return true;
 }
 
-Portal_vis make_one_way_(const Portal& src, int32_t owner, int32_t neighbor, bool flip, int32_t source_index,
+Portal_vis make_one_way_(const qt::Portal& src, int32_t owner, int32_t neighbor, bool flip, int32_t source_index,
                          size_t leaf_count)
 {
   Portal_vis out;
@@ -58,7 +58,7 @@ Portal_vis make_one_way_(const Portal& src, int32_t owner, int32_t neighbor, boo
   {
     for (size_t i = src.polygon.vertices.size(); i > 0; --i)
       out.points.push_back(src.polygon.vertices[i - 1]);
-    out.plane = flip_plane(src.plane);
+    out.plane = qt::flip_plane(src.plane);
   }
   else
   {
@@ -74,14 +74,14 @@ Portal_vis make_one_way_(const Portal& src, int32_t owner, int32_t neighbor, boo
 }
 
 // Plane through edge (a -> b) and point c. Returns false when the three points are nearly collinear.
-bool plane_from_edge_point_(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, Plane& out)
+bool plane_from_edge_point_(const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, qt::Plane& out)
 {
   const glm::vec3 n   = glm::cross(b - a, c - a);
   const float     len = glm::length(n);
   if (len < 1.0e-8f)
     return false;
 
-  out = plane_from_point_normal(a, n / len);
+  out = qt::plane_from_point_normal(a, n / len);
   return true;
 }
 
@@ -91,15 +91,15 @@ bool possible_has_unmarked_(const Portal_vis& root, size_t leaf_count)
 {
   for (size_t i = 0; i < leaf_count; ++i)
   {
-    if (pvs_get_bit(root.possible, i) && !pvs_get_bit(root.actual, i))
+    if (qt::pvs_get_bit(root.possible, i) && !qt::pvs_get_bit(root.actual, i))
       return true;
   }
   return false;
 }
 
-bool clip_winding_to_planes_(std::vector<glm::vec3>& points, const std::vector<Plane>& planes, bool keep_front)
+bool clip_winding_to_planes_(std::vector<glm::vec3>& points, const std::vector<qt::Plane>& planes, bool keep_front)
 {
-  for (const Plane& plane : planes)
+  for (const qt::Plane& plane : planes)
   {
     if (!clip_portal_points(points, plane, keep_front))
       return false;
@@ -112,7 +112,7 @@ bool clip_winding_to_planes_(std::vector<glm::vec3>& points, const std::vector<P
 // through. Separators come from view and pass and clip the next portal. Clipping that next portal to
 // separators built from itself is a no-op, so a stair of coplanar steps would otherwise enumerate every path.
 void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vector<glm::vec3>& view_points,
-                         const std::vector<glm::vec3>& pass_points, const Plane& pass_plane, bool has_pass,
+                         const std::vector<glm::vec3>& pass_points, const qt::Plane& pass_plane, bool has_pass,
                          int32_t pass_opening, uint32_t leaf, std::vector<uint8_t>& in_stack, uint32_t depth)
 {
   assert(depth <= c_max_vis_depth && "portal vis recursion exceeded debug limit");
@@ -120,7 +120,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
   if (leaf >= leaf_count)
     return;
 
-  pvs_set_bit(root.actual, leaf);
+  qt::pvs_set_bit(root.actual, leaf);
   // Nothing left in the cheap filter that is still unmarked: further clipping cannot add leaves.
   if (!possible_has_unmarked_(root, leaf_count))
     return;
@@ -138,7 +138,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     if (pass_opening >= 0 && target.source_portal == pass_opening)
       continue;
 
-    if (!pvs_get_bit(root.possible, static_cast<size_t>(target.neighbor_leaf)))
+    if (!qt::pvs_get_bit(root.possible, static_cast<size_t>(target.neighbor_leaf)))
       continue;
 
     // Working copy of the target; master points stay untouched.
@@ -150,7 +150,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
     bool any_front = false;
     for (const glm::vec3& point : clipped)
     {
-      if (classify_point(pass_plane, point) == Side::Front)
+      if (qt::classify_point(pass_plane, point) == qt::Side::Front)
       {
         any_front = true;
         break;
@@ -173,12 +173,12 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
       pass_vis.plane  = pass_plane;
 
       // Source, pass, target: keep the target on the pass side of the separators.
-      const std::vector<Plane> forward = build_anti_penumbra(view_vis, pass_vis);
+      const std::vector<qt::Plane> forward = build_anti_penumbra(view_vis, pass_vis);
       if (!clip_winding_to_planes_(clipped, forward, true))
         continue;
 
       // Pass, source, target: the other family of separators, target kept on the far side of the pass.
-      const std::vector<Plane> reverse = build_anti_penumbra(pass_vis, view_vis);
+      const std::vector<qt::Plane> reverse = build_anti_penumbra(pass_vis, view_vis);
       if (!clip_winding_to_planes_(clipped, reverse, false))
         continue;
     }
@@ -191,7 +191,7 @@ void recurse_portal_vis_(Pvs_portals& portals, Portal_vis& root, const std::vect
 }
 } // namespace
 
-Pvs_portals make_one_way_portals(const Portal_set& set)
+Pvs_portals make_one_way_portals(const qt::Portal_set& set)
 {
   Pvs_portals out;
   const size_t leaf_count = set.by_leaf.size();
@@ -200,7 +200,7 @@ Pvs_portals make_one_way_portals(const Portal_set& set)
 
   for (size_t pi = 0; pi < set.portals.size(); ++pi)
   {
-    const Portal& p = set.portals[pi];
+    const qt::Portal& p = set.portals[pi];
     if (p.leaf_a < 0 || p.leaf_b < 0)
       continue;
 
@@ -225,7 +225,7 @@ Pvs_portals make_one_way_portals(const Portal_set& set)
 
 void append_separating_planes_(const std::vector<glm::vec3>& edge_pts, const std::vector<glm::vec3>& far_pts,
                                const std::vector<glm::vec3>& back_side, const std::vector<glm::vec3>& front_side,
-                               std::vector<Plane>& planes)
+                               std::vector<qt::Plane>& planes)
 {
   const size_t n = edge_pts.size();
   for (size_t i = 0; i < n; ++i)
@@ -234,7 +234,7 @@ void append_separating_planes_(const std::vector<glm::vec3>& edge_pts, const std
     const glm::vec3& b = edge_pts[(i + 1) % n];
     for (const glm::vec3& c : far_pts)
     {
-      Plane cand;
+      qt::Plane cand;
       if (!plane_from_edge_point_(a, b, c, cand))
         continue;
 
@@ -242,15 +242,15 @@ void append_separating_planes_(const std::vector<glm::vec3>& edge_pts, const std
       bool has_front = false;
       bool has_back  = false;
       for (const glm::vec3& p : back_side)
-        if (const Side s = classify_point(cand, p); s == Side::Front)
+        if (const qt::Side s = qt::classify_point(cand, p); s == qt::Side::Front)
           has_front = true;
-        else if (s == Side::Back)
+        else if (s == qt::Side::Back)
           has_back = true;
       if (has_front && has_back)
         continue;
 
       if (has_front)
-        cand = flip_plane(cand);
+        cand = qt::flip_plane(cand);
 
       if (!entirely_back_or_on_(cand, back_side))
         continue;
@@ -261,7 +261,7 @@ void append_separating_planes_(const std::vector<glm::vec3>& edge_pts, const std
       bool front_has_front = false;
       for (const glm::vec3& p : front_side)
       {
-        if (classify_point(cand, p) == Side::Front)
+        if (qt::classify_point(cand, p) == qt::Side::Front)
         {
           front_has_front = true;
           break;
@@ -275,9 +275,9 @@ void append_separating_planes_(const std::vector<glm::vec3>& edge_pts, const std
   }
 }
 
-std::vector<Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vis& target)
+std::vector<qt::Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vis& target)
 {
-  std::vector<Plane> planes;
+  std::vector<qt::Plane> planes;
   if (source.points.size() < 3 || target.points.size() < 3)
     return planes;
 
@@ -287,35 +287,35 @@ std::vector<Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vi
   return planes;
 }
 
-bool clip_portal_points(std::vector<glm::vec3>& points, const Plane& plane, bool keep_front)
+bool clip_portal_points(std::vector<glm::vec3>& points, const qt::Plane& plane, bool keep_front)
 {
   if (points.size() < 3)
     return false;
 
-  Convex_polygon poly;
+  qt::Convex_polygon poly;
   poly.vertices = points;
-  const Polygon_class where = classify_polygon(plane, poly);
+  const qt::Polygon_class where = qt::classify_polygon(plane, poly);
   if (keep_front)
   {
-    if (where == Polygon_class::Back)
+    if (where == qt::Polygon_class::Back)
     {
       points.clear();
       return false;
     }
 
-    if (where == Polygon_class::Spanning)
-      poly = split_polygon(plane, poly).front;
+    if (where == qt::Polygon_class::Spanning)
+      poly = qt::split_polygon(plane, poly).front;
   }
   else
   {
-    if (where == Polygon_class::Front)
+    if (where == qt::Polygon_class::Front)
     {
       points.clear();
       return false;
     }
 
-    if (where == Polygon_class::Spanning)
-      poly = split_polygon(plane, poly).back;
+    if (where == qt::Polygon_class::Spanning)
+      poly = qt::split_polygon(plane, poly).back;
   }
 
   points = std::move(poly.vertices);
@@ -328,9 +328,9 @@ bool clip_portal_points(std::vector<glm::vec3>& points, const Plane& plane, bool
   return true;
 }
 
-bool clip_to_anti_penumbra(std::vector<glm::vec3>& points, const std::vector<Plane>& planes)
+bool clip_to_anti_penumbra(std::vector<glm::vec3>& points, const std::vector<qt::Plane>& planes)
 {
-  for (const Plane& pl : planes)
+  for (const qt::Plane& pl : planes)
   {
     if (!clip_portal_points(points, pl, true))
       return false;
@@ -345,7 +345,7 @@ void initial_portal_vis(Pvs_portals& portals)
   {
     clear_bits_(p.possible, leaf_count);
     if (p.neighbor_leaf >= 0 && static_cast<size_t>(p.neighbor_leaf) < leaf_count)
-      pvs_set_bit(p.possible, static_cast<size_t>(p.neighbor_leaf));
+      qt::pvs_set_bit(p.possible, static_cast<size_t>(p.neighbor_leaf));
 
     for (const Portal_vis& q : portals.portals)
     {
@@ -361,10 +361,10 @@ void initial_portal_vis(Pvs_portals& portals)
         continue;
 
       if (q.owner_leaf >= 0 && static_cast<size_t>(q.owner_leaf) < leaf_count)
-        pvs_set_bit(p.possible, static_cast<size_t>(q.owner_leaf));
+        qt::pvs_set_bit(p.possible, static_cast<size_t>(q.owner_leaf));
 
       if (q.neighbor_leaf >= 0 && static_cast<size_t>(q.neighbor_leaf) < leaf_count)
-        pvs_set_bit(p.possible, static_cast<size_t>(q.neighbor_leaf));
+        qt::pvs_set_bit(p.possible, static_cast<size_t>(q.neighbor_leaf));
     }
     p.might_see_count = count_bits_(p.possible, leaf_count);
   }
@@ -408,7 +408,7 @@ void flood_portal_vis_skeleton(Pvs_portals& portals)
       continue;
     }
 
-    pvs_set_bit(src.actual, static_cast<size_t>(src.neighbor_leaf));
+    qt::pvs_set_bit(src.actual, static_cast<size_t>(src.neighbor_leaf));
 
     std::vector<uint32_t> stack;
     stack.push_back(static_cast<uint32_t>(src.neighbor_leaf));
@@ -426,13 +426,13 @@ void flood_portal_vis_skeleton(Pvs_portals& portals)
         if (q.neighbor_leaf < 0 || static_cast<size_t>(q.neighbor_leaf) >= leaf_count)
           continue;
 
-        if (!pvs_get_bit(src.possible, static_cast<size_t>(q.neighbor_leaf)))
+        if (!qt::pvs_get_bit(src.possible, static_cast<size_t>(q.neighbor_leaf)))
           continue;
 
-        if (pvs_get_bit(src.actual, static_cast<size_t>(q.neighbor_leaf)))
+        if (qt::pvs_get_bit(src.actual, static_cast<size_t>(q.neighbor_leaf)))
           continue;
 
-        pvs_set_bit(src.actual, static_cast<size_t>(q.neighbor_leaf));
+        qt::pvs_set_bit(src.actual, static_cast<size_t>(q.neighbor_leaf));
         stack.push_back(static_cast<uint32_t>(q.neighbor_leaf));
       }
     }
@@ -471,21 +471,21 @@ Pvs_calc_stats calculate_pvs(Pvs_portals& portals, const Pvs_progress_fn& progre
   return stats;
 }
 
-Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count)
+qt::Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count)
 {
-  Pvs_set out;
+  qt::Pvs_set out;
   out.leaf_count = leaf_count;
   if (leaf_count == 0)
     return out;
 
-  const size_t stride = pvs_row_bytes(leaf_count);
+  const size_t stride = qt::pvs_row_bytes(leaf_count);
   out.bits.assign(stride * leaf_count, 0);
 
   for (size_t leaf = 0; leaf < leaf_count; ++leaf)
   {
     uint8_t* row = out.bits.data() + leaf * stride;
     std::vector<uint8_t> tmp(row, row + stride);
-    pvs_set_bit(tmp, leaf); // a leaf always sees itself
+    qt::pvs_set_bit(tmp, leaf); // a leaf always sees itself
     if (leaf < portals.by_leaf.size())
     {
       for (uint32_t pi : portals.by_leaf[leaf])
@@ -493,8 +493,8 @@ Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count)
         const Portal_vis& p = portals.portals[pi];
         for (size_t j = 0; j < leaf_count; ++j)
         {
-          if (pvs_get_bit(p.actual, j))
-            pvs_set_bit(tmp, j);
+          if (qt::pvs_get_bit(p.actual, j))
+            qt::pvs_set_bit(tmp, j);
         }
       }
     }
@@ -511,14 +511,14 @@ Pvs_leaf_output write_leaf_pvs(const Pvs_portals& portals, size_t leaf_count)
   if (leaf_count == 0)
     return out;
 
-  const size_t stride = pvs_row_bytes(leaf_count);
+  const size_t stride = qt::pvs_row_bytes(leaf_count);
   for (size_t leaf = 0; leaf < leaf_count; ++leaf)
   {
     out.rle_offsets[leaf] = out.rle.size();
     const uint8_t* row_ptr = out.decoded.bits.data() + leaf * stride;
     std::vector<uint8_t> row(row_ptr, row_ptr + stride);
     std::vector<uint8_t> encoded;
-    pvs_encode_rle(row, encoded);
+    qt::pvs_encode_rle(row, encoded);
     out.rle.insert(out.rle.end(), encoded.begin(), encoded.end());
   }
   out.rle_offsets[leaf_count] = out.rle.size();

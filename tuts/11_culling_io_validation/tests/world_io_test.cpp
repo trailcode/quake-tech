@@ -15,13 +15,13 @@ namespace
 {
 Compiled_world compile_hub_()
 {
-  const std::vector<Convex_polygon> world = build_four_room_hub_world();
+  const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   Compiled_world                    out;
   out.tree = compile_bsp_leaf(world);
   glm::vec3 lo;
   glm::vec3 hi;
   polygon_bounds(world, lo, hi);
-  const Portal_set set     = build_portals(out.tree, lo, hi);
+  const qt::Portal_set set     = qt::build_portals(out.tree, lo, hi);
   Pvs_portals      portals = make_one_way_portals(set);
   calculate_pvs(portals);
   const Pvs_leaf_output leaf_out = write_leaf_pvs(portals, out.tree.leaves.size());

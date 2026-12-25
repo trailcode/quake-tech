@@ -10,12 +10,12 @@ namespace
 {
 constexpr float c_min_area = 1.0e-6f;
 
-void transform_faces_(std::vector<Convex_polygon>& faces, const glm::mat4& transform)
+void transform_faces_(std::vector<qt::Convex_polygon>& faces, const glm::mat4& transform)
 {
   const float det = transform[0][0] * (transform[1][1] * transform[2][2] - transform[2][1] * transform[1][2]) -
                     transform[1][0] * (transform[0][1] * transform[2][2] - transform[2][1] * transform[0][2]) +
                     transform[2][0] * (transform[0][1] * transform[1][2] - transform[1][1] * transform[0][2]);
-  for (Convex_polygon& face : faces)
+  for (qt::Convex_polygon& face : faces)
   {
     for (glm::vec3& v : face.vertices)
     {
@@ -31,7 +31,7 @@ void transform_faces_(std::vector<Convex_polygon>& faces, const glm::mat4& trans
 void compute_bounds_(Csg_brush& brush)
 {
   bool first = true;
-  for (const Convex_polygon& face : brush.faces)
+  for (const qt::Convex_polygon& face : brush.faces)
   {
     for (const glm::vec3& v : face.vertices)
     {
@@ -55,9 +55,9 @@ void compute_bounds_(Csg_brush& brush)
   }
 }
 
-void drop_degenerate_(std::vector<Convex_polygon>& faces, std::vector<Csg_face_attr>& attrs)
+void drop_degenerate_(std::vector<qt::Convex_polygon>& faces, std::vector<Csg_face_attr>& attrs)
 {
-  std::vector<Convex_polygon> kept_faces;
+  std::vector<qt::Convex_polygon> kept_faces;
   std::vector<Csg_face_attr>  kept_attrs;
   kept_faces.reserve(faces.size());
   kept_attrs.reserve(attrs.size());
@@ -84,7 +84,7 @@ Csg_brush csg_brush_box(const glm::vec3& min, const glm::vec3& max, const glm::m
   Csg_box box;
   box.min = min;
   box.max = max;
-  std::vector<Convex_polygon> faces = csg_box_faces(box);
+  std::vector<qt::Convex_polygon> faces = csg_box_faces(box);
   std::vector<Csg_face_attr>  attrs;
   attrs.reserve(faces.size());
   for (int32_t i = 0; i < static_cast<int32_t>(faces.size()); ++i)
@@ -98,7 +98,7 @@ Csg_brush csg_brush_box(const glm::vec3& min, const glm::vec3& max, const glm::m
   return brush;
 }
 
-Csg_brush csg_brush_from_faces(std::vector<Convex_polygon> faces, const glm::mat4& transform, int32_t brush_id)
+Csg_brush csg_brush_from_faces(std::vector<qt::Convex_polygon> faces, const glm::mat4& transform, int32_t brush_id)
 {
   std::vector<Csg_face_attr> attrs;
   attrs.reserve(faces.size());
@@ -122,17 +122,17 @@ void csg_brush_rebuild(Csg_brush& brush)
   }
   drop_degenerate_(brush.faces, brush.face_attr);
   compute_bounds_(brush);
-  brush.tree = compile_bsp_node(brush.faces);
+  brush.tree = qt::compile_bsp_node(brush.faces);
 }
 
-Bsp_tree csg_copy_tree(const Bsp_tree& tree)
+qt::Bsp_tree csg_copy_tree(const qt::Bsp_tree& tree)
 {
   return tree; // vectors copy; nodes hold indices only
 }
 
 bool csg_bounds_overlap(const glm::vec3& a_min, const glm::vec3& a_max, const glm::vec3& b_min, const glm::vec3& b_max)
 {
-  return a_min.x <= b_max.x + c_plane_epsilon && a_max.x >= b_min.x - c_plane_epsilon &&
-         a_min.y <= b_max.y + c_plane_epsilon && a_max.y >= b_min.y - c_plane_epsilon &&
-         a_min.z <= b_max.z + c_plane_epsilon && a_max.z >= b_min.z - c_plane_epsilon;
+  return a_min.x <= b_max.x + qt::c_plane_epsilon && a_max.x >= b_min.x - qt::c_plane_epsilon &&
+         a_min.y <= b_max.y + qt::c_plane_epsilon && a_max.y >= b_min.y - qt::c_plane_epsilon &&
+         a_min.z <= b_max.z + qt::c_plane_epsilon && a_max.z >= b_min.z - qt::c_plane_epsilon;
 }

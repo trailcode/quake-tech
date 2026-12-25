@@ -7,7 +7,6 @@
 #include "camera.h"
 #include "ui_nav_cursor.h"
 #include <ui/earth_nav.h> // lesson 02
-#include <bsp/pick.h>     // lesson 04
 #include <geom/mesh.h>
 #include "renderer.h"
 #include <platform/wgpu_app.h>
@@ -23,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -56,27 +56,34 @@
 namespace
 {
 
-#ifndef __EMSCRIPTEN__
-#endif
+struct Pick_ray
+{
+  glm::vec3 origin{0.0f};
+  glm::vec3 direction{0.0f, 0.0f, 1.0f};
+};
+
+Pick_ray screen_ray_(const glm::mat4& view_proj, float ndc_x, float ndc_y);
+int      pick_polygon_list_(const std::vector<Convex_polygon>& polygons, const Pick_ray& ray, float& distance_m);
+
 } // namespace
 
 int main(int argc, char** argv)
 {
-  if (!platform::viewer_startup(argc, argv, "pvs"))
+  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  GLFWwindow* const window = platform::viewer_platform().window;
+  GLFWwindow* const window = qt::platform::viewer_platform().window;
   ImGuiIO&          io       = ImGui::GetIO();
 
   Renderer    renderer;
   std::string render_error;
-  if (!renderer.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, render_error))
+  if (!renderer.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(platform::viewer_platform().surface_width), static_cast<uint32_t>(platform::viewer_platform().surface_height), render_error))
+  if (!renderer.resize_depth(static_cast<uint32_t>(qt::platform::viewer_platform().surface_width), static_cast<uint32_t>(qt::platform::viewer_platform().surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
     return 1;
@@ -90,7 +97,7 @@ int main(int argc, char** argv)
   // The surface and the depth texture must always be resized together.
   auto resize_all = [&](int width, int height)
   {
-    platform::viewer_resize_surface(width, height);
+    qt::platform::viewer_resize_surface(width, height);
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
@@ -107,9 +114,9 @@ int main(int argc, char** argv)
   double       last_cursor_x  = 0.0;
   double       last_cursor_y  = 0.0;
 
-  ui::Earth_nav_state earth;
+  qt::ui::Earth_nav_state earth;
 
-  const ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
                                                        glm::vec3& out) -> bool
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
@@ -117,15 +124,16 @@ int main(int argc, char** argv)
 
     const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
     const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
-    const Bsp_pick     pick  = pick_polygon_list(world, ray);
-    if (pick.polygon < 0)
+    const Pick_ray ray        = screen_ray_(view_proj, ndc_x, ndc_y);
+    float          distance_m = 0.0f;
+    const int      hit        = pick_polygon_list_(world, ray, distance_m);
+    if (hit < 0)
     {
       out = ray.origin + ray.direction * std::max(1.0f, glm::length(earth.orbit_pivot - ray.origin));
       return true;
     }
 
-    out = ray.origin + ray.direction * pick.distance_m;
+    out = ray.origin + ray.direction * distance_m;
     return true;
   };
 
@@ -150,11 +158,11 @@ int main(int argc, char** argv)
       continue;
     }
 
-    if (width != platform::viewer_platform().surface_width || height != platform::viewer_platform().surface_height)
+    if (width != qt::platform::viewer_platform().surface_width || height != qt::platform::viewer_platform().surface_height)
       resize_all(width, height);
 
     WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(platform::viewer_platform().surface, &surface_texture);
+    wgpuSurfaceGetCurrentTexture(qt::platform::viewer_platform().surface, &surface_texture);
     if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
     {
       std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
@@ -325,13 +333,13 @@ int main(int argc, char** argv)
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
-    ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
+    qt::ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                               earth_pick_pivot);
     if (!io.WantTextInput)
-      ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
+      qt::ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
     camera.update(io.DeltaTime, cam_input);
 
-    ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
@@ -355,7 +363,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = platform::viewer_platform().surface_config.format;
+    view_desc.format                    = qt::platform::viewer_platform().surface_config.format;
     view_desc.dimension                 = WGPUTextureViewDimension_2D;
     view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
     view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
@@ -364,7 +372,7 @@ int main(int argc, char** argv)
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -414,12 +422,12 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(platform::viewer_platform().queue, 1, &cmd_buffer);
+    wgpuQueueSubmit(qt::platform::viewer_platform().queue, 1, &cmd_buffer);
 
 #ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(platform::viewer_platform().surface);
+    wgpuSurfacePresent(qt::platform::viewer_platform().surface);
 #if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(platform::viewer_platform().device);
+    wgpuDeviceTick(qt::platform::viewer_platform().device);
 #endif
 #endif
 
@@ -435,6 +443,66 @@ int main(int argc, char** argv)
 #endif
 
   renderer.shutdown();
-  platform::viewer_shutdown();
+  qt::platform::viewer_shutdown();
   return 0;
 }
+
+namespace
+{
+
+Pick_ray screen_ray_(const glm::mat4& view_proj, float ndc_x, float ndc_y)
+{
+  const glm::mat4 inverse = glm::inverse(view_proj);
+  const glm::vec4 near_h  = inverse * glm::vec4(ndc_x, ndc_y, 0.0f, 1.0f);
+  const glm::vec4 far_h   = inverse * glm::vec4(ndc_x, ndc_y, 1.0f, 1.0f);
+  const glm::vec3 near_p  = glm::vec3(near_h) / near_h.w;
+  const glm::vec3 far_p   = glm::vec3(far_h) / far_h.w;
+
+  Pick_ray ray;
+  ray.origin    = near_p;
+  ray.direction = glm::normalize(far_p - near_p);
+  return ray;
+}
+
+bool polygon_contains_point_(const Convex_polygon& polygon, const glm::vec3& point)
+{
+  const glm::vec3 n = polygon.normal();
+  for (size_t i = 0; i < polygon.vertices.size(); ++i)
+  {
+    const glm::vec3& a = polygon.vertices[i];
+    const glm::vec3& b = polygon.vertices[(i + 1) % polygon.vertices.size()];
+    if (glm::dot(glm::cross(b - a, point - a), n) < -1.0e-4f)
+      return false;
+  }
+  return true;
+}
+
+// Nearest front-facing polygon the ray hits. Returns -1 when nothing is hit.
+int pick_polygon_list_(const std::vector<Convex_polygon>& polygons, const Pick_ray& ray, float& distance_m)
+{
+  int   best   = -1;
+  float best_t = std::numeric_limits<float>::max();
+  for (size_t i = 0; i < polygons.size(); ++i)
+  {
+    const Convex_polygon& polygon = polygons[i];
+    const glm::vec3       normal  = polygon.normal();
+    const float           facing  = glm::dot(normal, ray.direction);
+    if (facing >= -1.0e-6f)
+      continue;
+
+    const float t = (glm::dot(normal, polygon.vertices[0]) - glm::dot(normal, ray.origin)) / facing;
+    if (t < 0.0f || t >= best_t)
+      continue;
+
+    if (!polygon_contains_point_(polygon, ray.origin + t * ray.direction))
+      continue;
+
+    best_t = t;
+    best   = static_cast<int>(i);
+  }
+
+  distance_m = best_t;
+  return best;
+}
+
+} // namespace

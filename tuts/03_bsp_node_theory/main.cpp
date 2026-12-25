@@ -60,43 +60,43 @@
 
 int main(int argc, char** argv)
 {
-  if (!platform::viewer_startup(argc, argv, "pvs"))
+  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  GLFWwindow* const window = platform::viewer_platform().window;
+  GLFWwindow* const window = qt::platform::viewer_platform().window;
   ImGuiIO&          io       = ImGui::GetIO();
 
   Renderer    renderer;
   std::string render_error;
-  if (!renderer.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, render_error))
+  if (!renderer.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(platform::viewer_platform().surface_width), static_cast<uint32_t>(platform::viewer_platform().surface_height), render_error))
+  if (!renderer.resize_depth(static_cast<uint32_t>(qt::platform::viewer_platform().surface_width), static_cast<uint32_t>(qt::platform::viewer_platform().surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
+  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
   Split_settings                    split;
   Polygon_partition                 partition;
-  std::vector<Convex_polygon>       shown = build_shown_polygons(split, world, partition); // This tutorial
-  Mesh                              mesh  = build_mesh(shown); // Tutorial 02
+  std::vector<qt::Convex_polygon>       shown = build_shown_polygons(split, world, partition); // This tutorial
+  qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
 
   // The surface and the depth texture must always be resized together.
   auto resize_all = [&](int width, int height)
   {
-    platform::viewer_resize_surface(width, height);
+    qt::platform::viewer_resize_surface(width, height);
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
   };
 
-  Camera       camera;
+  qt::Camera       camera;
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
@@ -107,9 +107,9 @@ int main(int argc, char** argv)
   double       last_cursor_x  = 0.0;
   double       last_cursor_y  = 0.0;
 
-  ui::Earth_nav_state earth;
+  qt::ui::Earth_nav_state earth;
 
-  const ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
                                                        glm::vec3& out) -> bool
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
@@ -117,8 +117,8 @@ int main(int argc, char** argv)
 
     const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
     const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
-    const Bsp_pick     pick  = pick_polygon_list(shown, ray);
+    const qt::Bsp_pick_ray ray   = qt::bsp_screen_ray(view_proj, ndc_x, ndc_y);
+    const qt::Bsp_pick     pick  = qt::pick_polygon_list(shown, ray);
     if (pick.polygon < 0)
     {
       out = ray.origin + ray.direction * std::max(1.0f, glm::length(earth.orbit_pivot - ray.origin));
@@ -150,11 +150,11 @@ int main(int argc, char** argv)
       continue;
     }
 
-    if (width != platform::viewer_platform().surface_width || height != platform::viewer_platform().surface_height)
+    if (width != qt::platform::viewer_platform().surface_width || height != qt::platform::viewer_platform().surface_height)
       resize_all(width, height);
 
     WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(platform::viewer_platform().surface, &surface_texture);
+    wgpuSurfaceGetCurrentTexture(qt::platform::viewer_platform().surface, &surface_texture);
     if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
     {
       std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
@@ -188,7 +188,7 @@ int main(int argc, char** argv)
     const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
 
     // WASD and mouse look only while captured. The Doom / Quake arrow keys work any time ImGui is not typing.
-    Camera_input cam_input;
+    qt::Camera_input cam_input;
     auto         key_down = [&](int key)
     {
       return glfwGetKey(window, key) == GLFW_PRESS;
@@ -299,7 +299,7 @@ int main(int argc, char** argv)
       if (draw_opts.grid)
         ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
       ImGui::SeparatorText("Sky");
-      Sky_options& sky_opts = renderer.sky_options();
+      qt::Sky_options& sky_opts = renderer.sky_options();
       ImGui::Checkbox("Space sky", &sky_opts.enabled);
       if (sky_opts.enabled)
       {
@@ -342,7 +342,7 @@ int main(int argc, char** argv)
     if (split_changed)
     {
       shown = build_shown_polygons(split, world, partition);
-      mesh  = build_mesh(shown);
+      mesh  = qt::build_mesh(shown);
       renderer.set_mesh(mesh);
     }
     ImGui::Separator();
@@ -351,13 +351,13 @@ int main(int argc, char** argv)
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
-    ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
+    qt::ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                               earth_pick_pivot);
     if (!io.WantTextInput)
-      ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
+      qt::ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
     camera.update(io.DeltaTime, cam_input);
 
-    ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
     {
@@ -380,7 +380,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = platform::viewer_platform().surface_config.format;
+    view_desc.format                    = qt::platform::viewer_platform().surface_config.format;
     view_desc.dimension                 = WGPUTextureViewDimension_2D;
     view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
     view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
@@ -389,7 +389,7 @@ int main(int argc, char** argv)
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -439,12 +439,12 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(platform::viewer_platform().queue, 1, &cmd_buffer);
+    wgpuQueueSubmit(qt::platform::viewer_platform().queue, 1, &cmd_buffer);
 
 #ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(platform::viewer_platform().surface);
+    wgpuSurfacePresent(qt::platform::viewer_platform().surface);
 #if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(platform::viewer_platform().device);
+    wgpuDeviceTick(qt::platform::viewer_platform().device);
 #endif
 #endif
 
@@ -460,6 +460,6 @@ int main(int argc, char** argv)
 #endif
 
   renderer.shutdown();
-  platform::viewer_shutdown();
+  qt::platform::viewer_shutdown();
   return 0;
 }

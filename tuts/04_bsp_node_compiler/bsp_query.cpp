@@ -11,7 +11,7 @@ namespace
 constexpr float c_aabb_touch_m = 0.001f;
 
 bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, const glm::vec3& b);
-bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const std::vector<qt::Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs);
 void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3& eye, std::vector<uint32_t>& order);
 bool path_to_terminator_walk_(const Bsp_tree& tree, int32_t node, int32_t parent, bool is_back,
@@ -24,9 +24,9 @@ bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point)
   while (child >= 0)
   {
     const Bsp_node& node  = tree.nodes[static_cast<size_t>(child)];
-    const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
+    const qt::Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
     // On the plane counts as front, so a point on a wall is in the empty side and never "inside" it.
-    child = (classify_point(plane, point) == Side::Back) ? node.back : node.front;
+    child = (qt::classify_point(plane, point) == qt::Side::Back) ? node.back : node.front;
   }
   return child == c_child_solid;
 }
@@ -54,8 +54,8 @@ int32_t bsp_find_path(const Bsp_tree& tree, const glm::vec3& point, std::vector<
   while (child >= 0)
   {
     const Bsp_node& node  = tree.nodes[static_cast<size_t>(child)];
-    const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
-    const bool      back  = (classify_point(plane, point) == Side::Back);
+    const qt::Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
+    const bool      back  = (qt::classify_point(plane, point) == qt::Side::Back);
     path.push_back({child, back});
     child = back ? node.back : node.front;
   }
@@ -125,15 +125,15 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
   for (size_t n = 0; n < tree.nodes.size(); ++n)
   {
     const Bsp_node& node  = tree.nodes[n];
-    const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
-    if (plane.signed_distance(eye) <= c_plane_epsilon)
+    const qt::Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
+    if (plane.signed_distance(eye) <= qt::c_plane_epsilon)
       continue; // the eye is behind (or on) the plane: this node's polygons face away
 
     for (uint32_t k = 0; k < node.polygon_count && !visible[n]; ++k)
     {
       // Count, per frustum plane, the vertices outside it. A polygon is culled when all of them are outside one plane.
       uint32_t outside[6] = {0, 0, 0, 0, 0, 0};
-      const Convex_polygon& poly = tree.polygons[node.first_polygon + k];
+      const qt::Convex_polygon& poly = tree.polygons[node.first_polygon + k];
       for (const glm::vec3& v : poly.vertices)
       {
         const glm::vec4 c = view_proj * glm::vec4(v, 1.0f);
@@ -190,7 +190,7 @@ bool path_to_terminator_walk_(const Bsp_tree& tree, int32_t node, int32_t parent
 }
 
 // Project `poly` and the box onto `axis`. A gap, or an overlap no deeper than 1 mm, separates them.
-bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
+bool axis_separates_(const qt::Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
 {
   const float len2 = glm::dot(axis, axis);
   if (len2 < 1.0e-12f)
@@ -213,7 +213,7 @@ bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const gl
   return p1 <= (c - radius) + gap || (c + radius) <= p0 + gap;
 }
 
-bool polygon_overlaps_aabb_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs)
+bool polygon_overlaps_aabb_(const qt::Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs)
 {
   if (poly.vertices.size() < 3)
     return false;
@@ -250,13 +250,13 @@ bool polygon_overlaps_aabb_(const Convex_polygon& poly, const glm::vec3& mins, c
   return true;
 }
 
-bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const std::vector<qt::Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs)
 {
   if (center_solid)
     return true;
 
-  for (const Convex_polygon& poly : polygons)
+  for (const qt::Convex_polygon& poly : polygons)
   {
     if (polygon_overlaps_aabb_(poly, mins, maxs))
       return true;
@@ -273,15 +273,15 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
     return false;
 
   const Bsp_node& node  = tree.nodes[static_cast<size_t>(child)];
-  const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
+  const qt::Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
   const float     da    = plane.signed_distance(a);
   const float     db    = plane.signed_distance(b);
 
   // Both ends on the front side (or touching the plane): the whole segment lives in front.
-  if (da >= -c_plane_epsilon && db >= -c_plane_epsilon)
+  if (da >= -qt::c_plane_epsilon && db >= -qt::c_plane_epsilon)
     return segment_blocked_(tree, node.front, a, b);
 
-  if (da <= c_plane_epsilon && db <= c_plane_epsilon)
+  if (da <= qt::c_plane_epsilon && db <= qt::c_plane_epsilon)
     return segment_blocked_(tree, node.back, a, b);
 
   // The segment really crosses the plane: cut it there.
@@ -290,7 +290,7 @@ bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, c
 
   for (uint32_t k = 0; k < node.polygon_count; ++k)
   {
-    if (polygon_contains_point(tree.polygons[node.first_polygon + k], mid))
+    if (qt::polygon_contains_point(tree.polygons[node.first_polygon + k], mid))
       return true;
   }
 
@@ -306,7 +306,7 @@ void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3
     return;
 
   const Bsp_node& node      = tree.nodes[static_cast<size_t>(child)];
-  const Plane&    plane     = tree.planes[static_cast<size_t>(node.plane)];
+  const qt::Plane&    plane     = tree.planes[static_cast<size_t>(node.plane)];
   const bool      eye_front = plane.signed_distance(eye) >= 0.0f;
   const int32_t   near_side = eye_front ? node.front : node.back;
   const int32_t   far_side  = eye_front ? node.back : node.front;

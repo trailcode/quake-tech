@@ -40,14 +40,14 @@ class Renderer
   WGPUTextureView depth_view() const { return m_depth_view; }
 
   // Upload vertex and index buffers, replacing any previous mesh. An empty mesh draws nothing.
-  void     set_mesh(const Mesh& mesh);
+  void     set_mesh(const qt::Mesh& mesh);
   uint32_t triangle_index_count() const { return m_triangle_index_count; }
   uint32_t edge_index_count() const { return m_edge_index_count; }
 
   void set_clear_color(const glm::vec4& color) { m_clear_color = color; }
 
   // Space sky backdrop. Call first in a pass, before draw(). bank 0 is the main pass, 1 the aux pass.
-  Sky_options& sky_options() { return m_sky.options; }
+  qt::Sky_options& sky_options() { return m_sky.options; }
   void         draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
   glm::vec4    get_clear_color() const { return m_clear_color; }
 
@@ -57,7 +57,7 @@ class Renderer
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options);
 
  private:
-  Sky_renderer m_sky;
+  qt::Sky_renderer m_sky;
 
   WGPUDevice        m_device{nullptr};
   WGPUQueue         m_queue{nullptr};

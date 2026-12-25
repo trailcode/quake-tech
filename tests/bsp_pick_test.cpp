@@ -15,7 +15,7 @@
 
 namespace
 {
-glm::vec3 centroid_(const Convex_polygon& polygon)
+glm::vec3 centroid_(const qt::Convex_polygon& polygon)
 {
   glm::vec3 sum(0.0f);
   for (const glm::vec3& v : polygon.vertices)
@@ -36,7 +36,7 @@ TEST(BspPick, ScreenCenterRayRunsAlongTheCameraForward)
 {
   const glm::vec3    eye(1.0f, 2.0f, 1.5f);
   const glm::vec3    forward = glm::normalize(glm::vec3(1.0f, 0.5f, -0.1f));
-  const Bsp_pick_ray ray     = bsp_screen_ray(view_proj_(eye, forward), 0.0f, 0.0f);
+  const qt::Bsp_pick_ray ray     = qt::bsp_screen_ray(view_proj_(eye, forward), 0.0f, 0.0f);
 
   EXPECT_NEAR(glm::length(ray.direction), 1.0f, 1e-4f);
   EXPECT_NEAR(glm::dot(ray.direction, forward), 1.0f, 1e-4f);
@@ -50,9 +50,9 @@ TEST(BspPick, ScreenEdgesTurnTheRayTheWayTheyShould)
   const glm::vec3 forward(1.0f, 0.0f, 0.0f); // yaw 0 looks along +X; +Y is to the left, +Z is up
   const glm::mat4 vp = view_proj_(eye, forward);
 
-  const Bsp_pick_ray left  = bsp_screen_ray(vp, -1.0f, 0.0f);
-  const Bsp_pick_ray right = bsp_screen_ray(vp, 1.0f, 0.0f);
-  const Bsp_pick_ray up    = bsp_screen_ray(vp, 0.0f, 1.0f);
+  const qt::Bsp_pick_ray left  = qt::bsp_screen_ray(vp, -1.0f, 0.0f);
+  const qt::Bsp_pick_ray right = qt::bsp_screen_ray(vp, 1.0f, 0.0f);
+  const qt::Bsp_pick_ray up    = qt::bsp_screen_ray(vp, 0.0f, 1.0f);
   EXPECT_GT(left.direction.y, 0.0f);
   EXPECT_LT(right.direction.y, 0.0f);
   EXPECT_GT(up.direction.z, 0.0f);
@@ -60,19 +60,19 @@ TEST(BspPick, ScreenEdgesTurnTheRayTheWayTheyShould)
 
 TEST(BspPick, EveryFaceIsPickedFromInFrontOfIt)
 {
-  const Bsp_tree tree   = compile_bsp_node(build_test_world());
-  const auto     owners = bsp_polygon_owners(tree);
+  const qt::Bsp_tree tree   = qt::compile_bsp_node(qt::build_test_world());
+  const auto     owners = qt::bsp_polygon_owners(tree);
   ASSERT_EQ(owners.size(), tree.polygons.size());
 
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_polygon& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
-    Bsp_pick_ray          ray;
+    qt::Bsp_pick_ray          ray;
     ray.origin    = centroid_(polygon) + normal * 0.25f; // just in front of the face, in empty space
     ray.direction = -normal;
 
-    const Bsp_pick pick = bsp_pick_polygon(tree, ray);
+    const qt::Bsp_pick pick = qt::bsp_pick_polygon(tree, ray);
     EXPECT_EQ(pick.polygon, static_cast<int32_t>(i)) << "polygon " << i;
     EXPECT_EQ(pick.node, owners[i]) << "polygon " << i;
     EXPECT_NEAR(pick.distance_m, 0.25f, 1e-3f) << "polygon " << i;
@@ -81,36 +81,36 @@ TEST(BspPick, EveryFaceIsPickedFromInFrontOfIt)
 
 TEST(BspPick, AFaceSeenFromBehindIsNotPicked)
 {
-  const Bsp_tree tree = compile_bsp_node(build_test_world());
+  const qt::Bsp_tree tree = qt::compile_bsp_node(qt::build_test_world());
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_polygon& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
-    Bsp_pick_ray          ray;
+    qt::Bsp_pick_ray          ray;
     ray.origin    = centroid_(polygon) - normal * 0.25f; // behind the face, in solid space
     ray.direction = normal;                              // running away from it, through its back
 
-    const Bsp_pick pick = bsp_pick_polygon(tree, ray);
+    const qt::Bsp_pick pick = qt::bsp_pick_polygon(tree, ray);
     EXPECT_NE(pick.polygon, static_cast<int32_t>(i)) << "polygon " << i << " was picked through its back";
   }
 }
 
 TEST(BspPick, ARayThatLeavesTheWorldHitsNothing)
 {
-  const Bsp_tree tree = compile_bsp_node(build_test_world());
-  Bsp_pick_ray   ray;
+  const qt::Bsp_tree tree = qt::compile_bsp_node(qt::build_test_world());
+  qt::Bsp_pick_ray   ray;
   ray.origin    = glm::vec3(1000.0f, 0.0f, 0.0f);
   ray.direction = glm::vec3(1.0f, 0.0f, 0.0f);
 
-  const Bsp_pick pick = bsp_pick_polygon(tree, ray);
+  const qt::Bsp_pick pick = qt::bsp_pick_polygon(tree, ray);
   EXPECT_EQ(pick.polygon, -1);
   EXPECT_EQ(pick.node, -1);
 }
 
 TEST(BspPick, HitsFaceTheRayAndTheOwnerMatchesTheOwnerTable)
 {
-  const Bsp_tree tree   = compile_bsp_node(build_test_world());
-  const auto     owners = bsp_polygon_owners(tree);
+  const qt::Bsp_tree tree   = qt::compile_bsp_node(qt::build_test_world());
+  const auto     owners = qt::bsp_polygon_owners(tree);
 
   // Rays from just inside the first polygon's room, fanned over a Fibonacci sphere.
   const glm::vec3 origin = centroid_(tree.polygons[0]) + tree.polygons[0].normal() * 0.5f;
@@ -121,11 +121,11 @@ TEST(BspPick, HitsFaceTheRayAndTheOwnerMatchesTheOwnerTable)
     const float z     = 1.0f - 2.0f * (static_cast<float>(k) + 0.5f) / static_cast<float>(count);
     const float r     = std::sqrt(1.0f - z * z);
     const float angle = 2.399963f * static_cast<float>(k);
-    Bsp_pick_ray ray;
+    qt::Bsp_pick_ray ray;
     ray.origin    = origin;
     ray.direction = glm::vec3(r * std::cos(angle), r * std::sin(angle), z);
 
-    const Bsp_pick pick = bsp_pick_polygon(tree, ray);
+    const qt::Bsp_pick pick = qt::bsp_pick_polygon(tree, ray);
     if (pick.polygon >= 0)
     {
       ++hits;

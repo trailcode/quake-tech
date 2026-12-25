@@ -10,6 +10,10 @@
 
 // Interleaved vertex as uploaded to the GPU. 36 bytes: attribute 0 at offset 0,
 // attribute 1 at offset 12, attribute 2 at offset 24.
+
+namespace qt
+{
+
 struct Vertex
 {
   glm::vec3 position{0.0f};
@@ -40,3 +44,5 @@ std::vector<uint32_t> triangulate_fan(size_t vertex_count);
 // Build one mesh from polygons. Vertices are not shared between polygons (each polygon
 // keeps its own normal and color), so the vertex buffer is the concatenation of all polygons.
 Mesh build_mesh(const std::vector<Convex_polygon>& polygons);
+
+} // namespace qt

@@ -8,6 +8,9 @@
 #include <unordered_map>
 #include <utility>
 
+namespace qt
+{
+
 namespace
 {
 // A BSP over n polygons cannot be deeper than n nodes (each node consumes at least one polygon), so this
@@ -285,3 +288,5 @@ int32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, ui
   return index;
 }
 } // namespace
+
+} // namespace qt

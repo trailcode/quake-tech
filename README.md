@@ -90,7 +90,7 @@ Details: `third_party/imgui/PATCHES.md`.
 
 ## Native build (Windows / MSVC)
 
-Requires CMake, **Visual Studio 2026** (generator `Visual Studio 18 2026`, toolset v145; install under `...\Microsoft Visual Studio\18\...`), a C++20 compiler, and `nuget` on PATH for GLFW (`choco install nuget.commandline`). Open the `.sln` in VS 2026 (not VS 2022) or build with `cmake --build`; VS 2022 MSBuild fails on v145 with MSB8020. See [windows-build.md](agents/conventions/windows-build.md).
+Requires CMake, **Visual Studio 2026** (generator `Visual Studio 18 2026`, toolset v145; install under `...\Microsoft Visual Studio\18\...`), a C++20 compiler, and `nuget` on PATH for GLFW (`choco install nuget.commandline`). Open `build/quake-tech.sln` in VS 2026 (not VS 2022) or build with `cmake --build`; VS 2022 MSBuild fails on v145 with MSB8020. See [windows-build.md](agents/conventions/windows-build.md).
 
 There is one `CMakeLists.txt`, the application projects `quake-tech` / `quake-tech_cpu` / `quake-tech_tests`, and one Visual Studio project per tutorial (plus a `_cpu` object library for the lesson's CPU sources, and a `_tests` project for tutorials that have unit tests). The viewer and the tests both link `_cpu`, so those sources compile once. Building the solution builds them all.
 

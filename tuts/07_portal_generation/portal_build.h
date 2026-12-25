@@ -19,19 +19,19 @@
 // (08), then one-way neighbor and visibility bits (09).
 struct Portal
 {
-  Convex_polygon polygon;
-  Plane          plane;
+  qt::Convex_polygon polygon;
+  qt::Plane          plane;
   int32_t        node{-1}; // leaf-tree node whose plane this started on; -1 until assigned
 };
 
 // A square on `plane` centered on the box's center projected onto the plane. Half-size is twice the box diagonal, so
 // the square covers the box with room to spare (lesson 08 clips it down). Winding is counterclockwise seen from the
 // front of the plane. The helper axis used to build the square is never parallel to the normal.
-Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max);
+qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max);
 
 // One oversized portal per leaf-tree node, on that node's plane. `box_min` / `box_max` are the world bounds the
 // quads must cover. The result is held as a list that lesson 08 can filter and rewrite in place.
-std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max);
+std::vector<Portal> build_initial_portals(const qt::Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max);
 
 // Nearest portal the ray hits from either side (portals are double-sided debug quads). Returns -1 when nothing is hit.
 // `distance_m`, when non-null, receives the hit distance from the ray origin.

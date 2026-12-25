@@ -31,17 +31,17 @@ enum class Frustum_plane : uint8_t
 };
 
 // Six inward-facing planes, unit normals, in Frustum_plane order. Inside is the front of each plane.
-std::array<Plane, c_frustum_plane_count> frustum_planes(const glm::mat4& view_proj);
+std::array<qt::Plane, c_frustum_plane_count> frustum_planes(const glm::mat4& view_proj);
 
 // True when every corner of [box_min, box_max] is strictly behind `plane` (the positive vertex is behind).
-bool aabb_behind_plane(const glm::vec3& box_min, const glm::vec3& box_max, const Plane& plane);
+bool aabb_behind_plane(const glm::vec3& box_min, const glm::vec3& box_max, const qt::Plane& plane);
 
 // True when the box is not fully behind any of the six planes. Degenerate (non-positive size) boxes use the
 // single point box_min.
 bool aabb_in_frustum(const glm::vec3& box_min, const glm::vec3& box_max,
-                     const std::array<Plane, c_frustum_plane_count>& planes);
+                     const std::array<qt::Plane, c_frustum_plane_count>& planes);
 
 // True when the convex polygon meets the view cone: clip against left/right/bottom/top/far and keep the
 // front piece. The near plane is skipped: a portal between the eye and near can still open onto geometry
 // past near. Empty or fewer than three vertices: false. A polygon that only touches a plane stays.
-bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c_frustum_plane_count>& planes);
+bool polygon_in_frustum(const qt::Convex_polygon& polygon, const std::array<qt::Plane, c_frustum_plane_count>& planes);

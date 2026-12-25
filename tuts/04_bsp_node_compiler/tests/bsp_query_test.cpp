@@ -16,8 +16,8 @@ namespace
 // Thick-wall world: room A [0,6]x[0,6]x[0,3], wall slab x [6, 6.25], room B [6.25, 12.25]x[0,6]x[0,3],
 // doorway tunnel through the slab, plus two solid pillars in room B.
 constexpr float c_wall_x0  = 6.0f;
-constexpr float c_wall_x1  = 6.0f + c_wall_thickness_m;
-constexpr float c_box_x1   = 12.0f + c_wall_thickness_m;
+constexpr float c_wall_x1  = 6.0f + qt::c_wall_thickness_m;
+constexpr float c_box_x1   = 12.0f + qt::c_wall_thickness_m;
 constexpr float c_door_y0  = 2.5f;
 constexpr float c_door_y1  = 3.5f;
 constexpr float c_door_z1  = 2.2f;
@@ -27,11 +27,11 @@ Bsp_tree compile_world_(float weight)
 {
   Bsp_options options;
   options.balance_weight = weight;
-  return compile_bsp_node(build_test_world(), options);
+  return compile_bsp_node(qt::build_test_world(), options);
 }
 
 // Point in local pillar coordinates (origin at center, axes yawed).
-glm::vec3 pillar_local_(const glm::vec3& p, const Test_pillar& pillar)
+glm::vec3 pillar_local_(const glm::vec3& p, const qt::Test_pillar& pillar)
 {
   const float     c = std::cos(-pillar.yaw_rad);
   const float     s = std::sin(-pillar.yaw_rad);
@@ -41,7 +41,7 @@ glm::vec3 pillar_local_(const glm::vec3& p, const Test_pillar& pillar)
 
 bool inside_pillar_(const glm::vec3& p, float inset = 1e-4f)
 {
-  for (const Test_pillar& pillar : c_test_pillars)
+  for (const qt::Test_pillar& pillar : qt::c_test_pillars)
   {
     const glm::vec3 l = pillar_local_(p, pillar);
     const glm::vec3 h = pillar.half_extents;
@@ -67,7 +67,7 @@ bool oracle_empty_(const glm::vec3& p)
   return false;
 }
 
-float margin_to_obb_(const glm::vec3& p, const Test_pillar& pillar)
+float margin_to_obb_(const glm::vec3& p, const qt::Test_pillar& pillar)
 {
   const glm::vec3 l = pillar_local_(p, pillar);
   const glm::vec3 h = pillar.half_extents;
@@ -91,12 +91,12 @@ float margin_to_faces_(const glm::vec3& p)
                 std::fabs(p.x - c_box_x1)});
   m = std::min({m, std::fabs(p.y - 0.0f), std::fabs(p.y - 6.0f), std::fabs(p.y - c_door_y0), std::fabs(p.y - c_door_y1)});
   m = std::min({m, std::fabs(p.z - 0.0f), std::fabs(p.z - 3.0f), std::fabs(p.z - c_door_z1)});
-  for (const Test_pillar& pillar : c_test_pillars)
+  for (const qt::Test_pillar& pillar : qt::c_test_pillars)
     m = std::min(m, margin_to_obb_(p, pillar));
   return m;
 }
 
-bool segment_hits_pillar_(const glm::vec3& a, const glm::vec3& b, const Test_pillar& pillar, float slack)
+bool segment_hits_pillar_(const glm::vec3& a, const glm::vec3& b, const qt::Test_pillar& pillar, float slack)
 {
   for (int i = 0; i <= 24; ++i)
   {
@@ -144,7 +144,7 @@ bool oracle_clear_(const glm::vec3& a, const glm::vec3& b, bool& decided)
   if (!shared_wall_passage_clear_(a, b, decided))
     return false;
 
-  for (const Test_pillar& pillar : c_test_pillars)
+  for (const qt::Test_pillar& pillar : qt::c_test_pillars)
   {
     const bool loose = segment_hits_pillar_(a, b, pillar, 0.01f);
     const bool tight = segment_hits_pillar_(a, b, pillar, -0.01f);
@@ -167,7 +167,7 @@ TEST(BspQuery, EmptyTreeIsAllEmptySpace)
 
 TEST(BspQuery, SinglePolygonSeparatesFrontFromBack)
 {
-  Convex_polygon floor;
+  qt::Convex_polygon floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}}; // normal +Z
   const Bsp_tree tree = compile_bsp_node({floor});
 
@@ -226,7 +226,7 @@ TEST(BspQuery, LineOfSightThroughTheDoorwayIsClearAndThroughTheWallIsBlocked)
   EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(3, 3, 5.0f))) << "up through the ceiling";
   EXPECT_FALSE(line_of_sight_clear(tree, glm::vec3(3, 3, 1.5f), glm::vec3(-3, 3, 1.5f))) << "out through the west wall";
   {
-    const Test_pillar& p0 = c_test_pillars[0];
+    const qt::Test_pillar& p0 = qt::c_test_pillars[0];
     const glm::vec3    ex(std::cos(p0.yaw_rad), std::sin(p0.yaw_rad), 0.0f);
     EXPECT_FALSE(line_of_sight_clear(tree, p0.center - 1.2f * ex, p0.center + 1.2f * ex)) << "through a solid pillar";
   }
@@ -284,9 +284,9 @@ TEST(BspQuery, BackToFrontListsEveryPolygonExactlyOnce)
 
 TEST(BspQuery, BackToFrontReversesWhenTheEyeCrossesTheOnlyPlane)
 {
-  Convex_polygon floor;
+  qt::Convex_polygon floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}};
-  Convex_polygon second = floor;
+  qt::Convex_polygon second = floor;
   for (glm::vec3& v : second.vertices)
     v.z = 1.0f; // parallel, same facing: lands in the front subtree of the first
   const Bsp_tree tree = compile_bsp_node({floor, second});
@@ -305,7 +305,7 @@ TEST(BspQuery, BackToFrontReversesWhenTheEyeCrossesTheOnlyPlane)
 namespace
 {
 // Where a ray from `origin` along `dir` meets a polygon, or a negative value for a miss.
-float ray_hit_(const Convex_polygon& polygon, const glm::vec3& origin, const glm::vec3& dir)
+float ray_hit_(const qt::Convex_polygon& polygon, const glm::vec3& origin, const glm::vec3& dir)
 {
   const glm::vec3 n     = polygon.normal();
   const float     denom = glm::dot(n, dir);
@@ -316,7 +316,7 @@ float ray_hit_(const Convex_polygon& polygon, const glm::vec3& origin, const glm
   if (t < 1e-4f)
     return -1.0f;
 
-  return polygon_contains_point(polygon, origin + t * dir, 1e-5f) ? t : -1.0f;
+  return qt::polygon_contains_point(polygon, origin + t * dir, 1e-5f) ? t : -1.0f;
 }
 } // namespace
 

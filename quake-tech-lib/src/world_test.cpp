@@ -3,6 +3,9 @@
 #include <cassert>
 #include <cmath>
 
+namespace qt
+{
+
 namespace
 {
 // Quad from origin p0 along edges a then b: corners p0, p0+a, p0+a+b, p0+b.
@@ -286,3 +289,5 @@ std::vector<Convex_polygon> build_four_room_hub_world()
   assert(polys.size() == 62 && "Four-room hub world must have 62 polygons");
   return polys;
 }
+
+} // namespace qt

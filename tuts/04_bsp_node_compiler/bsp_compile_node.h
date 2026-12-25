@@ -49,8 +49,8 @@ struct Bsp_stats
 struct Bsp_tree
 {
   std::vector<Bsp_node>       nodes;
-  std::vector<Plane>          planes;
-  std::vector<Convex_polygon> polygons; // after splitting; grouped per node
+  std::vector<qt::Plane>          planes;
+  std::vector<qt::Convex_polygon> polygons; // after splitting; grouped per node
   int32_t                     root{c_child_empty}; // no geometry at all: everything is empty
   Bsp_stats                   stats;
 };
@@ -68,7 +68,7 @@ float score_splitter(size_t splits, size_t front, size_t back, float balance_wei
 
 // Compile a polygon list. Every polygon must be convex, planar, and have a non-zero area. The input is
 // not modified. Recursion depth equals tree depth; a debug assert catches runaway splitting (WASM stacks are small).
-Bsp_tree compile_bsp_node(const std::vector<Convex_polygon>& polygons, const Bsp_options& options = {});
+Bsp_tree compile_bsp_node(const std::vector<qt::Convex_polygon>& polygons, const Bsp_options& options = {});
 
 // Structural checks used by the tests and available in debug builds: indices in range, every node reachable
 // exactly once, polygon ranges cover the polygon array once, every node polygon lies on its plane and faces

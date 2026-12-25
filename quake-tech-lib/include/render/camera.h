@@ -6,6 +6,10 @@
 #include <glm/glm.hpp>
 
 // One frame of input, already translated from GLFW by the app.
+
+namespace qt
+{
+
 struct Camera_input
 {
   float move_forward = 0.0f; // +1 forward (W), -1 back (S)
@@ -62,3 +66,5 @@ class Camera
 
   static constexpr float c_orbit_min_distance_m = 0.25f;
 };
+
+} // namespace qt

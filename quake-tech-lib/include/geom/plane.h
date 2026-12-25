@@ -20,6 +20,9 @@
 #include <cstddef>
 #include <vector>
 
+namespace qt
+{
+
 constexpr float c_plane_epsilon = 1e-4f;
 
 struct Plane
@@ -83,3 +86,5 @@ struct Polygon_partition
 
 Polygon_partition partition_polygons(const Plane& plane, const std::vector<Convex_polygon>& polygons,
                                      float epsilon = c_plane_epsilon);
+
+} // namespace qt

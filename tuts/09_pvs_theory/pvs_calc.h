@@ -26,7 +26,7 @@ enum class Portal_vis_status : uint8_t
 struct Portal_vis
 {
   std::vector<glm::vec3> points; // master vertices; never mutated while calculating
-  Plane                  plane;
+  qt::Plane                  plane;
   int32_t                owner_leaf{-1};
   int32_t                neighbor_leaf{-1};
   int32_t                source_portal{-1}; // index into Portal_set::portals this side came from; -1 if unknown
@@ -43,11 +43,11 @@ struct Pvs_portals
 };
 
 // Duplicate each two-sided portal into two one-way records (owner, neighbor, normal into neighbor).
-Pvs_portals make_one_way_portals(const Portal_set& set);
+Pvs_portals make_one_way_portals(const qt::Portal_set& set);
 
 // Clip planes of the anti-penumbra of (source, target): source edge x target vertex, kept only when the plane
 // cleanly separates the two portals.
-std::vector<Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vis& target);
+std::vector<qt::Plane> build_anti_penumbra(const Portal_vis& source, const Portal_vis& target);
 
 // Fill each portal's `possible` bits. Only rejects; never clears a leaf that could be visible.
 void initial_portal_vis(Pvs_portals& portals);
@@ -59,4 +59,4 @@ void flood_portal_vis_skeleton(Pvs_portals& portals);
 void calculate_pvs(Pvs_portals& portals);
 
 // Union each leaf's portals' actual bits (and the leaf itself) into a Pvs_set for the renderer.
-Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count);
+qt::Pvs_set pvs_from_portal_vis(const Pvs_portals& portals, size_t leaf_count);

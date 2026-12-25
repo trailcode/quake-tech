@@ -15,6 +15,10 @@
 
 // A square on `plane` centered on the box's center projected onto the plane. Half-size is twice the box diagonal, so
 // the square covers the box with room to spare. Winding is counterclockwise seen from the front of the plane.
+
+namespace qt
+{
+
 Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max);
 
 // One oversized portal per leaf-tree node, on that node's plane.
@@ -32,3 +36,5 @@ Portal_set build_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, co
 // the hit distance from the ray origin.
 int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin, const glm::vec3& direction,
                     float* distance_m = nullptr);
+
+} // namespace qt

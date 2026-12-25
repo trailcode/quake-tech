@@ -4,6 +4,9 @@
 #include <cmath>
 #include <utility>
 
+namespace qt
+{
+
 namespace
 {
 Side side_of_(float signed_distance, float epsilon);
@@ -179,3 +182,5 @@ Side side_of_(float signed_distance, float epsilon)
   return signed_distance > 0.0f ? Side::Front : Side::Back;
 }
 } // namespace
+
+} // namespace qt

@@ -87,21 +87,21 @@ constexpr float c_face_lift_m           = 0.01f;
 
 int main(int argc, char** argv)
 {
-  if (!platform::viewer_startup(argc, argv, "pvs"))
+  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
     return 1;
 
-  GLFWwindow* const window = platform::viewer_platform().window;
+  GLFWwindow* const window = qt::platform::viewer_platform().window;
   ImGuiIO&          io       = ImGui::GetIO();
 
   Renderer    renderer;
   std::string render_error;
-  if (!renderer.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, render_error))
+  if (!renderer.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, render_error))
   {
     std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
     return 1;
   }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(platform::viewer_platform().surface_width), static_cast<uint32_t>(platform::viewer_platform().surface_height), render_error))
+  if (!renderer.resize_depth(static_cast<uint32_t>(qt::platform::viewer_platform().surface_width), static_cast<uint32_t>(qt::platform::viewer_platform().surface_height), render_error))
   {
     std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
     return 1;
@@ -109,17 +109,17 @@ int main(int argc, char** argv)
 
   View_aux    aux_view;
   std::string aux_error;
-  if (!aux_view.init(platform::viewer_platform().device, platform::viewer_platform().surface_config.format, aux_error))
+  if (!aux_view.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, aux_error))
   {
     std::fprintf(stderr, "Aux view init failed: %s\n", aux_error.c_str());
     return 1;
   }
 
-  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
+  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
   Bsp_options                       bsp_options;
   Bsp_tree                          tree  = compile_bsp_node(world, bsp_options); // This tutorial
-  std::vector<Convex_polygon>       shown = world;
-  Mesh                              mesh  = build_mesh(shown); // Tutorial 02
+  std::vector<qt::Convex_polygon>       shown = world;
+  qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
   glm::vec3 world_min;
   glm::vec3 world_max;
@@ -135,7 +135,7 @@ int main(int argc, char** argv)
   int32_t               shown_face_steps      = 0;  // that outline's width, in 2 mm steps
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
-  Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
+  qt::Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
   Bsp_layout            layout                = compute_bsp_layout(tree); // This tutorial
   Bsp_tree_view_state   tree_view;
   glm::vec3             los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
@@ -143,13 +143,13 @@ int main(int argc, char** argv)
   // The surface and the depth texture must always be resized together.
   auto resize_all = [&](int width, int height)
   {
-    platform::viewer_resize_surface(width, height);
+    qt::platform::viewer_resize_surface(width, height);
     std::string err;
     if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
       std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
   };
 
-  Camera camera;
+  qt::Camera camera;
   aux_view.reset_camera(world_min, world_max);
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
@@ -162,10 +162,10 @@ int main(int argc, char** argv)
   double       last_cursor_x  = 0.0;
   double       last_cursor_y  = 0.0;
   // Free-mouse Google Earth style: orbit/pan around a depth-picked pivot; double-click enters FPV.
-  ui::Earth_nav_state earth;
+  qt::ui::Earth_nav_state earth;
 
 
-  const ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
@@ -186,11 +186,11 @@ int main(int argc, char** argv)
   };
 
 #ifndef __EMSCRIPTEN__
-  const std::filesystem::path exe_dir = platform::viewer_exe_directory(argc, argv);
+  const std::filesystem::path exe_dir = qt::platform::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
   {
-    view::Viewer_prefs prefs;
-    if (!viewer_prefs_path.empty() && view::load_viewer_prefs(viewer_prefs_path, prefs))
+    qt::view::Viewer_prefs prefs;
+    if (!viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs))
     {
       collide                        = prefs.collide;
       use_bsp_order                  = prefs.use_bsp_order;
@@ -250,11 +250,11 @@ int main(int argc, char** argv)
       continue;
     }
 
-    if (width != platform::viewer_platform().surface_width || height != platform::viewer_platform().surface_height)
+    if (width != qt::platform::viewer_platform().surface_width || height != qt::platform::viewer_platform().surface_height)
       resize_all(width, height);
 
     WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(platform::viewer_platform().surface, &surface_texture);
+    wgpuSurfaceGetCurrentTexture(qt::platform::viewer_platform().surface, &surface_texture);
     if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
     {
       std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
@@ -288,7 +288,7 @@ int main(int argc, char** argv)
     const float     aspect_input    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
 
-    Camera_input cam_input;
+    qt::Camera_input cam_input;
     auto         key_down = [&](int key)
     {
       return glfwGetKey(window, key) == GLFW_PRESS;
@@ -411,7 +411,7 @@ int main(int argc, char** argv)
       if (draw_opts.grid)
         ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
       ImGui::SeparatorText("Sky");
-      Sky_options& sky_opts = renderer.sky_options();
+      qt::Sky_options& sky_opts = renderer.sky_options();
       ImGui::Checkbox("Space sky", &sky_opts.enabled);
       if (sky_opts.enabled)
       {
@@ -562,7 +562,7 @@ int main(int argc, char** argv)
                                world_max, c_plane_color, c_face_lift_m),
             false);
       else
-        renderer.set_overlay(Overlay_slot::Plane, Mesh{});
+        renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
     }
 
     // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
@@ -578,27 +578,27 @@ int main(int argc, char** argv)
       shown_face_steps      = face_steps;
       shown_solid_cell_term = cell_term;
       shown_player_aabb     = camera.position;
-      Mesh faces;
-      Mesh outlines;
+      qt::Mesh faces;
+      qt::Mesh outlines;
       if (tree_faces)
       {
         const Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
         const float     width = static_cast<float>(face_steps) / 500.0f;
-        std::vector<Convex_polygon> node_faces;
+        std::vector<qt::Convex_polygon> node_faces;
         node_faces.reserve(node.polygon_count);
         for (uint32_t k = 0; k < node.polygon_count; ++k)
         {
-          const Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
           node_faces.push_back(face);
-          view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+          qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         }
         if (node.polygon_count <= 1)
         {
           if (node.polygon_count == 1)
-            view::append_mesh(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
+            qt::view::append_mesh(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
         }
         else
-          view::append_mesh(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
+          qt::view::append_mesh(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
       }
 
       if (annotate_cell)
@@ -606,13 +606,13 @@ int main(int argc, char** argv)
         const Bsp_layout_terminator& term = layout.terminators[static_cast<size_t>(cell_term)];
         std::vector<Bsp_path_step>   path;
         if (bsp_path_to_terminator(tree, term.parent, term.is_back, path))
-          view::append_mesh(faces, solid_cell_overlay_mesh(tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
+          qt::view::append_mesh(faces, solid_cell_overlay_mesh(tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
-        const Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
-        view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
-        view::append_mesh(outlines,
+        const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
+        qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
+        qt::view::append_mesh(outlines,
                      face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
       }
       // AABB fill is Aux only: overlay cull is off, so from inside the box the front face covers the main view.
@@ -628,10 +628,10 @@ int main(int argc, char** argv)
     const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
     if (mesh_dirty || want_order != shown_order || want_highlight != shown_highlight)
     {
-      shown = want_order.empty() ? world : view::polygons_in_bsp_order(tree, want_order);
+      shown = want_order.empty() ? world : qt::view::polygons_in_bsp_order(tree, want_order);
       if (want_highlight >= 0)
-        view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
-      mesh = build_mesh(shown);
+        qt::view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
+      mesh = qt::build_mesh(shown);
       renderer.set_mesh(mesh);
       shown_order     = std::move(want_order);
       shown_highlight = want_highlight;
@@ -662,17 +662,17 @@ int main(int argc, char** argv)
                         return true;
                       });
 
-    ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
+    qt::ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                               earth_pick_pivot);
     if (!io.WantTextInput)
-      ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
+      qt::ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
     const glm::vec3 position_before = camera.position;
     camera.update(io.DeltaTime, cam_input);
     if (mouse_captured && collide)
-      camera.position = view::slide_move_solid(tree, position_before, camera.position, view::Player_body::camera_radius_m);
+      camera.position = qt::view::slide_move_solid(tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
 
-    ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     if (mouse_captured)
@@ -696,7 +696,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = platform::viewer_platform().surface_config.format;
+    view_desc.format                    = qt::platform::viewer_platform().surface_config.format;
     view_desc.dimension                 = WGPUTextureViewDimension_2D;
     view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
     view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
@@ -705,7 +705,7 @@ int main(int argc, char** argv)
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -732,21 +732,21 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Frustum, frustum_overlay_mesh(view_proj, c_frustum_color), false,
                            aux_view.frustum_alpha());
     else
-      renderer.set_overlay(Overlay_slot::Frustum, Mesh{});
+      renderer.set_overlay(Overlay_slot::Frustum, qt::Mesh{});
 
     if (aux_view.open() && aux_view.show_frustum() && aux_view.show_frustum_wireframe())
       renderer.set_overlay(Overlay_slot::Frustum_edges,
                            frustum_outline_mesh(view_proj, c_frustum_color, aux_view.camera().position), true);
     else
-      renderer.set_overlay(Overlay_slot::Frustum_edges, Mesh{});
+      renderer.set_overlay(Overlay_slot::Frustum_edges, qt::Mesh{});
 
     if (aux_view.open())
     {
       glm::vec3 player_center;
       glm::vec3 player_half;
-      view::player_standing_aabb(camera.position, player_center, player_half);
-      Mesh faces_aux = overlay_face_scene;
-      view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      qt::view::player_standing_aabb(camera.position, player_center, player_half);
+      qt::Mesh faces_aux = overlay_face_scene;
+      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
     }
 
@@ -802,12 +802,12 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(platform::viewer_platform().queue, 1, &cmd_buffer);
+    wgpuQueueSubmit(qt::platform::viewer_platform().queue, 1, &cmd_buffer);
 
 #ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(platform::viewer_platform().surface);
+    wgpuSurfacePresent(qt::platform::viewer_platform().surface);
 #if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(platform::viewer_platform().device);
+    wgpuDeviceTick(qt::platform::viewer_platform().device);
 #endif
 #endif
 
@@ -825,7 +825,7 @@ int main(int argc, char** argv)
 #ifndef __EMSCRIPTEN__
   if (!viewer_prefs_path.empty())
   {
-    view::Viewer_prefs prefs;
+    qt::view::Viewer_prefs prefs;
     prefs.collide              = collide;
     prefs.use_bsp_order        = use_bsp_order;
     prefs.back_face_cull       = draw_opts.back_face_cull;
@@ -858,12 +858,12 @@ int main(int argc, char** argv)
     prefs.color_solid_cell     = c_solid_cell_color;
     prefs.color_player_aabb    = c_player_aabb_color;
     prefs.color_frustum        = c_frustum_color;
-    view::save_viewer_prefs(viewer_prefs_path, prefs);
+    qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif
 
   aux_view.shutdown();
   renderer.shutdown();
-  platform::viewer_shutdown();
+  qt::platform::viewer_shutdown();
   return 0;
 }
