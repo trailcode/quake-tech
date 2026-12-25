@@ -1,5 +1,5 @@
 #include "bsp_compile_leaf.h"
-#include "bsp_query.h"
+#include <bsp/query.h> // lesson 04
 #include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 #include <portal/ops.h> // lesson 07

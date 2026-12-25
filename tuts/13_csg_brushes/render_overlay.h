@@ -5,7 +5,7 @@
 // these meshes as overlays (see Renderer::set_overlay).
 
 #include <bsp/compile_node.h> // lesson 04
-#include "bsp_query.h"
+#include <bsp/query.h> // lesson 04
 #include <cull/frustum.h> // lesson 11
 #include <geom/plane.h> // lesson 03
 #include <geom/mesh.h> // lesson 02

@@ -6,9 +6,9 @@
 
 #include "bsp_compile_leaf.h"
 #include <bsp/compile_node.h>
-#include "bsp_layout.h"
+#include <bsp/layout.h>
 #include <bsp/pick.h>
-#include "bsp_query.h"
+#include <bsp/query.h>
 #include <render/camera.h>
 #include <ui/nav_cursor.h>
 #include "csg_world.h"
@@ -21,7 +21,7 @@
 #include "render_overlay.h"
 #include "render_world.h"
 #include "renderer.h"
-#include "ui_bsp_tree.h"
+#include <ui/bsp_tree.h>
 #include <view/view_aux.h>
 #include <world/io.h>
 #include "world_validate.h"
@@ -34,6 +34,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -71,6 +72,46 @@
 
 namespace
 {
+// What the BSP tree hover / pin highlight drives in the 3D view (lesson 07).
+enum class Bsp_tree_highlight_kind : uint8_t
+{
+  Node_geom, // yellow plane + polygon tint (node tree)
+  Portal,    // accent the portal for that leaf-tree node (tree diagram shows the leaf skeleton)
+};
+
+constexpr const char* c_bsp_tree_help_node =
+    "Hover a node to light its polygons in 3D (turn on BSP order). Click to pin; click again to unpin.";
+constexpr const char* c_bsp_tree_help_portal =
+    "Hover a leaf-tree node to accent its portal. Click to pin; click again to unpin.";
+
+struct Bsp_tree_highlight_ui
+{
+  Bsp_tree_highlight_kind* kind{nullptr};
+  int32_t*                 pinned_node{nullptr};
+  const char**             hover_help{nullptr};
+};
+
+void draw_bsp_tree_highlight_radios_(void* user)
+{
+  Bsp_tree_highlight_ui&        ui       = *static_cast<Bsp_tree_highlight_ui*>(user);
+  const Bsp_tree_highlight_kind previous = *ui.kind;
+  int                           kind     = static_cast<int>(*ui.kind);
+  ImGui::TextUnformatted("Highlight:");
+  ImGui::SameLine();
+  if (ImGui::RadioButton("Node geom", &kind, static_cast<int>(Bsp_tree_highlight_kind::Node_geom)))
+    *ui.kind = Bsp_tree_highlight_kind::Node_geom;
+
+  ImGui::SameLine();
+  if (ImGui::RadioButton("Portal", &kind, static_cast<int>(Bsp_tree_highlight_kind::Portal)))
+    *ui.kind = Bsp_tree_highlight_kind::Portal;
+
+  if (*ui.kind != previous)
+    *ui.pinned_node = -1; // node numbers belong to the other tree
+
+  if (ui.hover_help != nullptr)
+    *ui.hover_help = (*ui.kind == Bsp_tree_highlight_kind::Portal) ? c_bsp_tree_help_portal : c_bsp_tree_help_node;
+}
+
 WGPUInstance             g_instance       = nullptr;
 WGPUDevice               g_device         = nullptr;
 WGPUSurface              g_surface        = nullptr;
@@ -586,9 +627,9 @@ int main(int argc, char** argv)
   Bsp_layout            leaf_layout           = compute_bsp_layout(leaf_skeleton);
   bool                  sort_leaves_painter   = false; // optional: leaf ranges in tree back-to-front order
   Leaf_cull_stats       cull_stats;
-  Bsp_tree_view_state   tree_view;
+  Bsp_tree_view_state     tree_view;
+  Bsp_tree_highlight_kind highlight_kind = Bsp_tree_highlight_kind::Portal;
   // Leaf skeleton until the user asks for Node geom; otherwise an open tree window compiles the oracle on Generate.
-  tree_view.highlight_kind = Bsp_tree_highlight_kind::Portal;
   Mesh                  overlay_face_scene; // Face slot without the player AABB (AABB is Aux only)
   auto                  invalidate_node_tree = [&]()
   {
@@ -695,7 +736,7 @@ int main(int argc, char** argv)
       apply_loaded_world(std::move(loaded), world_path);
   };
 
-  Bsp_tree_highlight_kind shown_highlight_kind = tree_view.highlight_kind;
+  Bsp_tree_highlight_kind shown_highlight_kind = highlight_kind;
   glm::vec3               los_target           = generated.look_target;
 
   // The surface and the scene/depth targets must always be resized together.
@@ -1567,7 +1608,7 @@ int main(int argc, char** argv)
     // The tree window: node-tree geom highlight, or the leaf-tree skeleton when highlighting portals.
     const float                aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4            view_proj = camera.projection(aspect) * camera.view();
-    const bool portal_hl = tree_view.highlight_kind == Bsp_tree_highlight_kind::Portal;
+    const bool portal_hl = highlight_kind == Bsp_tree_highlight_kind::Portal;
     // Node geom (and the node-view draw path) need the oracle. Portal mode uses the leaf skeleton.
     if (!use_leaf_view || (tree_view.open && !portal_hl))
       ensure_node_tree();
@@ -1599,12 +1640,21 @@ int main(int argc, char** argv)
       if (!portal_hl)
         tree_frame.picked_node = pick.node;
     }
+    const char*           hover_help =
+        (highlight_kind == Bsp_tree_highlight_kind::Portal) ? c_bsp_tree_help_portal : c_bsp_tree_help_node;
+    Bsp_tree_highlight_ui highlight_ui;
+    highlight_ui.kind            = &highlight_kind;
+    highlight_ui.pinned_node     = &tree_view.pinned_node;
+    highlight_ui.hover_help      = &hover_help;
+    tree_frame.after_legend      = draw_bsp_tree_highlight_radios_;
+    tree_frame.after_legend_user = &highlight_ui;
+    tree_frame.hover_help        = &hover_help;
     const int32_t highlight = draw_bsp_tree_window(tree_view, tree_frame);
 
     // Switching highlight kind clears the other mode's 3D cues so plane and portal accents cannot fight.
-    if (tree_view.highlight_kind != shown_highlight_kind)
+    if (highlight_kind != shown_highlight_kind)
     {
-      shown_highlight_kind = tree_view.highlight_kind;
+      shown_highlight_kind = highlight_kind;
       shown_plane          = -1;
       shown_highlight      = -2; // force a node-mesh rebuild without the old tint
       mesh_dirty           = true;

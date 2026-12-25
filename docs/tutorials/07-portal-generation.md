@@ -33,7 +33,7 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
   - `Portal` holds the polygon, the plane, and the node index (lesson 08 rewrites the list in place)
 - Viewer:
   - "Show initial portals" draws each oversized portal as a cyan edge frame (optional "Fill all portal sheets" restores the stacked translucent quads)
-  - Tree/FPV highlight fills the selected portal
+  - **Node geom** / **Portal** radios in the BSP tree window (`main.cpp`) choose the highlight; Portal fills the selected portal
   - ImGui shows the camera leaf id and "PVS draws N of M leaves"
   - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
   - Native `imgui.ini` / `viewer.ini` next to the exe

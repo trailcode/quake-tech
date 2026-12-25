@@ -1,4 +1,4 @@
-#include "ui_bsp_tree.h"
+#include <ui/bsp_tree.h> // lesson 04
 
 #include "imgui.h"
 
@@ -109,30 +109,18 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
     ImGui::TextColored(ImColor(c_col_solid), "S");
     ImGui::SameLine(0.0f, 4.0f);
     ImGui::TextUnformatted("solid");
-    {
-      const Bsp_tree_highlight_kind previous = state.highlight_kind;
-      int                           kind     = static_cast<int>(state.highlight_kind);
-      ImGui::TextUnformatted("Highlight:");
-      ImGui::SameLine();
-      if (ImGui::RadioButton("Node geom", &kind, static_cast<int>(Bsp_tree_highlight_kind::Node_geom)))
-        state.highlight_kind = Bsp_tree_highlight_kind::Node_geom;
+    if (f.after_legend != nullptr)
+      f.after_legend(f.after_legend_user);
 
-      ImGui::SameLine();
-      if (ImGui::RadioButton("Portal", &kind, static_cast<int>(Bsp_tree_highlight_kind::Portal)))
-        state.highlight_kind = Bsp_tree_highlight_kind::Portal;
-
-      if (state.highlight_kind != previous)
-        state.pinned_node = -1; // node numbers belong to the other tree
-    }
     ImGui::TextUnformatted("Solid S annotate:");
     ImGui::SameLine();
     ImGui::Checkbox("Parent faces", &state.annotate_solid_faces);
     ImGui::SameLine();
     ImGui::Checkbox("Solid cell", &state.annotate_solid_cell);
-    if (state.highlight_kind == Bsp_tree_highlight_kind::Portal)
-      ImGui::TextDisabled("Hover a leaf-tree node to accent its portal. Click to pin; click again to unpin.");
-    else
-      ImGui::TextDisabled("Hover a node to light its polygons in 3D (turn on BSP order). Click to pin; click again to unpin.");
+    const char* hover_help = (f.hover_help != nullptr && *f.hover_help != nullptr)
+                                 ? *f.hover_help
+                                 : "Hover a node to light its polygons in 3D (turn on BSP order). Click to pin; click again to unpin.";
+    ImGui::TextDisabled("%s", hover_help);
     ImGui::TextDisabled("Hover a solid S to annotate parent faces and/or the solid cell (see checkboxes).");
     if (f.picked_node >= 0)
       ImGui::TextColored(ImColor(c_col_pick), "Pointing at a face of node %d (magenta ring)", f.picked_node);

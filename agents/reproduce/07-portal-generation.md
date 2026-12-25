@@ -29,6 +29,7 @@ Goal:
 - Debug draw:
   - Initial portals (Overlay_slot::Portals translucent quads lifted 1 cm both ways via overlay_lifted_polygons)
   - ImGui shows camera leaf id and PVS draws N of M
+  - BSP tree Node geom / Portal radios live in main.cpp; the tree window itself stays the lesson 04 diagram
 - Tests (suite Portals):
   - Leaf finder vs solid classification
   - Quad lies on plane, covers bounds, normal matches

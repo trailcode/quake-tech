@@ -1,7 +1,7 @@
 #include <bsp/pick.h>
 
 #include <bsp/compile_node.h>
-#include "bsp_query.h"
+#include <bsp/query.h>
 #include <world/test.h>
 
 #include <gtest/gtest.h>

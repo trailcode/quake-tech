@@ -1,6 +1,6 @@
-#include "bsp_query.h"
+#include <bsp/query.h> // lesson 04
 
-#include <geom/plane.h>
+#include <geom/plane.h> // lesson 03
 
 #include <algorithm>
 #include <cmath>

@@ -1,4 +1,4 @@
-#include "bsp_query.h"
+#include <bsp/query.h> // lesson 04
 #include "world_test.h"
 
 #include <gtest/gtest.h>

@@ -8,9 +8,9 @@
 
 #include "bsp_compile_leaf.h"
 #include <bsp/compile_node.h> // lesson 04
-#include "bsp_layout.h"
+#include <bsp/layout.h> // lesson 04
 #include <bsp/pick.h> // lesson 04
-#include "bsp_query.h"
+#include <bsp/query.h> // lesson 04
 #include <render/camera.h> // lesson 02
 #include <ui/nav_cursor.h> // lesson 02
 #include <geom/plane.h> // lesson 03
@@ -18,7 +18,7 @@
 #include "render_overlay.h"
 #include "render_world.h"
 #include "renderer.h"
-#include "ui_bsp_tree.h"
+#include <ui/bsp_tree.h> // lesson 04
 #include "view_aux.h"
 #include "world_test.h"
 

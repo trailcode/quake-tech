@@ -1,5 +1,5 @@
 #include "bsp_compile_leaf.h"
-#include "bsp_query.h"
+#include <bsp/query.h>
 #include <render/camera.h>
 #include <cull/frustum.h>
 #include <portal/ops.h>

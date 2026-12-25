@@ -26,7 +26,7 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
   - `classify_point_solid`
   - `line_of_sight_clear` on the leaf tree
   - Each one checks the child kind before it moves
-  - Local `bsp_query.*` in this snapshot keeps the lesson 04 **node** oracle only
+  - The lesson 04 **node** oracle comes from `quake-tech-lib` (`#include <bsp/query.h> // lesson 04`)
 - `render_world.h/.cpp`:
   - One triangle index range per leaf (`leaf_index_ranges`), using `Index_range` from the library mesh
   - A debug color per leaf (`leaf_debug_color`, `leaf_polygons`)
