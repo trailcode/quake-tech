@@ -134,7 +134,6 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/pvs/set.h
   quake-tech-lib/include/portal/portal.h
   quake-tech-lib/include/portal/ops.h
-  quake-tech-lib/include/portal/build.h
   quake-tech-lib/include/world/test.h
   quake-tech-lib/include/cull/frustum.h
   quake-tech-lib/include/world/io.h
@@ -195,7 +194,6 @@ source_group("portal" FILES
   quake-tech-lib/src/ops.cpp
   quake-tech-lib/include/portal/portal.h
   quake-tech-lib/include/portal/ops.h
-  quake-tech-lib/include/portal/build.h
 )
 source_group("world" FILES
   quake-tech-lib/src/world_test.cpp

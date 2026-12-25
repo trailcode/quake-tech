@@ -2,7 +2,7 @@
 #include "bsp_query.h"
 #include <render/camera.h>
 #include <cull/frustum.h>
-#include <portal/build.h>
+#include <portal/ops.h>
 #include <pvs/set.h>
 #include "render_overlay.h"
 #include "render_world.h"

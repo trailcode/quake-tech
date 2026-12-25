@@ -9,7 +9,7 @@
 // Master portal vertex lists in Portal_vis::points are immutable for the life of a calculation: clipping works on
 // copies only.
 
-#include <portal/build.h>
+#include <portal/portal.h>
 #include <pvs/set.h>
 
 #include <cstdint>

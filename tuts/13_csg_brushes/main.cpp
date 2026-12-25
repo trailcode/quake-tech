@@ -15,7 +15,7 @@
 #include <cull/frustum.h> // lesson 11
 #include <geom/plane.h> // lesson 03
 #include <geom/mesh.h> // lesson 02
-#include <portal/build.h> // lesson 07
+#include <portal/ops.h> // lesson 07
 #include "pvs_calc.h"
 #include <pvs/set.h> // lesson 07
 #include "render_overlay.h"

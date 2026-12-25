@@ -68,7 +68,7 @@ A PVS is conservative visibility: leaf *B* is in leaf *A*'s set if **any** line 
 
 ## Steps
 
-1. Use the lesson 08 portal builder from `quake-tech-lib` (`#include <portal/build.h> // lesson 07`). This lesson does not keep its own copy. Duplicate portals into one-way portals; test counts and normals.
+1. Use the lesson 08 portal builder from `quake-tech-lib` (`#include <portal/ops.h> // lesson 07`). This lesson does not keep its own copy. Duplicate portals into one-way portals; test counts and normals.
 2. Add the portal visibility record and the bit-set helpers.
 3. Implement `build_anti_penumbra`; test with a source/target pair whose planes you can compute by hand.
 4. Implement `initial_portal_vis`; test that it only ever rejects, never wrongly accepts.

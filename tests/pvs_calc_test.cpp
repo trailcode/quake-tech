@@ -2,7 +2,7 @@
 #include "bsp_query.h"
 #include <geom/plane.h>
 #include <geom/polygon.h>
-#include <portal/build.h>
+#include <portal/ops.h>
 #include "pvs_calc.h"
 #include <pvs/encode_rle.h>
 #include "render_overlay.h"

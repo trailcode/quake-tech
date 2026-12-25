@@ -1,6 +1,6 @@
-# `portal/build` (`quake-tech-lib/include/portal/build.h`, types in `portal/portal.h`, operations in `portal/ops.h` / `ops.cpp`; lesson 08 keeps `portal_build.*`)
+# `portal/build` (types in `quake-tech-lib/include/portal/portal.h`, operations in `portal/ops.h` / `ops.cpp`; lesson 08 keeps `portal_build.*`)
 
-Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md), [08-portal-clipping.md](../../docs/tutorials/08-portal-clipping.md). CPU-only (no WebGPU), so the tests in `tests/portal_build_test.cpp` (suite `Portals`) run without a window. `#include <portal/build.h>` pulls both `portal/portal.h` and `portal/ops.h`.
+Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md), [08-portal-clipping.md](../../docs/tutorials/08-portal-clipping.md). CPU-only (no WebGPU), so the tests in `tests/portal_build_test.cpp` (suite `Portals`) run without a window. `#include <portal/ops.h>` for the generators (`ops.h` includes `portal/portal.h`). Include `<portal/portal.h>` when only `Portal` / `Portal_set` are needed.
 
 ## API
 

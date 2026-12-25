@@ -2,7 +2,7 @@
 
 #include "bsp_compile_leaf.h"
 #include "csg_clip.h"
-#include <portal/build.h>
+#include <portal/ops.h>
 #include "pvs_calc.h"
 #include "render_overlay.h"
 #include "world_validate.h"

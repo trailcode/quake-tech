@@ -9,7 +9,7 @@
 #include <cull/frustum.h>
 #include <geom/plane.h>
 #include <geom/mesh.h>
-#include <portal/build.h>
+#include <portal/portal.h>
 
 #include <glm/glm.hpp>
 

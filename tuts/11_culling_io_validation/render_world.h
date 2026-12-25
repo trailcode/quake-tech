@@ -10,7 +10,7 @@
 #include <bsp/leaf_tree.h> // lesson 05
 #include "cull_frustum.h"
 #include <geom/mesh.h> // lesson 02
-#include <portal/build.h> // lesson 07
+#include <portal/portal.h> // lesson 07
 #include <pvs/set.h> // lesson 07
 
 #include <glm/glm.hpp>

@@ -8,7 +8,7 @@
 #include "csg_fixture.h"
 #include "csg_shape.h"
 #include "csg_world.h"
-#include <portal/build.h>
+#include <portal/ops.h>
 #include "pvs_calc.h"
 #include "render_overlay.h"
 #include <world/io.h>
