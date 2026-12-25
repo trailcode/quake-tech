@@ -1,5 +1,5 @@
-#include <bsp/layout.h> // lesson 04
-#include <world/test.h> // lesson 02
+#include <ui/bsp_layout_2d.h>
+#include <world/test.h>
 
 #include <gtest/gtest.h>
 

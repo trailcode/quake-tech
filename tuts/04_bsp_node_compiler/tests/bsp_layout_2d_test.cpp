@@ -1,4 +1,4 @@
-#include "bsp_layout.h"
+#include "bsp_layout_2d.h"
 #include "world_test.h"
 
 #include <gtest/gtest.h>

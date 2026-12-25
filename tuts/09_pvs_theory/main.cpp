@@ -7,7 +7,7 @@
 
 #include "bsp_compile_leaf.h"
 #include <bsp/compile_node.h> // lesson 04
-#include <bsp/layout.h> // lesson 04
+#include <ui/bsp_layout_2d.h> // lesson 04
 #include <bsp/pick.h> // lesson 04
 #include <bsp/query.h> // lesson 04
 #include <render/camera.h> // lesson 02
@@ -170,7 +170,6 @@ struct Viewer_prefs
   bool      use_leaf_view          = true;
   bool      color_by_leaf          = true;
   bool      show_clipped_portals   = true;
-  bool      show_initial_portals   = false;
   bool      use_bsp_order          = true;
   bool      back_face_cull         = true;
   bool      edges                  = false;
@@ -583,7 +582,6 @@ int main(int argc, char** argv)
       use_leaf_view                  = prefs.use_leaf_view;
       color_by_leaf                  = prefs.color_by_leaf;
       show_clipped_portals           = prefs.show_clipped_portals;
-      show_initial_portals           = prefs.show_initial_portals;
       use_bsp_order                  = prefs.use_bsp_order;
       draw_opts.back_face_cull       = prefs.back_face_cull;
       draw_opts.edges                = prefs.edges;
@@ -1582,7 +1580,6 @@ int main(int argc, char** argv)
     prefs.use_leaf_view          = use_leaf_view;
     prefs.color_by_leaf          = color_by_leaf;
     prefs.show_clipped_portals   = show_clipped_portals;
-    prefs.show_initial_portals   = show_initial_portals;
     prefs.use_bsp_order          = use_bsp_order;
     prefs.back_face_cull         = draw_opts.back_face_cull;
     prefs.edges                  = draw_opts.edges;
@@ -2077,8 +2074,6 @@ bool load_viewer_prefs_(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.color_by_leaf = i != 0;
     else if (std::sscanf(line, "show_clipped_portals=%d", &i) == 1)
       prefs.show_clipped_portals = i != 0;
-    else if (std::sscanf(line, "show_initial_portals=%d", &i) == 1)
-      prefs.show_initial_portals = i != 0;
     else if (std::sscanf(line, "use_bsp_order=%d", &i) == 1)
       prefs.use_bsp_order = i != 0;
     else if (std::sscanf(line, "back_face_cull=%d", &i) == 1)
@@ -2185,7 +2180,6 @@ bool save_viewer_prefs_(const std::filesystem::path& path, const Viewer_prefs& p
   std::fprintf(f, "use_leaf_view=%d\n", prefs.use_leaf_view ? 1 : 0);
   std::fprintf(f, "color_by_leaf=%d\n", prefs.color_by_leaf ? 1 : 0);
   std::fprintf(f, "show_clipped_portals=%d\n", prefs.show_clipped_portals ? 1 : 0);
-  std::fprintf(f, "show_initial_portals=%d\n", prefs.show_initial_portals ? 1 : 0);
   std::fprintf(f, "use_bsp_order=%d\n", prefs.use_bsp_order ? 1 : 0);
   std::fprintf(f, "back_face_cull=%d\n", prefs.back_face_cull ? 1 : 0);
   std::fprintf(f, "edges=%d\n", prefs.edges ? 1 : 0);

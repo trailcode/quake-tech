@@ -1,6 +1,6 @@
 # `ui/bsp_tree` (`quake-tech-lib/include/ui/bsp_tree.h`, `quake-tech-lib/src/bsp_tree.cpp`; lesson 04 keeps `ui_bsp_tree.*`)
 
-The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the camera's path, which nodes face the camera, and hover / pin selection that the viewer turns into a 3D highlight. Layout comes from [bsp_layout.md](bsp_layout.md); the per-frame data from [bsp_query.md](bsp_query.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md). Lessons 05+ and the application include `<ui/bsp_tree.h>`.
+The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the camera's path, which nodes face the camera, and hover / pin selection that the viewer turns into a 3D highlight. Layout comes from [bsp_layout_2d.md](bsp_layout_2d.md); the per-frame data from [bsp_query.md](bsp_query.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md). Lessons 05+ and the application include `<ui/bsp_tree.h>`.
 
 ## API
 

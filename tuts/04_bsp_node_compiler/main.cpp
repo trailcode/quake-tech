@@ -8,7 +8,7 @@
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
 #include "bsp_compile_node.h"
-#include "bsp_layout.h"
+#include "bsp_layout_2d.h"
 #include "bsp_pick.h"
 #include "bsp_query.h"
 #include <render/camera.h> // lesson 02

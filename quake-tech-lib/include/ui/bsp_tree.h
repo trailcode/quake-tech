@@ -2,7 +2,7 @@
 
 // "BSP tree" window: the compiled solid node tree drawn as a diagram (ImGui draw lists, no textures).
 //
-//   - Front children hang to the left, back children to the right (layout in <bsp/layout.h>).
+//   - Front children hang to the left, back children to the right (layout in <ui/bsp_layout_2d.h>).
 //   - Orange: the path the camera takes through the tree, ending in the terminator the camera is in.
 //   - Green node: the node's polygons face the camera and are inside the view frustum (occlusion is ignored).
 //   - Hover a node: it becomes the "highlight" node. Click a node to pin it so it stays highlighted after the
@@ -17,7 +17,7 @@
 //     after_legend may update *hover_help in the same frame as a radio click.
 
 #include <bsp/compile_node.h> // lesson 04
-#include <bsp/layout.h>       // lesson 04
+#include <ui/bsp_layout_2d.h> // lesson 04
 #include <bsp/query.h>        // lesson 04
 
 #include <glm/glm.hpp>

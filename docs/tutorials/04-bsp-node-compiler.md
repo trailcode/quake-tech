@@ -30,7 +30,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Back-to-front polygon order
 - `validate_bsp`:
   - Structural checker the tests (and a debug build) can call
-- `bsp_layout` and `ui_bsp_tree`:
+- `bsp_layout_2d` and `ui_bsp_tree`:
   - **BSP tree** window that draws the compiled tree as a diagram
   - Camera path through the tree
   - Which nodes face the camera
@@ -117,7 +117,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - A child is a node index or one of two sentinels (`c_child_solid`, `c_child_empty`) instead of a null to dereference
   - Nodes are stored in pre-order and own a contiguous range of polygons
 - **Reading the tree window:**
-  - Front children hang to the left and back children to the right, so a node is always drawn over the midpoint of its two children (`bsp_layout`: every terminator takes the next slot left to right, nothing overlaps)
+  - Front children hang to the left and back children to the right, so a node is always drawn over the midpoint of its two children (`bsp_layout_2d`: every terminator takes the next slot left to right, nothing overlaps)
   - The orange line is the walk `classify_point_solid` makes for the camera: at each node it takes the front link or the back link (`bsp_find_path`), and it ends in an empty or solid square
   - A **green** node is one whose polygons face the camera (the eye is strictly on the plane's front side) and are not entirely outside the view frustum (`bsp_nodes_in_view`)
   - That is *plausibly visible*, not *visible*: a wall behind another wall still counts, which is exactly the gap the PVS closes in later lessons
@@ -159,7 +159,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 10. In the renderer, add `Draw_options::depth_test` (two extra pipelines with depth compare `Always` and no depth writes) so you can see painter's order do the work alone.
 11. Add the two crossing walls to the test world (`world_test.cpp`, now 20 polygons) and update the world tests.
 12. In `main.cpp`, compile the world, rebuild when the balance slider moves, re-upload the mesh in painter's order only when the order changes, and show tree stats, the camera's solid/empty state, and line of sight to a target you can drag.
-13. Add `bsp_find_path`, `bsp_polygon_owners`, `bsp_subtree_nodes`, and `bsp_nodes_in_view` to `bsp_query` (small, pure, tested), and `compute_bsp_layout` in `bsp_layout` (leaf slots left to right, parents over the midpoint of their children). Then write `ui_bsp_tree`: an ImGui window that draws edges, terminators, and nodes with the window draw list, hit-tests the mouse against the node circles on an `InvisibleButton` canvas (also accept parent-hierarchy hover clipped to the child rect: over a transparent child ImGui often leaves `HoveredWindow` on the parent), and returns the node to highlight. In `main.cpp` tint that node's polygons (and its subtree's) in the uploaded mesh, and also draw its faces as Face/Outline overlays so the highlight reads in the leaf view; re-upload only when the hovered or pinned node changes.
+13. Add `bsp_find_path`, `bsp_polygon_owners`, `bsp_subtree_nodes`, and `bsp_nodes_in_view` to `bsp_query` (small, pure, tested), and `compute_bsp_layout` in `bsp_layout_2d` (leaf slots left to right, parents over the midpoint of their children). Then write `ui_bsp_tree`: an ImGui window that draws edges, terminators, and nodes with the window draw list, hit-tests the mouse against the node circles on an `InvisibleButton` canvas (also accept parent-hierarchy hover clipped to the child rect: over a transparent child ImGui often leaves `HoveredWindow` on the parent), and returns the node to highlight. In `main.cpp` tint that node's polygons (and its subtree's) in the uploaded mesh, and also draw its faces as Face/Outline overlays so the highlight reads in the leaf view; re-upload only when the hovered or pinned node changes.
 14. Add `bsp_pick` (test first: the center ray equals the camera forward, every face is picked from just in front of it, a face seen from behind is skipped). Add `render_overlay` (test first: the plane quad lies on its plane inside the level's box and faces its normal; the outline stays inside its polygon, has the requested width, and survives a repeated vertex), then the renderer's overlay slots and the translucent and opaque overlay pipelines. In `main.cpp`, when the mouse is free and ImGui does not want it, turn the cursor into a ray, hand the picked node to the tree window (`picked_node`), and rebuild the face fill and outline overlays only when the picked face or the outline width changes. Rebuild the plane overlay only when the highlighted node changes.
 
 ## Check yourself

@@ -55,7 +55,7 @@ Goal:
   - bsp_polygon_owners
   - bsp_subtree_nodes
   - bsp_nodes_in_view(view_proj, eye) (eye strictly in front of the node plane AND a polygon not entirely outside one frustum plane; WebGPU z 0..1; no occlusion)
-- bsp_layout (pure, no ImGui):
+- bsp_layout_2d (pure, no ImGui):
   - compute_bsp_layout: each terminator takes the next slot left to right (front subtree left of back)
   - A node sits over the midpoint of its children
   - row = depth - 1, terminators one row below their parent
@@ -93,7 +93,7 @@ Goal:
   - The hovered or pinned node's plane is a yellow translucent quad lifted 1 cm both ways
   - Overlays are rebuilt only when the face, the width, or the node changes
 - Tests:
-  - bsp_layout (empty, single polygon, test world consistency)
+  - bsp_layout_2d (empty, single polygon, test world consistency)
   - bsp_query_view (path vs classify, owners, subtree flags, nodes in view)
   - Score, empty and single-polygon trees, coplanar same/opposite facing
   - Split counts and area conservation
@@ -105,7 +105,7 @@ Goal:
   - render_overlay (plane quad on its plane inside the box, lift clears both sides, outline inside its polygon, requested width, repeated vertex)
 - Docs:
   - Lesson 04
-  - src/doc/bsp_compile_node.md, bsp_query.md, bsp_layout.md, ui_bsp_tree.md, bsp_pick.md, render_overlay.md, renderer.md
+  - src/doc/bsp_compile_node.md, bsp_query.md, bsp_layout_2d.md, ui_bsp_tree.md, bsp_pick.md, render_overlay.md, renderer.md
   - architecture.md rows, README
 
 Out of scope: leaf trees, portals.

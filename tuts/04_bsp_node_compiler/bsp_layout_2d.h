@@ -1,6 +1,6 @@
 #pragma once
 
-// Tidy diagram layout for a solid node tree (bsp_compile_node.h). Pure math, no ImGui, so it is unit tested.
+// Tidy 2D diagram layout for a solid node tree (bsp_compile_node.h). Pure math, no ImGui, so it is unit tested.
 //
 // Coordinates are abstract grid units: x is a "slot" across the page, y is a row down the page (root row 0).
 //   - Every terminator (the solid / empty leaves) gets its own slot, numbered left to right in the order a

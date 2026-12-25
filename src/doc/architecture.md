@@ -48,7 +48,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `bsp/compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
 | `bsp/query_leaf`   | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 06     | lib    |
 | `bsp/query`        | Node-tree oracle queries and BSP tree viewer helpers                | 04     | lib    |
-| `bsp/layout`       | Tidy diagram layout of the node tree (pure math, tested)            | 04     | lib    |
+| `ui/bsp_layout_2d` | Tidy 2D diagram layout of the node tree (pure math, tested)         | 04     | lib    |
 | `ui/bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | lib    |
 | `bsp_compile_leaf` | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |
 | `portal/build`     | Initial portal per node, clip to tree, duplicates                   | 07-08  | lib    |

@@ -8,7 +8,7 @@
 
 #include "bsp_compile_leaf.h"
 #include <bsp/compile_node.h> // lesson 04
-#include <bsp/layout.h> // lesson 04
+#include <ui/bsp_layout_2d.h> // lesson 04
 #include <bsp/pick.h> // lesson 04
 #include <bsp/query.h> // lesson 04
 #include <render/camera.h> // lesson 02

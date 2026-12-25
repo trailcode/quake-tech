@@ -112,8 +112,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
   quake-tech-lib/src/query_leaf.cpp
-  quake-tech-lib/src/layout.cpp
   quake-tech-lib/src/query.cpp
+  quake-tech-lib/src/bsp_layout_2d.cpp
   quake-tech-lib/src/bsp_tree.cpp
   quake-tech-lib/src/pvs_set.cpp
   quake-tech-lib/src/ops.cpp
@@ -134,8 +134,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
   quake-tech-lib/include/bsp/query_leaf.h
-  quake-tech-lib/include/bsp/layout.h
   quake-tech-lib/include/bsp/query.h
+  quake-tech-lib/include/ui/bsp_layout_2d.h
   quake-tech-lib/include/ui/bsp_tree.h
   quake-tech-lib/include/pvs/set.h
   quake-tech-lib/include/portal/portal.h
@@ -178,8 +178,10 @@ source_group("render" FILES
 )
 source_group("ui" FILES
   quake-tech-lib/src/nav_cursor.cpp
+  quake-tech-lib/src/bsp_layout_2d.cpp
   quake-tech-lib/src/bsp_tree.cpp
   quake-tech-lib/include/ui/nav_cursor.h
+  quake-tech-lib/include/ui/bsp_layout_2d.h
   quake-tech-lib/include/ui/bsp_tree.h
 )
 source_group("pvs" FILES
@@ -193,13 +195,11 @@ source_group("bsp" FILES
   quake-tech-lib/src/pick.cpp
   quake-tech-lib/src/leaf_tree.cpp
   quake-tech-lib/src/query_leaf.cpp
-  quake-tech-lib/src/layout.cpp
   quake-tech-lib/src/query.cpp
   quake-tech-lib/include/bsp/compile_node.h
   quake-tech-lib/include/bsp/pick.h
   quake-tech-lib/include/bsp/leaf_tree.h
   quake-tech-lib/include/bsp/query_leaf.h
-  quake-tech-lib/include/bsp/layout.h
   quake-tech-lib/include/bsp/query.h
 )
 source_group("portal" FILES
