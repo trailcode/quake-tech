@@ -82,9 +82,8 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // `build_test_world()` from lesson 02 (this lesson's `world_test`).
-  const std::vector<Convex_polygon> world          = build_test_world();
-  const Mesh                        mesh           = build_mesh(world);
+  const std::vector<Convex_polygon> world          = build_test_world(); // This tutorial
+  const Mesh                        mesh           = build_mesh(world); // This tutorial
   const uint32_t                    triangle_count = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
   renderer.set_mesh(mesh);
 

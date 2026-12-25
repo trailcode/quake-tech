@@ -115,12 +115,11 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // `build_test_world()` from lesson 02 (<world/test.h>). Compiled into a solid node BSP tree; mesh is the world or polygons in painter's order.
-  const std::vector<Convex_polygon> world = build_test_world();
+  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
   Bsp_options                       bsp_options;
-  Bsp_tree                          tree  = compile_bsp_node(world, bsp_options);
+  Bsp_tree                          tree  = compile_bsp_node(world, bsp_options); // This tutorial
   std::vector<Convex_polygon>       shown = world;
-  Mesh                              mesh  = build_mesh(shown);
+  Mesh                              mesh  = build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
   glm::vec3 world_min;
   glm::vec3 world_max;
@@ -137,7 +136,7 @@ int main(int argc, char** argv)
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
   Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
-  Bsp_layout            layout                = compute_bsp_layout(tree);
+  Bsp_layout            layout                = compute_bsp_layout(tree); // This tutorial
   Bsp_tree_view_state   tree_view;
   glm::vec3             los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 

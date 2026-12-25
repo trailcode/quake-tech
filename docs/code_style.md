@@ -238,6 +238,17 @@ User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the styl
 
   Reference: `quake-tech-lib/include/ui/earth_nav.h` and `earth_nav.inl`. Use this when bodies are non-trivial or pull in extra headers (ImGui, GLFW); tiny one-liners may stay in the `.h`. Do not compile `.inl` on its own or `#include` it from `.cpp` files.
 
+- **Shared API origin (`quake-tech-lib` and tutorial glue):** Library headers use a trailing include comment for the lesson that introduced the module: `#include <world/test.h> // lesson 02`. In tutorial `main.cpp`, tag **main-scope** calls to borrowed APIs on the same line as the statement (not a block comment above):
+
+  ```cpp
+  // lesson 04 main.cpp (startup block)
+  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
+  Bsp_tree                          tree  = compile_bsp_node(world, bsp_options); // This tutorial
+  Mesh                              mesh  = build_mesh(shown); // Tutorial 02
+  ```
+
+  Use the lesson where the function was **introduced** (see [src/doc/architecture.md](../src/doc/architecture.md)), not the folder you are reading. When the call is in the lesson that introduced it, write `// This tutorial` instead of `// Tutorial NN`. Typical origins: `build_test_world` and `build_mesh` (02), `build_shown_polygons` (03), `compile_bsp_node` and `compute_bsp_layout` (04), `compile_bsp_leaf` (06), `build_four_room_hub_world` (09), `csg_scripted_rooms_world` (13). Deeper callbacks and UI handlers omit the tag so the startup block stays the map.
+
 ## Don't Repeat Yourself (DRY)
 
 - DRY is important, but it is guidance, not a strict rule.

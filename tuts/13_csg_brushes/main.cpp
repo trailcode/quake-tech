@@ -196,14 +196,14 @@ int main(int argc, char** argv)
   // Brush CSG rooms world, compiled twice from the same polygons: the solid node tree (lesson 04,
   // the oracle and the painter's order) and the solid leaf tree (lesson 06), drawn through the clipped PVS.
   Csg_world_timings           csg_timings;
-  std::vector<Convex_polygon> world = csg_scripted_rooms_world(csg_timings);
+  std::vector<Convex_polygon> world = csg_scripted_rooms_world(csg_timings); // This tutorial
   Bsp_options                 bsp_options;
-  Bsp_tree                    tree = compile_bsp_node(world, bsp_options);
+  Bsp_tree                    tree = compile_bsp_node(world, bsp_options); // Tutorial 04
   Bsp_leaf_options            leaf_options;
   leaf_options.balance_weight           = bsp_options.balance_weight;
-  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options);
+  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options); // Tutorial 06
   std::vector<Convex_polygon> shown     = world;
-  Mesh                        mesh      = build_mesh(shown);
+  Mesh                        mesh      = build_mesh(shown); // Tutorial 02
   glm::vec3                   world_min;
   glm::vec3                   world_max;
   polygon_bounds(world, world_min, world_max); // the hover highlight's plane is clipped to this box
@@ -359,9 +359,9 @@ int main(int argc, char** argv)
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
   Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
-  Bsp_layout            layout                = compute_bsp_layout(tree);
+  Bsp_layout            layout                = compute_bsp_layout(tree); // Tutorial 04
   Bsp_tree              leaf_skeleton         = view::leaf_skeleton_from_leaf_tree(leaf_tree);
-  Bsp_layout            leaf_layout           = compute_bsp_layout(leaf_skeleton);
+  Bsp_layout            leaf_layout           = compute_bsp_layout(leaf_skeleton); // Tutorial 04
   bool                  sort_leaves_painter   = false; // optional: leaf ranges in tree back-to-front order
   Leaf_cull_stats       cull_stats;
   Bsp_tree_view_state     tree_view;

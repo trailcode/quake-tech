@@ -80,12 +80,11 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // `build_test_world()` from lesson 02 (<world/test.h>). Split view re-uploads a partitioned, tinted copy when settings change.
-  const std::vector<Convex_polygon> world = build_test_world();
+  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
   Split_settings                    split;
   Polygon_partition                 partition;
-  std::vector<Convex_polygon>       shown = build_shown_polygons(split, world, partition);
-  Mesh                              mesh  = build_mesh(shown);
+  std::vector<Convex_polygon>       shown = build_shown_polygons(split, world, partition); // This tutorial
+  Mesh                              mesh  = build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
 
   // The surface and the depth texture must always be resized together.

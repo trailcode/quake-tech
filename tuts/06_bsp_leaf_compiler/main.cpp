@@ -118,15 +118,14 @@ int main(int argc, char** argv)
     return 1;
   }
 
-  // `build_test_world()` from lesson 02 (<world/test.h>). Node tree (lesson 04) and leaf tree (lesson 06, drawn by default).
-  const std::vector<Convex_polygon> world = build_test_world();
+  const std::vector<Convex_polygon> world = build_test_world(); // Tutorial 02
   Bsp_options                       bsp_options;
-  Bsp_tree                          tree = compile_bsp_node(world, bsp_options);
+  Bsp_tree                          tree = compile_bsp_node(world, bsp_options); // Tutorial 04
   Bsp_leaf_options                  leaf_options;
   leaf_options.balance_weight           = bsp_options.balance_weight;
-  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options);
+  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options); // This tutorial
   std::vector<Convex_polygon> shown     = world;
-  Mesh                        mesh      = build_mesh(shown);
+  Mesh                        mesh      = build_mesh(shown); // Tutorial 02
   glm::vec3                   world_min;
   glm::vec3                   world_max;
   polygon_bounds(world, world_min, world_max); // the hover highlight's plane is clipped to this box
@@ -166,7 +165,7 @@ int main(int argc, char** argv)
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
   Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
-  Bsp_layout            layout                = compute_bsp_layout(tree);
+  Bsp_layout            layout                = compute_bsp_layout(tree); // Tutorial 04
   Bsp_tree_view_state   tree_view;
   glm::vec3             los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 
