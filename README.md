@@ -224,7 +224,7 @@ Each tutorial is a snapshot of the code at the end of that lesson. A tutorial fo
 | `tuts/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
 | `tuts/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |
 
-Shared pieces: `quake-tech-imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe and `_cpu` projects sit in a `tuts` folder and the `_tests` projects sit in a `tests` folder. Each of those projects puts `.h` and `.cpp` files in a `src` filter. The lesson `.md` sits at the project root.
+Shared pieces: `quake-tech-imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe and `_cpu` projects sit in a `tuts` folder and the `_tests` projects sit in a `tests` folder. CPU `.cpp` files compile on `_cpu`; the lesson exe and `_tests` projects list the same files under `src` for editing (not compiled there; they link the `_cpu` objects). The lesson `.md` sits at the project root.
 
 Architecture (planned modules, compile and render pipeline): [src/doc/architecture.md](src/doc/architecture.md) (`arch`).
 

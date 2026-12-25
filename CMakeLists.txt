@@ -22,6 +22,7 @@ else()
   message(STATUS "C++ compiler: ${CMAKE_CXX_COMPILER_ID}")
 endif()
 
+
 set(BINARY_DIR ${${PROJECT_NAME}_BINARY_DIR})
 set(GLFW_VERSION "3.3.0.1")
 
@@ -356,6 +357,29 @@ endif()
 # Lesson 02 tests also compile render_sky.cpp, because that lesson's Renderer calls Sky_renderer.
 #
 # A library module a lesson does not store locally comes from quake-tech-lib.
+#
+# MSVC lists CPU .cpp on the viewer/tests exe without compiling them (OBJECT $<TARGET_OBJECTS>
+# supplies symbols). Mirrors are hard links to the lesson sources; HEADER_FILE_ONLY applies only
+# to the mirror paths so the _cpu object library still compiles the real files.
+function(pvs_msvc_ide_cpu_mirror OUT_VAR TARGET_LABEL SRC_LIST)
+  set(_mirrors)
+  if(NOT MSVC OR NOT SRC_LIST)
+    set(${OUT_VAR} "" PARENT_SCOPE)
+    return()
+  endif()
+  set(_mirror_dir "${CMAKE_BINARY_DIR}/_vs_src_mirror/${TARGET_LABEL}")
+  file(MAKE_DIRECTORY "${_mirror_dir}")
+  foreach(_src IN LISTS SRC_LIST)
+    get_filename_component(_name "${_src}" NAME)
+    set(_mirror "${_mirror_dir}/${_name}")
+    if(NOT EXISTS "${_mirror}")
+      file(CREATE_LINK "${_src}" "${_mirror}" COPY_ON_ERROR)
+    endif()
+    list(APPEND _mirrors "${_mirror}")
+  endforeach()
+  set(${OUT_VAR} ${_mirrors} PARENT_SCOPE)
+endfunction()
+
 function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   cmake_parse_arguments(ARG "" "DOC" "DEFS;PRELOAD" ${ARGN})
 
@@ -491,9 +515,16 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
     set_source_files_properties(${ARG_DOC} PROPERTIES HEADER_FILE_ONLY TRUE)
   endif()
 
-  # Visual Studio: viewer .h / .cpp live under a src filter. CPU sources sit on <target>_cpu.
-  # The lesson .md stays at the project root.
+  # Visual Studio: viewer .h / .cpp live under a src filter. CPU sources compile on <target>_cpu;
+  # the same .cpp files are also listed here with HEADER_FILE_ONLY so edits stay on the lesson
+  # project without a second compile (CMake links the _cpu .obj files into the viewer and tests).
   source_group("src" FILES ${_main} ${_view_srcs} ${_hdrs})
+  if(_cpu_lib AND MSVC AND NOT CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
+    pvs_msvc_ide_cpu_mirror(_cpu_ide_mirror ${TUT_TARGET} "${_cpu_srcs}")
+    target_sources(${TUT_TARGET} PRIVATE ${_cpu_ide_mirror})
+    set_source_files_properties(${_cpu_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
+    source_group("src" FILES ${_cpu_ide_mirror})
+  endif()
   if(ARG_DOC)
     source_group("" FILES ${ARG_DOC})
   endif()
@@ -536,6 +567,12 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
       target_copy_webgpu_binaries(${TUT_TARGET}_tests)
       set_target_properties(${TUT_TARGET}_tests PROPERTIES FOLDER "tests")
       source_group("src" FILES ${_hdrs})
+      if(_cpu_lib AND MSVC)
+        pvs_msvc_ide_cpu_mirror(_cpu_ide_mirror ${TUT_TARGET} "${_cpu_srcs}")
+        target_sources(${TUT_TARGET}_tests PRIVATE ${_cpu_ide_mirror})
+        set_source_files_properties(${_cpu_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
+        source_group("src" FILES ${_cpu_ide_mirror})
+      endif()
       if(_tests_need_renderer AND _renderer_src)
         source_group("src" FILES "${_renderer_src}")
         if(_sky_src)
@@ -654,6 +691,15 @@ endif()
 set_target_properties(quake-tech PROPERTIES FOLDER "app")
 if(MSVC)
   set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT quake-tech)
+  pvs_msvc_ide_cpu_mirror(_pvs_app_ide_mirror quake-tech "${_pvs_app_cpu_srcs}")
+  target_sources(quake-tech PRIVATE ${_pvs_app_ide_mirror})
+  set_source_files_properties(${_pvs_app_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
+  if(_pvs_app_tests)
+    target_sources(quake-tech_tests PRIVATE ${_pvs_app_ide_mirror})
+    set_source_files_properties(${_pvs_app_ide_mirror} PROPERTIES HEADER_FILE_ONLY TRUE)
+    source_group("src" FILES ${_pvs_app_ide_mirror})
+  endif()
+  source_group("src" FILES ${_pvs_app_ide_mirror})
 endif()
 source_group("src" FILES ${_pvs_app_main} ${_pvs_app_renderer} ${_pvs_app_hdrs})
 
