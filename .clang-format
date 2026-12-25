@@ -11,4 +11,3 @@ AlignConsecutiveDeclarations: true
 AlignConsecutiveAssignments: true
 PointerAlignment: Left
 AllowShortLambdasOnASingleLine: Inline
-AccessModifierOffset: -1

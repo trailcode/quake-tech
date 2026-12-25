@@ -19,7 +19,7 @@ Usage:
   python scripts/code_style_check.py --rule vertical-rhythm src/csg_world.cpp
   python scripts/agent_check.py --style src/csg_world.cpp
 
-Default paths: <repo>/src and <repo>/tests
+Default paths: <repo>/src, <repo>/tests, <repo>/tuts, and <repo>/quake-tech-lib
 Exit 1 if any finding is reported.
 """
 
@@ -601,22 +601,64 @@ def parse_statements(src: Source, start: int, end: int) -> list[Stmt]:
 LAMBDA_SPECIFIERS = frozenset({"mutable", "noexcept", "constexpr", "consteval"})
 
 
-def _is_lambda_brace(masked: str, brace_at: int, start: int) -> bool:
-    """True when the `{` at `brace_at` opens a lambda body: `[..]{`, `[..](..){`, with optional specifiers."""
-    j = brace_at - 1
+def _skip_lambda_trailing_return(masked: str, j: int, start: int) -> int:
+    """If `j` ends a lambda trailing return type, return the index before `->`. Otherwise return `j`."""
+    k = j
+    angle = 0
+    paren = 0
+    bracket = 0
+    while k >= start:
+        ch = masked[k]
+        if ch == ">" and k > start and masked[k - 1] == "-" and angle == 0 and paren == 0 and bracket == 0:
+            return k - 2
+        if ch == ">":
+            angle += 1
+        elif ch == "<":
+            angle = max(0, angle - 1)
+        elif ch == ")":
+            paren += 1
+        elif ch == "(":
+            paren = max(0, paren - 1)
+        elif ch == "]":
+            if bracket == 0 and angle == 0 and paren == 0:
+                return j
+            bracket += 1
+        elif ch == "[":
+            bracket = max(0, bracket - 1)
+        elif ch in ";{}" and angle == 0 and paren == 0 and bracket == 0:
+            return j
+        k -= 1
+    return j
+
+
+def _skip_lambda_specifiers(masked: str, j: int, start: int) -> int:
+    """Walk back over whitespace and lambda specifiers. Return the index of the previous token, or `start - 1`."""
     while True:
         while j >= start and masked[j] in " \t\n\r":
             j -= 1
         if j < start:
-            return False
+            return j
         if masked[j] not in IDENT_CONT:
-            break
+            return j
         k = j
         while k >= start and masked[k] in IDENT_CONT:
             k -= 1
         if masked[k + 1 : j + 1] not in LAMBDA_SPECIFIERS:
-            return False
+            return -2
         j = k
+
+
+def _is_lambda_brace(masked: str, brace_at: int, start: int) -> bool:
+    """True when the `{` at `brace_at` opens a lambda body: `[..]{`, `[..](..){`, with optional specifiers and `->`."""
+    j = brace_at - 1
+    while j >= start and masked[j] in " \t\n\r":
+        j -= 1
+    if j < start:
+        return False
+    j = _skip_lambda_trailing_return(masked, j, start)
+    j = _skip_lambda_specifiers(masked, j, start)
+    if j < start or j == -2:
+        return False
     if masked[j] == "]":
         return True
     if masked[j] != ")":

@@ -819,18 +819,21 @@ int main(int argc, char** argv)
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
+
     const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
     const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
     const Bsp_pick_ray ray = bsp_screen_ray(view_proj, ndc_x, ndc_y);
     Bsp_pick           pick;
     if (node_tree_ready)
       pick = bsp_pick_polygon(tree, ray);
+
     if (pick.polygon < 0)
     {
       // Sky or a gap: keep the pivot under the cursor, at the distance of the old pivot.
       out = ray.origin + ray.direction * std::max(1.0f, glm::length(orbit_pivot - ray.origin));
       return true;
     }
+
     out = ray.origin + ray.direction * pick.distance_m;
     return true;
   };
@@ -1746,14 +1749,17 @@ int main(int argc, char** argv)
                         glm::vec3 origin, direction;
                         if (!aux_view.screen_ray(sx, sy, origin, direction))
                           return false;
+
                         if (!node_tree_ready)
                           return false;
+
                         Bsp_pick_ray ray;
                         ray.origin    = origin;
                         ray.direction = direction;
                         const Bsp_pick pick = bsp_pick_polygon(tree, ray);
                         if (pick.polygon < 0)
                           return false;
+
                         out = origin + direction * pick.distance_m;
                         return true;
                       });
@@ -2209,8 +2215,10 @@ Bsp_tree leaf_skeleton_tree_(const Bsp_leaf_tree& leaf)
   {
     if (child.kind == Bsp_child_kind::node)
       return static_cast<int32_t>(child.index);
+
     if (child.kind == Bsp_child_kind::solid)
       return c_child_solid;
+
     return c_child_empty;
   };
 

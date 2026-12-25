@@ -65,6 +65,7 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
   std::vector<int32_t> stack;
   if (tree.root >= 0)
     stack.push_back(tree.root);
+
   while (!stack.empty())
   {
     const int32_t index = stack.back();
@@ -88,14 +89,13 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
     if (node.back >= 0)
       stack.push_back(node.back);
   }
+
   for (size_t i = 0; i < visits.size(); ++i)
-  {
     if (visits[i] == 0)
     {
       error = "node " + std::to_string(i) + " is not reachable from the root";
       return false;
     }
-  }
 
   // Polygon ranges: each polygon belongs to exactly one node, lies on that node's plane, and faces its way.
   std::vector<int> owners(tree.polygons.size(), 0);
@@ -127,13 +127,12 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
       const Convex_polygon&   polygon = tree.polygons[pi];
       ++owners[pi];
       for (const glm::vec3& v : polygon.vertices)
-      {
         if (std::fabs(plane.signed_distance(v)) > 1e-3f)
         {
           error = "polygon " + std::to_string(pi) + " does not lie on its node plane";
           return false;
         }
-      }
+
       if (glm::dot(polygon.normal(), plane.normal) <= c_same_facing_dot)
       {
         error = "polygon " + std::to_string(pi) + " faces away from its node plane";
@@ -142,13 +141,11 @@ bool validate_bsp(const Bsp_tree& tree, std::string& error)
     }
   }
   for (size_t i = 0; i < owners.size(); ++i)
-  {
     if (owners[i] != 1)
     {
       error = "polygon " + std::to_string(i) + " is owned by " + std::to_string(owners[i]) + " nodes";
       return false;
     }
-  }
 
   if (tree.stats.node_count != tree.nodes.size() || tree.stats.polygons_out != tree.polygons.size())
   {
@@ -182,10 +179,9 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
                         static_cast<int64_t>(std::lround(pl.normal.z * 64.0f));
     std::vector<size_t>& bucket = reps[key];
     for (size_t r : bucket)
-    {
       if (glm::dot(planes[r].normal, pl.normal) > 1.0f - 1.0e-6f && std::abs(planes[r].distance - pl.distance) < 1.0e-5f)
         duplicate[i] = 1;
-    }
+    
     if (duplicate[i] == 0)
       bucket.push_back(i);
   }
@@ -220,6 +216,7 @@ size_t choose_splitter_(const std::vector<Convex_polygon>& polygons, float balan
         // Same facing stays in the node; opposite facing goes behind it.
         if (glm::dot(planes[j].normal, planes[i].normal) <= c_same_facing_dot)
           ++back;
+
         break;
       }
     }
@@ -261,6 +258,7 @@ int32_t build_node_(Build_context& ctx, std::vector<Convex_polygon> polygons, ui
     else
       parts.back.push_back(std::move(polygon));
   }
+
   node.polygon_count = static_cast<uint32_t>(tree.polygons.size()) - node.first_polygon;
   assert(node.polygon_count > 0 && "the splitter must be on its own plane");
 

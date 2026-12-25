@@ -73,6 +73,7 @@ TEST(BspLayout, TestWorldLayoutIsConsistentForEveryBalanceWeight)
     {
       if (child >= 0)
         return layout.node_pos[static_cast<size_t>(child)];
+
       for (const Bsp_layout_terminator& t : layout.terminators)
       {
         if (t.parent == parent && t.is_back == is_back)

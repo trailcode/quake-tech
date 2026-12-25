@@ -275,6 +275,7 @@ int main(int argc, char** argv)
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
+
     const float     ndc_x  = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
     const float     ndc_y  = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
     const glm::mat4 inv    = glm::inverse(view_proj);
@@ -286,9 +287,11 @@ int main(int argc, char** argv)
     const glm::vec3 dir = glm::normalize(glm::vec3(far_h) - origin);
     if (std::fabs(dir.z) < 1.0e-6f)
       return false;
+
     const float t = (orbit_pivot.z - origin.z) / dir.z;
     if (t < 0.0f)
       return false;
+
     out = origin + dir * t;
     return true;
   };

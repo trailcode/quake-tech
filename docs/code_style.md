@@ -54,7 +54,7 @@ Settings:
 - **`ColumnLimit: 128`** - Prefer wrapping before column 128.
 - **`BreakBeforeBraces: Allman`** - Opening `{` on the **next line** for classes, structs, functions, control statements, namespaces, and enums.
 - **`BreakConstructorInitializers: BeforeComma`** - Constructor initializer lists break **before** each comma (comma starts the continuation line).
-- **`AccessModifierOffset: -1`** - Access specifiers are outdented one space: `` ` public:` ``, `` ` private:` ``, `` ` protected:` `` (one leading space).
+- **`AccessModifierOffset`** - Inherited from LLVM (`-2`). Access specifiers sit two columns left of the member indent: `public:`, `private:`, `protected:` at column 0 for a class at indent 0.
 - **`PointerAlignment: Left`** - Attach `*` / `&` to the type: `int* p`, `const Renderer& r`.
 - **`AlignConsecutiveDeclarations: true`** - Align types and names across consecutive declarations in the same block when it helps readability.
 - **`AlignConsecutiveAssignments: true`** - Align `=` across consecutive assignments in the same block when it helps readability.
