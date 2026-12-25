@@ -216,7 +216,27 @@ User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the styl
 - **Reader-first order** (`.cpp`): Put **public API and high-level workflow** at the top of the file (constructors, main entry points, orchestration). Put **lower-level details** below so the first screen shows what the module does before how it does it.
 - **Helper functions** (`.cpp`): Prefer **file-local helpers** in an anonymous namespace at the **bottom** of the implementing `.cpp` file (trailing `_` name; see **Naming**). Forward-declare them near the top (or above their first use) when needed. Avoid large helper blocks at the top of the file.
 - **PIMPL** (`class Foo; class Foo::Impl`): Use when hiding implementation details or when you want to swap implementations. Keep the public surface in the header; put data members and private logic in `Impl` inside the `.cpp`.
-- **Templates**: Prefer putting template implementations in `.inl` files included from the header when they grow large.
+- **Templates**: Keep the **public header** (`.h`) for types, constants, and template **declarations** only. Put template **definitions** in a sibling **`stem.inl`** next to the header (same directory, same stem), included **once** at the **bottom** of the `.h` after the closing `namespace` brace:
+
+  ```cpp
+  // my_module.h
+  namespace view {
+  template <typename T>
+  void foo(T& x);
+  } // namespace view
+
+  #include "my_module.inl"
+  ```
+
+  ```cpp
+  // my_module.inl  (first line: comment that it is included only from my_module.h)
+  namespace view {
+  template <typename T>
+  void foo(T& x) { ... }
+  } // namespace view
+  ```
+
+  Reference: `quake-tech-lib/include/ui/earth_nav.h` and `earth_nav.inl`. Use this when bodies are non-trivial or pull in extra headers (ImGui, GLFW); tiny one-liners may stay in the `.h`. Do not compile `.inl` on its own or `#include` it from `.cpp` files.
 
 ## Don't Repeat Yourself (DRY)
 

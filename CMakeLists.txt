@@ -108,6 +108,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/sky.cpp
   quake-tech-lib/src/camera.cpp
   quake-tech-lib/src/nav_cursor.cpp
+  quake-tech-lib/src/earth_nav.cpp
   quake-tech-lib/src/encode_rle.cpp
   quake-tech-lib/src/compile_node.cpp
   quake-tech-lib/src/pick.cpp
@@ -133,6 +134,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/render/sky.h
   quake-tech-lib/include/render/camera.h
   quake-tech-lib/include/ui/nav_cursor.h
+  quake-tech-lib/include/ui/earth_nav.h
+  quake-tech-lib/include/ui/earth_nav.inl
   quake-tech-lib/include/pvs/encode_rle.h
   quake-tech-lib/include/bsp/compile_node.h
   quake-tech-lib/include/bsp/pick.h
@@ -199,9 +202,12 @@ source_group("render" FILES
 )
 source_group("ui" FILES
   quake-tech-lib/src/nav_cursor.cpp
+  quake-tech-lib/src/earth_nav.cpp
   quake-tech-lib/src/bsp_layout_2d.cpp
   quake-tech-lib/src/bsp_tree.cpp
   quake-tech-lib/include/ui/nav_cursor.h
+  quake-tech-lib/include/ui/earth_nav.h
+  quake-tech-lib/include/ui/earth_nav.inl
   quake-tech-lib/include/ui/bsp_layout_2d.h
   quake-tech-lib/include/ui/bsp_tree.h
 )

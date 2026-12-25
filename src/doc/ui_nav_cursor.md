@@ -1,6 +1,6 @@
 # `ui/nav_cursor` (`quake-tech-lib/include/ui/nav_cursor.h`, `quake-tech-lib/src/nav_cursor.cpp`, lessons 02+)
 
-Feedback for free-mouse (Earth) navigation. `main.cpp` calls it once per frame, after the ImGui windows and before the crosshair.
+Feedback for free-mouse (Earth) navigation. `main.cpp` calls it once per frame, after the ImGui windows and before the crosshair. Mouse routing and pivot pick live in [earth_nav.md](earth_nav.md) and must run in that same window (after ImGui), not at the start of the frame.
 
 | Function                     | Purpose                                                                                                   |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------- |

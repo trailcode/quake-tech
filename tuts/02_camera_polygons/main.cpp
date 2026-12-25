@@ -6,6 +6,8 @@
 
 #include "camera.h"
 #include "ui_nav_cursor.h"
+#include <ui/earth_nav.h> // lesson 02
+#include <bsp/pick.h>     // lesson 04
 #include <geom/mesh.h>
 #include "renderer.h"
 #include <platform/wgpu_app.h>
@@ -106,35 +108,25 @@ int main(int argc, char** argv)
   double       last_cursor_x  = 0.0;
   double       last_cursor_y  = 0.0;
 
-  // Free-mouse Google Earth style: orbit/pan around a floor-plane pick; double-click enters FPV.
-  glm::vec3 orbit_pivot     = glm::vec3(5.0f, 3.0f, 0.0f);
-  bool      orbit_lmb_down  = false;
-  bool      orbit_rmb_down  = false;
-  bool      orbit_lmb_moved = false;
-  ImVec2    orbit_last_mouse{0.0f, 0.0f};
+  ui::Earth_nav_state earth;
 
-  auto depth_pick_point_ = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  const ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
+                                                       glm::vec3& out) -> bool
   {
     if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
       return false;
 
-    const float     ndc_x  = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
-    const float     ndc_y  = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const glm::mat4 inv    = glm::inverse(view_proj);
-    glm::vec4       near_h = inv * glm::vec4(ndc_x, ndc_y, 0.0f, 1.0f);
-    glm::vec4       far_h  = inv * glm::vec4(ndc_x, ndc_y, 1.0f, 1.0f);
-    near_h /= near_h.w;
-    far_h /= far_h.w;
-    const glm::vec3 origin(near_h);
-    const glm::vec3 dir = glm::normalize(glm::vec3(far_h) - origin);
-    if (std::fabs(dir.z) < 1.0e-6f)
-      return false;
+    const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
+    const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
+    const Bsp_pick_ray ray   = bsp_screen_ray(view_proj, ndc_x, ndc_y);
+    const Bsp_pick     pick  = pick_polygon_list(world, ray);
+    if (pick.polygon < 0)
+    {
+      out = ray.origin + ray.direction * std::max(1.0f, glm::length(earth.orbit_pivot - ray.origin));
+      return true;
+    }
 
-    const float t = (orbit_pivot.z - origin.z) / dir.z;
-    if (t < 0.0f)
-      return false;
-
-    out = origin + dir * t;
+    out = ray.origin + ray.direction * pick.distance_m;
     return true;
   };
 
@@ -193,16 +185,6 @@ int main(int argc, char** argv)
     }
     esc_was_down = esc_down;
 
-    if (!mouse_captured && !io.WantCaptureMouse && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-    {
-      glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-      glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
-      mouse_captured  = true;
-      orbit_lmb_down  = false;
-      orbit_rmb_down  = false;
-      orbit_lmb_moved = false;
-    }
-
     const float     aspect_input    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
 
@@ -227,54 +209,7 @@ int main(int argc, char** argv)
       cam_input.move_right   = (key_down(GLFW_KEY_D) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_A) ? 1.0f : 0.0f);
       cam_input.fast         = key_down(GLFW_KEY_LEFT_SHIFT) || key_down(GLFW_KEY_RIGHT_SHIFT);
     }
-    else if (!io.WantCaptureMouse)
-    {
-      if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-      {
-        orbit_lmb_down   = true;
-        orbit_lmb_moved  = false;
-        orbit_last_mouse = io.MousePos;
-        glm::vec3 hit;
-        if (depth_pick_point_(view_proj_input, io.MousePos.x, io.MousePos.y, hit))
-          orbit_pivot = hit;
-      }
 
-      if (orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
-      {
-        const float dx = io.MousePos.x - orbit_last_mouse.x;
-        const float dy = io.MousePos.y - orbit_last_mouse.y;
-        if (dx * dx + dy * dy > 4.0f)
-          orbit_lmb_moved = true;
-
-        if (orbit_lmb_moved)
-          camera.orbit_around(orbit_pivot, dx, dy);
-        orbit_last_mouse = io.MousePos;
-      }
-
-      if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
-        orbit_lmb_down = false;
-
-      if (ImGui::IsMouseClicked(ImGuiMouseButton_Right))
-      {
-        orbit_rmb_down   = true;
-        orbit_last_mouse = io.MousePos;
-      }
-
-      if (orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
-      {
-        const float dx   = io.MousePos.x - orbit_last_mouse.x;
-        const float dy   = io.MousePos.y - orbit_last_mouse.y;
-        const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(camera.position - orbit_pivot));
-        camera.pan_along_view(orbit_pivot, dx, dy, 0.0015f * dist);
-        orbit_last_mouse = io.MousePos;
-      }
-
-      if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))
-        orbit_rmb_down = false;
-
-      if (io.MouseWheel != 0.0f)
-        camera.zoom_toward(orbit_pivot, std::exp(-io.MouseWheel * 0.15f));
-    }
     if (!io.WantTextInput)
     {
       // Doom / Quake: Up / Down walk, Left / Right turn, Alt (or , and .) strafe, Page Up / Page Down look, End levels.
@@ -290,17 +225,9 @@ int main(int argc, char** argv)
       cam_input.center_pitch = key_down(GLFW_KEY_END);
       cam_input.fast |= key_down(GLFW_KEY_LEFT_SHIFT) || key_down(GLFW_KEY_RIGHT_SHIFT);
 
-      if (!mouse_captured)
-      {
-        const float zoom_dir = (key_down(GLFW_KEY_W) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_S) ? 1.0f : 0.0f);
-        if (zoom_dir != 0.0f)
-          camera.zoom_toward(orbit_pivot, std::exp(-zoom_dir * 1.5f * io.DeltaTime));
-      }
-
       cam_input.move_forward = glm::clamp(cam_input.move_forward, -1.0f, 1.0f);
       cam_input.move_right   = glm::clamp(cam_input.move_right, -1.0f, 1.0f);
     }
-    camera.update(io.DeltaTime, cam_input);
 
     if (ImGui::BeginMainMenuBar())
     {
@@ -330,9 +257,9 @@ int main(int argc, char** argv)
             glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
             glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
             mouse_captured  = true;
-            orbit_lmb_down  = false;
-            orbit_rmb_down  = false;
-            orbit_lmb_moved = false;
+            earth.orbit_lmb_down  = false;
+            earth.orbit_rmb_down  = false;
+            earth.orbit_lmb_moved = false;
           }
           else
           {
@@ -344,7 +271,8 @@ int main(int argc, char** argv)
       ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
       ImGui::SliderFloat("Field of view (deg)", &camera.fov_y_deg, 30.0f, 110.0f);
       ImGui::SliderFloat("Look sensitivity", &camera.look_sensitivity, 0.0005f, 0.01f, "%.4f", ImGuiSliderFlags_Logarithmic);
-      ImGui::Text("Orbit pivot: x %.2f  y %.2f  z %.2f m", orbit_pivot.x, orbit_pivot.y, orbit_pivot.z);
+      ImGui::Text("Orbit pivot: x %.2f  y %.2f  z %.2f m", earth.orbit_pivot.x, earth.orbit_pivot.y,
+                  earth.orbit_pivot.z);
       ImGui::Separator();
       ImGui::TextDisabled("%s", mouse_captured
                                     ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
@@ -398,17 +326,23 @@ int main(int argc, char** argv)
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
+    ui::earth_nav_after_imgui(earth, camera, window, view_proj_input, mouse_captured, last_cursor_x, last_cursor_y,
+                              earth_pick_pivot);
+    if (!io.WantTextInput)
+      ui::earth_nav_keyboard_zoom(earth, camera, io, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S));
+    camera.update(io.DeltaTime, cam_input);
+
     // Earth navigation feedback: an orbit ring while the left button drags, a pan cross for the right button, and a
     // marker where the orbit pivot lands on screen. The OS cursor is hidden while a glyph shows.
     {
       Nav_cursor_kind nav_kind = Nav_cursor_kind::None;
-      if (!mouse_captured && orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
+      if (!mouse_captured && earth.orbit_lmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Left))
         nav_kind = Nav_cursor_kind::Orbit;
-      else if (!mouse_captured && orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
+      else if (!mouse_captured && earth.orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
         nav_kind = Nav_cursor_kind::Pan;
       if (nav_kind != Nav_cursor_kind::None)
       {
-        const glm::vec4 pivot_clip = view_proj_input * glm::vec4(orbit_pivot, 1.0f);
+        const glm::vec4 pivot_clip = view_proj_input * glm::vec4(earth.orbit_pivot, 1.0f);
         if (pivot_clip.w > 1.0e-4f)
         {
           const float inv_w = 1.0f / pivot_clip.w;

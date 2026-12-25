@@ -34,13 +34,11 @@ void polygon_bounds(const std::vector<Convex_polygon>& polygons, glm::vec3& box_
   box_min = polygons[0].vertices[0];
   box_max = box_min;
   for (const Convex_polygon& polygon : polygons)
-  {
     for (const glm::vec3& v : polygon.vertices)
     {
       box_min = glm::min(box_min, v);
       box_max = glm::max(box_max, v);
     }
-  }
 }
 
 std::vector<Convex_polygon> overlay_lifted_polygons(const Convex_polygon& polygon, const glm::vec3& unit_normal,

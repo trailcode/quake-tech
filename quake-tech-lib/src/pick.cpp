@@ -27,19 +27,21 @@ Bsp_pick_ray bsp_screen_ray(const glm::mat4& view_proj, float ndc_x, float ndc_y
   return ray;
 }
 
-Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray)
+namespace
+{
+
+Bsp_pick pick_polygon_range_(const Convex_polygon* polygons, size_t count, const Bsp_pick_ray& ray)
 {
   Bsp_pick best;
   float    best_t = std::numeric_limits<float>::max();
 
-  for (size_t i = 0; i < tree.polygons.size(); ++i)
+  for (size_t i = 0; i < count; ++i)
   {
-    const Convex_polygon& polygon = tree.polygons[i];
+    const Convex_polygon& polygon = polygons[i];
     const glm::vec3       normal  = polygon.normal();
     const float           facing  = glm::dot(normal, ray.direction);
     if (facing < -c_min_facing)
     {
-      // The ray crosses the polygon's plane at t; it hits the polygon when that point is inside it.
       const float t = (glm::dot(normal, polygon.vertices[0]) - glm::dot(normal, ray.origin)) / facing;
       if (t >= 0.0f && t < best_t && polygon_contains_point(polygon, ray.origin + t * ray.direction))
       {
@@ -50,10 +52,27 @@ Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray)
   }
 
   if (best.polygon >= 0)
-  {
     best.distance_m = best_t;
-    best.node       = owner_node_(tree, static_cast<size_t>(best.polygon));
-  }
+  return best;
+}
+
+} // namespace
+
+Bsp_pick pick_polygon_list(const std::vector<Convex_polygon>& polygons, const Bsp_pick_ray& ray)
+{
+  if (polygons.empty())
+    return {};
+
+  Bsp_pick best = pick_polygon_range_(polygons.data(), polygons.size(), ray);
+  best.node       = -1;
+  return best;
+}
+
+Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray)
+{
+  Bsp_pick best = pick_polygon_range_(tree.polygons.data(), tree.polygons.size(), ray);
+  if (best.polygon >= 0)
+    best.node = owner_node_(tree, static_cast<size_t>(best.polygon));
   return best;
 }
 

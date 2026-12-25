@@ -6,10 +6,12 @@
 // that face, so the BSP tree window can mark it.
 
 #include <bsp/compile_node.h> // lesson 04
+#include <geom/polygon.h>     // lesson 02
 
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <vector>
 
 struct Bsp_pick_ray
 {
@@ -32,3 +34,6 @@ struct Bsp_pick
 // The nearest polygon the ray hits from the front, meaning the ray runs against the polygon's normal. A face seen
 // from behind is skipped: it is culled when drawn, and solid space is never visible.
 Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray);
+
+// Nearest front-facing polygon in a list (lessons 02-03, before a compiled tree). `node` is always -1.
+Bsp_pick pick_polygon_list(const std::vector<Convex_polygon>& polygons, const Bsp_pick_ray& ray);
