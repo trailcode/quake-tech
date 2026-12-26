@@ -31,26 +31,19 @@
 #include <world/test.h> // lesson 02
 
 #include "imgui.h"
-#include "imgui_impl_glfw.h"
 #include "imgui_impl_wgpu.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <string>
 #include <utility>
 #include <vector>
 
 #include <GLFW/glfw3.h>
 #include <webgpu/webgpu.h>
-
-#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-#include <webgpu/webgpu_cpp.h>
-#endif
 
 #include <glm/glm.hpp>
 
@@ -157,27 +150,13 @@ int main(int argc, char** argv)
   GLFWwindow* const window = qt::platform::viewer_platform().window;
   ImGuiIO&          io       = ImGui::GetIO();
 
-  Renderer    renderer;
-  std::string render_error;
-  if (!renderer.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, render_error))
-  {
-    std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
+  Renderer renderer;
+  if (!qt::platform::viewer_start_depth_renderer(renderer))
     return 1;
-  }
 
-  if (!renderer.resize_depth(static_cast<uint32_t>(qt::platform::viewer_platform().surface_width), static_cast<uint32_t>(qt::platform::viewer_platform().surface_height), render_error))
-  {
-    std::fprintf(stderr, "Depth texture failed: %s\n", render_error.c_str());
+  View_aux aux_view;
+  if (!qt::platform::viewer_start_aux(aux_view))
     return 1;
-  }
-
-  View_aux    aux_view;
-  std::string aux_error;
-  if (!aux_view.init(qt::platform::viewer_platform().device, qt::platform::viewer_platform().surface_config.format, aux_error))
-  {
-    std::fprintf(stderr, "Aux view init failed: %s\n", aux_error.c_str());
-    return 1;
-  }
 
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world(); // This tutorial
   qt::Bsp_options                       bsp_options;
@@ -300,15 +279,6 @@ int main(int argc, char** argv)
   Bsp_tree_highlight_kind shown_highlight_kind = highlight_kind;
   glm::vec3               los_target(13.0f, 9.0f, 1.5f); // east room; from the west start this is occluded by the hub walls
 
-  // The surface and the depth texture must always be resized together.
-  auto resize_all = [&](int width, int height)
-  {
-    qt::platform::viewer_resize_surface(width, height);
-    std::string err;
-    if (!renderer.resize_depth(static_cast<uint32_t>(width), static_cast<uint32_t>(height), err))
-      std::fprintf(stderr, "Depth resize failed: %s\n", err.c_str());
-  };
-
   qt::Camera camera;
   camera.position = glm::vec3(3.0f, 8.0f, 1.64f); // west room, looking +X into the hub
   aux_view.reset_camera(world_min, world_max);
@@ -412,45 +382,17 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    glfwPollEvents();
-    if (glfwGetWindowAttrib(window, GLFW_ICONIFIED) != 0)
-    {
-      ImGui_ImplGlfw_Sleep(10);
-      continue;
-    }
-
-    int width = 0, height = 0;
-    glfwGetFramebufferSize(window, &width, &height);
-    if (width <= 0 || height <= 0)
-    {
-      ImGui_ImplGlfw_Sleep(10);
-      continue;
-    }
-
-    if (width != qt::platform::viewer_platform().surface_width || height != qt::platform::viewer_platform().surface_height)
-      resize_all(width, height);
-
-    WGPUSurfaceTexture surface_texture;
-    wgpuSurfaceGetCurrentTexture(qt::platform::viewer_platform().surface, &surface_texture);
-    if (ImGui_ImplWGPU_IsSurfaceStatusError(surface_texture.status))
-    {
-      std::fprintf(stderr, "Unrecoverable surface texture status=%#.8x\n", surface_texture.status);
+    qt::platform::Viewer_swapchain swapchain;
+    const qt::platform::Viewer_frame_status frame_status = qt::platform::viewer_frame_begin(swapchain);
+    if (frame_status == qt::platform::Viewer_frame_status::Quit)
       break;
-    }
 
-    if (ImGui_ImplWGPU_IsSurfaceStatusSubOptimal(surface_texture.status))
-    {
-      if (surface_texture.texture)
-        wgpuTextureRelease(surface_texture.texture);
-
-      if (width > 0 && height > 0)
-        resize_all(width, height);
+    if (frame_status == qt::platform::Viewer_frame_status::Retry)
       continue;
-    }
 
-    ImGui_ImplWGPU_NewFrame();
-    ImGui_ImplGlfw_NewFrame();
-    ImGui::NewFrame();
+    const int width  = swapchain.width;
+    const int height = swapchain.height;
+    qt::platform::viewer_sync_renderer_depth(renderer, width, height);
 
     // FPV: double-click the view to capture the mouse, Esc releases it. Free mouse uses Google Earth-style orbit.
     const bool esc_down = glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS;
@@ -1062,33 +1004,8 @@ int main(int argc, char** argv)
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
-    if (mouse_captured)
-    {
-      const ImGuiViewport* vp         = ImGui::GetMainViewport();
-      const ImVec2         c          = ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f);
-      ImDrawList*          fg         = ImGui::GetForegroundDrawList();
-      const float          gap        = 4.0f;
-      const float          arm        = 10.0f;
-      const ImU32          dark       = IM_COL32(0, 0, 0, 200);
-      const ImU32          light      = IM_COL32(255, 255, 255, 230);
-      const ImVec2         ends[4][2] = {{ImVec2(c.x - gap - arm, c.y), ImVec2(c.x - gap, c.y)},
-                                         {ImVec2(c.x + gap, c.y), ImVec2(c.x + gap + arm, c.y)},
-                                         {ImVec2(c.x, c.y - gap - arm), ImVec2(c.x, c.y - gap)},
-                                         {ImVec2(c.x, c.y + gap), ImVec2(c.x, c.y + gap + arm)}};
-      for (const auto& e : ends)
-        fg->AddLine(e[0], e[1], dark, 4.0f);
-      for (const auto& e : ends)
-        fg->AddLine(e[0], e[1], light, 2.0f);
-    }
+    qt::platform::viewer_draw_fpv_crosshair(mouse_captured);
     ImGui::Render();
-
-    WGPUTextureViewDescriptor view_desc = {};
-    view_desc.format                    = qt::platform::viewer_platform().surface_config.format;
-    view_desc.dimension                 = WGPUTextureViewDimension_2D;
-    view_desc.mipLevelCount             = WGPU_MIP_LEVEL_COUNT_UNDEFINED;
-    view_desc.arrayLayerCount           = WGPU_ARRAY_LAYER_COUNT_UNDEFINED;
-    view_desc.aspect                    = WGPUTextureAspect_All;
-    WGPUTextureView texture_view        = wgpuTextureCreateView(surface_texture.texture, &view_desc);
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
@@ -1100,7 +1017,7 @@ int main(int argc, char** argv)
     scene_color.loadOp                        = WGPULoadOp_Clear;
     scene_color.storeOp                       = WGPUStoreOp_Store;
     scene_color.clearValue                    = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
-    scene_color.view                          = texture_view;
+    scene_color.view                          = swapchain.texture_view;
 
     // Stencil fields stay zero (Undefined): the depth format has no stencil.
     WGPURenderPassDepthStencilAttachment scene_depth = {};
@@ -1240,7 +1157,7 @@ int main(int argc, char** argv)
     ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
     ui_color.loadOp                        = WGPULoadOp_Load;
     ui_color.storeOp                       = WGPUStoreOp_Store;
-    ui_color.view                          = texture_view;
+    ui_color.view                          = swapchain.texture_view;
 
     WGPURenderPassDescriptor ui_desc = {};
     ui_desc.colorAttachmentCount     = 1;
@@ -1252,21 +1169,13 @@ int main(int argc, char** argv)
 
     WGPUCommandBufferDescriptor cmd_buffer_desc = {};
     WGPUCommandBuffer           cmd_buffer      = wgpuCommandEncoderFinish(encoder, &cmd_buffer_desc);
-    wgpuQueueSubmit(qt::platform::viewer_platform().queue, 1, &cmd_buffer);
 
-#ifndef __EMSCRIPTEN__
-    wgpuSurfacePresent(qt::platform::viewer_platform().surface);
-#if defined(IMGUI_IMPL_WEBGPU_BACKEND_DAWN)
-    wgpuDeviceTick(qt::platform::viewer_platform().device);
-#endif
-#endif
-
-    wgpuTextureViewRelease(texture_view);
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
-    wgpuCommandBufferRelease(cmd_buffer);
-    if (surface_texture.texture)
-      wgpuTextureRelease(surface_texture.texture);
+
+    qt::platform::viewer_submit_frame(cmd_buffer);
+    qt::platform::viewer_present_frame();
+    qt::platform::viewer_release_swapchain(swapchain);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;

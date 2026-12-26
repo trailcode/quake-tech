@@ -512,6 +512,12 @@ Viewer_frame_status viewer_frame_begin(Viewer_swapchain& out)
   int width  = 0;
   int height = 0;
   glfwGetFramebufferSize(g_plat.window, &width, &height);
+  if (width <= 0 || height <= 0)
+  {
+    ImGui_ImplGlfw_Sleep(10);
+    return Viewer_frame_status::Retry;
+  }
+
   if (width != g_plat.surface_width || height != g_plat.surface_height)
     resize_surface_(width, height);
 
@@ -580,6 +586,28 @@ void viewer_present_frame()
   wgpuDeviceTick(g_plat.device);
 #endif
 #endif
+}
+
+void viewer_draw_fpv_crosshair(bool mouse_captured)
+{
+  if (!mouse_captured)
+    return;
+
+  const ImGuiViewport* vp         = ImGui::GetMainViewport();
+  const ImVec2         c          = ImVec2(vp->Pos.x + vp->Size.x * 0.5f, vp->Pos.y + vp->Size.y * 0.5f);
+  ImDrawList*          fg         = ImGui::GetForegroundDrawList();
+  const float          gap        = 4.0f;
+  const float          arm        = 10.0f;
+  const ImU32          dark       = IM_COL32(0, 0, 0, 200);
+  const ImU32          light      = IM_COL32(255, 255, 255, 230);
+  const ImVec2         ends[4][2] = {{ImVec2(c.x - gap - arm, c.y), ImVec2(c.x - gap, c.y)},
+                                     {ImVec2(c.x + gap, c.y), ImVec2(c.x + gap + arm, c.y)},
+                                     {ImVec2(c.x, c.y - gap - arm), ImVec2(c.x, c.y - gap)},
+                                     {ImVec2(c.x, c.y + gap), ImVec2(c.x, c.y + gap + arm)}};
+  for (const auto& e : ends)
+    fg->AddLine(e[0], e[1], dark, 4.0f);
+  for (const auto& e : ends)
+    fg->AddLine(e[0], e[1], light, 2.0f);
 }
 
 #ifndef __EMSCRIPTEN__

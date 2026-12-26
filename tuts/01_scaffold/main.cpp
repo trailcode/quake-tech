@@ -10,9 +10,6 @@
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 
-#include <cstdio>
-#include <string>
-
 #include <GLFW/glfw3.h>
 #include <webgpu/webgpu.h>
 
@@ -31,14 +28,9 @@ int main(int argc, char** argv)
   qt::platform::Viewer_platform& plat = qt::platform::viewer_platform();
   GLFWwindow* const          window = plat.window;
 
-  Renderer    renderer;
-  std::string render_error;
-  if (!renderer.init(plat.device, plat.surface_config.format, render_error))
-  {
-    std::fprintf(stderr, "Renderer init failed: %s\n", render_error.c_str());
-    qt::platform::viewer_shutdown();
+  Renderer renderer;
+  if (!qt::platform::viewer_start_renderer(renderer))
     return 1;
-  }
 
   float     rotation_deg = 0.0f;
   glm::vec4 clear_color(0.12f, 0.14f, 0.18f, 1.0f);
