@@ -475,6 +475,18 @@ bool viewer_startup(int argc, char** argv, const char* window_title)
   return true;
 }
 
+bool viewer_startup_handles(int argc, char** argv, const char* window_title, GLFWwindow*& window, ImGuiIO*& io)
+{
+  window = nullptr;
+  io     = nullptr;
+  if (!viewer_startup(argc, argv, window_title))
+    return false;
+
+  window = g_plat.window;
+  io     = &ImGui::GetIO();
+  return true;
+}
+
 void viewer_shutdown()
 {
   ImGui_ImplWGPU_Shutdown();

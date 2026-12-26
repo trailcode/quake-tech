@@ -81,14 +81,10 @@ constexpr float c_face_lift_m           = 0.01f;
 
 int main(int argc, char** argv)
 {
-  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
-    return 1;
-
-  GLFWwindow* const window = qt::platform::viewer_platform().window;
-  ImGuiIO&          io       = ImGui::GetIO();
-
-  Renderer renderer;
-  if (!qt::platform::viewer_start_depth_renderer(renderer))
+  Renderer    renderer;
+  GLFWwindow* window = nullptr;
+  ImGuiIO*    io     = nullptr;
+  if (!qt::platform::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
     return 1;
 
   View_aux aux_view;
@@ -139,7 +135,7 @@ int main(int argc, char** argv)
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
-    return qt::ui::earth_pick_pivot_tree(tree, earth, io, view_proj, mouse_x, mouse_y, out);
+    return qt::ui::earth_pick_pivot_tree(tree, earth, *io, view_proj, mouse_x, mouse_y, out);
   };
 
 #ifndef __EMSCRIPTEN__
@@ -210,7 +206,7 @@ int main(int argc, char** argv)
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
     const qt::Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, io, mouse_captured, last_cursor_x, last_cursor_y);
+        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, mouse_captured, last_cursor_x, last_cursor_y);
 
     qt::ui::Viewer_menu menu;
     menu.tree_open   = &tree_view.open;
@@ -230,7 +226,7 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color);
 
-    qt::ui::viewer_begin_world_window(io);
+    qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
     ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
     ImGui::Separator();
@@ -332,7 +328,7 @@ int main(int argc, char** argv)
     // Picking: with the mouse free (not in fly mode) and not over any ImGui window, the face under the cursor names
     // the node that owns it, and the tree window marks that node. Over a window ImGui wants the mouse, so this never
     // competes with hovering a node in the tree.
-    const qt::Bsp_pick pick = qt::ui::viewer_hover_pick(tree, io, mouse_captured, view_proj);
+    const qt::Bsp_pick pick = qt::ui::viewer_hover_pick(tree, *io, mouse_captured, view_proj);
     tree_frame.picked_node = pick.node;
     const int32_t highlight = qt::draw_bsp_tree_window(tree_view, tree_frame);
 
@@ -442,7 +438,7 @@ int main(int argc, char** argv)
 
     const glm::vec3 position_before = camera.position;
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
-                                          last_cursor_y, earth_pick_pivot, io, cam_input);
+                                          last_cursor_y, earth_pick_pivot, *io, cam_input);
     if (mouse_captured && collide)
       camera.position = qt::view::slide_move_solid(tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 

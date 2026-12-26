@@ -9,6 +9,7 @@
 #include <webgpu/webgpu.h>
 
 struct GLFWwindow;
+struct ImGuiIO;
 
 namespace qt
 {
@@ -35,6 +36,9 @@ Viewer_platform& viewer_platform();
 
 // GLFW, WebGPU surface, and ImGui (docking, DroidSans). Returns false on failure.
 bool viewer_startup(int argc, char** argv, const char* window_title);
+
+// viewer_startup, then bind the GLFW window and Dear ImGui IO. Returns false on failure.
+bool viewer_startup_handles(int argc, char** argv, const char* window_title, GLFWwindow*& window, ImGuiIO*& io);
 
 void viewer_shutdown();
 
@@ -103,6 +107,28 @@ bool viewer_start_depth_renderer(Renderer& renderer)
   plat.depth_width  = plat.surface_width;
   plat.depth_height = plat.surface_height;
   return true;
+}
+
+// Open the viewer, bind window, and init renderer. Lesson 01 has no depth texture.
+template <typename Renderer>
+bool viewer_start(int argc, char** argv, const char* window_title, Renderer& renderer, GLFWwindow*& window)
+{
+  if (!viewer_startup(argc, argv, window_title))
+    return false;
+
+  window = viewer_platform().window;
+  return viewer_start_renderer(renderer);
+}
+
+// Open the viewer, bind window and ImGui IO, init renderer, and create the depth texture.
+template <typename Renderer>
+bool viewer_start_depth(int argc, char** argv, const char* window_title, Renderer& renderer, GLFWwindow*& window,
+                        ImGuiIO*& io)
+{
+  if (!viewer_startup_handles(argc, argv, window_title, window, io))
+    return false;
+
+  return viewer_start_depth_renderer(renderer);
 }
 
 // Init a View_aux (or the same init/shutdown shape) on the viewer device and surface format.

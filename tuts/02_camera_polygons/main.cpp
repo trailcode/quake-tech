@@ -63,14 +63,10 @@ int      pick_polygon_list_(const std::vector<Convex_polygon>& polygons, const P
 
 int main(int argc, char** argv)
 {
-  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
-    return 1;
-
-  GLFWwindow* const window = qt::platform::viewer_platform().window;
-  ImGuiIO&          io       = ImGui::GetIO();
-
-  Renderer renderer;
-  if (!qt::platform::viewer_start_depth_renderer(renderer))
+  Renderer    renderer;
+  GLFWwindow* window = nullptr;
+  ImGuiIO*    io     = nullptr;
+  if (!qt::platform::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
     return 1;
 
   const std::vector<Convex_polygon> world          = build_test_world(); // This tutorial
@@ -96,7 +92,7 @@ int main(int argc, char** argv)
   {
     float ndc_x = 0.0f;
     float ndc_y = 0.0f;
-    if (!qt::ui::earth_mouse_ndc(io, mouse_x, mouse_y, ndc_x, ndc_y))
+    if (!qt::ui::earth_mouse_ndc(*io, mouse_x, mouse_y, ndc_x, ndc_y))
       return false;
 
     const Pick_ray ray        = screen_ray_(view_proj, ndc_x, ndc_y);
@@ -128,7 +124,7 @@ int main(int argc, char** argv)
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
     const Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<Camera_input>(window, io, mouse_captured, last_cursor_x, last_cursor_y);
+        qt::ui::viewer_read_camera_input<Camera_input>(window, *io, mouse_captured, last_cursor_x, last_cursor_y);
 
     qt::ui::Viewer_menu menu;
     menu.camera_open = &camera_open;
@@ -141,7 +137,7 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color);
 
-    qt::ui::viewer_begin_world_window(io);
+    qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
     ImGui::Text("Polygons: %zu  Triangles: %u", world.size(), triangle_count);
     ImGui::Separator();
@@ -151,7 +147,7 @@ int main(int argc, char** argv)
       ImGui::ShowDemoWindow(&show_demo);
 
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
-                                          last_cursor_y, earth_pick_pivot, io, cam_input);
+                                          last_cursor_y, earth_pick_pivot, *io, cam_input);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 

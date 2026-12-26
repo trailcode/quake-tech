@@ -22,14 +22,9 @@
 
 int main(int argc, char** argv)
 {
-  if (!qt::platform::viewer_startup(argc, argv, "pvs"))
-    return 1;
-
-  qt::platform::Viewer_platform& plat = qt::platform::viewer_platform();
-  GLFWwindow* const          window = plat.window;
-
-  Renderer renderer;
-  if (!qt::platform::viewer_start_renderer(renderer))
+  Renderer    renderer;
+  GLFWwindow* window = nullptr;
+  if (!qt::platform::viewer_start(argc, argv, "pvs", renderer, window))
     return 1;
 
   float     rotation_deg = 0.0f;
@@ -88,7 +83,7 @@ int main(int argc, char** argv)
     render_pass_desc.colorAttachments         = &color_attachments;
 
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(plat.device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
     WGPURenderPassEncoder        pass     = wgpuCommandEncoderBeginRenderPass(encoder, &render_pass_desc);
 
     const float aspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;

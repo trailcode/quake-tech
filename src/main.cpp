@@ -164,14 +164,10 @@ constexpr float c_portal_outline_m     = 0.04f; // edge band width so small open
 
 int main(int argc, char** argv)
 {
-  if (!qt::platform::viewer_startup(argc, argv, "quake-tech"))
-    return 1;
-
-  GLFWwindow* const window = qt::platform::viewer_platform().window;
-  ImGuiIO&          io       = ImGui::GetIO();
-
-  Renderer renderer;
-  if (!qt::platform::viewer_start_depth_renderer(renderer))
+  Renderer    renderer;
+  GLFWwindow* window = nullptr;
+  ImGuiIO*    io     = nullptr;
+  if (!qt::platform::viewer_start_depth(argc, argv, "quake-tech", renderer, window, io))
     return 1;
 
   qt::View_aux aux_view;
@@ -575,7 +571,7 @@ int main(int argc, char** argv)
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
-    return qt::ui::earth_pick_pivot_tree(tree, earth, io, view_proj, mouse_x, mouse_y, out, node_tree_ready);
+    return qt::ui::earth_pick_pivot_tree(tree, earth, *io, view_proj, mouse_x, mouse_y, out, node_tree_ready);
   };
 
 #ifndef __EMSCRIPTEN__
@@ -684,10 +680,10 @@ int main(int argc, char** argv)
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
     const qt::Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, io, mouse_captured, last_cursor_x, last_cursor_y);
+        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, mouse_captured, last_cursor_x, last_cursor_y);
     // L toggles a frozen PVS render set (and forces collision off while locked).
     const bool l_down = qt::ui::viewer_key_down(window, GLFW_KEY_L);
-    if (l_down && !l_was_down && !io.WantTextInput)
+    if (l_down && !l_was_down && !io->WantTextInput)
     {
       lock_render_set = !lock_render_set;
       if (lock_render_set)
@@ -734,7 +730,7 @@ int main(int argc, char** argv)
     ssao_panel.strength = &ssao_strength;
     qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
-    qt::ui::viewer_begin_world_window(io);
+    qt::ui::viewer_begin_world_window(*io);
     ImGui::SeparatorText("CSG world");
     ImGui::TextDisabled("Seeded rooms and corridors carved from brushes, then compiled.");
     ImGui::SliderInt("Rooms", &gen_rooms, c_csg_rooms_min, c_csg_rooms_max);
@@ -1090,7 +1086,7 @@ int main(int argc, char** argv)
     // Picking: with the mouse free (not in fly mode) and not over any ImGui window, the face under the cursor names
     // the node that owns it, and the tree window marks that node. Over a window ImGui wants the mouse, so this never
     // competes with hovering a node in the tree. Face pick uses the node oracle when it is built.
-    const qt::Bsp_pick pick = qt::ui::viewer_hover_pick(tree, io, mouse_captured, view_proj, node_tree_ready);
+    const qt::Bsp_pick pick = qt::ui::viewer_hover_pick(tree, *io, mouse_captured, view_proj, node_tree_ready);
     if (!portal_hl)
       tree_frame.picked_node = pick.node;
     const char*           hover_help =
@@ -1254,7 +1250,7 @@ int main(int argc, char** argv)
 
     const glm::vec3 position_before = camera.position;
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
-                                          last_cursor_y, earth_pick_pivot, io, cam_input);
+                                          last_cursor_y, earth_pick_pivot, *io, cam_input);
     // Collision only in FPV: Earth orbit sits on a sphere and should not slide off the pivot.
     if (mouse_captured && collide && !lock_render_set)
       camera.position = qt::view::slide_move_solid(leaf_tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
