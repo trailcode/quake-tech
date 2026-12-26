@@ -37,6 +37,9 @@ Goal:
 - Debug view:
   - Cut the test world by a plane (axis offset or a polygon's plane, optional flip)
   - Pieces tinted blue (front), orange (back), white (on)
+  - Draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB
+  - Plane combo: X, Y, Z, or 35 deg on all axes
+  - Start the camera zoomed out so both rooms and the cut are on screen
 - Tests first:
   - All-front, all-back, spanning, coplanar, nearly coplanar
   - Area preserved

@@ -72,8 +72,27 @@ int main(int argc, char** argv)
   qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
 
+  const glm::vec3 c_split_plane_color(0.20f, 0.95f, 0.28f);
+  auto upload_split_plane = [&]()
+  {
+    if (split.enabled)
+      renderer.set_overlay_mesh(split_plane_overlay_mesh(split_plane(split, world), world, c_split_plane_color));
+    else
+      renderer.set_overlay_mesh(qt::Mesh{});
+  };
+
+  upload_split_plane();
+
+  glm::vec3 world_min;
+  glm::vec3 world_max;
+  polygon_bounds(world, world_min, world_max);
+  const glm::vec3 world_center = 0.5f * (world_min + world_max);
+
   qt::Camera       camera;
+  camera.position = world_center + glm::vec3(-14.0f, -16.0f, 12.0f);
+  camera.look_at(world_center);
   Draw_options draw_opts;
+  draw_opts.light_radius_m = 30.0f;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
   bool         render_open    = true;
@@ -84,6 +103,7 @@ int main(int argc, char** argv)
   double       last_cursor_y  = 0.0;
 
   qt::ui::Earth_nav_state earth;
+  earth.orbit_pivot = world_center;
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
                                                        glm::vec3& out) -> bool
@@ -141,7 +161,7 @@ int main(int argc, char** argv)
         split_changed |= ImGui::SliderInt("Polygon N", &split.polygon_index, 0, static_cast<int>(world.size()) - 1);
       else
       {
-        split_changed |= ImGui::Combo("Axis", &split.axis, "X\0Y\0Z\0");
+        split_changed |= ImGui::Combo("Plane", &split.plane, "X\0Y\0Z\0" "35 deg on all axes\0");
         split_changed |= ImGui::SliderFloat("Offset (m)", &split.offset, 0.0f, 12.0f);
       }
       split_changed |= ImGui::Checkbox("Flip plane", &split.flip);
@@ -155,6 +175,7 @@ int main(int argc, char** argv)
       shown = build_shown_polygons(split, world, partition);
       mesh  = qt::build_mesh(shown);
       renderer.set_mesh(mesh);
+      upload_split_plane();
     }
     ImGui::Separator();
     ImGui::End();
@@ -203,6 +224,7 @@ int main(int argc, char** argv)
     const glm::mat4 view_proj = camera.projection(aspect) * camera.view();
     renderer.draw_sky(scene_pass, view_proj);
     renderer.draw(scene_pass, view_proj, camera.position, draw_opts);
+    renderer.draw_overlay(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
 

@@ -14,7 +14,7 @@ struct Uniforms_gpu
   glm::mat4 view_proj;
   glm::vec4 camera_pos_radius;   // xyz camera position (m), w light radius (m)
   glm::vec4 light_color_ambient; // rgb light color * intensity, w ambient
-  glm::vec4 params;              // x grid strength (0 = off), y grid spacing (m), z lighting on (0 or 1)
+  glm::vec4 params;              // x grid strength (0 = off), y grid spacing (m), z lighting on (0 or 1), w overlay alpha
 };
 static_assert(sizeof(Uniforms_gpu) == 112, "Uniforms_gpu must match the WGSL Uniforms layout");
 
@@ -23,7 +23,7 @@ WGPUShaderModule   create_shader_module_(WGPUDevice device, const char* code);
 WGPUBuffer         create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage usage, const void* data, size_t bytes);
 WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
                                     WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
-                                    WGPUTextureFormat color_format);
+                                    WGPUTextureFormat color_format, bool overlay = false);
 } // namespace
 
 bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error)
@@ -50,6 +50,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   ubo_desc.size                 = sizeof(Uniforms_gpu);
   ubo_desc.mappedAtCreation     = false;
   m_uniform_buffer              = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+  m_overlay_uniform             = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
 
   WGPUBindGroupLayoutEntry bgl_entry = {};
   bgl_entry.binding                  = 0;
@@ -73,6 +74,18 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   bg_desc.entryCount              = 1;
   bg_desc.entries                 = &bg_entry;
   m_bind_group                    = wgpuDeviceCreateBindGroup(m_device, &bg_desc);
+
+  WGPUBindGroupEntry overlay_entry = {};
+  overlay_entry.binding            = 0;
+  overlay_entry.buffer             = m_overlay_uniform;
+  overlay_entry.offset             = 0;
+  overlay_entry.size               = sizeof(Uniforms_gpu);
+
+  WGPUBindGroupDescriptor overlay_desc = {};
+  overlay_desc.layout                  = bgl;
+  overlay_desc.entryCount              = 1;
+  overlay_desc.entries                 = &overlay_entry;
+  m_overlay_bind                       = wgpuDeviceCreateBindGroup(m_device, &overlay_desc);
 
   WGPUPipelineLayoutDescriptor pll_desc = {};
   pll_desc.bindGroupLayoutCount         = 1;
@@ -103,12 +116,15 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
                                             WGPUCullMode_None, vbl, m_surface_format);
   m_edge_pipeline        = create_pipeline_(m_device, pipeline_layout, shader, "fs_edge", WGPUPrimitiveTopology_LineList,
                                             WGPUCullMode_None, vbl, m_surface_format);
+  m_overlay_pipeline     = create_pipeline_(m_device, pipeline_layout, shader, "fs_overlay", WGPUPrimitiveTopology_LineList,
+                                            WGPUCullMode_None, vbl, m_surface_format, true);
 
   wgpuPipelineLayoutRelease(pipeline_layout);
   wgpuBindGroupLayoutRelease(bgl);
   wgpuShaderModuleRelease(shader);
 
-  if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_uniform_buffer || !m_bind_group)
+  if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_overlay_pipeline || !m_uniform_buffer ||
+      !m_bind_group || !m_overlay_uniform || !m_overlay_bind)
   {
     error = "Failed to create WebGPU mesh pipeline resources";
     shutdown();
@@ -121,6 +137,25 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 void Renderer::shutdown()
 {
   m_sky.shutdown();
+  if (m_overlay_index)
+  {
+    wgpuBufferRelease(m_overlay_index);
+    m_overlay_index = nullptr;
+  }
+
+  if (m_overlay_vertex)
+  {
+    wgpuBufferRelease(m_overlay_vertex);
+    m_overlay_vertex = nullptr;
+  }
+  m_overlay_index_count = 0;
+
+  if (m_overlay_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_overlay_pipeline);
+    m_overlay_pipeline = nullptr;
+  }
+
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
@@ -171,10 +206,22 @@ void Renderer::shutdown()
     m_fill_cull_pipeline = nullptr;
   }
 
+  if (m_overlay_bind)
+  {
+    wgpuBindGroupRelease(m_overlay_bind);
+    m_overlay_bind = nullptr;
+  }
+
   if (m_bind_group)
   {
     wgpuBindGroupRelease(m_bind_group);
     m_bind_group = nullptr;
+  }
+
+  if (m_overlay_uniform)
+  {
+    wgpuBufferRelease(m_overlay_uniform);
+    m_overlay_uniform = nullptr;
   }
 
   if (m_uniform_buffer)
@@ -294,19 +341,25 @@ void Renderer::set_mesh(const qt::Mesh& mesh)
   m_edge_index_count     = static_cast<uint32_t>(mesh.edge_indices.size());
 }
 
+void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                               const Draw_options& options, float overlay_alpha)
+{
+  // GLM is column-major; WGSL mat4x4f expects the same layout.
+  Uniforms_gpu u;
+  u.view_proj           = view_proj;
+  u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
+  u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
+  u.params = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, overlay_alpha);
+  wgpuQueueWriteBuffer(m_queue, buffer, 0, &u, sizeof(u));
+}
+
 void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                     const Draw_options& options)
 {
   if (!pass || !m_vertex_buffer)
     return;
 
-  // GLM is column-major; WGSL mat4x4f expects the same layout.
-  Uniforms_gpu u;
-  u.view_proj           = view_proj;
-  u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
-  u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
-  u.params              = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, 0.0f);
-  wgpuQueueWriteBuffer(m_queue, m_uniform_buffer, 0, &u, sizeof(u));
+  write_uniforms_(m_uniform_buffer, view_proj, camera_pos, options, 0.0f);
 
   wgpuRenderPassEncoderSetBindGroup(pass, 0, m_bind_group, 0, nullptr);
   wgpuRenderPassEncoderSetVertexBuffer(pass, 0, m_vertex_buffer, 0, WGPU_WHOLE_SIZE);
@@ -325,6 +378,43 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
   }
 }
 
+void Renderer::set_overlay_mesh(const qt::Mesh& mesh)
+{
+  assert(m_device && "set_overlay_mesh before init");
+
+  if (m_overlay_index)
+    wgpuBufferRelease(m_overlay_index);
+
+  if (m_overlay_vertex)
+    wgpuBufferRelease(m_overlay_vertex);
+  m_overlay_index       = nullptr;
+  m_overlay_vertex      = nullptr;
+  m_overlay_index_count = 0;
+
+  if (mesh.vertices.empty() || mesh.edge_indices.empty())
+    return;
+
+  m_overlay_vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                    mesh.vertices.size() * sizeof(qt::Vertex));
+  m_overlay_index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, mesh.edge_indices.data(),
+                                    mesh.edge_indices.size() * sizeof(uint32_t));
+  m_overlay_index_count = static_cast<uint32_t>(mesh.edge_indices.size());
+}
+
+void Renderer::draw_overlay(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                            const Draw_options& options)
+{
+  if (!pass || !m_overlay_vertex || m_overlay_index_count == 0)
+    return;
+
+  write_uniforms_(m_overlay_uniform, view_proj, camera_pos, options, 1.0f);
+  wgpuRenderPassEncoderSetBindGroup(pass, 0, m_overlay_bind, 0, nullptr);
+  wgpuRenderPassEncoderSetPipeline(pass, m_overlay_pipeline);
+  wgpuRenderPassEncoderSetVertexBuffer(pass, 0, m_overlay_vertex, 0, WGPU_WHOLE_SIZE);
+  wgpuRenderPassEncoderSetIndexBuffer(pass, m_overlay_index, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+  wgpuRenderPassEncoderDrawIndexed(pass, m_overlay_index_count, 1, 0, 0, 0);
+}
+
 namespace
 {
 const char* c_shader_wgsl = R"(
@@ -332,7 +422,7 @@ struct Uniforms {
   view_proj : mat4x4f,
   camera_pos_radius : vec4f,   // xyz camera position (m), w light radius (m)
   light_color_ambient : vec4f, // rgb light color * intensity, w ambient
-  params : vec4f,              // x grid strength, y grid spacing (m), z lighting on
+  params : vec4f,              // x grid strength, y grid spacing (m), z lighting on, w overlay alpha
 };
 
 @group(0) @binding(0) var<uniform> uniforms : Uniforms;
@@ -404,6 +494,12 @@ fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(
 fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
   return vec4f(0.0, 0.0, 0.0, 1.0);
 }
+
+@fragment
+fn fs_overlay(in : VertexOutput) -> @location(0) vec4f {
+  // Unfilled split-plane wireframe: vertex color, unlit.
+  return vec4f(in.color, 1.0);
+}
 )";
 
 WGPUShaderModule create_shader_module_(WGPUDevice device, const char* code)
@@ -431,7 +527,7 @@ WGPUBuffer create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage us
 
 WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
                                     WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
-                                    WGPUTextureFormat color_format)
+                                    WGPUTextureFormat color_format, bool overlay)
 {
   WGPUColorTargetState color_target = {};
   color_target.format               = color_format;
@@ -452,8 +548,9 @@ WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout
 
   WGPUDepthStencilState depth_state = {};
   depth_state.format                = c_depth_format;
-  depth_state.depthWriteEnabled     = WGPUOptionalBool_True;
-  depth_state.depthCompare          = WGPUCompareFunction_Less;
+  // The overlay does not write depth, and it draws with Always so the plane shows through walls.
+  depth_state.depthWriteEnabled     = overlay ? WGPUOptionalBool_False : WGPUOptionalBool_True;
+  depth_state.depthCompare          = overlay ? WGPUCompareFunction_Always : WGPUCompareFunction_Less;
   depth_state.stencilFront          = stencil_face;
   depth_state.stencilBack           = stencil_face;
   depth_state.stencilReadMask       = 0xFFFFFFFFu;

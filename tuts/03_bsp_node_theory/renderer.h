@@ -56,7 +56,15 @@ class Renderer
   // camera_pos (world, meters) is where the headlamp sits.
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options);
 
+  // Unfilled split-plane wireframe. Empty mesh clears it. Draw after draw() in the same pass.
+  void set_overlay_mesh(const qt::Mesh& mesh);
+  void draw_overlay(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                    const Draw_options& options);
+
  private:
+  void write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
+                       float overlay_alpha);
+
   qt::Sky_renderer m_sky;
 
   WGPUDevice        m_device{nullptr};
@@ -66,6 +74,8 @@ class Renderer
 
   WGPUBuffer    m_uniform_buffer{nullptr};
   WGPUBindGroup m_bind_group{nullptr};
+  WGPUBuffer    m_overlay_uniform{nullptr};
+  WGPUBindGroup m_overlay_bind{nullptr};
 
   WGPUBuffer m_vertex_buffer{nullptr};
   WGPUBuffer m_triangle_index_buffer{nullptr};
@@ -76,6 +86,11 @@ class Renderer
   WGPURenderPipeline m_fill_cull_pipeline{nullptr};   // triangles, back faces culled
   WGPURenderPipeline m_fill_nocull_pipeline{nullptr}; // triangles, both sides drawn
   WGPURenderPipeline m_edge_pipeline{nullptr};        // LineList, black
+  WGPURenderPipeline m_overlay_pipeline{nullptr};     // split-plane wireframe, no depth write
+
+  WGPUBuffer m_overlay_vertex{nullptr};
+  WGPUBuffer m_overlay_index{nullptr};
+  uint32_t   m_overlay_index_count{0};
 
   WGPUTexture     m_depth_texture{nullptr};
   WGPUTextureView m_depth_view{nullptr};
