@@ -57,10 +57,10 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
 - **Where portals come from:**
   - Every node's plane splits space
   - The part of that plane that is *empty on both sides* is a portal between the leaves on either side
-  - Start from a square 25% past the world bounds and let the tree trim it (lesson 08)
+  - Pad the world AABB 25%, start from a square that covers that padded box, and let the tree trim it (lesson 08)
 - **Initial portal construction:**
   - Build a covering square on the plane from its normal
-  - Pick an axis not parallel to the normal, derive two perpendicular edge directions, and scale the square 25% past the world bounds (half-size = 1.25 times half the box diagonal)
+  - Pad the world AABB 25% on each axis, then pick an axis not parallel to the normal, derive two perpendicular edge directions, and size the square from the padded box (half-size = half the padded diagonal)
   - Winding must agree with the plane normal
 - **Placeholder PVS:**
   - Every leaf sees every leaf, including itself

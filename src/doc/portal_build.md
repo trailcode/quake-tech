@@ -8,7 +8,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 | ------------------------------------------ | --------------------------------------------------------------------------------------------- |
 | `Portal` (`portal/portal.h`)               | `polygon`, `plane`, `node`, `leaf_a` / `leaf_b` (empty leaves on the front / back of `plane`) |
 | `Portal_set`                               | Final `portals` plus `by_leaf` (per-leaf index lists into `portals`)                          |
-| `portal_large_quad(plane, box)`            | Oversized square on `plane` covering the box with margin                                      |
+| `portal_large_quad(plane, box)`            | Oversized square on `plane` covering the world AABB after a 25% pad                           |
 | `build_initial_portals(tree, box)`         | One oversized portal per leaf-tree node                                                       |
 | `clip_portal_to_plane(plane, poly, front)` | Keep the front or back piece of a portal polygon (lesson 03 split)                            |
 | `build_portals(tree, box)`                 | Clip initials from the root, keep two-leaf openings, dedupe, attach to leaves                 |
@@ -16,7 +16,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Rules
 
-- **Initial quads.** Same as lesson 07: helper axis not parallel to the normal, half-size 25% larger than half the box diagonal, winding matches the plane.
+- **Initial quads.** Same as lesson 07: pad the world AABB 25% on each axis, then cover that padded box. Helper axis not parallel to the normal, half-size half the padded diagonal, winding matches the plane.
 - **Clip from the root.** Walking from the root clips each portal by every ancestor and every descendant plane. Solid children discard the fragment. A leaf child records that leaf as an owner.
 - **Classification.** Front / back recurse to that child. Spanning splits and sends each half down its side (a solid back drops the back half). On-plane (same epsilon as the leaf compiler) sends the fragment down the front, then each survivor down the back, so a portal can collect one leaf on each side of its plane.
 - **Keep.** Exactly two leaf owners, at least three vertices, positive area. Same unordered leaf pair: keep the larger area (a smaller fragment bridging the same pair is leftover from another node's oversized portal).

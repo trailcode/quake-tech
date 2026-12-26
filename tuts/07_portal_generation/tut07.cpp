@@ -194,7 +194,7 @@ int main(int argc, char** argv)
       return;
     }
 
-    // Initial portals sit 25% past the world box (lesson 08 clips them). Default draw is a blue edge frame so
+    // Initial portals cover the world AABB after a 25% pad (lesson 08 clips them). Default draw is a blue edge frame so
     // the world stays readable; fill the accented portal, or every sheet when "Fill all" is on.
     // Wires use Portal_edges: the shader keeps a screen-pixel stroke, so the Portals screen door cannot gap them.
     qt::Mesh mesh;

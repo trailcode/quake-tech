@@ -66,9 +66,12 @@ TEST(Portals, LargeQuadIsAQuarterPastTheWorldBounds)
   const qt::Plane          plane = qt::plane_from_point_normal(glm::vec3(6.0f, 3.0f, 1.5f), glm::vec3(0.0f, 1.0f, 0.0f));
   const glm::vec3          lo(0.0f, 0.0f, 0.0f);
   const glm::vec3          hi(12.0f, 6.0f, 3.0f);
-  const qt::Convex_polygon square = portal_large_quad(plane, {lo, hi});
-  const float              half   = 0.5f * 1.25f * glm::length(hi - lo);
+  const qt::Aabb           world{lo, hi};
+  const qt::Aabb           padded = qt::aabb_from_center_half(world.center(), 0.5f * 1.25f * world.extent());
+  const qt::Convex_polygon square = portal_large_quad(plane, world);
+  const float              half   = 0.5f * glm::length(padded.extent());
   EXPECT_NEAR(square.area(), 4.0f * half * half, 1.0e-2f);
+  expect_covers_box_(square, plane, padded.lo, padded.hi);
 }
 
 TEST(Portals, LargeQuadHandlesANormalAlongZ)

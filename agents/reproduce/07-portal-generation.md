@@ -23,7 +23,7 @@ Goal:
 - portal_build part 1:
   - One initial portal per node
   - A large quad on the node plane (derive axes from the normal, avoid a parallel helper axis)
-  - 25% larger than the world bounds
+  - Pad the world AABB 25%, then cover that padded box
   - Winding agrees with the plane normal
   - Portal { polygon, plane, node }
 - Debug draw:

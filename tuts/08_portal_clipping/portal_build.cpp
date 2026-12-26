@@ -25,6 +25,13 @@ void                   add_leaf_owner_(Fragment_& frag, int32_t leaf);
 bool                   same_leaf_pair_(int32_t a0, int32_t b0, int32_t a1, int32_t b1);
 void                   order_leaves_by_plane_(const qt::Bsp_leaf_tree& tree, Portal& portal);
 glm::vec3              leaf_center_(const qt::Bsp_leaf_tree& tree, int32_t leaf);
+
+// Grow the world AABB by 25% on each axis so the initial portal square has a margin past the walls.
+qt::Aabb padded_portal_box_(const qt::Aabb& box)
+{
+  return qt::aabb_from_center_half(box.center(), 0.5f * 1.25f * box.extent());
+}
+
 } // namespace
 
 qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box)
@@ -36,11 +43,12 @@ qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box
   const glm::vec3 u      = glm::normalize(glm::cross(helper, n));
   const glm::vec3 v      = glm::cross(n, u);
 
-  // Projection never moves a point farther from the projected center, so a half-size of half the box diagonal covers
-  // the box. 25% more leaves a margin past the world bounds for later clipping.
-  const glm::vec3 center = box.center();
+  // Pad the world AABB 25%, then cover that padded box. Projection never moves a point farther from the projected
+  // center, so a half-size of half the padded diagonal covers the padded world.
+  const qt::Aabb  padded = padded_portal_box_(box);
+  const glm::vec3 center = padded.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
-  const float     half   = 0.5f * 1.25f * glm::length(box.extent());
+  const float     half   = 0.5f * glm::length(padded.extent());
 
   qt::Convex_polygon square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,

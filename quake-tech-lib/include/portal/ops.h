@@ -14,9 +14,9 @@
 #include <cstdint>
 #include <vector>
 
-// A square on `plane` centered on the box's center projected onto the plane. Half-size is 25% larger than half the
-// box diagonal, so the square covers the box with a small margin. Winding is counterclockwise seen from the front of
-// the plane.
+// A square on `plane` built from the world AABB padded 25% on each axis. The square is centered on the padded box
+// center projected onto the plane, with half-size half the padded diagonal, so it covers the padded world. Winding is
+// counterclockwise seen from the front of the plane.
 
 namespace qt
 {

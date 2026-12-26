@@ -32,9 +32,9 @@ struct Portal_set
   std::vector<std::vector<uint32_t>> by_leaf; // size == leaf count
 };
 
-// A square on `plane` centered on the box's center projected onto the plane. Half-size is 25% larger than half the
-// box diagonal, so the square covers the box with a small margin. Winding is counterclockwise seen from the front of
-// the plane.
+// A square on `plane` built from the world AABB padded 25% on each axis. The square is centered on the padded box
+// center projected onto the plane, with half-size half the padded diagonal, so it covers the padded world. Winding is
+// counterclockwise seen from the front of the plane.
 qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box);
 
 // One oversized portal per leaf-tree node, on that node's plane.
