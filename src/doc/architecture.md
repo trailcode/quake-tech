@@ -69,6 +69,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `render/sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |
 | `ui/nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | lib    |
 | `ui/earth_nav`     | Earth-mode mouse / keyboard routing for the main view (after ImGui) | 02     | lib    |
+| `ui/viewer_ui`     | Shared viewer input, menus, and Camera / Render / World chrome      | 02     | lib    |
 
 ## Threading rules
 

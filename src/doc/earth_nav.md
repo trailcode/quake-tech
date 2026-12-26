@@ -14,6 +14,8 @@ Free-mouse Google Earth navigation for the main 3D view: LMB orbit around a dept
 | `earth_pick_pivot_z_plane`  | Lesson 12 floor pick against `z = orbit_pivot.z`                                              |
 | `earth_pick_pivot_tree`     | Pivot from `bsp_pick_polygon` (`ui/earth_pick.h`; include after the lesson pick header)       |
 | `earth_pick_pivot_polygons` | Pivot from `pick_polygon_list` (lesson 03)                                                    |
+| `earth_pick_pivot_aux`      | Aux-pane pivot from `bsp_pick_polygon`; miss keeps the aux camera's old pivot                 |
+| `viewer_hover_pick`         | Free-mouse face pick for the main view and BSP tree window                                    |
 
 `io.WantCaptureMouse` at `NewFrame` reflects the **previous** frame. Routing Earth input before the windows are built makes the 3D view ignore clicks whenever a panel had focus last frame, which breaks orbit and pivot pick.
 

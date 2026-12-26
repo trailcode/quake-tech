@@ -18,8 +18,8 @@ Goal:
   - Do not keep local copies
 - geom/plane:
   - Plane
-  - Signed distance
-  - classify_point (front / back / on) with one central epsilon
+  - classify_point (front / back / on) with one central epsilon:
+    - Signed distance
   - polygon_contains_point (unused in this lesson; later tutorials use it)
 - classify_polygon:
   - Front / back / on / spanning

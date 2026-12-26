@@ -18,8 +18,8 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 
 - `geom/plane`:
   - Plane from a polygon
-  - Signed distance
-  - `classify_point`
+  - `classify_point`:
+    - Signed distance
   - `polygon_contains_point` (not used in this lesson; later tutorials use it for segment queries and face picking)
 - `classify_polygon`:
   - Front, back, on-plane, or spanning

@@ -7,6 +7,7 @@
 #include <render/camera.h> // lesson 02
 #include <ui/nav_cursor.h> // lesson 02
 #include <ui/earth_nav.h>  // lesson 02
+#include <ui/viewer_ui.h> // lesson 02
 #include "csg_bool.h"
 #include "csg_clip2d.h"
 #include "csg_clip_convex.h"
@@ -216,147 +217,26 @@ int main(int argc, char** argv)
     const int height = swapchain.height;
     qt::platform::viewer_sync_renderer_depth(renderer, width, height);
 
-    // FPV: double-click the view to capture the mouse, Esc releases it. Free mouse uses Google Earth-style orbit.
-    const bool esc_down = glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS;
-    if (esc_down && !esc_was_down && mouse_captured)
-    {
-      glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-      mouse_captured = false;
-    }
-    esc_was_down = esc_down;
+    qt::ui::viewer_release_fpv_on_esc(window, mouse_captured, esc_was_down);
 
 
-    const float     aspect_input    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
-    const glm::mat4 view_proj_input = camera.projection(aspect_input) * camera.view();
+    const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-    // WASD and mouse look only while captured. The Doom / Quake arrow keys work any time ImGui is not typing.
-    qt::Camera_input cam_input;
-    auto         key_down = [&](int key)
-    {
-      return glfwGetKey(window, key) == GLFW_PRESS;
-    };
+    const qt::Camera_input cam_input =
+        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, io, mouse_captured, last_cursor_x, last_cursor_y);
 
-    if (mouse_captured)
-    {
-      // Keep looking even if the cursor clips an ImGui pane (GLFW_CURSOR_DISABLED still reports motion).
-      double cx = 0.0, cy = 0.0;
-      glfwGetCursorPos(window, &cx, &cy);
-      cam_input.look_dx = static_cast<float>(cx - last_cursor_x);
-      cam_input.look_dy = static_cast<float>(cy - last_cursor_y);
-      last_cursor_x     = cx;
-      last_cursor_y     = cy;
+    qt::ui::Viewer_menu menu;
+    menu.camera_open = &camera_open;
+    menu.render_open = &render_open;
+    menu.show_demo   = &show_demo;
+    qt::ui::viewer_draw_main_menu(menu);
 
-      cam_input.move_forward = (key_down(GLFW_KEY_W) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_S) ? 1.0f : 0.0f);
-      cam_input.move_right   = (key_down(GLFW_KEY_D) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_A) ? 1.0f : 0.0f);
-      cam_input.fast         = key_down(GLFW_KEY_LEFT_SHIFT) || key_down(GLFW_KEY_RIGHT_SHIFT);
-    }
-    if (!io.WantTextInput)
-    {
-      // Doom / Quake: Up / Down walk, Left / Right turn, Alt (or , and .) strafe, Page Up / Page Down look, End levels.
-      const bool  alt     = key_down(GLFW_KEY_LEFT_ALT) || key_down(GLFW_KEY_RIGHT_ALT);
-      const float arrow_x = (key_down(GLFW_KEY_RIGHT) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_LEFT) ? 1.0f : 0.0f);
-      if (alt)
-        cam_input.move_right += arrow_x;
-      else
-        cam_input.turn_right = arrow_x;
-      cam_input.move_right += (key_down(GLFW_KEY_PERIOD) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_COMMA) ? 1.0f : 0.0f);
-      cam_input.move_forward += (key_down(GLFW_KEY_UP) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_DOWN) ? 1.0f : 0.0f);
-      cam_input.look_up_key  = (key_down(GLFW_KEY_PAGE_UP) ? 1.0f : 0.0f) - (key_down(GLFW_KEY_PAGE_DOWN) ? 1.0f : 0.0f);
-      cam_input.center_pitch = key_down(GLFW_KEY_END);
-      cam_input.fast |= key_down(GLFW_KEY_LEFT_SHIFT) || key_down(GLFW_KEY_RIGHT_SHIFT);
+    qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x,
+                                   last_cursor_y, {});
 
+    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color);
 
-      cam_input.move_forward = glm::clamp(cam_input.move_forward, -1.0f, 1.0f);
-      cam_input.move_right   = glm::clamp(cam_input.move_right, -1.0f, 1.0f);
-    }
-    if (ImGui::BeginMainMenuBar())
-    {
-      if (ImGui::BeginMenu("View"))
-      {
-        ImGui::MenuItem("Camera", nullptr, &camera_open);
-        ImGui::MenuItem("Render", nullptr, &render_open);
-        ImGui::MenuItem("ImGui Demo", nullptr, &show_demo);
-        ImGui::EndMenu();
-      }
-      ImGui::EndMainMenuBar();
-    }
-
-    if (camera_open)
-    {
-      ImGui::SetNextWindowPos(ImVec2(12.0f, 34.0f), ImGuiCond_FirstUseEver);
-      ImGui::SetNextWindowSize(ImVec2(380.0f, 400.0f), ImGuiCond_FirstUseEver);
-      ImGui::Begin("Camera", &camera_open);
-      ImGui::Text("Camera: x %.2f  y %.2f  z %.2f m", camera.position.x, camera.position.y, camera.position.z);
-      ImGui::Text("Yaw %.1f deg  pitch %.1f deg", glm::degrees(camera.yaw_rad), glm::degrees(camera.pitch_rad));
-      {
-        int mode = mouse_captured ? 1 : 0;
-        if (ImGui::Combo("Camera mode", &mode, "Earth\0FPV\0"))
-        {
-          if (mode == 1)
-          {
-            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-            glfwGetCursorPos(window, &last_cursor_x, &last_cursor_y);
-            mouse_captured  = true;
-            earth.orbit_lmb_down  = false;
-            earth.orbit_rmb_down  = false;
-            earth.orbit_lmb_moved = false;
-          }
-          else
-          {
-            glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-            mouse_captured = false;
-          }
-        }
-      }
-      ImGui::SliderFloat("Fly speed (m/s)", &camera.move_speed_mps, 0.5f, 30.0f);
-      ImGui::SliderFloat("Field of view (deg)", &camera.fov_y_deg, 30.0f, 110.0f);
-      ImGui::SliderFloat("Look sensitivity", &camera.look_sensitivity, 0.0005f, 0.01f, "%.4f", ImGuiSliderFlags_Logarithmic);
-      ImGui::Text("Orbit pivot: x %.2f  y %.2f  z %.2f m", earth.orbit_pivot.x, earth.orbit_pivot.y, earth.orbit_pivot.z);
-      ImGui::Separator();
-      ImGui::TextDisabled("%s", mouse_captured
-                                    ? "FPV: WASD move, Shift fast, mouse look, Esc or Camera mode -> Earth"
-                                    : "Earth: LMB orbit, RMB pan, wheel/W/S zoom; double-click or Camera mode -> FPV");
-      ImGui::TextDisabled("Arrows: Up/Down move, Left/Right turn (Alt strafes)");
-      ImGui::TextDisabled("PgUp/PgDn look up/down, End levels the view");
-      ImGui::End();
-    }
-
-    if (render_open)
-    {
-      ImGui::SetNextWindowPos(ImVec2(12.0f, 446.0f), ImGuiCond_FirstUseEver);
-      ImGui::SetNextWindowSize(ImVec2(380.0f, 420.0f), ImGuiCond_FirstUseEver);
-      ImGui::Begin("Render", &render_open);
-      ImGui::Checkbox("Back-face culling", &draw_opts.back_face_cull);
-      ImGui::Checkbox("Edges (wireframe)", &draw_opts.edges);
-      ImGui::Checkbox("Headlamp (light at the camera)", &draw_opts.lighting);
-      if (draw_opts.lighting)
-      {
-        ImGui::SliderFloat("Light radius (m)", &draw_opts.light_radius_m, 2.0f, 30.0f);
-        ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
-        ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
-      }
-      ImGui::Checkbox("Grid", &draw_opts.grid);
-      if (draw_opts.grid)
-        ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
-      ImGui::SeparatorText("Sky");
-      qt::Sky_options& sky_opts = renderer.sky_options();
-      ImGui::Checkbox("Space sky", &sky_opts.enabled);
-      if (sky_opts.enabled)
-      {
-        ImGui::SliderFloat("Star brightness", &sky_opts.star_brightness, 0.0f, 2.0f);
-        ImGui::SliderFloat("Nebula", &sky_opts.nebula, 0.0f, 2.0f);
-        ImGui::Checkbox("Planet, moon, and sun", &sky_opts.planet);
-      }
-      ImGui::ColorEdit3("Clear", &clear_color.x);
-      ImGui::End();
-    }
-    renderer.set_clear_color(clear_color);
-
-    ImGui::SetNextWindowPos(ImVec2(406.0f, 34.0f), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
-    ImGui::Begin("World");
-    ImGui::Text("BSP / PVS worlds: CMake + ImGui + WebGPU + GLM");
-    ImGui::Text("Average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+    qt::ui::viewer_begin_world_window(io);
     ImGui::Separator();
     ImGui::SeparatorText("CSG");
     if (ImGui::Checkbox("Show CSG result", &csg_show))
@@ -385,11 +265,8 @@ int main(int argc, char** argv)
     if (show_demo)
       ImGui::ShowDemoWindow(&show_demo);
 
-    qt::ui::earth_nav_after_imgui(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
-                              earth_pick_pivot);
-    if (!io.WantTextInput)
-      qt::ui::earth_nav_keyboard_zoom(earth, camera, io, aspect_input, mouse_captured, key_down(GLFW_KEY_W), key_down(GLFW_KEY_S), earth_pick_pivot);
-    camera.update(io.DeltaTime, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
+                                          last_cursor_y, earth_pick_pivot, io, cam_input);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
