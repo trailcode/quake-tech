@@ -32,14 +32,14 @@ Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial 
 
 - Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path. **Build node oracle** compiles the lesson 04 node tree when you need it (BSP tree Node geom, painter's-order draw, or that button).
 - **SSAO** (default on) darkens contacts from the depth buffer in the main view and the Aux view; radius, bias, and strength are adjustable. Lessons 04+ and the app also treat the standing player AABB as an occluder.
-- **Aux view** uses the same SSAO as the main view. It can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**.
+- **Aux view** uses the same SSAO as the main view. It can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**. RMB pans by grabbing the point under the cursor (leaf mesh in the application; a miss uses the world AABB floor plane).
 - Portals draw as a screen door (dithered opaque pixels, no sorting); opacity, cell size, and pattern are in **Annotation colors**.
 - A procedural **space sky** (stars, nebula, ringed planet, moon, sun) replaces the clear color in every viewer from lesson 02 on; **Render** pane toggles it.
 - Save/load uses `data/test_world.pvsb`. Native viewers keep window layout (`imgui.ini`) and settings (`viewer.ini`) next to the exe.
 
 ### Viewer controls
 
-- **Earth** (free mouse): LMB orbits around the point under the cursor (an orbit icon and a pivot marker show while dragging), RMB pans, wheel or W/S zooms toward the pivot.
+- **Earth** (free mouse): LMB orbits around the point under the cursor (an orbit icon and a pivot marker show while dragging), RMB pans, wheel or W/S zooms toward the pivot. In **Aux view**, RMB keeps the grabbed world point under the cursor.
 - **FPV**: double-click the view or set **Camera mode**; mouse look and WASD, Shift to go faster, Esc to leave. A crosshair marks the center.
 - Arrow keys work like Doom or Quake: Up/Down move, Left/Right turn, Alt strafes, Page Up / Page Down look, End levels the view.
 - **Collide with walls** (lessons 04+) slides the camera along walls; it applies in FPV only.

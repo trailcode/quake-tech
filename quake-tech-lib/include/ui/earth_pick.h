@@ -80,6 +80,29 @@ bool earth_pick_pivot_aux(Aux& aux, const Tree& tree, float screen_x, float scre
   return false;
 }
 
+// Aux pane pivot from a polygon list (the application leaf mesh). Miss is a failed pick.
+// Polygon is a template parameter so lesson 04 can include this header before pick_polygon_list exists.
+template <typename Aux, typename Polygon>
+bool earth_pick_pivot_aux_polygons(Aux& aux, const std::vector<Polygon>& polygons, float screen_x, float screen_y,
+                                   glm::vec3& out)
+{
+  glm::vec3 origin, direction;
+  if (aux.screen_ray(screen_x, screen_y, origin, direction))
+  {
+    Bsp_pick_ray ray;
+    ray.origin          = origin;
+    ray.direction       = direction;
+    const Bsp_pick pick = pick_polygon_list(polygons, ray);
+    if (pick.polygon >= 0)
+    {
+      out = origin + direction * pick.distance_m;
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Free-mouse hover pick for the main view. Empty pick when FPV, ImGui wants the mouse, or geometry is not ready.
 template <typename Tree>
 Bsp_pick viewer_hover_pick(const Tree& tree, const ImGuiIO& io, bool mouse_captured, const glm::mat4& view_proj,
@@ -129,6 +152,16 @@ std::function<bool(float screen_x, float screen_y, glm::vec3& out)> earth_pick_p
   {
     const bool ready = geometry_ready == nullptr || *geometry_ready;
     return earth_pick_pivot_aux(aux, tree, screen_x, screen_y, out, ready);
+  };
+}
+
+template <typename Aux, typename Polygon>
+std::function<bool(float screen_x, float screen_y, glm::vec3& out)> earth_pick_pivot_aux_polygons_fn(
+    Aux& aux, const std::vector<Polygon>& polygons)
+{
+  return [&aux, &polygons](float screen_x, float screen_y, glm::vec3& out) -> bool
+  {
+    return earth_pick_pivot_aux_polygons(aux, polygons, screen_x, screen_y, out);
   };
 }
 

@@ -32,7 +32,8 @@ class View_aux
 
   // ImGui window: resize the offscreen target to the content region, show the last frame's color,
   // and apply Google Earth orbit / pan / zoom only while the pointer is over the image (not FPV).
-  // pick_pivot (optional): on LMB click, map screen coords to a world pivot for orbit.
+  // pick_pivot (optional): on LMB click, map screen coords to a world pivot for orbit. RMB pan uses the same
+  // pick; a miss hits the world AABB XY plane at its center Z, then a ray at the old pivot distance.
   void draw_gui(const char* title, bool enable_nav,
                 const std::function<bool(float screen_x, float screen_y, glm::vec3& out)>& pick_pivot = {});
 
@@ -92,6 +93,11 @@ class View_aux
  private:
   void release_targets_();
   bool resize_targets_(uint32_t width, uint32_t height, std::string& error);
+  bool image_ray_(float screen_x, float screen_y, glm::vec3& origin, glm::vec3& direction) const;
+  bool hit_plane_(float screen_x, float screen_y, const glm::vec3& normal, float plane_d, glm::vec3& out) const;
+  void begin_pan_(float screen_x, float screen_y,
+                  const std::function<bool(float screen_x, float screen_y, glm::vec3& out)>& pick_pivot);
+  void drag_pan_(float screen_x, float screen_y, float dx, float dy);
 
   WGPUDevice        m_device{nullptr};
   WGPUTextureFormat m_color_format{WGPUTextureFormat_Undefined};
@@ -112,6 +118,10 @@ class View_aux
   bool       m_orbit_lmb_moved{false};
   float      m_orbit_last_x{0.0f};
   float      m_orbit_last_y{0.0f};
+  bool       m_pan_grab_ok{false};
+  glm::vec3  m_pan_grab{0.0f};
+  glm::vec3  m_pan_plane_n{0.0f, 0.0f, 1.0f};
+  float      m_pan_plane_d{0.0f};
 
   bool      m_open{true};
 

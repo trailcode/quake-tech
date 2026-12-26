@@ -248,13 +248,9 @@ glm::mat4 View_aux::view_proj() const
   return glm::perspectiveRH_ZO(glm::radians(m_camera.fov_y_deg), aspect, near_m, far_m) * view;
 }
 
-bool View_aux::screen_ray(float screen_x, float screen_y, glm::vec3& origin, glm::vec3& direction) const
+bool View_aux::image_ray_(float screen_x, float screen_y, glm::vec3& origin, glm::vec3& direction) const
 {
   if (m_image_size_x <= 0.0f || m_image_size_y <= 0.0f)
-    return false;
-
-  if (screen_x < m_image_min_x || screen_y < m_image_min_y || screen_x > m_image_min_x + m_image_size_x ||
-      screen_y > m_image_min_y + m_image_size_y)
     return false;
 
   const float u     = (screen_x - m_image_min_x) / m_image_size_x;
@@ -272,6 +268,15 @@ bool View_aux::screen_ray(float screen_x, float screen_y, glm::vec3& origin, glm
   return true;
 }
 
+bool View_aux::screen_ray(float screen_x, float screen_y, glm::vec3& origin, glm::vec3& direction) const
+{
+  if (screen_x < m_image_min_x || screen_y < m_image_min_y || screen_x > m_image_min_x + m_image_size_x ||
+      screen_y > m_image_min_y + m_image_size_y)
+    return false;
+
+  return image_ray_(screen_x, screen_y, origin, direction);
+}
+
 void View_aux::draw_gui(const char* title, bool enable_nav,
                         const std::function<bool(float screen_x, float screen_y, glm::vec3& out)>& pick_pivot)
 {
@@ -280,6 +285,7 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
   {
     m_orbit_lmb_down = false;
     m_orbit_rmb_down = false;
+    m_pan_grab_ok    = false;
     return;
   }
 
@@ -289,6 +295,7 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     ImGui::End();
     m_orbit_lmb_down = false;
     m_orbit_rmb_down = false;
+    m_pan_grab_ok    = false;
     return;
   }
 
@@ -379,6 +386,7 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
   {
     m_orbit_lmb_down = false;
     m_orbit_rmb_down = false;
+    m_pan_grab_ok    = false;
     ImGui::End();
     return;
   }
@@ -415,25 +423,110 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
     m_orbit_rmb_down = true;
     m_orbit_last_x   = io.MousePos.x;
     m_orbit_last_y   = io.MousePos.y;
+    begin_pan_(io.MousePos.x, io.MousePos.y, pick_pivot);
   }
 
   if (m_orbit_rmb_down && ImGui::IsMouseDown(ImGuiMouseButton_Right))
   {
-    const float dx   = io.MousePos.x - m_orbit_last_x;
-    const float dy   = io.MousePos.y - m_orbit_last_y;
-    const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(m_camera.position - m_orbit_pivot));
-    m_camera.pan_along_view(m_orbit_pivot, dx, dy, 0.0015f * dist);
+    const float dx = io.MousePos.x - m_orbit_last_x;
+    const float dy = io.MousePos.y - m_orbit_last_y;
+    drag_pan_(io.MousePos.x, io.MousePos.y, dx, dy);
     m_orbit_last_x = io.MousePos.x;
     m_orbit_last_y = io.MousePos.y;
   }
 
   if (ImGui::IsMouseReleased(ImGuiMouseButton_Right))
+  {
     m_orbit_rmb_down = false;
+    m_pan_grab_ok    = false;
+  }
 
   if (m_hovered && io.MouseWheel != 0.0f)
     m_camera.zoom_toward(m_orbit_pivot, std::exp(-io.MouseWheel * 0.15f));
 
   ImGui::End();
+}
+
+bool View_aux::hit_plane_(float screen_x, float screen_y, const glm::vec3& normal, float plane_d, glm::vec3& out) const
+{
+  glm::vec3 origin, direction;
+  if (!image_ray_(screen_x, screen_y, origin, direction))
+    return false;
+
+  const float denom = glm::dot(direction, normal);
+  if (std::fabs(denom) < 1.0e-6f)
+    return false;
+
+  // Intersect from the camera so a grab plane between the eye and the near origin still counts.
+  const float t = (plane_d - glm::dot(m_camera.position, normal)) / denom;
+  if (t < 0.0f)
+    return false;
+
+  out = m_camera.position + direction * t;
+  return true;
+}
+
+void View_aux::begin_pan_(float screen_x, float screen_y,
+                          const std::function<bool(float screen_x, float screen_y, glm::vec3& out)>& pick_pivot)
+{
+  m_pan_grab_ok = false;
+
+  glm::vec3  hit;
+  const bool geometry = pick_pivot && pick_pivot(screen_x, screen_y, hit);
+  if (geometry)
+  {
+    m_pan_grab    = hit;
+    m_pan_plane_n = m_camera.forward();
+    m_pan_plane_d = glm::dot(m_pan_plane_n, hit);
+    m_pan_grab_ok = true;
+    return;
+  }
+
+  const glm::vec3 xy_n(0.0f, 0.0f, 1.0f);
+  const float     xy_d = m_world.center().z;
+  if (hit_plane_(screen_x, screen_y, xy_n, xy_d, hit))
+  {
+    m_pan_grab    = hit;
+    m_pan_plane_n = xy_n;
+    m_pan_plane_d = xy_d;
+    m_pan_grab_ok = true;
+    return;
+  }
+
+  glm::vec3 origin, direction;
+  if (!image_ray_(screen_x, screen_y, origin, direction))
+    return;
+
+  const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(m_orbit_pivot - m_camera.position));
+  hit              = m_camera.position + direction * dist;
+  m_pan_grab       = hit;
+  m_pan_plane_n    = m_camera.forward();
+  m_pan_plane_d    = glm::dot(m_pan_plane_n, hit);
+  m_pan_grab_ok    = true;
+}
+
+void View_aux::drag_pan_(float screen_x, float screen_y, float dx, float dy)
+{
+  if (!m_pan_grab_ok)
+  {
+    const float dist = std::max(Camera::c_orbit_min_distance_m, glm::length(m_camera.position - m_orbit_pivot));
+    m_camera.pan_along_view(m_orbit_pivot, dx, dy, 0.0015f * dist);
+    return;
+  }
+
+  for (int i = 0; i < 4; ++i)
+  {
+    glm::vec3 hit;
+    if (!hit_plane_(screen_x, screen_y, m_pan_plane_n, m_pan_plane_d, hit))
+      return;
+
+    const glm::vec3 delta = m_pan_grab - hit;
+    if (glm::dot(delta, delta) < 1.0e-10f)
+      return;
+
+    m_camera.position += delta;
+    m_orbit_pivot += delta;
+  }
 }
 
 WGPURenderPassEncoder View_aux::begin_pass(WGPUCommandEncoder encoder, const glm::vec4& clear_color)

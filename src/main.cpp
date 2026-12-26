@@ -1349,7 +1349,10 @@ int main(int argc, char** argv)
     // Second pane: same mesh / PVS set / overlays as the main view; Earth navigation only (not in FPV).
     aux_view.follow(camera.position);
     const bool aux_nav = !mouse_captured;
-    aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree, &node_tree_ready));
+    if (use_leaf_view)
+      aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_polygons_fn(aux_view, leaf_tree.polygons));
+    else
+      aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree, &node_tree_ready));
 
     const glm::vec3 position_before = camera.position;
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
