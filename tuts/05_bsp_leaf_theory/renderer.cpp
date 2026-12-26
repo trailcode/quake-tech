@@ -258,6 +258,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 void Renderer::shutdown()
 {
   m_sky.shutdown();
+  release_ssao_bank_(Uniform_bank::Aux);
   release_scene_targets_();
 
   if (m_composite_pipeline)
@@ -314,10 +315,13 @@ void Renderer::shutdown()
     m_ssao_bgl = nullptr;
   }
 
-  if (m_ssao_uniform)
+  for (WGPUBuffer& uniform : m_ssao_uniform)
   {
-    wgpuBufferRelease(m_ssao_uniform);
-    m_ssao_uniform = nullptr;
+    if (uniform)
+    {
+      wgpuBufferRelease(uniform);
+      uniform = nullptr;
+    }
   }
 
   release_bloom_targets_();
@@ -618,41 +622,11 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     return false;
   }
 
-  m_ssao_texture = make_tex(c_ssao_format, WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding,
-                            "Failed to create SSAO texture");
-  if (!m_ssao_texture)
-  {
-    release_scene_targets_();
-    return false;
-  }
-
-  m_ssao_view = make_view(m_ssao_texture, c_ssao_format, WGPUTextureAspect_All, "Failed to create SSAO view");
-  if (!m_ssao_view)
-  {
-    release_scene_targets_();
-    return false;
-  }
-
-  m_ssao_blur_texture = make_tex(c_ssao_format, WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding,
-                                 "Failed to create SSAO blur texture");
-  if (!m_ssao_blur_texture)
-  {
-    release_scene_targets_();
-    return false;
-  }
-
-  m_ssao_blur_view = make_view(m_ssao_blur_texture, c_ssao_format, WGPUTextureAspect_All, "Failed to create SSAO blur view");
-  if (!m_ssao_blur_view)
-  {
-    release_scene_targets_();
-    return false;
-  }
-
   m_scene_width  = width;
   m_scene_height = height;
   m_view_width   = width;
   m_view_height  = height;
-  if (!rebuild_ssao_bind_groups_(error))
+  if (!ensure_ssao_bank_(Uniform_bank::Scene, width, height, m_depth_view, m_scene_color_view, error))
   {
     release_scene_targets_();
     return false;
@@ -1587,49 +1561,60 @@ void release_overlay_(Overlay_buffers& overlay)
 }
 } // namespace
 
+void Renderer::release_ssao_bank_(Uniform_bank bank)
+{
+  const size_t i = static_cast<size_t>(bank);
+  if (m_composite_bg[i])
+  {
+    wgpuBindGroupRelease(m_composite_bg[i]);
+    m_composite_bg[i] = nullptr;
+  }
+
+  if (m_blur_bg[i])
+  {
+    wgpuBindGroupRelease(m_blur_bg[i]);
+    m_blur_bg[i] = nullptr;
+  }
+
+  if (m_ssao_bg[i])
+  {
+    wgpuBindGroupRelease(m_ssao_bg[i]);
+    m_ssao_bg[i] = nullptr;
+  }
+
+  if (m_ssao_blur_view[i])
+  {
+    wgpuTextureViewRelease(m_ssao_blur_view[i]);
+    m_ssao_blur_view[i] = nullptr;
+  }
+
+  if (m_ssao_blur_texture[i])
+  {
+    wgpuTextureRelease(m_ssao_blur_texture[i]);
+    m_ssao_blur_texture[i] = nullptr;
+  }
+
+  if (m_ssao_view[i])
+  {
+    wgpuTextureViewRelease(m_ssao_view[i]);
+    m_ssao_view[i] = nullptr;
+  }
+
+  if (m_ssao_texture[i])
+  {
+    wgpuTextureRelease(m_ssao_texture[i]);
+    m_ssao_texture[i] = nullptr;
+  }
+
+  m_ssao_width[i]     = 0;
+  m_ssao_height[i]    = 0;
+  m_ssao_src_depth[i] = nullptr;
+  m_ssao_src_color[i] = nullptr;
+}
+
 void Renderer::release_scene_targets_()
 {
-  if (m_composite_bg)
-  {
-    wgpuBindGroupRelease(m_composite_bg);
-    m_composite_bg = nullptr;
-  }
-
-  if (m_blur_bg)
-  {
-    wgpuBindGroupRelease(m_blur_bg);
-    m_blur_bg = nullptr;
-  }
-
-  if (m_ssao_bg)
-  {
-    wgpuBindGroupRelease(m_ssao_bg);
-    m_ssao_bg = nullptr;
-  }
-
-  if (m_ssao_blur_view)
-  {
-    wgpuTextureViewRelease(m_ssao_blur_view);
-    m_ssao_blur_view = nullptr;
-  }
-
-  if (m_ssao_blur_texture)
-  {
-    wgpuTextureRelease(m_ssao_blur_texture);
-    m_ssao_blur_texture = nullptr;
-  }
-
-  if (m_ssao_view)
-  {
-    wgpuTextureViewRelease(m_ssao_view);
-    m_ssao_view = nullptr;
-  }
-
-  if (m_ssao_texture)
-  {
-    wgpuTextureRelease(m_ssao_texture);
-    m_ssao_texture = nullptr;
-  }
+  release_ssao_bank_(Uniform_bank::Scene);
 
   if (m_scene_color_view)
   {
@@ -1681,7 +1666,8 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
   ubo_desc.usage                = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
   ubo_desc.size                 = sizeof(Ssao_uniforms_gpu);
   ubo_desc.mappedAtCreation     = false;
-  m_ssao_uniform                = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+  m_ssao_uniform[0]             = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+  m_ssao_uniform[1]             = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
 
   WGPUBindGroupLayoutEntry ssao_entries[2]    = {};
   ssao_entries[0].binding                     = 0;
@@ -1754,8 +1740,8 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
   wgpuShaderModuleRelease(blur_shader);
   wgpuShaderModuleRelease(comp_shader);
 
-  if (!m_ssao_uniform || !m_ssao_bgl || !m_blur_bgl || !m_composite_bgl || !m_ssao_layout || !m_blur_layout ||
-      !m_composite_layout || !m_ssao_pipeline || !m_blur_pipeline || !m_composite_pipeline)
+  if (!m_ssao_uniform[0] || !m_ssao_uniform[1] || !m_ssao_bgl || !m_blur_bgl || !m_composite_bgl || !m_ssao_layout ||
+      !m_blur_layout || !m_composite_layout || !m_ssao_pipeline || !m_blur_pipeline || !m_composite_pipeline)
   {
     error = "Failed to create SSAO pipeline resources";
     return false;
@@ -1764,96 +1750,184 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
   return true;
 }
 
-bool Renderer::rebuild_ssao_bind_groups_(std::string& error)
+bool Renderer::ensure_ssao_bank_(Uniform_bank bank, uint32_t width, uint32_t height, WGPUTextureView depth_view,
+                                WGPUTextureView color_view, std::string& error)
 {
-  if (m_composite_bg)
+  const size_t i = static_cast<size_t>(bank);
+  if (width == 0 || height == 0 || !depth_view || !color_view)
   {
-    wgpuBindGroupRelease(m_composite_bg);
-    m_composite_bg = nullptr;
+    error = "SSAO bank needs a size and source views";
+    return false;
   }
 
-  if (m_blur_bg)
+  if (width == m_ssao_width[i] && height == m_ssao_height[i] && depth_view == m_ssao_src_depth[i] &&
+      color_view == m_ssao_src_color[i] && m_ssao_bg[i] && m_blur_bg[i] && m_composite_bg[i])
+    return true;
+
+  release_ssao_bank_(bank);
+
+  auto make_tex = [&](const char* fail) -> WGPUTexture
   {
-    wgpuBindGroupRelease(m_blur_bg);
-    m_blur_bg = nullptr;
+    WGPUTextureDescriptor tex_desc   = {};
+    tex_desc.usage                   = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
+    tex_desc.dimension               = WGPUTextureDimension_2D;
+    tex_desc.size.width              = width;
+    tex_desc.size.height             = height;
+    tex_desc.size.depthOrArrayLayers = 1;
+    tex_desc.format                  = c_ssao_format;
+    tex_desc.mipLevelCount           = 1;
+    tex_desc.sampleCount             = 1;
+    WGPUTexture tex                  = wgpuDeviceCreateTexture(m_device, &tex_desc);
+    if (!tex)
+      error = fail;
+    return tex;
+  };
+
+  auto make_view = [&](WGPUTexture tex, const char* fail) -> WGPUTextureView
+  {
+    WGPUTextureViewDescriptor view_desc = {};
+    view_desc.format                    = c_ssao_format;
+    view_desc.dimension                 = WGPUTextureViewDimension_2D;
+    view_desc.mipLevelCount             = 1;
+    view_desc.arrayLayerCount           = 1;
+    WGPUTextureView view                = wgpuTextureCreateView(tex, &view_desc);
+    if (!view)
+      error = fail;
+    return view;
+  };
+
+  m_ssao_texture[i] = make_tex("Failed to create SSAO texture");
+  if (!m_ssao_texture[i])
+    return false;
+
+  m_ssao_view[i] = make_view(m_ssao_texture[i], "Failed to create SSAO view");
+  if (!m_ssao_view[i])
+  {
+    release_ssao_bank_(bank);
+    return false;
   }
 
-  if (m_ssao_bg)
+  m_ssao_blur_texture[i] = make_tex("Failed to create SSAO blur texture");
+  if (!m_ssao_blur_texture[i])
   {
-    wgpuBindGroupRelease(m_ssao_bg);
-    m_ssao_bg = nullptr;
+    release_ssao_bank_(bank);
+    return false;
   }
 
-  WGPUBindGroupEntry ssao_bg_entries[2] = {};
-  ssao_bg_entries[0].binding            = 0;
-  ssao_bg_entries[0].textureView        = m_depth_view;
-  ssao_bg_entries[1].binding            = 1;
-  ssao_bg_entries[1].buffer             = m_ssao_uniform;
-  ssao_bg_entries[1].offset             = 0;
-  ssao_bg_entries[1].size               = sizeof(Ssao_uniforms_gpu);
-  WGPUBindGroupDescriptor ssao_bg_desc  = {};
-  ssao_bg_desc.layout                   = m_ssao_bgl;
-  ssao_bg_desc.entryCount               = 2;
-  ssao_bg_desc.entries                  = ssao_bg_entries;
-  m_ssao_bg                             = wgpuDeviceCreateBindGroup(m_device, &ssao_bg_desc);
-
-  WGPUBindGroupEntry blur_bg_entries[2] = {};
-  blur_bg_entries[0].binding            = 0;
-  blur_bg_entries[0].textureView        = m_ssao_view;
-  blur_bg_entries[1].binding            = 1;
-  blur_bg_entries[1].buffer             = m_ssao_uniform;
-  blur_bg_entries[1].offset             = 0;
-  blur_bg_entries[1].size               = sizeof(Ssao_uniforms_gpu);
-  WGPUBindGroupDescriptor blur_bg_desc  = {};
-  blur_bg_desc.layout                   = m_blur_bgl;
-  blur_bg_desc.entryCount               = 2;
-  blur_bg_desc.entries                  = blur_bg_entries;
-  m_blur_bg                             = wgpuDeviceCreateBindGroup(m_device, &blur_bg_desc);
-
-  WGPUBindGroupEntry comp_bg_entries[3] = {};
-  comp_bg_entries[0].binding            = 0;
-  comp_bg_entries[0].textureView        = m_scene_color_view;
-  comp_bg_entries[1].binding            = 1;
-  comp_bg_entries[1].textureView        = m_ssao_blur_view;
-  comp_bg_entries[2].binding            = 2;
-  comp_bg_entries[2].buffer             = m_ssao_uniform;
-  comp_bg_entries[2].offset             = 0;
-  comp_bg_entries[2].size               = sizeof(Ssao_uniforms_gpu);
-  WGPUBindGroupDescriptor comp_bg_desc  = {};
-  comp_bg_desc.layout                   = m_composite_bgl;
-  comp_bg_desc.entryCount               = 3;
-  comp_bg_desc.entries                  = comp_bg_entries;
-  m_composite_bg                        = wgpuDeviceCreateBindGroup(m_device, &comp_bg_desc);
-
-  if (!m_ssao_bg || !m_blur_bg || !m_composite_bg)
+  m_ssao_blur_view[i] = make_view(m_ssao_blur_texture[i], "Failed to create SSAO blur view");
+  if (!m_ssao_blur_view[i])
   {
-    error = "Failed to create SSAO bind groups";
+    release_ssao_bank_(bank);
+    return false;
+  }
+
+  m_ssao_width[i]  = width;
+  m_ssao_height[i] = height;
+  if (!rebuild_ssao_bind_groups_(bank, depth_view, color_view, error))
+  {
+    release_ssao_bank_(bank);
     return false;
   }
 
   return true;
 }
 
-void Renderer::write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao)
+bool Renderer::rebuild_ssao_bind_groups_(Uniform_bank bank, WGPUTextureView depth_view, WGPUTextureView color_view,
+                                         std::string& error)
+{
+  const size_t i = static_cast<size_t>(bank);
+  if (m_composite_bg[i])
+  {
+    wgpuBindGroupRelease(m_composite_bg[i]);
+    m_composite_bg[i] = nullptr;
+  }
+
+  if (m_blur_bg[i])
+  {
+    wgpuBindGroupRelease(m_blur_bg[i]);
+    m_blur_bg[i] = nullptr;
+  }
+
+  if (m_ssao_bg[i])
+  {
+    wgpuBindGroupRelease(m_ssao_bg[i]);
+    m_ssao_bg[i] = nullptr;
+  }
+
+  WGPUBindGroupEntry ssao_bg_entries[2] = {};
+  ssao_bg_entries[0].binding            = 0;
+  ssao_bg_entries[0].textureView        = depth_view;
+  ssao_bg_entries[1].binding            = 1;
+  ssao_bg_entries[1].buffer             = m_ssao_uniform[i];
+  ssao_bg_entries[1].offset             = 0;
+  ssao_bg_entries[1].size               = sizeof(Ssao_uniforms_gpu);
+  WGPUBindGroupDescriptor ssao_bg_desc  = {};
+  ssao_bg_desc.layout                   = m_ssao_bgl;
+  ssao_bg_desc.entryCount               = 2;
+  ssao_bg_desc.entries                  = ssao_bg_entries;
+  m_ssao_bg[i]                          = wgpuDeviceCreateBindGroup(m_device, &ssao_bg_desc);
+
+  WGPUBindGroupEntry blur_bg_entries[2] = {};
+  blur_bg_entries[0].binding            = 0;
+  blur_bg_entries[0].textureView        = m_ssao_view[i];
+  blur_bg_entries[1].binding            = 1;
+  blur_bg_entries[1].buffer             = m_ssao_uniform[i];
+  blur_bg_entries[1].offset             = 0;
+  blur_bg_entries[1].size               = sizeof(Ssao_uniforms_gpu);
+  WGPUBindGroupDescriptor blur_bg_desc  = {};
+  blur_bg_desc.layout                   = m_blur_bgl;
+  blur_bg_desc.entryCount               = 2;
+  blur_bg_desc.entries                  = blur_bg_entries;
+  m_blur_bg[i]                          = wgpuDeviceCreateBindGroup(m_device, &blur_bg_desc);
+
+  WGPUBindGroupEntry comp_bg_entries[3] = {};
+  comp_bg_entries[0].binding            = 0;
+  comp_bg_entries[0].textureView        = color_view;
+  comp_bg_entries[1].binding            = 1;
+  comp_bg_entries[1].textureView        = m_ssao_blur_view[i];
+  comp_bg_entries[2].binding            = 2;
+  comp_bg_entries[2].buffer             = m_ssao_uniform[i];
+  comp_bg_entries[2].offset             = 0;
+  comp_bg_entries[2].size               = sizeof(Ssao_uniforms_gpu);
+  WGPUBindGroupDescriptor comp_bg_desc  = {};
+  comp_bg_desc.layout                   = m_composite_bgl;
+  comp_bg_desc.entryCount               = 3;
+  comp_bg_desc.entries                  = comp_bg_entries;
+  m_composite_bg[i]                     = wgpuDeviceCreateBindGroup(m_device, &comp_bg_desc);
+
+  if (!m_ssao_bg[i] || !m_blur_bg[i] || !m_composite_bg[i])
+  {
+    error = "Failed to create SSAO bind groups";
+    return false;
+  }
+
+  m_ssao_src_depth[i] = depth_view;
+  m_ssao_src_color[i] = color_view;
+  return true;
+}
+
+void Renderer::write_ssao_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                                    const Ssao_options& ssao, uint32_t width, uint32_t height)
 {
   Ssao_uniforms_gpu u;
   u.view_proj     = view_proj;
   u.inv_view_proj = glm::inverse(view_proj);
   u.camera_pos    = glm::vec4(camera_pos, 0.0f);
-  u.params = glm::vec4(static_cast<float>(m_scene_width), static_cast<float>(m_scene_height), ssao.radius_m, ssao.bias_m);
-  u.extra   = glm::vec4(ssao.enabled ? 1.0f : 0.0f, ssao.strength, ssao.player_aabb ? 1.0f : 0.0f, 0.0f);
-  u.aabb_lo = glm::vec4(ssao.aabb_lo, 0.0f);
-  u.aabb_hi = glm::vec4(ssao.aabb_hi, 0.0f);
-  wgpuQueueWriteBuffer(m_queue, m_ssao_uniform, 0, &u, sizeof(u));
+  u.params        = glm::vec4(static_cast<float>(width), static_cast<float>(height), ssao.radius_m, ssao.bias_m);
+  u.extra         = glm::vec4(ssao.enabled ? 1.0f : 0.0f, ssao.strength, ssao.player_aabb ? 1.0f : 0.0f, 0.0f);
+  u.aabb_lo       = glm::vec4(ssao.aabb_lo, 0.0f);
+  u.aabb_hi       = glm::vec4(ssao.aabb_hi, 0.0f);
+  wgpuQueueWriteBuffer(m_queue, m_ssao_uniform[static_cast<size_t>(bank)], 0, &u, sizeof(u));
 }
 
-void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, const glm::mat4& view_proj,
-                             const glm::vec3& camera_pos, const Ssao_options& ssao)
+void Renderer::resolve_ssao_(WGPUCommandEncoder encoder, WGPUTextureView dest, Uniform_bank bank, const glm::mat4& view_proj,
+                             const glm::vec3& camera_pos, const Ssao_options& ssao, uint32_t width, uint32_t height)
 {
-  if (!encoder || !dest || !m_scene_color_view || !m_composite_pipeline)
+  const size_t i = static_cast<size_t>(bank);
+  if (!encoder || !dest || !m_composite_pipeline || !m_composite_bg[i])
     return;
 
-  write_ssao_uniforms_(view_proj, camera_pos, ssao);
+  write_ssao_uniforms_(bank, view_proj, camera_pos, ssao, width, height);
 
   auto begin_color = [&](WGPUTextureView view, WGPULoadOp load) -> WGPURenderPassEncoder
   {
@@ -1871,23 +1945,23 @@ void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, c
 
   if (ssao.enabled)
   {
-    if (m_ssao_bg && m_blur_bg)
+    if (m_ssao_bg[i] && m_blur_bg[i])
     {
-      WGPURenderPassEncoder ssao_pass = begin_color(m_ssao_view, WGPULoadOp_Clear);
+      WGPURenderPassEncoder ssao_pass = begin_color(m_ssao_view[i], WGPULoadOp_Clear);
       if (ssao_pass)
       {
         wgpuRenderPassEncoderSetPipeline(ssao_pass, m_ssao_pipeline);
-        wgpuRenderPassEncoderSetBindGroup(ssao_pass, 0, m_ssao_bg, 0, nullptr);
+        wgpuRenderPassEncoderSetBindGroup(ssao_pass, 0, m_ssao_bg[i], 0, nullptr);
         wgpuRenderPassEncoderDraw(ssao_pass, 3, 1, 0, 0);
         wgpuRenderPassEncoderEnd(ssao_pass);
         wgpuRenderPassEncoderRelease(ssao_pass);
       }
 
-      WGPURenderPassEncoder blur_pass = begin_color(m_ssao_blur_view, WGPULoadOp_Clear);
+      WGPURenderPassEncoder blur_pass = begin_color(m_ssao_blur_view[i], WGPULoadOp_Clear);
       if (blur_pass)
       {
         wgpuRenderPassEncoderSetPipeline(blur_pass, m_blur_pipeline);
-        wgpuRenderPassEncoderSetBindGroup(blur_pass, 0, m_blur_bg, 0, nullptr);
+        wgpuRenderPassEncoderSetBindGroup(blur_pass, 0, m_blur_bg[i], 0, nullptr);
         wgpuRenderPassEncoderDraw(blur_pass, 3, 1, 0, 0);
         wgpuRenderPassEncoderEnd(blur_pass);
         wgpuRenderPassEncoderRelease(blur_pass);
@@ -1895,19 +1969,43 @@ void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, c
     }
   }
 
-  if (!m_composite_bg)
-    return;
-
   WGPURenderPassEncoder composite_pass = begin_color(dest, WGPULoadOp_Clear);
   if (!composite_pass)
     return;
 
   wgpuRenderPassEncoderSetPipeline(composite_pass, m_composite_pipeline);
-  wgpuRenderPassEncoderSetBindGroup(composite_pass, 0, m_composite_bg, 0, nullptr);
+  wgpuRenderPassEncoderSetBindGroup(composite_pass, 0, m_composite_bg[i], 0, nullptr);
   wgpuRenderPassEncoderDraw(composite_pass, 3, 1, 0, 0);
   wgpuRenderPassEncoderEnd(composite_pass);
   wgpuRenderPassEncoderRelease(composite_pass);
 }
+
+void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, const glm::mat4& view_proj,
+                             const glm::vec3& camera_pos, const Ssao_options& ssao)
+{
+  if (!encoder || !dest || !m_scene_color_view || !m_composite_pipeline)
+    return;
+
+  resolve_ssao_(encoder, dest, Uniform_bank::Scene, view_proj, camera_pos, ssao, m_scene_width, m_scene_height);
+}
+
+void Renderer::resolve_aux_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, WGPUTextureView src_color,
+                                 WGPUTextureView src_depth, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                                 const Ssao_options& ssao, uint32_t width, uint32_t height)
+{
+  if (!encoder || !dest || !src_color || !src_depth || !m_composite_pipeline)
+    return;
+
+  std::string error;
+  if (!ensure_ssao_bank_(Uniform_bank::Aux, width, height, src_depth, src_color, error))
+  {
+    std::fprintf(stderr, "Aux SSAO resize failed: %s\n", error.c_str());
+    return;
+  }
+
+  resolve_ssao_(encoder, dest, Uniform_bank::Aux, view_proj, camera_pos, ssao, width, height);
+}
+
 
 
 namespace

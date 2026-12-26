@@ -28,7 +28,7 @@ camera position -> find leaf (walk tree)
   -> frustum cull leaf AABBs
   -> optional portal-frustum cull (camera leaf kept; other leaves need a portal that meets the view cone)
   -> upload/draw leaf polygons (WebGPU, offscreen color + depth)
-  -> SSAO composite to the swapchain
+  -> SSAO composite to the swapchain and the Aux display texture
   -> ImGui
 ```
 

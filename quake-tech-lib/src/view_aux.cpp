@@ -89,6 +89,18 @@ void View_aux::follow(const glm::vec3& player_position)
 
 void View_aux::release_targets_()
 {
+  if (m_display_view)
+  {
+    wgpuTextureViewRelease(m_display_view);
+    m_display_view = nullptr;
+  }
+
+  if (m_display_texture)
+  {
+    wgpuTextureRelease(m_display_texture);
+    m_display_texture = nullptr;
+  }
+
   if (m_color_view)
   {
     wgpuTextureViewRelease(m_color_view);
@@ -130,7 +142,7 @@ bool View_aux::resize_targets_(uint32_t width, uint32_t height, std::string& err
     return true;
   }
 
-  if (width == m_width && height == m_height && m_color_view && m_depth_view)
+  if (width == m_width && height == m_height && m_color_view && m_depth_view && m_display_view)
     return true;
 
   release_targets_();
@@ -169,7 +181,7 @@ bool View_aux::resize_targets_(uint32_t width, uint32_t height, std::string& err
   depth_desc.format                = c_depth_format;
   depth_desc.mipLevelCount         = 1;
   depth_desc.sampleCount           = 1;
-  depth_desc.usage                 = WGPUTextureUsage_RenderAttachment;
+  depth_desc.usage                 = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
   m_depth_texture                  = wgpuDeviceCreateTexture(m_device, &depth_desc);
   if (!m_depth_texture)
   {
@@ -188,6 +200,35 @@ bool View_aux::resize_targets_(uint32_t width, uint32_t height, std::string& err
   if (!m_depth_view)
   {
     error = "Failed to create aux depth view";
+    release_targets_();
+    return false;
+  }
+
+  WGPUTextureDescriptor display_desc = {};
+  display_desc.dimension             = WGPUTextureDimension_2D;
+  display_desc.size                  = {width, height, 1};
+  display_desc.format                = m_color_format;
+  display_desc.mipLevelCount         = 1;
+  display_desc.sampleCount           = 1;
+  display_desc.usage                 = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
+  m_display_texture                  = wgpuDeviceCreateTexture(m_device, &display_desc);
+  if (!m_display_texture)
+  {
+    error = "Failed to create aux display texture";
+    release_targets_();
+    return false;
+  }
+
+  WGPUTextureViewDescriptor display_view_desc = {};
+  display_view_desc.format                    = m_color_format;
+  display_view_desc.dimension                 = WGPUTextureViewDimension_2D;
+  display_view_desc.mipLevelCount             = 1;
+  display_view_desc.arrayLayerCount           = 1;
+  display_view_desc.aspect                    = WGPUTextureAspect_All;
+  m_display_view                              = wgpuTextureCreateView(m_display_texture, &display_view_desc);
+  if (!m_display_view)
+  {
+    error = "Failed to create aux display view";
     release_targets_();
     return false;
   }
@@ -322,10 +363,10 @@ void View_aux::draw_gui(const char* title, bool enable_nav,
   // InvisibleButton owns LMB/RMB so the window does not drag while orbiting or panning.
   ImGui::InvisibleButton("##aux_view", image_size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
   ImGui::SetItemKeyOwner(ImGuiKey_MouseWheelY);
-  if (m_color_view && m_width > 0 && m_height > 0)
+  if (m_display_view && m_width > 0 && m_height > 0)
   {
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    dl->AddImage(ImTextureRef((ImTextureID)(intptr_t)m_color_view), image_pos,
+    dl->AddImage(ImTextureRef((ImTextureID)(intptr_t)m_display_view), image_pos,
                  ImVec2(image_pos.x + image_size.x, image_pos.y + image_size.y));
   }
 

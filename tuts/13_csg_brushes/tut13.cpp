@@ -1291,6 +1291,16 @@ int main(int argc, char** argv)
         renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::Mesh{});
     }
 
+    Ssao_options ssao_opts;
+    ssao_opts.enabled         = ssao;
+    ssao_opts.radius_m        = ssao_radius_m;
+    ssao_opts.bias_m          = ssao_bias_m;
+    ssao_opts.strength        = ssao_strength;
+    const qt::Aabb ssao_player = qt::view::player_standing_aabb(camera.position);
+    ssao_opts.player_aabb     = true;
+    ssao_opts.aabb_lo         = ssao_player.lo;
+    ssao_opts.aabb_hi         = ssao_player.hi;
+
     if (aux_view.open() && aux_view.has_target())
     {
       const glm::mat4       aux_vp   = aux_view.view_proj();
@@ -1314,7 +1324,9 @@ int main(int argc, char** argv)
         renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux, aux_view.width(),
                                aux_view.height());
         aux_view.end_pass(aux_pass);
-        renderer.apply_bloom(encoder, aux_view.color_view(), aux_view.depth_view(), aux_vp, camera.position, aux_opts,
+        renderer.resolve_aux_scene(encoder, aux_view.display_view(), aux_view.color_view(), aux_view.depth_view(), aux_vp,
+                                   aux_view.camera().position, ssao_opts, aux_view.width(), aux_view.height());
+        renderer.apply_bloom(encoder, aux_view.display_view(), aux_view.depth_view(), aux_vp, camera.position, aux_opts,
                              Uniform_bank::Aux, aux_view.width(), aux_view.height());
       }
     }
@@ -1348,15 +1360,6 @@ int main(int argc, char** argv)
     wgpuRenderPassEncoderRelease(scene_pass);
     if (renderer.scene_color_view() && renderer.depth_view())
     {
-      Ssao_options ssao_opts;
-      ssao_opts.enabled  = ssao;
-      ssao_opts.radius_m = ssao_radius_m;
-      ssao_opts.bias_m   = ssao_bias_m;
-      ssao_opts.strength = ssao_strength;
-      const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
-      ssao_opts.player_aabb     = true;
-      ssao_opts.aabb_lo         = player_box.lo;
-      ssao_opts.aabb_hi         = player_box.hi;
       renderer.resolve_scene(encoder, swapchain.texture_view, view_proj, camera.position, ssao_opts);
     }
     renderer.apply_bloom(encoder, swapchain.texture_view, renderer.depth_view(), view_proj, camera.position, draw_opts,

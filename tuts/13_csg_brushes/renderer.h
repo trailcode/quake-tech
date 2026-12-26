@@ -116,6 +116,12 @@ class Renderer
   void resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                      const Ssao_options& ssao);
 
+  // Same SSAO composite for the Aux pane. src_color / src_depth are the Aux pass targets; dest is the Aux display
+  // texture ImGui samples. camera_pos is the Aux camera. Call after the Aux pass has ended.
+  void resolve_aux_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, WGPUTextureView src_color, WGPUTextureView src_depth,
+                         const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao, uint32_t width,
+                         uint32_t height);
+
   // Upload vertex and index buffers, replacing any previous mesh. An empty mesh draws nothing.
   void     set_mesh(const qt::Mesh& mesh);
   uint32_t triangle_index_count() const { return m_triangle_index_count; }
@@ -173,8 +179,14 @@ class Renderer
 
   void release_scene_targets_();
   bool create_ssao_pipelines_(std::string& error);
-  bool rebuild_ssao_bind_groups_(std::string& error);
-  void write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao);
+  void release_ssao_bank_(Uniform_bank bank);
+  bool ensure_ssao_bank_(Uniform_bank bank, uint32_t width, uint32_t height, WGPUTextureView depth_view,
+                         WGPUTextureView color_view, std::string& error);
+  bool rebuild_ssao_bind_groups_(Uniform_bank bank, WGPUTextureView depth_view, WGPUTextureView color_view, std::string& error);
+  void write_ssao_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao,
+                            uint32_t width, uint32_t height);
+  void resolve_ssao_(WGPUCommandEncoder encoder, WGPUTextureView dest, Uniform_bank bank, const glm::mat4& view_proj,
+                     const glm::vec3& camera_pos, const Ssao_options& ssao, uint32_t width, uint32_t height);
   // overlay_alpha goes in uniforms.params.w for fs_overlay (scene draw leaves it 0).
   void write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
                        float overlay_alpha = 0.0f, uint32_t view_w = 0, uint32_t view_h = 0,
@@ -261,18 +273,23 @@ class Renderer
   uint32_t        m_scene_height{0};
   WGPUTexture     m_scene_color_texture{nullptr};
   WGPUTextureView m_scene_color_view{nullptr};
-  WGPUTexture     m_ssao_texture{nullptr};
-  WGPUTextureView m_ssao_view{nullptr};
-  WGPUTexture     m_ssao_blur_texture{nullptr};
-  WGPUTextureView m_ssao_blur_view{nullptr};
+  // Per bank: Scene and Aux resolve in one submit, and the Aux pane size usually differs from the swapchain.
+  uint32_t        m_ssao_width[2]{0, 0};
+  uint32_t        m_ssao_height[2]{0, 0};
+  WGPUTexture     m_ssao_texture[2]{nullptr, nullptr};
+  WGPUTextureView m_ssao_view[2]{nullptr, nullptr};
+  WGPUTexture     m_ssao_blur_texture[2]{nullptr, nullptr};
+  WGPUTextureView m_ssao_blur_view[2]{nullptr, nullptr};
+  WGPUTextureView m_ssao_src_depth[2]{nullptr, nullptr};
+  WGPUTextureView m_ssao_src_color[2]{nullptr, nullptr};
 
-  WGPUBuffer          m_ssao_uniform{nullptr};
+  WGPUBuffer          m_ssao_uniform[2]{nullptr, nullptr};
   WGPUBindGroupLayout m_ssao_bgl{nullptr};
   WGPUBindGroupLayout m_blur_bgl{nullptr};
   WGPUBindGroupLayout m_composite_bgl{nullptr};
-  WGPUBindGroup       m_ssao_bg{nullptr};
-  WGPUBindGroup       m_blur_bg{nullptr};
-  WGPUBindGroup       m_composite_bg{nullptr};
+  WGPUBindGroup       m_ssao_bg[2]{nullptr, nullptr};
+  WGPUBindGroup       m_blur_bg[2]{nullptr, nullptr};
+  WGPUBindGroup       m_composite_bg[2]{nullptr, nullptr};
   WGPUPipelineLayout  m_ssao_layout{nullptr};
   WGPUPipelineLayout  m_blur_layout{nullptr};
   WGPUPipelineLayout  m_composite_layout{nullptr};

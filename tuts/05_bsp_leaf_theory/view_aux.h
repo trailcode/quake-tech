@@ -1,6 +1,6 @@
 #pragma once
 
-// Dockable ImGui pane that shows an offscreen color target. Earth-style orbit only (no FPV).
+// Dockable ImGui pane that shows the Aux display texture after SSAO and bloom. Earth-style orbit only (no FPV).
 // The app draws the same mesh / overlays / fill ranges as the main view into begin_pass / end_pass.
 
 #include <geom/aabb.h> // lesson 03
@@ -53,9 +53,13 @@ class View_aux
 
   uint32_t width() const { return m_width; }
   uint32_t height() const { return m_height; }
-  bool     has_target() const { return m_color_view != nullptr && m_depth_view != nullptr && m_width > 0 && m_height > 0; }
+  bool has_target() const
+  {
+    return m_color_view != nullptr && m_depth_view != nullptr && m_display_view != nullptr && m_width > 0 && m_height > 0;
+  }
   WGPUTextureView color_view() const { return m_color_view; }
   WGPUTextureView depth_view() const { return m_depth_view; }
+  WGPUTextureView display_view() const { return m_display_view; }
 
   glm::mat4 view_proj() const;
 
@@ -77,6 +81,8 @@ class View_aux
   WGPUTextureView m_color_view{nullptr};
   WGPUTexture     m_depth_texture{nullptr};
   WGPUTextureView m_depth_view{nullptr};
+  WGPUTexture     m_display_texture{nullptr};
+  WGPUTextureView m_display_view{nullptr};
   uint32_t        m_width{0};
   uint32_t        m_height{0};
 

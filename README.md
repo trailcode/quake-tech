@@ -31,8 +31,8 @@ Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial 
 [<img src="docs/images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/quake-tech.html)
 
 - Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path. **Build node oracle** compiles the lesson 04 node tree when you need it (BSP tree Node geom, painter's-order draw, or that button).
-- **SSAO** (default on) darkens contacts from the depth buffer; radius, bias, and strength are adjustable. Lessons 04+ and the app also treat the standing player AABB as an occluder.
-- **Aux view** can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**.
+- **SSAO** (default on) darkens contacts from the depth buffer in the main view and the Aux view; radius, bias, and strength are adjustable. Lessons 04+ and the app also treat the standing player AABB as an occluder.
+- **Aux view** uses the same SSAO as the main view. It can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**.
 - Portals draw as a screen door (dithered opaque pixels, no sorting); opacity, cell size, and pattern are in **Annotation colors**.
 - A procedural **space sky** (stars, nebula, ringed planet, moon, sun) replaces the clear color in every viewer from lesson 02 on; **Render** pane toggles it.
 - Save/load uses `data/test_world.pvsb`. Native viewers keep window layout (`imgui.ini`) and settings (`viewer.ini`) next to the exe.
