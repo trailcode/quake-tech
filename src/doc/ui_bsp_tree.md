@@ -18,7 +18,7 @@ The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the came
 - **Solid S annotate** (checkboxes): hover a solid terminator to light the **parent node's faces** and/or draw the **solid cell** (intersection of half-spaces along the path to that S, clipped to the world box, via `bsp_path_to_terminator` + `solid_cell_overlay_mesh`). Clicking S/E pins the parent node.
 - Click toggles the pin on the clicked node. The caller must reset `pinned_node` to -1 when the tree is rebuilt (node numbers change).
 - Because the window is hovered, ImGui reports `WantCaptureMouse`, so clicking a node never captures the mouse for fly mode.
-- Sizes follow the font size (HiDPI) and the zoom slider; labels are hidden below zoom 0.7.
+- Sizes follow the font size (HiDPI) and the zoom slider. Node numbers and E/S marks use the loaded DroidSans face, scaled with zoom, so the labels stay inside the glyphs across the 0.4-2.0 slider.
 - `after_legend` draws extra widgets after the color legend. Lesson 07+ `tutNN.cpp` / `src/main.cpp` uses it for the **Node geom** / **Portal** radios. `hover_help` points at the hint under those checkboxes; the radio callback updates it in the same frame.
 
 ## Used by

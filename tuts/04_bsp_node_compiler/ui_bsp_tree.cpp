@@ -137,7 +137,6 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
       const float node_r   = 11.0f * ui * state.zoom;
       const float term_h   = 7.0f * ui * state.zoom;
       const float margin   = 24.0f * ui;
-      const bool  labels   = state.zoom >= 0.7f;
 
       if (ImGui::BeginChild("bsp_canvas", ImVec2(0.0f, 0.0f), ImGuiChildFlags_Borders, ImGuiWindowFlags_HorizontalScrollbar))
       {
@@ -235,6 +234,9 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
           }
         }
 
+        // Scale the loaded DroidSans with zoom so node numbers and E/S marks stay inside the glyphs.
+        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * state.zoom);
+
         // Terminators and their edges.
         for (size_t ti = 0; ti < layout.terminators.size(); ++ti)
         {
@@ -254,12 +256,9 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
           if (static_cast<int32_t>(ti) == hovered_term)
             dl->AddRect(ImVec2(lo.x - 2.0f, lo.y - 2.0f), ImVec2(hi.x + 2.0f, hi.y + 2.0f), c_col_highlight, 2.0f, 0, 2.5f);
 
-          if (labels)
-          {
-            const char*  s  = t.solid ? "S" : "E";
-            const ImVec2 sz = ImGui::CalcTextSize(s);
-            dl->AddText(ImVec2(p.x - sz.x * 0.5f, p.y - sz.y * 0.5f), c_col_text, s);
-          }
+          const char*  s  = t.solid ? "S" : "E";
+          const ImVec2 sz = ImGui::CalcTextSize(s);
+          dl->AddText(ImVec2(p.x - sz.x * 0.5f, p.y - sz.y * 0.5f), c_col_text, s);
         }
 
         // Nodes on top.
@@ -277,14 +276,13 @@ int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_fra
           if (static_cast<int32_t>(n) == f.picked_node)
             dl->AddCircle(c, node_r + 6.0f, c_col_pick, 0, 2.5f);
 
-          if (labels)
-          {
-            char label[16];
-            std::snprintf(label, sizeof(label), "%zu", n);
-            const ImVec2 sz = ImGui::CalcTextSize(label);
-            dl->AddText(ImVec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), c_col_text, label);
-          }
+          char label[16];
+          std::snprintf(label, sizeof(label), "%zu", n);
+          const ImVec2 sz = ImGui::CalcTextSize(label);
+          dl->AddText(ImVec2(c.x - sz.x * 0.5f, c.y - sz.y * 0.5f), c_col_text, label);
         }
+
+        ImGui::PopFont();
 
         if (hovered >= 0)
           tooltip_node_(f, hovered);
