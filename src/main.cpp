@@ -217,8 +217,7 @@ int main(int argc, char** argv)
   Bsp_leaf_options            leaf_options;
   leaf_options.balance_weight           = bsp_options.balance_weight;
   qt::Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options);
-  std::vector<qt::Convex_polygon> shown     = world;
-  qt::Mesh                        mesh      = qt::build_mesh(shown);
+  qt::Mesh                        mesh      = qt::build_mesh(world);
   qt::Aabb                    world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
 
   // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
@@ -399,6 +398,7 @@ int main(int argc, char** argv)
   float                 ssao_bias_m         = 0.03f;
   float                 ssao_strength       = 0.85f;
   std::vector<uint32_t> shown_order;
+  std::vector<uint8_t>  highlight_state;
   int32_t               shown_highlight       = -1;
   int32_t               shown_plane           = -1; // node whose plane the overlay holds (-1: none)
   int32_t               shown_face            = -1; // polygon / tree-face key whose fill the overlays hold (-1: none)
@@ -453,7 +453,6 @@ int main(int argc, char** argv)
     using clock = std::chrono::steady_clock;
     generated   = csg_generate_random_world(gen_params_now(), csg_timings, report);
     world       = generated.polygons;
-    shown       = world;
     world_box = polygon_bounds(world);
     invalidate_node_tree();
     leaf_options.balance_weight = bsp_options.balance_weight;
@@ -869,7 +868,10 @@ int main(int argc, char** argv)
     if (use_leaf_view)
       ImGui::Text("Leaf polygons: %zu  Triangles: %zu", leaf_tree.polygons.size(), leaf_mesh.triangle_indices.size() / 3);
     else
-      ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
+    {
+      const size_t polygon_count = use_bsp_order ? tree.polygons.size() : world.size();
+      ImGui::Text("Polygons: %zu  Triangles: %zu", polygon_count, mesh.triangle_indices.size() / 3);
+    }
     ImGui::Separator();
 
     // Which tree is drawn. The leaf tree is the default; the node tree is the oracle and the painter's order when built.
@@ -1331,10 +1333,15 @@ int main(int argc, char** argv)
       const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
       if (mesh_dirty || shown_leaf || want_order != shown_order || want_highlight != shown_highlight)
       {
-        shown = want_order.empty() ? world : qt::view::polygons_in_bsp_order(tree, want_order);
         if (want_highlight >= 0)
-          qt::view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
-        mesh = qt::build_mesh(shown);
+          qt::view::fill_bsp_node_highlight(tree, want_highlight, highlight_state);
+        else
+          highlight_state.clear();
+
+        if (want_order.empty())
+          mesh = qt::build_mesh(world);
+        else
+          mesh = qt::build_mesh(tree.polygons, want_order, highlight_state);
         renderer.set_mesh(mesh);
         shown_order     = std::move(want_order);
         shown_highlight = want_highlight;

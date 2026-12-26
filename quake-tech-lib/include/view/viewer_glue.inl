@@ -10,26 +10,19 @@ namespace view
 {
 
 template <typename Tree>
-std::vector<Convex_polygon> polygons_in_bsp_order(const Tree& tree, const std::vector<uint32_t>& order)
+void fill_bsp_node_highlight(const Tree& tree, int32_t node, std::vector<uint8_t>& highlight)
 {
-  std::vector<Convex_polygon> out;
-  out.reserve(order.size());
-  for (uint32_t index : order)
-    out.push_back(tree.polygons[index]);
-  return out;
-}
+  highlight.assign(tree.polygons.size(), c_mesh_highlight_none);
+  if (node < 0)
+    return;
 
-template <typename Tree>
-void tint_bsp_node_highlight(const Tree& tree, const std::vector<uint32_t>& order, int32_t node,
-                             std::vector<Convex_polygon>& shown)
-{
   const std::vector<int32_t> owners  = bsp_polygon_owners(tree);
   const std::vector<uint8_t> subtree = bsp_subtree_nodes(tree, node);
-  for (size_t i = 0; i < order.size() && i < shown.size(); ++i)
-    if (const int32_t owner = owners[order[i]]; owner == node)
-      shown[i].color = glm::mix(shown[i].color, glm::vec3(1.0f, 0.9f, 0.1f), 0.85f);
-    else if (owner >= 0 && subtree[static_cast<size_t>(owner)])
-      shown[i].color = glm::mix(shown[i].color, glm::vec3(0.2f, 0.85f, 1.0f), 0.45f);
+  for (size_t i = 0; i < tree.polygons.size() && i < owners.size(); ++i)
+    if (const int32_t owner = owners[i]; owner == node)
+      highlight[i] = c_mesh_highlight_node;
+    else if (owner >= 0 && static_cast<size_t>(owner) < subtree.size() && subtree[static_cast<size_t>(owner)])
+      highlight[i] = c_mesh_highlight_subtree;
 }
 
 template <typename Tree>

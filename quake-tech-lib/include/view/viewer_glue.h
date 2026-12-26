@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared viewer helpers (collision AABB, slide move, mesh tint, viewer.ini prefs).
+// Shared viewer helpers (collision AABB, slide move, node highlight state, viewer.ini prefs).
 // Introduced in lesson 01 as part of quake-tech-lib; tutorials call these from tutNN.cpp glue.
 
 #include <geom/aabb.h> // lesson 03
@@ -32,14 +32,11 @@ Aabb player_standing_aabb(const glm::vec3& eye);
 
 // Tree is the lesson-local or library BSP type: same fields, possibly a different C++ type. Query
 // helpers are found by ADL on Tree.
+// One highlight byte per tree polygon: node faces, subtree faces, or none. `build_mesh` reads it by polygon index.
 template <typename Tree>
-std::vector<Convex_polygon> polygons_in_bsp_order(const Tree& tree, const std::vector<uint32_t>& order);
+void fill_bsp_node_highlight(const Tree& tree, int32_t node, std::vector<uint8_t>& highlight);
 
 void append_mesh(Mesh& dst, const Mesh& src);
-
-template <typename Tree>
-void tint_bsp_node_highlight(const Tree& tree, const std::vector<uint32_t>& order, int32_t node,
-                             std::vector<Convex_polygon>& shown);
 
 template <typename Tree>
 glm::vec3 slide_move_solid(const Tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);

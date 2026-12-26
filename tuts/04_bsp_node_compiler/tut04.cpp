@@ -93,8 +93,7 @@ int main(int argc, char** argv)
   const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
   Bsp_options                       bsp_options;
   Bsp_tree                          tree  = compile_bsp_node(world, bsp_options); // This tutorial
-  std::vector<qt::Convex_polygon>       shown = world;
-  qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
+  qt::Mesh                              mesh  = qt::build_mesh(world); // Tutorial 02
   renderer.set_mesh(mesh);
   qt::Aabb world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
 
@@ -102,6 +101,7 @@ int main(int argc, char** argv)
   bool                  mesh_dirty    = true;
   bool                  collide       = true;
   std::vector<uint32_t> shown_order;
+  std::vector<uint8_t>  highlight_state;
   int32_t               shown_highlight       = -1;
   int32_t               shown_plane           = -1; // node whose plane the overlay holds (-1: none)
   int32_t               shown_face            = -1; // polygon / tree-face key whose fill the overlays hold (-1: none)
@@ -238,7 +238,8 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
-    ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
+    const size_t polygon_count = use_bsp_order ? tree.polygons.size() : world.size();
+    ImGui::Text("Polygons: %zu  Triangles: %zu", polygon_count, mesh.triangle_indices.size() / 3);
     ImGui::Separator();
 
     // Solid node BSP tree: compile stats, painter's order, collision, and line of sight.
@@ -444,10 +445,15 @@ int main(int argc, char** argv)
     const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
     if (mesh_dirty || want_order != shown_order || want_highlight != shown_highlight)
     {
-      shown = want_order.empty() ? world : qt::view::polygons_in_bsp_order(tree, want_order);
       if (want_highlight >= 0)
-        qt::view::tint_bsp_node_highlight(tree, want_order, want_highlight, shown);
-      mesh = qt::build_mesh(shown);
+        qt::view::fill_bsp_node_highlight(tree, want_highlight, highlight_state);
+      else
+        highlight_state.clear();
+
+      if (want_order.empty())
+        mesh = qt::build_mesh(world);
+      else
+        mesh = qt::build_mesh(tree.polygons, want_order, highlight_state);
       renderer.set_mesh(mesh);
       shown_order     = std::move(want_order);
       shown_highlight = want_highlight;

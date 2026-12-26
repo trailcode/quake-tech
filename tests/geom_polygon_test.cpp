@@ -86,6 +86,38 @@ TEST(GeomPolygon, BuildMeshCountsAndIndexRanges)
   EXPECT_NEAR(mesh.vertices[4].normal.z, 1.0f, 1e-6f);
 }
 
+TEST(GeomPolygon, BuildMeshFollowsOrder)
+{
+  std::vector<qt::Convex_polygon> polys = {ccw_quad(), make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0.5f, 1.5f, 0}, {0, 1, 0}})};
+  polys[0].color                        = glm::vec3(0, 1, 0);
+  polys[1].color                        = glm::vec3(1, 0, 0);
+
+  const qt::Mesh listed = qt::build_mesh(polys);
+  const qt::Mesh empty  = qt::build_mesh(polys, {});
+  EXPECT_EQ(empty.vertices.size(), listed.vertices.size());
+  EXPECT_EQ(empty.vertices[0].color, glm::vec3(0, 1, 0));
+
+  const std::vector<uint32_t> order = {1, 0, 9};
+  const qt::Mesh              mesh  = qt::build_mesh(polys, order);
+  EXPECT_EQ(mesh.vertices.size(), 5u + 4u);
+  EXPECT_EQ(mesh.vertices[0].color, glm::vec3(1, 0, 0));
+  EXPECT_EQ(mesh.vertices[5].color, glm::vec3(0, 1, 0));
+  EXPECT_EQ(mesh.triangle_indices.size(), 3u * (3u + 2u));
+}
+
+TEST(GeomPolygon, BuildMeshAppliesHighlightByPolygonIndex)
+{
+  std::vector<qt::Convex_polygon> polys = {ccw_quad(), make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0.5f, 1.5f, 0}, {0, 1, 0}})};
+  polys[0].color                        = glm::vec3(0, 1, 0);
+  polys[1].color                        = glm::vec3(1, 0, 0);
+
+  const std::vector<uint32_t> order     = {1, 0};
+  const std::vector<uint8_t>  highlight = {qt::c_mesh_highlight_subtree, qt::c_mesh_highlight_node};
+  const qt::Mesh              mesh      = qt::build_mesh(polys, order, highlight);
+  EXPECT_EQ(mesh.vertices[0].color, glm::mix(glm::vec3(1, 0, 0), glm::vec3(1.0f, 0.9f, 0.1f), 0.85f));
+  EXPECT_EQ(mesh.vertices[5].color, glm::mix(glm::vec3(0, 1, 0), glm::vec3(0.2f, 0.85f, 1.0f), 0.45f));
+}
+
 TEST(GeomPolygon, VertexLayoutIs36Bytes)
 {
   EXPECT_EQ(sizeof(qt::Vertex), 36u);
