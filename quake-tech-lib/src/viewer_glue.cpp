@@ -2,6 +2,7 @@
 
 #include <view/viewer_glue.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 
@@ -174,6 +175,12 @@ bool load_viewer_prefs(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.color_active_miss = glm::vec3(r, g, b);
     else if (std::sscanf(line, "color_active_miss_edge=%f,%f,%f", &r, &g, &b) == 3)
       prefs.color_active_miss_edge = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "bloom_enabled=%d", &i) == 1)
+      prefs.bloom_enabled = i != 0;
+    else if (std::sscanf(line, "bloom_intensity=%f", &v) == 1)
+      prefs.bloom_intensity = std::clamp(v, 0.0f, 3.0f);
+    else if (std::sscanf(line, "bloom_radius_px=%f", &v) == 1)
+      prefs.bloom_radius_px = std::clamp(v, 1.0f, 24.0f);
   }
   std::fclose(f);
   return true;
@@ -267,6 +274,9 @@ bool save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& pr
                prefs.color_active_miss.z);
   std::fprintf(f, "color_active_miss_edge=%.6f,%.6f,%.6f\n", prefs.color_active_miss_edge.x, prefs.color_active_miss_edge.y,
                prefs.color_active_miss_edge.z);
+  std::fprintf(f, "bloom_enabled=%d\n", prefs.bloom_enabled ? 1 : 0);
+  std::fprintf(f, "bloom_intensity=%.6f\n", prefs.bloom_intensity);
+  std::fprintf(f, "bloom_radius_px=%.6f\n", prefs.bloom_radius_px);
   std::fclose(f);
   return true;
 }

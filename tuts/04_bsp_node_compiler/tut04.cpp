@@ -170,6 +170,9 @@ int main(int argc, char** argv)
       c_solid_cell_color             = prefs.color_solid_cell;
       c_player_aabb_color            = prefs.color_player_aabb;
       c_frustum_color                = prefs.color_frustum;
+      qt::view::c_bloom_enabled   = prefs.bloom_enabled;
+      qt::view::c_bloom_intensity = prefs.bloom_intensity;
+      qt::view::c_bloom_radius_px = prefs.bloom_radius_px;
       mesh_dirty                     = true;
     }
   }
@@ -279,6 +282,18 @@ int main(int argc, char** argv)
           ImGui::SetTooltip("Blend amount of the clip-volume fill.");
         ImGui::EndDisabled();
 
+        ImGui::SeparatorText("Highlight glow");
+        changed |= ImGui::Checkbox("Highlight glow", &qt::view::c_bloom_enabled);
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Bloom the highlighted face outline.");
+
+        ImGui::BeginDisabled(!qt::view::c_bloom_enabled);
+        ImGui::SetNextItemWidth(160.0f);
+        changed |= ImGui::SliderFloat("Glow intensity", &qt::view::c_bloom_intensity, 0.0f, 3.0f, "%.2f");
+        ImGui::SetNextItemWidth(160.0f);
+        changed |= ImGui::SliderFloat("Glow radius", &qt::view::c_bloom_radius_px, 1.0f, 24.0f, "%.1f px");
+        ImGui::EndDisabled();
+
         if (ImGui::Button("Reset"))
         {
           c_plane_color       = c_def_plane_color;
@@ -290,6 +305,9 @@ int main(int argc, char** argv)
           aux_view.show_frustum_fill()      = true;
           aux_view.show_frustum_wireframe() = true;
           aux_view.frustum_alpha()          = c_def_frustum_alpha;
+          qt::view::c_bloom_enabled   = qt::view::c_def_bloom_enabled;
+          qt::view::c_bloom_intensity = qt::view::c_def_bloom_intensity;
+          qt::view::c_bloom_radius_px = qt::view::c_def_bloom_radius_px;
           changed             = true;
         }
 
@@ -444,6 +462,10 @@ int main(int argc, char** argv)
     qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
     ImGui::Render();
 
+    renderer.bloom_options().enabled   = qt::view::c_bloom_enabled;
+    renderer.bloom_options().intensity = qt::view::c_bloom_intensity;
+    renderer.bloom_options().radius_px = qt::view::c_bloom_radius_px;
+
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
     WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::hal::viewer_platform().device, &enc_desc);
@@ -508,6 +530,8 @@ int main(int argc, char** argv)
         renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux, aux_view.width(),
                                aux_view.height());
         aux_view.end_pass(aux_pass);
+        renderer.apply_bloom(encoder, aux_view.color_view(), aux_view.depth_view(), aux_vp, camera.position, aux_opts,
+                             Uniform_bank::Aux, aux_view.width(), aux_view.height());
       }
     }
 
@@ -524,6 +548,8 @@ int main(int argc, char** argv)
     renderer.draw_overlays(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
+    renderer.apply_bloom(encoder, swapchain.texture_view, renderer.depth_view(), view_proj, camera.position, draw_opts,
+                         Uniform_bank::Scene, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 
     // UI pass: ImGui's pipeline has no depth state, so it gets its own pass that keeps the scene's color.
     WGPURenderPassColorAttachment ui_color = {};
@@ -590,6 +616,9 @@ int main(int argc, char** argv)
     prefs.color_solid_cell     = c_solid_cell_color;
     prefs.color_player_aabb    = c_player_aabb_color;
     prefs.color_frustum        = c_frustum_color;
+    prefs.bloom_enabled   = qt::view::c_bloom_enabled;
+    prefs.bloom_intensity = qt::view::c_bloom_intensity;
+    prefs.bloom_radius_px = qt::view::c_bloom_radius_px;
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif

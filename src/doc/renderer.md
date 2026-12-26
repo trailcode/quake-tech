@@ -17,6 +17,7 @@ Depth-tested WebGPU mesh renderer used by tutorials 02 and later (tutorial 01 ke
 | `draw(pass, view_proj, camera_pos, options, fill_ranges, bank)` | Write the uniforms for `Uniform_bank` (`Scene` or `Aux`) and draw the mesh into an already-begun pass; optional `fill_ranges` (lesson 06) draws one call per index range                                                                                                      |
 | `set_overlay(slot, mesh, depth_test, alpha)`                    | Upload a triangle mesh into an overlay slot (`Hidden_leaves`, `Portals`, `Active_portals`, `Plane`, `Face`, `Outline`, `Frustum`, `Frustum_edges`, or lesson 12 `Csg`); an empty mesh clears the slot; optional `depth_test` (default true); `alpha` 0 keeps the slot default |
 | `draw_overlays(pass, view_proj, camera_pos, options, bank)`     | Draw every filled slot after `draw` in the same pass, in slot order, using the same `Uniform_bank` as that pass                                                                                                                                                               |
+| `set_glow` / `apply_bloom`                                      | Upload highlighted portal wires, then after the pass blur the outline and glow sources and add the bloom onto the destination                                                                                                                                                 |
 
 `Draw_options`: `back_face_cull`, `edges` (draw the edge list as lines), `depth_test` (tutorial 04 and later; default true), `lighting` + `light_radius_m` / `light_intensity` / `ambient`, `grid` + `grid_spacing_m`.
 
@@ -34,6 +35,7 @@ Eight slots in lesson 12, plus `Hidden_leaves` from lesson 07, each one mesh (tr
 - Headlamp: per-pixel point light at `camera_pos`. Lambert diffuse, squared falloff to zero at `light_radius_m`, plus an `ambient` floor. No shadows. Back faces (culling off) are lit with the normal flipped, using `front_facing`.
 - Grid: darkens thin lines every `grid_spacing_m` from the world position; the two axes perpendicular to the dominant normal axis are the surface coordinates, anti-aliased with `fwidth`.
 - Edge lines (`fs_edge`) are plain black and ignore lighting.
+- Highlight glow (`Renderer::apply_bloom`): after the scene or Aux pass, draw the Outline wires, the `set_glow` portal wires, and in Aux from lesson 11 the active portal edges, into an offscreen target; separable blur; add the result onto the destination. **Annotation colors** **Highlight glow**, **Glow intensity**, and **Glow radius** control it. Queue writes apply before submit, so each bloom stage and bank keeps its own uniform buffer.
 
 ## Invariants
 

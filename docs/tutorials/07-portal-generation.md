@@ -32,12 +32,12 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
   - `build_initial_portals` (one portal per leaf-tree node)
   - `Portal` holds the polygon, the plane, and the node index (lesson 08 rewrites the list in place)
 - Viewer:
-  - "Show initial portals" draws each oversized portal as a blue edge frame (optional "Fill all portal sheets" restores the stacked translucent quads). **Annotation colors** **Portal edges** changes that wire color. **Thickness** and the **Pixels** / **Points** choice set the stroke width. The wires are a screen-space stroke with a soft fringe, so they stay the same width when zoomed out. Hovering a wall face recolors the initial portal on that plane; **Portal (hover)** sets that color (default green)
+  - "Show initial portals" draws each oversized portal as a blue edge frame (optional "Fill all portal sheets" restores the stacked translucent quads). **Annotation colors** **Portal edges** changes that wire color. **Thickness** and the **Pixels** / **Points** choice set the stroke width. The wires are a screen-space stroke with a soft fringe, so they stay the same width when zoomed out. Hovering a wall face recolors the initial portal on that plane; **Portal (hover)** sets that color (default green). **Highlight glow** blooms that wire, plus tree/look portal accents and the face outline; **Glow intensity** and **Glow radius** set the bloom
   - **Node geom** / **Portal** radios in **BSP tree options** (`tut07.cpp`) choose the highlight; Portal fills the selected portal
   - ImGui shows the camera leaf id and "PVS draws N of M leaves"
   - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
   - Native `imgui.ini` / `viewer.ini` next to the exe
-  - **Annotation colors** (View menu, from lesson 04) also picks portal fill, edge, tree, look, and hover colors
+  - **Annotation colors** (View menu, from lesson 04) also picks portal fill, edge, tree, look, and hover colors, plus **Highlight glow**
 - Tests (`Portals.*`):
   - Large quad on plane / covers bounds / normal match
   - One portal per node
@@ -90,7 +90,7 @@ ctest --test-dir build -C Release -R tut07 --output-on-failure
 - [ ] `tut07_portal_generation_tests` passes: `Portals.*` (large quad, leaf finder, placeholder PVS, solid camera draws nothing), plus the earlier tests this snapshot updates
 - [ ] ImGui shows "Camera leaf: N" in empty space and "Camera leaf: none (SOLID...)" when you fly into a wall; the leaf view goes blank in solid space and does not crash
 - [ ] "PVS draws 5 of 5 leaves (placeholder: all)" at the default balance weight (leaf count matches lesson 06)
-- [ ] "Show initial portals" draws blue edge frames a little past the world; turning it off clears them. Hovering a wall face turns that plane's initial portal wire green. **Annotation colors** **Portal (hover)** changes that color, and **Thickness** changes the stroke, in pixels or points. **Fill all portal sheets** shows the translucent fills
+- [ ] "Show initial portals" draws blue edge frames a little past the world; turning it off clears them. Hovering a wall face turns that plane's initial portal wire green and blooms it. **Annotation colors** **Portal (hover)** changes that color, **Highlight glow** / **Glow intensity** / **Glow radius** change the bloom, and **Thickness** changes the stroke, in pixels or points. **Fill all portal sheets** shows the translucent fills
 - [ ] L locks the current PVS draw set (collision off); L again unlocks; the checkbox matches
 - [ ] **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue). The color picker and **Alpha** slider change that fill. **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px) with a separate color. It does not draw in the main view
 - [ ] The arrow keys fly and turn, and the crosshair shows while the mouse is captured (cross-phase UX)

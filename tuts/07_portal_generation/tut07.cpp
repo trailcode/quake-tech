@@ -137,6 +137,12 @@ using qt::view::c_outline_color;
 using qt::view::c_plane_color;
 using qt::view::c_player_aabb_color;
 using qt::view::c_portal_color;
+using qt::view::c_bloom_enabled;
+using qt::view::c_bloom_intensity;
+using qt::view::c_bloom_radius_px;
+using qt::view::c_def_bloom_enabled;
+using qt::view::c_def_bloom_intensity;
+using qt::view::c_def_bloom_radius_px;
 using qt::view::c_portal_hover_color;
 using qt::view::c_portal_look_color;
 using qt::view::c_portal_outline_thickness;
@@ -204,6 +210,7 @@ int main(int argc, char** argv)
     {
       renderer.set_overlay(Overlay_slot::Portals, qt::Mesh{});
       renderer.set_overlay(Overlay_slot::Portal_edges, qt::Mesh{});
+      renderer.set_glow(qt::Mesh{});
       return;
     }
 
@@ -221,6 +228,7 @@ int main(int argc, char** argv)
 
     qt::Mesh mesh;
     qt::Mesh edges;
+    qt::Mesh glow;
     for (size_t i = 0; i < portals.size(); ++i)
     {
       qt::Convex_polygon poly    = portals[i].polygon;
@@ -246,9 +254,12 @@ int main(int argc, char** argv)
       else if (hover_hl)
         edge_color = c_portal_hover_color;
       qt::view::append_mesh(edges, portal_wire_mesh(poly, c_face_lift_m, edge_color));
+      if (accent || hover_hl)
+        qt::view::append_mesh(glow, portal_wire_mesh(poly, c_face_lift_m, edge_color));
     }
     renderer.set_overlay(Overlay_slot::Portals, mesh);
     renderer.set_overlay(Overlay_slot::Portal_edges, edges, true);
+    renderer.set_glow(glow, true);
   };
 
   auto rebuild_leaf_mesh = [&]()
@@ -363,6 +374,9 @@ int main(int argc, char** argv)
       c_portal_tree_color            = prefs.color_portal_tree;
       c_portal_look_color            = prefs.color_portal_look;
       c_portal_hover_color           = prefs.color_portal_hover;
+      c_bloom_enabled                = prefs.bloom_enabled;
+      c_bloom_intensity              = prefs.bloom_intensity;
+      c_bloom_radius_px              = prefs.bloom_radius_px;
       rebuild_leaf_mesh();
       upload_portal_overlay(-1, -1, -1);
     }
@@ -592,6 +606,17 @@ int main(int argc, char** argv)
         changed |= ImGui::ColorEdit3("Portal (tree)", &c_portal_tree_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal (look)", &c_portal_look_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal (hover)", &c_portal_hover_color.x, ImGuiColorEditFlags_NoAlpha);
+        ImGui::SeparatorText("Highlight glow");
+        changed |= ImGui::Checkbox("Highlight glow", &c_bloom_enabled);
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Bloom the highlighted portal wires and the face outline.");
+
+        ImGui::BeginDisabled(!c_bloom_enabled);
+        ImGui::SetNextItemWidth(160.0f);
+        changed |= ImGui::SliderFloat("Glow intensity", &c_bloom_intensity, 0.0f, 3.0f, "%.2f");
+        ImGui::SetNextItemWidth(160.0f);
+        changed |= ImGui::SliderFloat("Glow radius", &c_bloom_radius_px, 1.0f, 24.0f, "%.1f px");
+        ImGui::EndDisabled();
         ImGui::SeparatorText("Portal screen door");
         Door_options& door = renderer.door_options();
         ImGui::SliderFloat("Portal opacity", &door.portal_alpha, 0.0f, 1.0f);
@@ -618,6 +643,9 @@ int main(int argc, char** argv)
           c_portal_tree_color        = c_def_portal_tree_color;
           c_portal_look_color        = c_def_portal_look_color;
           c_portal_hover_color       = c_def_portal_hover_color;
+          c_bloom_enabled            = c_def_bloom_enabled;
+          c_bloom_intensity          = c_def_bloom_intensity;
+          c_bloom_radius_px          = c_def_bloom_radius_px;
           changed                    = true;
         }
 
@@ -829,6 +857,9 @@ int main(int argc, char** argv)
 
     renderer.set_portal_wire_px(portal_outline_stroke_px(qt::hal::viewer_platform().imgui_scale));
     renderer.set_hidden_leaf_wire_px(aux_view.hidden_leaf_outline_px());
+    renderer.bloom_options().enabled   = c_bloom_enabled;
+    renderer.bloom_options().intensity = c_bloom_intensity;
+    renderer.bloom_options().radius_px = c_bloom_radius_px;
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
@@ -926,6 +957,8 @@ int main(int argc, char** argv)
         renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux, aux_view.width(),
                                aux_view.height());
         aux_view.end_pass(aux_pass);
+        renderer.apply_bloom(encoder, aux_view.color_view(), aux_view.depth_view(), aux_vp, camera.position, aux_opts,
+                             Uniform_bank::Aux, aux_view.width(), aux_view.height());
       }
     }
 
@@ -949,6 +982,8 @@ int main(int argc, char** argv)
     renderer.draw_overlays(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
+    renderer.apply_bloom(encoder, swapchain.texture_view, renderer.depth_view(), view_proj, camera.position, draw_opts,
+                         Uniform_bank::Scene, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 
     // UI pass: ImGui's pipeline has no depth state, so it gets its own pass that keeps the scene's color.
     WGPURenderPassColorAttachment ui_color = {};
@@ -1030,6 +1065,9 @@ int main(int argc, char** argv)
     prefs.color_portal_tree        = c_portal_tree_color;
     prefs.color_portal_look        = c_portal_look_color;
     prefs.color_portal_hover       = c_portal_hover_color;
+    prefs.bloom_enabled            = c_bloom_enabled;
+    prefs.bloom_intensity          = c_bloom_intensity;
+    prefs.bloom_radius_px          = c_bloom_radius_px;
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif

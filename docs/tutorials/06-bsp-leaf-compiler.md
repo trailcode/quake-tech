@@ -41,7 +41,7 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
   - Native `imgui.ini` / `viewer.ini` next to the exe
   - Lesson 04 highlights work in both views (overlays after the scene): hover plane, picked-face fill and outline, node ring in the tree
   - In the leaf view the picked face is still a piece of the node tree's polygons, so its edges can differ from the leaf pieces under it
-  - **Annotation colors** (View menu) still picks those overlay colors
+  - **Annotation colors** (View menu) still picks those overlay colors, plus **Highlight glow** for the face outline
 - Tests:
   - `BspLeaf.*`:
     - Validity, surface kept, used flags, splitter choice

@@ -29,7 +29,7 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
   - Same PVS leaf set the main camera draws, orbited from outside
   - Green standing player AABB
   - Optional **Camera frustum**
-  - **Annotation colors** (View menu) picks overlay RGB, **Frustum fill**, **Frustum wireframe**, **Frustum alpha**, and portal accents, including **Portal (hover)**
+  - **Annotation colors** (View menu) picks overlay RGB, **Frustum fill**, **Frustum wireframe**, **Frustum alpha**, portal accents including **Portal (hover)**, and **Highlight glow**
 - A timing readout and a progress callback (this stage is the slow one)
 - Tests:
   - Conservative against brute-force sampling on small worlds

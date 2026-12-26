@@ -64,6 +64,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 - **Annotation colors** pane (View menu):
   - ColorEdit pickers for plane, face, face edges, solid cell, camera AABB, and camera frustum
   - **Frustum fill**, **Frustum wireframe**, and **Frustum alpha**
+  - **Highlight glow** blooms the hovered face outline; **Glow intensity** and **Glow radius** set the bloom
   - **Reset** restores those too
   - Native builds persist the RGB values and those frustum options in `viewer.ini`
 - Tests:
@@ -187,7 +188,7 @@ ctest --test-dir build -C Release -R tut04 --output-on-failure
 - [ ] The **BSP tree** window (View menu) starts rotated: the root is on the left, front children hang down, and back children hang up. **BSP tree options** (View menu) has Zoom, Compact (default 0.75), Rotate CCW, Unpin, and Solid S annotate. Uncheck **Rotate CCW** to draw front children on the left. At the start the orange camera path ends in an empty square, and the node for the shared wall facing room A is green while the node for the same wall's other side is not. Press Esc to free the mouse, hover a node: its polygons turn yellow in the 3D view (its subtree's faint cyan). Click a node to pin it, fly around, and the tint stays. Turning the BSP order off disables the tint, but the node's yellow plane quad still shows
 - [ ] With the mouse free (Esc) and the cursor over a wall or the floor in the 3D view, that face gets a pink fill and a white outline about 3 pixels wide, a magenta ring marks its node in the tree window, and the line above the tree names the node. Moving the cursor over a window, or capturing the mouse, clears the face and the ring. Hovering a tree node still shows its tooltip, tint, and plane quad at the same time
 - [ ] A green standing AABB around the camera matches the collision volume (wider than a cube in Z, eyes near the top). In **Aux view**, orbit outside a wall and the box still shows through the world; it follows the main camera as you fly. Zooming far out still shows the rooms (near/far follow the world AABB). **Back-face culling** (default on) hides wall backs so the orbit is a dollhouse; uncheck to see both sides. Independent of **Render**. With **Camera frustum** on, a green translucent pyramid plus wireframe shows the main camera's near/far clip volume from outside; **Annotation colors** **Frustum fill** / **Frustum wireframe** / **Frustum alpha** change that look; unchecking **Camera frustum** hides it. It does not draw in the main view (the eye sits inside it)
-- [ ] **Annotation colors** (View menu) changes those overlay colors in the 3D view; **Reset** restores yellow plane / pink face / white edges / green AABB and frustum, plus frustum fill, wireframe, and alpha
+- [ ] **Annotation colors** (View menu) changes those overlay colors in the 3D view; **Reset** restores yellow plane / pink face / white edges / green AABB and frustum, plus frustum fill, wireframe, and alpha. **Highlight glow** adds a bloom around the hovered face outline; **Glow intensity** and **Glow radius** change that bloom
 - [ ] `BspQueryView.*` (path agrees with `classify_point_solid`, owners, subtree flags, nodes in view) and `BspLayout.*` pass
 - [ ] ASCII check reports no hits
 

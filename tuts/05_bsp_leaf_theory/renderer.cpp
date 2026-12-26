@@ -21,6 +21,8 @@ struct Uniforms_gpu
 static_assert(sizeof(Uniforms_gpu) == 128, "Uniforms_gpu must match the WGSL Uniforms layout");
 
 extern const char* c_shader_wgsl;
+extern const char* c_bloom_blur_wgsl;
+extern const char* c_bloom_comp_wgsl;
 WGPUShaderModule   create_shader_module_(WGPUDevice device, const char* code);
 WGPUBuffer         create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage usage, const void* data, size_t bytes);
 WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
@@ -66,6 +68,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   bgl_desc.entryCount                    = 1;
   bgl_desc.entries                       = &bgl_entry;
   WGPUBindGroupLayout bgl                = wgpuDeviceCreateBindGroupLayout(m_device, &bgl_desc);
+  m_uniform_bgl                          = bgl;
 
   for (int i = 0; i < 2; ++i)
   {
@@ -100,6 +103,31 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
       overlay_desc.entries                 = &overlay_entry;
       m_overlay_bind[bank][slot]           = wgpuDeviceCreateBindGroup(m_device, &overlay_desc);
     }
+
+    m_glow_uniform[bank]         = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+    m_outline_glow_uniform[bank] = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+
+    WGPUBindGroupEntry glow_entry = {};
+    glow_entry.binding            = 0;
+    glow_entry.buffer             = m_glow_uniform[bank];
+    glow_entry.offset             = 0;
+    glow_entry.size               = sizeof(Uniforms_gpu);
+    WGPUBindGroupDescriptor glow_desc = {};
+    glow_desc.layout                  = bgl;
+    glow_desc.entryCount              = 1;
+    glow_desc.entries                 = &glow_entry;
+    m_glow_bind[bank]                 = wgpuDeviceCreateBindGroup(m_device, &glow_desc);
+
+    WGPUBindGroupEntry outline_glow_entry = {};
+    outline_glow_entry.binding            = 0;
+    outline_glow_entry.buffer             = m_outline_glow_uniform[bank];
+    outline_glow_entry.offset             = 0;
+    outline_glow_entry.size               = sizeof(Uniforms_gpu);
+    WGPUBindGroupDescriptor outline_glow_desc = {};
+    outline_glow_desc.layout                  = bgl;
+    outline_glow_desc.entryCount              = 1;
+    outline_glow_desc.entries                 = &outline_glow_entry;
+    m_outline_glow_bind[bank]                 = wgpuDeviceCreateBindGroup(m_device, &outline_glow_desc);
   }
 
   WGPUPipelineLayoutDescriptor pll_desc = {};
@@ -160,7 +188,6 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
                        m_surface_format, false, true, "vs_wire");
 
   wgpuPipelineLayoutRelease(pipeline_layout);
-  wgpuBindGroupLayoutRelease(bgl);
   wgpuShaderModuleRelease(shader);
 
   if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_fill_cull_nodepth_pipeline ||
@@ -183,6 +210,19 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
         return false;
       }
     }
+
+    if (!m_glow_uniform[bank] || !m_glow_bind[bank] || !m_outline_glow_uniform[bank] || !m_outline_glow_bind[bank])
+    {
+      error = "Failed to create WebGPU glow uniform buffers";
+      shutdown();
+      return false;
+    }
+  }
+
+  if (!create_bloom_pipelines_(error))
+  {
+    shutdown();
+    return false;
   }
 
   return true;
@@ -191,6 +231,69 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 void Renderer::shutdown()
 {
   m_sky.shutdown();
+  release_bloom_targets_();
+  release_overlay_(m_glow);
+
+  if (m_bloom_comp_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_bloom_comp_pipeline);
+    m_bloom_comp_pipeline = nullptr;
+  }
+
+  if (m_bloom_blur_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_bloom_blur_pipeline);
+    m_bloom_blur_pipeline = nullptr;
+  }
+
+  if (m_bloom_comp_layout)
+  {
+    wgpuPipelineLayoutRelease(m_bloom_comp_layout);
+    m_bloom_comp_layout = nullptr;
+  }
+
+  if (m_bloom_blur_layout)
+  {
+    wgpuPipelineLayoutRelease(m_bloom_blur_layout);
+    m_bloom_blur_layout = nullptr;
+  }
+
+  if (m_bloom_comp_bgl)
+  {
+    wgpuBindGroupLayoutRelease(m_bloom_comp_bgl);
+    m_bloom_comp_bgl = nullptr;
+  }
+
+  if (m_bloom_blur_bgl)
+  {
+    wgpuBindGroupLayoutRelease(m_bloom_blur_bgl);
+    m_bloom_blur_bgl = nullptr;
+  }
+
+  if (m_bloom_sampler)
+  {
+    wgpuSamplerRelease(m_bloom_sampler);
+    m_bloom_sampler = nullptr;
+  }
+
+  for (int bank = 0; bank < 2; ++bank)
+  {
+    for (int stage = 0; stage < 3; ++stage)
+    {
+      if (m_bloom_uniform[bank][stage])
+      {
+        wgpuBufferRelease(m_bloom_uniform[bank][stage]);
+        m_bloom_uniform[bank][stage] = nullptr;
+      }
+    }
+  }
+
+  if (m_uniform_bgl)
+  {
+    wgpuBindGroupLayoutRelease(m_uniform_bgl);
+    m_uniform_bgl = nullptr;
+  }
+
   if (m_depth_view)
   {
     wgpuTextureViewRelease(m_depth_view);
@@ -319,6 +422,30 @@ void Renderer::shutdown()
         m_overlay_uniform[i][slot] = nullptr;
       }
     }
+
+    if (m_glow_bind[i])
+    {
+      wgpuBindGroupRelease(m_glow_bind[i]);
+      m_glow_bind[i] = nullptr;
+    }
+
+    if (m_glow_uniform[i])
+    {
+      wgpuBufferRelease(m_glow_uniform[i]);
+      m_glow_uniform[i] = nullptr;
+    }
+
+    if (m_outline_glow_bind[i])
+    {
+      wgpuBindGroupRelease(m_outline_glow_bind[i]);
+      m_outline_glow_bind[i] = nullptr;
+    }
+
+    if (m_outline_glow_uniform[i])
+    {
+      wgpuBufferRelease(m_outline_glow_uniform[i]);
+      m_outline_glow_uniform[i] = nullptr;
+    }
   }
 
   if (m_queue)
@@ -333,6 +460,8 @@ void Renderer::shutdown()
 bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
 {
   assert(m_device && "resize_depth before init");
+
+  release_bloom_targets_();
 
   // Release the old view before the texture it refers to.
   if (m_depth_view)
@@ -540,8 +669,498 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
   }
 }
 
+void Renderer::set_glow(const qt::Mesh& mesh, bool depth_test)
+{
+  assert(m_device && "set_glow before init");
+
+  release_overlay_(m_glow);
+  if (mesh.vertices.empty() || mesh.triangle_indices.empty())
+    return;
+
+  m_glow.vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                 mesh.vertices.size() * sizeof(qt::Vertex));
+  m_glow.index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, mesh.triangle_indices.data(),
+                                mesh.triangle_indices.size() * sizeof(uint32_t));
+  m_glow.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
+  m_glow.depth_test  = depth_test;
+}
+
+void Renderer::release_bloom_targets_()
+{
+  for (int bank = 0; bank < 2; ++bank)
+  {
+    if (m_bloom_comp_bg[bank])
+    {
+      wgpuBindGroupRelease(m_bloom_comp_bg[bank]);
+      m_bloom_comp_bg[bank] = nullptr;
+    }
+
+    if (m_bloom_blur_v[bank])
+    {
+      wgpuBindGroupRelease(m_bloom_blur_v[bank]);
+      m_bloom_blur_v[bank] = nullptr;
+    }
+
+    if (m_bloom_blur_h[bank])
+    {
+      wgpuBindGroupRelease(m_bloom_blur_h[bank]);
+      m_bloom_blur_h[bank] = nullptr;
+    }
+
+    if (m_bloom_b_view[bank])
+    {
+      wgpuTextureViewRelease(m_bloom_b_view[bank]);
+      m_bloom_b_view[bank] = nullptr;
+    }
+
+    if (m_bloom_b_texture[bank])
+    {
+      wgpuTextureRelease(m_bloom_b_texture[bank]);
+      m_bloom_b_texture[bank] = nullptr;
+    }
+
+    if (m_bloom_a_view[bank])
+    {
+      wgpuTextureViewRelease(m_bloom_a_view[bank]);
+      m_bloom_a_view[bank] = nullptr;
+    }
+
+    if (m_bloom_a_texture[bank])
+    {
+      wgpuTextureRelease(m_bloom_a_texture[bank]);
+      m_bloom_a_texture[bank] = nullptr;
+    }
+
+    m_bloom_width[bank]  = 0;
+    m_bloom_height[bank] = 0;
+  }
+}
+
+bool Renderer::ensure_bloom_targets_(Uniform_bank bank, uint32_t width, uint32_t height)
+{
+  const size_t i = static_cast<size_t>(bank);
+  if (m_bloom_a_view[i] && m_bloom_width[i] == width && m_bloom_height[i] == height)
+    return true;
+
+  if (m_bloom_comp_bg[i])
+  {
+    wgpuBindGroupRelease(m_bloom_comp_bg[i]);
+    m_bloom_comp_bg[i] = nullptr;
+  }
+
+  if (m_bloom_blur_v[i])
+  {
+    wgpuBindGroupRelease(m_bloom_blur_v[i]);
+    m_bloom_blur_v[i] = nullptr;
+  }
+
+  if (m_bloom_blur_h[i])
+  {
+    wgpuBindGroupRelease(m_bloom_blur_h[i]);
+    m_bloom_blur_h[i] = nullptr;
+  }
+
+  if (m_bloom_b_view[i])
+  {
+    wgpuTextureViewRelease(m_bloom_b_view[i]);
+    m_bloom_b_view[i] = nullptr;
+  }
+
+  if (m_bloom_b_texture[i])
+  {
+    wgpuTextureRelease(m_bloom_b_texture[i]);
+    m_bloom_b_texture[i] = nullptr;
+  }
+
+  if (m_bloom_a_view[i])
+  {
+    wgpuTextureViewRelease(m_bloom_a_view[i]);
+    m_bloom_a_view[i] = nullptr;
+  }
+
+  if (m_bloom_a_texture[i])
+  {
+    wgpuTextureRelease(m_bloom_a_texture[i]);
+    m_bloom_a_texture[i] = nullptr;
+  }
+
+  auto make_tex = [&]() -> WGPUTexture
+  {
+    WGPUTextureDescriptor desc   = {};
+    desc.usage                   = WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_TextureBinding;
+    desc.dimension               = WGPUTextureDimension_2D;
+    desc.size.width              = width;
+    desc.size.height             = height;
+    desc.size.depthOrArrayLayers = 1;
+    desc.format                  = m_surface_format;
+    desc.mipLevelCount           = 1;
+    desc.sampleCount             = 1;
+    return wgpuDeviceCreateTexture(m_device, &desc);
+  };
+
+  m_bloom_a_texture[i] = make_tex();
+  m_bloom_b_texture[i] = make_tex();
+  if (!m_bloom_a_texture[i] || !m_bloom_b_texture[i])
+    return false;
+
+  m_bloom_a_view[i] = wgpuTextureCreateView(m_bloom_a_texture[i], nullptr);
+  m_bloom_b_view[i] = wgpuTextureCreateView(m_bloom_b_texture[i], nullptr);
+  if (!m_bloom_a_view[i] || !m_bloom_b_view[i] || !m_bloom_blur_bgl || !m_bloom_comp_bgl || !m_bloom_uniform[i][0] ||
+      !m_bloom_uniform[i][1] || !m_bloom_uniform[i][2] || !m_bloom_sampler)
+    return false;
+
+  WGPUBindGroupEntry blur_h_entries[3] = {};
+  blur_h_entries[0].binding            = 0;
+  blur_h_entries[0].textureView        = m_bloom_a_view[i];
+  blur_h_entries[1].binding            = 1;
+  blur_h_entries[1].sampler            = m_bloom_sampler;
+  blur_h_entries[2].binding            = 2;
+  blur_h_entries[2].buffer             = m_bloom_uniform[i][0];
+  blur_h_entries[2].size               = 32;
+  WGPUBindGroupDescriptor blur_h_desc  = {};
+  blur_h_desc.layout                   = m_bloom_blur_bgl;
+  blur_h_desc.entryCount               = 3;
+  blur_h_desc.entries                  = blur_h_entries;
+  m_bloom_blur_h[i]                    = wgpuDeviceCreateBindGroup(m_device, &blur_h_desc);
+
+  WGPUBindGroupEntry blur_v_entries[3] = {};
+  blur_v_entries[0].binding            = 0;
+  blur_v_entries[0].textureView        = m_bloom_b_view[i];
+  blur_v_entries[1].binding            = 1;
+  blur_v_entries[1].sampler            = m_bloom_sampler;
+  blur_v_entries[2].binding            = 2;
+  blur_v_entries[2].buffer             = m_bloom_uniform[i][1];
+  blur_v_entries[2].size               = 32;
+  WGPUBindGroupDescriptor blur_v_desc  = {};
+  blur_v_desc.layout                   = m_bloom_blur_bgl;
+  blur_v_desc.entryCount               = 3;
+  blur_v_desc.entries                  = blur_v_entries;
+  m_bloom_blur_v[i]                    = wgpuDeviceCreateBindGroup(m_device, &blur_v_desc);
+
+  WGPUBindGroupEntry comp_entries[3] = {};
+  comp_entries[0].binding            = 0;
+  comp_entries[0].textureView        = m_bloom_a_view[i];
+  comp_entries[1].binding            = 1;
+  comp_entries[1].sampler            = m_bloom_sampler;
+  comp_entries[2].binding            = 2;
+  comp_entries[2].buffer             = m_bloom_uniform[i][2];
+  comp_entries[2].size               = 32;
+  WGPUBindGroupDescriptor comp_desc  = {};
+  comp_desc.layout                   = m_bloom_comp_bgl;
+  comp_desc.entryCount               = 3;
+  comp_desc.entries                  = comp_entries;
+  m_bloom_comp_bg[i]                 = wgpuDeviceCreateBindGroup(m_device, &comp_desc);
+
+  if (!m_bloom_blur_h[i] || !m_bloom_blur_v[i] || !m_bloom_comp_bg[i])
+    return false;
+
+  m_bloom_width[i]  = width;
+  m_bloom_height[i] = height;
+  return true;
+}
+
+bool Renderer::create_bloom_pipelines_(std::string& error)
+{
+  WGPUShaderModule blur_shader = create_shader_module_(m_device, c_bloom_blur_wgsl);
+  WGPUShaderModule comp_shader = create_shader_module_(m_device, c_bloom_comp_wgsl);
+  if (!blur_shader || !comp_shader)
+  {
+    if (blur_shader)
+      wgpuShaderModuleRelease(blur_shader);
+
+    if (comp_shader)
+      wgpuShaderModuleRelease(comp_shader);
+    error = "Failed to create bloom WGSL shader module";
+    return false;
+  }
+
+  WGPUSamplerDescriptor samp = {};
+  samp.addressModeU          = WGPUAddressMode_ClampToEdge;
+  samp.addressModeV          = WGPUAddressMode_ClampToEdge;
+  samp.addressModeW          = WGPUAddressMode_ClampToEdge;
+  samp.magFilter             = WGPUFilterMode_Linear;
+  samp.minFilter             = WGPUFilterMode_Linear;
+  samp.mipmapFilter          = WGPUMipmapFilterMode_Nearest;
+  samp.maxAnisotropy         = 1;
+  m_bloom_sampler            = wgpuDeviceCreateSampler(m_device, &samp);
+
+  WGPUBufferDescriptor ubo = {};
+  ubo.usage                = WGPUBufferUsage_Uniform | WGPUBufferUsage_CopyDst;
+  ubo.size                 = 32;
+  for (int bank = 0; bank < 2; ++bank)
+  {
+    for (int stage = 0; stage < 3; ++stage)
+    {
+      m_bloom_uniform[bank][stage] = wgpuDeviceCreateBuffer(m_device, &ubo);
+    }
+  }
+
+  WGPUBindGroupLayoutEntry blur_entries[3] = {};
+  blur_entries[0].binding                  = 0;
+  blur_entries[0].visibility               = WGPUShaderStage_Fragment;
+  blur_entries[0].texture.sampleType       = WGPUTextureSampleType_Float;
+  blur_entries[0].texture.viewDimension    = WGPUTextureViewDimension_2D;
+  blur_entries[1].binding                  = 1;
+  blur_entries[1].visibility               = WGPUShaderStage_Fragment;
+  blur_entries[1].sampler.type             = WGPUSamplerBindingType_Filtering;
+  blur_entries[2].binding                  = 2;
+  blur_entries[2].visibility               = WGPUShaderStage_Fragment;
+  blur_entries[2].buffer.type              = WGPUBufferBindingType_Uniform;
+  blur_entries[2].buffer.minBindingSize    = 32;
+  WGPUBindGroupLayoutDescriptor blur_bgl   = {};
+  blur_bgl.entryCount                      = 3;
+  blur_bgl.entries                         = blur_entries;
+  m_bloom_blur_bgl                         = wgpuDeviceCreateBindGroupLayout(m_device, &blur_bgl);
+  m_bloom_comp_bgl                         = wgpuDeviceCreateBindGroupLayout(m_device, &blur_bgl);
+
+  WGPUPipelineLayoutDescriptor blur_pll = {};
+  blur_pll.bindGroupLayoutCount         = 1;
+  blur_pll.bindGroupLayouts             = &m_bloom_blur_bgl;
+  m_bloom_blur_layout                   = wgpuDeviceCreatePipelineLayout(m_device, &blur_pll);
+  WGPUPipelineLayoutDescriptor comp_pll = {};
+  comp_pll.bindGroupLayoutCount         = 1;
+  comp_pll.bindGroupLayouts             = &m_bloom_comp_bgl;
+  m_bloom_comp_layout                   = wgpuDeviceCreatePipelineLayout(m_device, &comp_pll);
+
+  auto make_full = [&](WGPUShaderModule shader, const char* fs, bool additive) -> WGPURenderPipeline
+  {
+    WGPUBlendState blend  = {};
+    blend.color.operation = WGPUBlendOperation_Add;
+    blend.color.srcFactor = WGPUBlendFactor_One;
+    blend.color.dstFactor = WGPUBlendFactor_One;
+    blend.alpha.operation = WGPUBlendOperation_Add;
+    blend.alpha.srcFactor = WGPUBlendFactor_Zero;
+    blend.alpha.dstFactor = WGPUBlendFactor_One;
+
+    WGPUColorTargetState target = {};
+    target.format               = m_surface_format;
+    target.writeMask            = WGPUColorWriteMask_All;
+    if (additive)
+      target.blend = &blend;
+
+    WGPUFragmentState fragment = {};
+    fragment.module            = shader;
+    fragment.entryPoint        = {fs, WGPU_STRLEN};
+    fragment.targetCount       = 1;
+    fragment.targets           = &target;
+
+    WGPURenderPipelineDescriptor desc = {};
+    desc.layout                       = additive ? m_bloom_comp_layout : m_bloom_blur_layout;
+    desc.vertex.module                = shader;
+    desc.vertex.entryPoint            = {"vs_full", WGPU_STRLEN};
+    desc.fragment                     = &fragment;
+    desc.primitive.topology           = WGPUPrimitiveTopology_TriangleList;
+    desc.primitive.frontFace          = WGPUFrontFace_CCW;
+    desc.primitive.cullMode           = WGPUCullMode_None;
+    desc.multisample.count            = 1;
+    desc.multisample.mask             = ~0u;
+    return wgpuDeviceCreateRenderPipeline(m_device, &desc);
+  };
+
+  m_bloom_blur_pipeline = make_full(blur_shader, "fs_blur", false);
+  m_bloom_comp_pipeline = make_full(comp_shader, "fs_comp", true);
+  wgpuShaderModuleRelease(blur_shader);
+  wgpuShaderModuleRelease(comp_shader);
+
+  if (!m_bloom_sampler || !m_bloom_blur_pipeline || !m_bloom_comp_pipeline)
+  {
+    error = "Failed to create bloom pipelines";
+    return false;
+  }
+
+  for (int bank = 0; bank < 2; ++bank)
+  {
+    for (int stage = 0; stage < 3; ++stage)
+    {
+      if (!m_bloom_uniform[bank][stage])
+      {
+        error = "Failed to create bloom uniform buffers";
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+void Renderer::apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGPUTextureView depth, const glm::mat4& view_proj,
+                           const glm::vec3& camera_pos, const Draw_options& options, Uniform_bank bank, uint32_t view_w,
+                           uint32_t view_h)
+{
+  if (!encoder || !dest || !depth || !m_bloom.enabled || m_bloom.intensity <= 0.0f || view_w == 0 || view_h == 0)
+    return;
+
+  const Overlay_buffers& outline = m_overlays[static_cast<size_t>(Overlay_slot::Outline)];
+  const bool             have_outline = outline.vertex && outline.index_count > 0;
+  const bool             have_glow    = m_glow.vertex && m_glow.index_count > 0;
+  if (!have_outline && !have_glow)
+    return;
+
+  if (!ensure_bloom_targets_(bank, view_w, view_h) || !m_bloom_blur_pipeline || !m_bloom_comp_pipeline)
+    return;
+
+  const size_t bi = static_cast<size_t>(bank);
+  if (have_outline)
+    write_uniforms_(m_outline_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, 3.0f);
+
+  if (have_glow)
+    write_uniforms_(m_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, 2.0f);
+
+  WGPURenderPassColorAttachment glow_color = {};
+  glow_color.view                          = m_bloom_a_view[bi];
+  glow_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+  glow_color.loadOp                        = WGPULoadOp_Clear;
+  glow_color.storeOp                       = WGPUStoreOp_Store;
+  glow_color.clearValue                    = {0.0, 0.0, 0.0, 1.0};
+
+  WGPURenderPassDepthStencilAttachment glow_depth = {};
+  glow_depth.view                                 = depth;
+  glow_depth.depthLoadOp                          = WGPULoadOp_Load;
+  glow_depth.depthStoreOp                         = WGPUStoreOp_Store;
+  glow_depth.depthClearValue                      = 1.0f;
+
+  WGPURenderPassDescriptor glow_desc = {};
+  glow_desc.colorAttachmentCount     = 1;
+  glow_desc.colorAttachments         = &glow_color;
+  glow_desc.depthStencilAttachment   = &glow_depth;
+
+  WGPURenderPassEncoder glow_pass = wgpuCommandEncoderBeginRenderPass(encoder, &glow_desc);
+  if (have_outline)
+  {
+    wgpuRenderPassEncoderSetPipeline(glow_pass, m_wire_nodepth_pipeline);
+    wgpuRenderPassEncoderSetBindGroup(glow_pass, 0, m_outline_glow_bind[bi], 0, nullptr);
+    wgpuRenderPassEncoderSetVertexBuffer(glow_pass, 0, outline.vertex, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderSetIndexBuffer(glow_pass, outline.index, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderDrawIndexed(glow_pass, outline.index_count, 1, 0, 0, 0);
+  }
+
+  if (have_glow)
+  {
+    wgpuRenderPassEncoderSetPipeline(glow_pass, m_glow.depth_test ? m_wire_pipeline : m_wire_nodepth_pipeline);
+    wgpuRenderPassEncoderSetBindGroup(glow_pass, 0, m_glow_bind[bi], 0, nullptr);
+    wgpuRenderPassEncoderSetVertexBuffer(glow_pass, 0, m_glow.vertex, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderSetIndexBuffer(glow_pass, m_glow.index, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE);
+    wgpuRenderPassEncoderDrawIndexed(glow_pass, m_glow.index_count, 1, 0, 0, 0);
+  }
+
+  wgpuRenderPassEncoderEnd(glow_pass);
+  wgpuRenderPassEncoderRelease(glow_pass);
+
+  struct Bloom_uniforms_gpu
+  {
+    glm::vec4 params;
+    glm::vec4 dir;
+  };
+  const float radius = m_bloom.radius_px < 1.0f ? 1.0f : m_bloom.radius_px;
+
+  auto blur_pass = [&](WGPUTextureView target, WGPUBindGroup bind, WGPUBuffer uniform, float dx, float dy)
+  {
+    Bloom_uniforms_gpu u;
+    u.params = glm::vec4(static_cast<float>(view_w), static_cast<float>(view_h), radius, m_bloom.intensity);
+    u.dir    = glm::vec4(dx, dy, 0.0f, 0.0f);
+    wgpuQueueWriteBuffer(m_queue, uniform, 0, &u, sizeof(u));
+
+    WGPURenderPassColorAttachment color = {};
+    color.view                          = target;
+    color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+    color.loadOp                        = WGPULoadOp_Clear;
+    color.storeOp                       = WGPUStoreOp_Store;
+    color.clearValue                    = {0.0, 0.0, 0.0, 1.0};
+    WGPURenderPassDescriptor desc       = {};
+    desc.colorAttachmentCount           = 1;
+    desc.colorAttachments               = &color;
+    WGPURenderPassEncoder pass          = wgpuCommandEncoderBeginRenderPass(encoder, &desc);
+    wgpuRenderPassEncoderSetPipeline(pass, m_bloom_blur_pipeline);
+    wgpuRenderPassEncoderSetBindGroup(pass, 0, bind, 0, nullptr);
+    wgpuRenderPassEncoderDraw(pass, 3, 1, 0, 0);
+    wgpuRenderPassEncoderEnd(pass);
+    wgpuRenderPassEncoderRelease(pass);
+  };
+
+  blur_pass(m_bloom_b_view[bi], m_bloom_blur_h[bi], m_bloom_uniform[bi][0], 1.0f, 0.0f);
+  blur_pass(m_bloom_a_view[bi], m_bloom_blur_v[bi], m_bloom_uniform[bi][1], 0.0f, 1.0f);
+
+  Bloom_uniforms_gpu cu;
+  cu.params = glm::vec4(static_cast<float>(view_w), static_cast<float>(view_h), radius, m_bloom.intensity);
+  cu.dir    = glm::vec4(0.0f);
+  wgpuQueueWriteBuffer(m_queue, m_bloom_uniform[bi][2], 0, &cu, sizeof(cu));
+
+  WGPURenderPassColorAttachment comp_color = {};
+  comp_color.view                          = dest;
+  comp_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+  comp_color.loadOp                        = WGPULoadOp_Load;
+  comp_color.storeOp                       = WGPUStoreOp_Store;
+  WGPURenderPassDescriptor comp_desc       = {};
+  comp_desc.colorAttachmentCount           = 1;
+  comp_desc.colorAttachments               = &comp_color;
+  WGPURenderPassEncoder comp_pass          = wgpuCommandEncoderBeginRenderPass(encoder, &comp_desc);
+  wgpuRenderPassEncoderSetPipeline(comp_pass, m_bloom_comp_pipeline);
+  wgpuRenderPassEncoderSetBindGroup(comp_pass, 0, m_bloom_comp_bg[bi], 0, nullptr);
+  wgpuRenderPassEncoderDraw(comp_pass, 3, 1, 0, 0);
+  wgpuRenderPassEncoderEnd(comp_pass);
+  wgpuRenderPassEncoderRelease(comp_pass);
+}
+
 namespace
 {
+const char* c_bloom_blur_wgsl = R"(
+struct Bloom {
+  params : vec4f, // x width, y height, z radius px, w intensity
+  dir : vec4f,    // xy blur direction in texels
+};
+
+@group(0) @binding(0) var src : texture_2d<f32>;
+@group(0) @binding(1) var samp : sampler;
+@group(0) @binding(2) var<uniform> bloom : Bloom;
+
+@vertex
+fn vs_full(@builtin(vertex_index) i : u32) -> @builtin(position) vec4f {
+  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(p[i], 0.0, 1.0);
+}
+
+@fragment
+fn fs_blur(@builtin(position) pos : vec4f) -> @location(0) vec4f {
+  let size = max(bloom.params.xy, vec2f(1.0, 1.0));
+  let uv = pos.xy / size;
+  let step = bloom.dir.xy * bloom.params.z / size;
+  var acc = vec3f(0.0);
+  var wsum = 0.0;
+  for (var i = -8; i <= 8; i++) {
+    let t = f32(i) / 8.0;
+    let w = exp(-2.4 * t * t);
+    acc += textureSample(src, samp, uv + step * t).rgb * w;
+    wsum += w;
+  }
+  return vec4f(acc / wsum, 1.0);
+}
+)";
+
+const char* c_bloom_comp_wgsl = R"(
+struct Bloom {
+  params : vec4f, // x width, y height, z radius px, w intensity
+  dir : vec4f,
+};
+
+@group(0) @binding(0) var src : texture_2d<f32>;
+@group(0) @binding(1) var samp : sampler;
+@group(0) @binding(2) var<uniform> bloom : Bloom;
+
+@vertex
+fn vs_full(@builtin(vertex_index) i : u32) -> @builtin(position) vec4f {
+  var p = array<vec2f, 3>(vec2f(-1.0, -1.0), vec2f(3.0, -1.0), vec2f(-1.0, 3.0));
+  return vec4f(p[i], 0.0, 1.0);
+}
+
+@fragment
+fn fs_comp(@builtin(position) pos : vec4f) -> @location(0) vec4f {
+  let size = max(bloom.params.xy, vec2f(1.0, 1.0));
+  let uv = pos.xy / size;
+  let c = textureSample(src, samp, uv).rgb * bloom.params.w;
+  return vec4f(c, 0.0);
+}
+)";
+
 const char* c_shader_wgsl = R"(
 struct Uniforms {
   view_proj : mat4x4f,

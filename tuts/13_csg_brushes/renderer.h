@@ -73,6 +73,15 @@ struct Door_options
   int   pattern      = 0;     // 0 Bayer 4x4, 1 checker, 2 bars
 };
 
+
+// Highlight glow: draw the source wires, blur, then add the bloom onto the scene.
+struct Bloom_options
+{
+  bool  enabled   = true;
+  float intensity = 1.15f;
+  float radius_px = 8.0f;
+};
+
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
 class Renderer
 {
@@ -124,11 +133,22 @@ class Renderer
                      const Draw_options& options, Uniform_bank bank = Uniform_bank::Scene, uint32_t view_w = 0,
                      uint32_t view_h = 0);
 
+  // Highlighted portal wires for the bloom source. Face outlines bloom from the Outline slot.
+  void          set_glow(const qt::Mesh& mesh, bool depth_test = true);
+  Bloom_options& bloom_options() { return m_bloom; }
+  // After the scene or Aux pass: blur the highlight wires and add the glow onto `dest`.
+  void apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGPUTextureView depth, const glm::mat4& view_proj,
+                   const glm::vec3& camera_pos, const Draw_options& options, Uniform_bank bank, uint32_t view_w,
+                   uint32_t view_h);
+
  private:
   // overlay_alpha goes in uniforms.params.w for fs_overlay (scene draw leaves it 0).
   void write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
                        float overlay_alpha = 0.0f, uint32_t view_w = 0, uint32_t view_h = 0,
                        float door_x = -1.0f);
+  void release_bloom_targets_();
+  bool ensure_bloom_targets_(Uniform_bank bank, uint32_t width, uint32_t height);
+  bool create_bloom_pipelines_(std::string& error);
 
   qt::Sky_renderer m_sky;
   Door_options m_door;
@@ -174,4 +194,33 @@ class Renderer
   WGPUTextureView m_depth_view{nullptr};
   uint32_t        m_view_width{0};
   uint32_t        m_view_height{0};
+
+  Bloom_options m_bloom;
+  Overlay_buffers m_glow;
+  WGPUBuffer    m_glow_uniform[2]{nullptr, nullptr};
+  WGPUBindGroup m_glow_bind[2]{nullptr, nullptr};
+  WGPUBuffer    m_outline_glow_uniform[2]{nullptr, nullptr};
+  WGPUBindGroup m_outline_glow_bind[2]{nullptr, nullptr};
+  WGPUBuffer    m_active_glow_uniform[2]{nullptr, nullptr};
+  WGPUBindGroup m_active_glow_bind[2]{nullptr, nullptr};
+  WGPUBindGroupLayout m_uniform_bgl{nullptr};
+
+  uint32_t        m_bloom_width[2]{0, 0};
+  uint32_t        m_bloom_height[2]{0, 0};
+  WGPUTexture     m_bloom_a_texture[2]{nullptr, nullptr};
+  WGPUTextureView m_bloom_a_view[2]{nullptr, nullptr};
+  WGPUTexture     m_bloom_b_texture[2]{nullptr, nullptr};
+  WGPUTextureView m_bloom_b_view[2]{nullptr, nullptr};
+  // Per bank and stage: QueueWriteBuffer applies before submit, so blur H/V and composite cannot share one UBO.
+  WGPUBuffer m_bloom_uniform[2][3]{};
+  WGPUBindGroupLayout m_bloom_blur_bgl{nullptr};
+  WGPUBindGroupLayout m_bloom_comp_bgl{nullptr};
+  WGPUBindGroup       m_bloom_blur_h[2]{nullptr, nullptr};
+  WGPUBindGroup       m_bloom_blur_v[2]{nullptr, nullptr};
+  WGPUBindGroup       m_bloom_comp_bg[2]{nullptr, nullptr};
+  WGPUPipelineLayout  m_bloom_blur_layout{nullptr};
+  WGPUPipelineLayout  m_bloom_comp_layout{nullptr};
+  WGPURenderPipeline  m_bloom_blur_pipeline{nullptr};
+  WGPURenderPipeline  m_bloom_comp_pipeline{nullptr};
+  WGPUSampler         m_bloom_sampler{nullptr};
 };

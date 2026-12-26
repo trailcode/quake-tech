@@ -107,6 +107,9 @@ struct Viewer_prefs
   glm::vec3 color_active_edge        = c_def_active_edge_color;
   glm::vec3 color_active_miss          = c_def_active_miss_color;
   glm::vec3 color_active_miss_edge     = c_def_active_miss_edge;
+  bool      bloom_enabled              = c_def_bloom_enabled;
+  float     bloom_intensity            = c_def_bloom_intensity;
+  float     bloom_radius_px            = c_def_bloom_radius_px;
 };
 
 #ifndef __EMSCRIPTEN__

@@ -66,6 +66,8 @@ class View_aux
   uint32_t width() const { return m_width; }
   uint32_t height() const { return m_height; }
   bool     has_target() const { return m_color_view != nullptr && m_depth_view != nullptr && m_width > 0 && m_height > 0; }
+  WGPUTextureView color_view() const { return m_color_view; }
+  WGPUTextureView depth_view() const { return m_depth_view; }
 
   glm::mat4 view_proj() const;
 
