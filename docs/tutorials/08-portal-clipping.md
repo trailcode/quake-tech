@@ -30,7 +30,8 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
 - Viewer:
   - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
   - Native `imgui.ini` / `viewer.ini` next to the exe
-  - **Annotation colors** (View menu) includes clipped portal fill and edge colors, edge **Thickness** in pixels or points, plus tree/look/initial portal accents
+  - **Annotation colors** (View menu) includes clipped portal fill and edge colors, edge **Thickness** in pixels or points, plus tree/look/initial portal accents and **Portal (hover)**
+  - With **Show initial portals** on, hovering a wall face draws that plane's initial portal wire in the hover color (default green)
 - Tests with hand-checked worlds (two rooms and one doorway has exactly one portal)
 
 ## Concepts

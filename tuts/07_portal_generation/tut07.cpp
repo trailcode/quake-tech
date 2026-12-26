@@ -108,6 +108,15 @@ void draw_bsp_tree_highlight_radios_(void* user)
     *ui.hover_help = (*ui.kind == Bsp_tree_highlight_kind::Portal) ? c_bsp_tree_help_portal : c_bsp_tree_help_node;
 }
 
+// Face hover names a node-tree plane. Initial portals sit on leaf-tree node planes, so match by facing and distance.
+bool planes_face_same_(const qt::Plane& a, const qt::Plane& b)
+{
+  if (glm::dot(a.normal, b.normal) > 0.999f)
+    return std::fabs(a.distance - b.distance) <= qt::c_plane_epsilon;
+
+  return false;
+}
+
 
 
 // Highlight colors from qt::view. This lesson keeps the green frustum default and a local portal wire color.
@@ -116,6 +125,7 @@ using qt::view::c_def_outline_color;
 using qt::view::c_def_plane_color;
 using qt::view::c_def_player_aabb_color;
 using qt::view::c_def_portal_color;
+using qt::view::c_def_portal_hover_color;
 using qt::view::c_def_portal_look_color;
 using qt::view::c_def_portal_outline_thickness;
 using qt::view::c_def_portal_outline_unit;
@@ -127,6 +137,7 @@ using qt::view::c_outline_color;
 using qt::view::c_plane_color;
 using qt::view::c_player_aabb_color;
 using qt::view::c_portal_color;
+using qt::view::c_portal_hover_color;
 using qt::view::c_portal_look_color;
 using qt::view::c_portal_outline_thickness;
 using qt::view::c_portal_outline_unit;
@@ -183,10 +194,12 @@ int main(int argc, char** argv)
   bool                     fill_all_initial_portals = false; // filled sheets are huge and stack; edges-only is clearer
   int32_t                  shown_portal_tree        = -1;    // portal accented from the tree highlight (-1: none)
   int32_t                  shown_portal_look        = -1;    // portal under the FPV crosshair (-1: none)
-  auto                     upload_portal_overlay    = [&](int32_t tree_portal, int32_t look_portal)
+  int32_t                  shown_portal_hover       = -1;    // node-tree node of the hovered face (-1: none)
+  auto                     upload_portal_overlay    = [&](int32_t tree_portal, int32_t look_portal, int32_t hover_face_node)
   {
-    shown_portal_tree = tree_portal;
-    shown_portal_look = look_portal;
+    shown_portal_tree  = tree_portal;
+    shown_portal_look  = look_portal;
+    shown_portal_hover = hover_face_node;
     if (!show_portals)
     {
       renderer.set_overlay(Overlay_slot::Portals, qt::Mesh{});
@@ -197,14 +210,24 @@ int main(int argc, char** argv)
     // Initial portals cover the world AABB after a 25% pad (lesson 08 clips them). Default draw is a blue edge frame so
     // the world stays readable; fill the accented portal, or every sheet when "Fill all" is on.
     // Wires use Portal_edges: the shader keeps a screen-pixel stroke, so the Portals screen door cannot gap them.
+    // A hovered wall face recolors the initial portal on that plane; tree and FPV accents still win on that portal.
+    qt::Plane hover_plane{};
+    bool      have_hover_plane = false;
+    if (hover_face_node >= 0 && static_cast<size_t>(hover_face_node) < tree.nodes.size())
+    {
+      hover_plane      = tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(hover_face_node)].plane)];
+      have_hover_plane = true;
+    }
+
     qt::Mesh mesh;
     qt::Mesh edges;
     for (size_t i = 0; i < portals.size(); ++i)
     {
       qt::Convex_polygon poly    = portals[i].polygon;
-      const bool     look    = static_cast<int32_t>(i) == look_portal;
-      const bool     tree_hl = static_cast<int32_t>(i) == tree_portal;
-      const bool     accent  = look || tree_hl;
+      const bool         look     = static_cast<int32_t>(i) == look_portal;
+      const bool         tree_hl  = static_cast<int32_t>(i) == tree_portal;
+      const bool         accent   = look || tree_hl;
+      const bool         hover_hl = have_hover_plane && planes_face_same_(portals[i].plane, hover_plane);
       if (look)
         poly.color = c_portal_look_color;
       else if (tree_hl)
@@ -217,7 +240,11 @@ int main(int argc, char** argv)
         const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portals[i].plane.normal, c_face_lift_m);
         qt::view::append_mesh(mesh, qt::build_mesh(lifted));
       }
-      const glm::vec3 edge_color = accent ? poly.color : c_portal_edge_color;
+      glm::vec3 edge_color = c_portal_edge_color;
+      if (accent)
+        edge_color = poly.color;
+      else if (hover_hl)
+        edge_color = c_portal_hover_color;
       qt::view::append_mesh(edges, portal_wire_mesh(poly, c_face_lift_m, edge_color));
     }
     renderer.set_overlay(Overlay_slot::Portals, mesh);
@@ -232,7 +259,7 @@ int main(int argc, char** argv)
     for (size_t i = 0; i < leaf_tree.leaves.size(); ++i)
       leaf_tree.leaves[i].pvs_row = static_cast<uint32_t>(i);
     portals = build_initial_portals(leaf_tree, world_box);
-    upload_portal_overlay(-1, -1);
+    upload_portal_overlay(-1, -1, -1);
     leaf_mesh_dirty = true;
     // Index ranges belong to the old mesh; drop any locked render set.
     lock_render_set = false;
@@ -335,8 +362,9 @@ int main(int argc, char** argv)
       c_portal_outline_unit          = prefs.portal_outline_unit;
       c_portal_tree_color            = prefs.color_portal_tree;
       c_portal_look_color            = prefs.color_portal_look;
+      c_portal_hover_color           = prefs.color_portal_hover;
       rebuild_leaf_mesh();
-      upload_portal_overlay(-1, -1);
+      upload_portal_overlay(-1, -1, -1);
     }
   }
 #endif
@@ -422,12 +450,12 @@ int main(int argc, char** argv)
       rebuild_leaf_mesh();
 
     if (ImGui::Checkbox("Show initial portals", &show_portals))
-      upload_portal_overlay(shown_portal_tree, shown_portal_look);
+      upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
 
     if (show_portals)
     {
       if (ImGui::Checkbox("Fill all portal sheets", &fill_all_initial_portals))
-        upload_portal_overlay(shown_portal_tree, shown_portal_look);
+        upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
       ImGui::TextDisabled("Initial portals are oversized node planes (lesson 08 clips them). Edges by default;");
       ImGui::TextDisabled("tree/FPV highlight fills one portal. Fill-all shows the stacked cyan sheets.");
     }
@@ -563,6 +591,7 @@ int main(int argc, char** argv)
         ImGui::Combo("##portal_outline_unit", &c_portal_outline_unit, "Pixels\0Points\0");
         changed |= ImGui::ColorEdit3("Portal (tree)", &c_portal_tree_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal (look)", &c_portal_look_color.x, ImGuiColorEditFlags_NoAlpha);
+        changed |= ImGui::ColorEdit3("Portal (hover)", &c_portal_hover_color.x, ImGuiColorEditFlags_NoAlpha);
         ImGui::SeparatorText("Portal screen door");
         Door_options& door = renderer.door_options();
         ImGui::SliderFloat("Portal opacity", &door.portal_alpha, 0.0f, 1.0f);
@@ -588,6 +617,7 @@ int main(int argc, char** argv)
           c_portal_outline_unit      = c_def_portal_outline_unit;
           c_portal_tree_color        = c_def_portal_tree_color;
           c_portal_look_color        = c_def_portal_look_color;
+          c_portal_hover_color       = c_def_portal_hover_color;
           changed                    = true;
         }
 
@@ -596,7 +626,7 @@ int main(int argc, char** argv)
           shown_plane       = -1;
           shown_face        = -2;
           shown_player_aabb = glm::vec3(1.0e9f);
-          upload_portal_overlay(shown_portal_tree, shown_portal_look);
+          upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
         }
       }
       ImGui::End();
@@ -684,8 +714,9 @@ int main(int argc, char** argv)
     if (portal_hl && highlight >= 0 && static_cast<size_t>(highlight) < portals.size())
       tree_portal = highlight;
 
-    if (tree_portal != shown_portal_tree || look_portal != shown_portal_look)
-      upload_portal_overlay(tree_portal, look_portal);
+    const int32_t hover_face_node = (pick.polygon >= 0) ? pick.node : -1;
+    if (tree_portal != shown_portal_tree || look_portal != shown_portal_look || hover_face_node != shown_portal_hover)
+      upload_portal_overlay(tree_portal, look_portal, hover_face_node);
 
     // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
     const int32_t cell_term  = annotate_cell ? tree_view.hovered_terminator : -1;
@@ -998,6 +1029,7 @@ int main(int argc, char** argv)
     prefs.portal_outline_unit      = c_portal_outline_unit;
     prefs.color_portal_tree        = c_portal_tree_color;
     prefs.color_portal_look        = c_portal_look_color;
+    prefs.color_portal_hover       = c_portal_hover_color;
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif

@@ -3,6 +3,7 @@
 // Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
 // Shared by the application and tutorials from lesson 04. Lessons 04-10 still use a green frustum
 // default and alpha 0.12 in tutNN.cpp. Portal wires default to blue and stay editable in Annotation colors.
+// Hovering a wall face tints that plane's initial portal wire green; Annotation colors Portal (hover) edits it.
 // Thickness is in pixels or points; points scale with the window content scale at 96 dpi.
 
 #include <glm/glm.hpp>
@@ -26,6 +27,7 @@ inline const glm::vec3 c_def_portal_color             = glm::vec3(0.2f, 0.85f, 1
 inline const glm::vec3 c_def_portal_tree_color        = glm::vec3(1.0f, 0.9f, 0.1f);
 inline const glm::vec3 c_def_portal_look_color        = glm::vec3(1.0f, 0.35f, 0.85f);
 inline const glm::vec3 c_def_portal_initial_color     = glm::vec3(0.55f, 0.25f, 0.85f);
+inline const glm::vec3 c_def_portal_hover_color       = glm::vec3(0.15f, 0.95f, 0.28f);
 inline const glm::vec3 c_def_portal_outline_color     = glm::vec3(0.20f, 0.45f, 1.00f);
 inline constexpr float c_def_portal_outline_thickness = 2.0f;
 inline constexpr int   c_def_portal_outline_unit      = 0; // 0 pixels, 1 points
@@ -45,6 +47,7 @@ inline glm::vec3       c_portal_color             = c_def_portal_color;
 inline glm::vec3       c_portal_tree_color        = c_def_portal_tree_color;
 inline glm::vec3       c_portal_look_color        = c_def_portal_look_color;
 inline glm::vec3       c_portal_initial_color     = c_def_portal_initial_color;
+inline glm::vec3       c_portal_hover_color       = c_def_portal_hover_color;
 inline glm::vec3       c_portal_outline_color     = c_def_portal_outline_color;
 inline float           c_portal_outline_thickness = c_def_portal_outline_thickness;
 inline int             c_portal_outline_unit      = c_def_portal_outline_unit;
