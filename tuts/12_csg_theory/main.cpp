@@ -190,10 +190,7 @@ int main(int argc, char** argv)
   qt::ui::Earth_nav_state earth;
 
 
-  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
-  {
-    return qt::ui::earth_pick_pivot_z_plane(earth, *io, view_proj, mouse_x, mouse_y, out);
-  };
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_z_plane_fn(earth, *io);
 
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_BEGIN

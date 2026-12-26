@@ -67,6 +67,14 @@ bool earth_pick_pivot_z_plane(const Earth_nav_state& state, const ImGuiIO& io, c
   return true;
 }
 
+Earth_pivot_pick_fn earth_pick_pivot_z_plane_fn(const Earth_nav_state& state, const ImGuiIO& io)
+{
+  return [&state, &io](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  {
+    return earth_pick_pivot_z_plane(state, io, view_proj, mouse_x, mouse_y, out);
+  };
+}
+
 } // namespace ui
 
 } // namespace qt

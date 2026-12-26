@@ -425,10 +425,7 @@ int main(int argc, char** argv)
   qt::ui::Earth_nav_state earth;
 
 
-  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
-  {
-    return qt::ui::earth_pick_pivot_tree(tree, earth, *io, view_proj, mouse_x, mouse_y, out);
-  };
+  const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io);
 
 #ifndef __EMSCRIPTEN__
   const std::filesystem::path exe_dir = qt::platform::viewer_exe_directory(argc, argv);
@@ -1014,11 +1011,7 @@ int main(int argc, char** argv)
     // Second pane: same mesh / PVS set / overlays as the main view; Earth navigation only (not in FPV).
     aux_view.follow(camera.position);
     const bool aux_nav = !mouse_captured;
-    aux_view.draw_gui("Aux view", aux_nav,
-                      [&](float sx, float sy, glm::vec3& out) -> bool
-                      {
-                        return qt::ui::earth_pick_pivot_aux(aux_view, tree, sx, sy, out);
-                      });
+    aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree));
 
     const glm::vec3 position_before = camera.position;
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,

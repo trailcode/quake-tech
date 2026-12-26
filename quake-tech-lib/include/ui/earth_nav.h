@@ -40,6 +40,9 @@ bool earth_pivot_from_hit(const glm::vec3& origin, const glm::vec3& direction, b
 bool earth_pick_pivot_z_plane(const Earth_nav_state& state, const ImGuiIO& io, const glm::mat4& view_proj, float mouse_x,
                               float mouse_y, glm::vec3& out);
 
+// Bind the floor pick into Earth_pivot_pick_fn.
+Earth_pivot_pick_fn earth_pick_pivot_z_plane_fn(const Earth_nav_state& state, const ImGuiIO& io);
+
 template <typename CameraT>
 void earth_nav_after_imgui(Earth_nav_state& state, CameraT& camera, GLFWwindow* window, float aspect,
                            bool& mouse_captured, double& last_cursor_x, double& last_cursor_y,

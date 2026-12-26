@@ -92,6 +92,40 @@ Bsp_pick viewer_hover_pick(const Tree& tree, const ImGuiIO& io, bool mouse_captu
   return pick;
 }
 
+// Bind tree / polygon / aux pick context into the Earth callback signatures used by main.
+template <typename Tree>
+Earth_pivot_pick_fn earth_pick_pivot_tree_fn(const Tree& tree, const Earth_nav_state& state, const ImGuiIO& io,
+                                             const bool* geometry_ready = nullptr)
+{
+  return [&tree, &state, &io, geometry_ready](const glm::mat4& view_proj, float mouse_x, float mouse_y,
+                                              glm::vec3& out) -> bool
+  {
+    const bool ready = geometry_ready == nullptr || *geometry_ready;
+    return earth_pick_pivot_tree(tree, state, io, view_proj, mouse_x, mouse_y, out, ready);
+  };
+}
+
+template <typename Polygon>
+Earth_pivot_pick_fn earth_pick_pivot_polygons_fn(const std::vector<Polygon>& polygons, const Earth_nav_state& state,
+                                                 const ImGuiIO& io)
+{
+  return [&polygons, &state, &io](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
+  {
+    return earth_pick_pivot_polygons(polygons, state, io, view_proj, mouse_x, mouse_y, out);
+  };
+}
+
+template <typename Aux, typename Tree>
+std::function<bool(float screen_x, float screen_y, glm::vec3& out)> earth_pick_pivot_aux_fn(
+    Aux& aux, const Tree& tree, const bool* geometry_ready = nullptr)
+{
+  return [&aux, &tree, geometry_ready](float screen_x, float screen_y, glm::vec3& out) -> bool
+  {
+    const bool ready = geometry_ready == nullptr || *geometry_ready;
+    return earth_pick_pivot_aux(aux, tree, screen_x, screen_y, out, ready);
+  };
+}
+
 } // namespace ui
 
 } // namespace qt
