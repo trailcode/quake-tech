@@ -36,6 +36,11 @@ qt::Mesh face_overlay_mesh(const qt::Convex_polygon& polygon, float lift_m, cons
 // some fill. Triangles only: the GPU's line primitive is one pixel wide, too thin to stand out.
 qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color);
 
+// Portal edges for the screen-space wire shader. Each edge is four vertices, in order:
+// end A side -1, end A side +1, end B side -1, end B side +1. `position` is that end, `normal` is
+// the other end, and `color` is the wire RGB. The shader reads the side from the vertex index.
+qt::Mesh portal_wire_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color);
+
 // Outline along the outer boundary of several coplanar polygons (shared internal edges are skipped). Used when a BSP
 // node owns more than one face on its splitting plane so per-face insets do not leave gaps along interior seams.
 qt::Mesh region_outline_mesh(const std::vector<qt::Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color);

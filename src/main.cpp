@@ -139,6 +139,8 @@ using qt::view::c_def_portal_color;
 using qt::view::c_def_portal_initial_color;
 using qt::view::c_def_portal_look_color;
 using qt::view::c_def_portal_outline_color;
+using qt::view::c_def_portal_outline_thickness;
+using qt::view::c_def_portal_outline_unit;
 using qt::view::c_def_portal_tree_color;
 using qt::view::c_def_solid_cell_color;
 using qt::view::c_face_color;
@@ -151,8 +153,11 @@ using qt::view::c_portal_color;
 using qt::view::c_portal_initial_color;
 using qt::view::c_portal_look_color;
 using qt::view::c_portal_outline_color;
+using qt::view::c_portal_outline_thickness;
+using qt::view::c_portal_outline_unit;
 using qt::view::c_portal_tree_color;
 using qt::view::c_solid_cell_color;
+using qt::view::portal_outline_stroke_px;
 #ifndef __EMSCRIPTEN__
 #endif
 
@@ -230,7 +235,6 @@ int main(int argc, char** argv)
   bool                     show_initial_portals  = false;
   int32_t                  shown_portal_tree     = -1; // leaf-tree node whose portals are accented (-1: none)
   int32_t                  shown_portal_look     = -1; // portal under the FPV crosshair (-1: none)
-  glm::vec3                portal_wire_eye       = world_box.center(); // eye used for portal wire width
   auto                     upload_portal_overlay = [&](int32_t tree_portal_node, int32_t look_portal)
   {
     shown_portal_tree = tree_portal_node;
@@ -246,7 +250,7 @@ int main(int argc, char** argv)
     qt::Mesh edges;
     if (show_clipped_portals)
     {
-      // Fill plus a green edge band so the small openings read against the walls.
+      // Fill plus a blue edge band so the small openings read against the walls.
       for (size_t i = 0; i < portal_set.portals.size(); ++i)
       {
         const qt::Portal&  portal = portal_set.portals[i];
@@ -259,13 +263,7 @@ int main(int argc, char** argv)
           poly.color = c_portal_color;
         const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portal.plane.normal, c_face_lift_m);
         qt::view::append_mesh(mesh, qt::build_mesh(lifted));
-        glm::vec3 centroid(0.0f);
-        for (const glm::vec3& v : poly.vertices)
-          centroid += v;
-        centroid *= 1.0f / static_cast<float>(poly.vertices.size());
-        const float dist  = glm::length(centroid - portal_wire_eye);
-        const float width = std::max(0.008f, dist * 0.0035f);
-        qt::view::append_mesh(edges, face_outline_mesh(poly, width, c_face_lift_m, c_portal_outline_color));
+        qt::view::append_mesh(edges, portal_wire_mesh(poly, c_face_lift_m, c_portal_outline_color));
       }
     }
 
@@ -640,6 +638,8 @@ int main(int argc, char** argv)
       c_portal_look_color            = prefs.color_portal_look;
       c_portal_initial_color         = prefs.color_portal_initial;
       c_portal_outline_color         = prefs.color_portal_outline;
+      c_portal_outline_thickness     = prefs.portal_outline_thickness;
+      c_portal_outline_unit          = prefs.portal_outline_unit;
       c_active_edge_color            = prefs.color_active_edge;
       c_active_miss_color            = prefs.color_active_miss;
       c_active_miss_edge             = prefs.color_active_miss_edge;
@@ -1018,6 +1018,14 @@ int main(int argc, char** argv)
         changed |= ImGui::ColorEdit3("Active portal miss edges", &c_active_miss_edge.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Clipped portals", &c_portal_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Clipped portal edges", &c_portal_outline_color.x, ImGuiColorEditFlags_NoAlpha);
+        ImGui::SetNextItemWidth(160.0f);
+        ImGui::SliderFloat("Thickness", &c_portal_outline_thickness, 0.5f, 8.0f, "%.1f");
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Portal edge width. Pixels are framebuffer pixels; points scale with the window.");
+
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(90.0f);
+        ImGui::Combo("##portal_outline_unit", &c_portal_outline_unit, "Pixels\0Points\0");
         changed |= ImGui::ColorEdit3("Portal (tree)", &c_portal_tree_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal (look)", &c_portal_look_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Initial portals", &c_portal_initial_color.x, ImGuiColorEditFlags_NoAlpha);
@@ -1047,7 +1055,9 @@ int main(int argc, char** argv)
           c_portal_tree_color    = c_def_portal_tree_color;
           c_portal_look_color    = c_def_portal_look_color;
           c_portal_initial_color = c_def_portal_initial_color;
-          c_portal_outline_color = c_def_portal_outline_color;
+          c_portal_outline_color     = c_def_portal_outline_color;
+          c_portal_outline_thickness = c_def_portal_outline_thickness;
+          c_portal_outline_unit      = c_def_portal_outline_unit;
           c_active_edge_color    = c_def_active_edge_color;
           c_active_miss_color    = c_def_active_miss_color;
           c_active_miss_edge     = c_def_active_miss_edge;
@@ -1148,11 +1158,8 @@ int main(int argc, char** argv)
     }
     // Tree "Portal" mode accents every portal that started on the hovered leaf-tree node (Portal::node).
     const int32_t tree_portal_node = (portal_hl && highlight >= 0) ? highlight : -1;
-    if (tree_portal_node != shown_portal_tree || look_portal != shown_portal_look || camera.position != portal_wire_eye)
-    {
-      portal_wire_eye = camera.position;
+    if (tree_portal_node != shown_portal_tree || look_portal != shown_portal_look)
       upload_portal_overlay(tree_portal_node, look_portal);
-    }
 
     // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
     const int32_t cell_term  = annotate_cell ? tree_view.hovered_terminator : -1;
@@ -1264,6 +1271,8 @@ int main(int argc, char** argv)
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
     qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
     ImGui::Render();
+
+    renderer.set_portal_wire_px(portal_outline_stroke_px(qt::hal::viewer_platform().imgui_scale));
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
@@ -1447,7 +1456,8 @@ int main(int argc, char** argv)
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, visible_ptr, Uniform_bank::Aux);
         else
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, nullptr, Uniform_bank::Aux);
-        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux);
+        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux, aux_view.width(),
+                               aux_view.height());
         aux_view.end_pass(aux_pass);
       }
     }
@@ -1569,7 +1579,9 @@ int main(int argc, char** argv)
     prefs.color_portal_tree       = c_portal_tree_color;
     prefs.color_portal_look       = c_portal_look_color;
     prefs.color_portal_initial    = c_portal_initial_color;
-    prefs.color_portal_outline    = c_portal_outline_color;
+    prefs.color_portal_outline     = c_portal_outline_color;
+    prefs.portal_outline_thickness = c_portal_outline_thickness;
+    prefs.portal_outline_unit      = c_portal_outline_unit;
     prefs.color_active_edge       = c_active_edge_color;
     prefs.color_active_miss       = c_active_miss_color;
     prefs.color_active_miss_edge  = c_active_miss_edge;

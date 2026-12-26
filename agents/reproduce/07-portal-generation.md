@@ -27,7 +27,7 @@ Goal:
   - Winding agrees with the plane normal
   - Portal { polygon, plane, node }
 - Debug draw:
-  - Initial portals as green edge frames (Overlay_slot::Portal_edges, opaque, width follows camera distance). Optional fills use Overlay_slot::Portals, lifted 1 cm both ways via overlay_lifted_polygons. Annotation colors Portal edges changes the wire color
+  - Initial portals as blue edge frames (Overlay_slot::Portal_edges, screen-space stroke with a soft fringe, default 2 px). Optional fills use Overlay_slot::Portals, lifted 1 cm both ways via overlay_lifted_polygons. Annotation colors Portal edges changes the wire color; Thickness sets the width in pixels or points
   - ImGui shows camera leaf id and PVS draws N of M
   - BSP tree Node geom / Portal radios live in tut07.cpp; the tree window itself stays the lesson 04 diagram
 - Tests (suite Portals):

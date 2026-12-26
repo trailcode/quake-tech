@@ -162,6 +162,10 @@ bool load_viewer_prefs(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.color_portal_initial = glm::vec3(r, g, b);
     else if (std::sscanf(line, "color_portal_outline=%f,%f,%f", &r, &g, &b) == 3)
       prefs.color_portal_outline = glm::vec3(r, g, b);
+    else if (std::sscanf(line, "portal_outline_thickness=%f", &v) == 1)
+      prefs.portal_outline_thickness = std::clamp(v, 0.5f, 8.0f);
+    else if (std::sscanf(line, "portal_outline_unit=%d", &i) == 1)
+      prefs.portal_outline_unit = i == 1 ? 1 : 0;
     else if (std::sscanf(line, "color_active_edge=%f,%f,%f", &r, &g, &b) == 3)
       prefs.color_active_edge = glm::vec3(r, g, b);
     else if (std::sscanf(line, "color_active_miss=%f,%f,%f", &r, &g, &b) == 3)
@@ -251,6 +255,8 @@ bool save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& pr
                prefs.color_portal_initial.z);
   std::fprintf(f, "color_portal_outline=%.6f,%.6f,%.6f\n", prefs.color_portal_outline.x, prefs.color_portal_outline.y,
                prefs.color_portal_outline.z);
+  std::fprintf(f, "portal_outline_thickness=%.6f\n", prefs.portal_outline_thickness);
+  std::fprintf(f, "portal_outline_unit=%d\n", prefs.portal_outline_unit);
   std::fprintf(f, "color_active_edge=%.6f,%.6f,%.6f\n", prefs.color_active_edge.x, prefs.color_active_edge.y,
                prefs.color_active_edge.z);
   std::fprintf(f, "color_active_miss=%.6f,%.6f,%.6f\n", prefs.color_active_miss.x, prefs.color_active_miss.y,

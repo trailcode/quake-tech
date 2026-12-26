@@ -214,6 +214,38 @@ struct Boundary_edge
 };
 } // namespace
 
+
+qt::Mesh portal_wire_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color)
+{
+  const std::vector<glm::vec3> p = distinct_vertices_(polygon);
+  const size_t                 n = p.size();
+  if (n < 3)
+    return qt::Mesh{};
+
+  qt::Convex_polygon shape;
+  shape.vertices         = p;
+  const glm::vec3 offset = shape.normal() * lift_m;
+
+  qt::Mesh mesh;
+  mesh.vertices.reserve(n * 4);
+  mesh.triangle_indices.reserve(n * 6);
+  for (size_t i = 0; i < n; ++i)
+  {
+    const glm::vec3 a = p[i] + offset;
+    const glm::vec3 b = p[(i + 1) % n] + offset;
+    if (glm::length(b - a) < c_min_edge_m)
+      continue;
+
+    const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
+    mesh.vertices.push_back(qt::Vertex{a, color, b});
+    mesh.vertices.push_back(qt::Vertex{a, color, b});
+    mesh.vertices.push_back(qt::Vertex{b, color, a});
+    mesh.vertices.push_back(qt::Vertex{b, color, a});
+    mesh.triangle_indices.insert(mesh.triangle_indices.end(), {base, base + 1, base + 2, base + 1, base + 3, base + 2});
+  }
+  return mesh;
+}
+
 qt::Mesh region_outline_mesh(const std::vector<qt::Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color)
 {
   if (polygons.empty() || width_m <= 0.0f)

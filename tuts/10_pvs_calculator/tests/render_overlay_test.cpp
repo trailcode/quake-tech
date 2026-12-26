@@ -186,6 +186,17 @@ TEST(RenderOverlay, FaceOverlayIsEmptyForADegeneratePolygon)
   EXPECT_TRUE(face_outline_mesh(line, 0.1f, 0.01f, glm::vec3(1.0f)).triangle_indices.empty());
 }
 
+
+TEST(RenderOverlay, PortalWireMeshEncodesEachEdgeAsAScreenQuad)
+{
+  const qt::Mesh mesh = portal_wire_mesh(wall_(), 0.01f, glm::vec3(0.15f, 0.95f, 0.28f));
+  ASSERT_EQ(mesh.vertices.size(), 16u);
+  ASSERT_EQ(mesh.triangle_indices.size(), 24u);
+  EXPECT_EQ(mesh.vertices[0].position, mesh.vertices[1].position);
+  EXPECT_EQ(mesh.vertices[0].normal, mesh.vertices[2].position);
+  EXPECT_EQ(mesh.vertices[2].normal, mesh.vertices[0].position);
+}
+
 TEST(RenderOverlay, FaceOutlineStaysInsideThePolygon)
 {
   const qt::Mesh mesh = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));

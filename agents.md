@@ -16,6 +16,7 @@ Pointer for AI coding assistants. Details live in [agents/README.md](agents/READ
 - [docs/code_style.md](docs/code_style.md) for C++ style (happy-path `if` first; skip with early `continue`, no `else continue`)
 
 - After creating or editing C++ (`src/`, `tests/`, `tuts/`, `quake-tech-lib/`) or Markdown tables: `python scripts/agent_check.py --style <touched paths>` (ASCII; table alignment for `.md`; vertical rhythm / if-initializer / sorted `<>` includes for C++). Fix every style finding on lines you wrote or touched, including inside lambdas, before reporting done. Pre-existing findings elsewhere in the file may be left.
+- Temporary helper scripts (PowerShell, Python, and similar) go in the workspace, for example `build/agent-scratch/`. Delete them when the check that needed them is done. Do not write them outside the workspace.
 
 ## When needed
 

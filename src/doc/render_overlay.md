@@ -4,23 +4,24 @@ CPU-only geometry for the highlights the viewer draws over the scene: a node's s
 
 ## API
 
-| Member                                           | Purpose                                                                       |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| `polygon_bounds(polygons)`                       | Axis-aligned box around every polygon vertex                                  |
-| `plane_overlay_mesh(plane, box, color, lift)`    | Plane clipped to `box`; empty if it misses. See lift note below               |
-| `overlay_lifted_polygons(poly, n, lift)`         | Zero lift: one copy. Else two copies at `+/- lift` along `n`                  |
-| `face_overlay_mesh(polygon, lift_m, color)`      | The polygon moved `lift_m` along its normal, as a fan of triangles            |
-| `face_outline_mesh(polygon, width_m, lift_m, c)` | A band of triangles just inside every edge, moved `lift_m` along the normal   |
-| `region_outline_mesh(polys, w, lift, c)`         | Outer boundary of coplanar faces; skips shared interior edges                 |
-| `outline_width_m(distance_m)`                    | An outline width that looks about the same on screen at any distance          |
-| `hairline_width_m(distance_m, pixels=1)`         | About `pixels` on screen at `distance_m` (default one pixel per face)         |
-| `aabb_overlay_mesh(box, color)`                  | Six faces of an AABB; empty if any half-extent is not positive                |
-| `aabb_outline_mesh(box, color, width)`           | Edge bands of that AABB; empty if extents or width are not positive           |
-| `frustum_overlay_mesh(view_proj, color)`         | Clip volume fill (six faces); empty if `view_proj` is singular                |
-| `frustum_outline_mesh(vp, color, viewer)`        | Hairline edges of that volume; empty if `view_proj` is singular               |
-| `active_portal_overlay_mesh(...)`                | Drawn-leaf portal fills; optional view-cone color split; empty if none match  |
-| `active_portal_outline_mesh(...)`                | Opaque hairline edges of those portals; same optional split                   |
-| `hidden_leaf_outline_mesh(...)`                  | Opaque hairline edges of hidden-leaf polygons; `edge_pixels` from the Aux eye |
+| Member                                           | Purpose                                                                        |
+| ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `polygon_bounds(polygons)`                       | Axis-aligned box around every polygon vertex                                   |
+| `plane_overlay_mesh(plane, box, color, lift)`    | Plane clipped to `box`; empty if it misses. See lift note below                |
+| `overlay_lifted_polygons(poly, n, lift)`         | Zero lift: one copy. Else two copies at `+/- lift` along `n`                   |
+| `face_overlay_mesh(polygon, lift_m, color)`      | The polygon moved `lift_m` along its normal, as a fan of triangles             |
+| `face_outline_mesh(polygon, width_m, lift_m, c)` | A band of triangles just inside every edge, moved `lift_m` along the normal    |
+| `portal_wire_mesh(polygon, lift_m, color)`       | Portal edges as screen-quads; the wire shader expands them to the stroke width |
+| `region_outline_mesh(polys, w, lift, c)`         | Outer boundary of coplanar faces; skips shared interior edges                  |
+| `outline_width_m(distance_m)`                    | An outline width that looks about the same on screen at any distance           |
+| `hairline_width_m(distance_m, pixels=1)`         | About `pixels` on screen at `distance_m` (default one pixel per face)          |
+| `aabb_overlay_mesh(box, color)`                  | Six faces of an AABB; empty if any half-extent is not positive                 |
+| `aabb_outline_mesh(box, color, width)`           | Edge bands of that AABB; empty if extents or width are not positive            |
+| `frustum_overlay_mesh(view_proj, color)`         | Clip volume fill (six faces); empty if `view_proj` is singular                 |
+| `frustum_outline_mesh(vp, color, viewer)`        | Hairline edges of that volume; empty if `view_proj` is singular                |
+| `active_portal_overlay_mesh(...)`                | Drawn-leaf portal fills; optional view-cone color split; empty if none match   |
+| `active_portal_outline_mesh(...)`                | Opaque hairline edges of those portals; same optional split                    |
+| `hidden_leaf_outline_mesh(...)`                  | Opaque hairline edges of hidden-leaf polygons; `edge_pixels` from the Aux eye  |
 
 All meshes are triangles only (no edge list) and use the polygon's winding: counterclockwise seen from the front. Non-zero plane/portal `lift` clears coplanar walls from either side; face overlays lift one way only.
 
@@ -52,7 +53,7 @@ Unproject the eight WebGPU clip corners (`x/y` in `-1..1`, depth `0` near and `1
 
 ## Used by
 
-`src/main.cpp` / `tutNN.cpp`: the hovered or pinned node's plane (yellow, rebuilt only when the node changes, lifted 1 cm both ways), the picked face from [bsp_pick.md](bsp_pick.md) (pink fill, white outline), the standing player AABB (green fill in both views; lesson 11 adds full-green hairline edges in Aux only), and the main camera frustum (Aux only). BSP-tree hover plane/faces/outline and the Face slot (it always includes the AABB) use `set_overlay(..., depth_test = false)` so they draw through walls. Lesson 07 draws initial portal edge frames on `Overlay_slot::Portal_edges` (opaque, distance-scaled bands) and optional fills through `overlay_lifted_polygons` into `Overlay_slot::Portals`. All of these go to the renderer's overlay slots.
+`src/main.cpp` / `tutNN.cpp`: the hovered or pinned node's plane (yellow, rebuilt only when the node changes, lifted 1 cm both ways), the picked face from [bsp_pick.md](bsp_pick.md) (pink fill, white outline), the standing player AABB (green fill in both views; lesson 11 adds full-green hairline edges in Aux only), and the main camera frustum (Aux only). BSP-tree hover plane/faces/outline and the Face slot (it always includes the AABB) use `set_overlay(..., depth_test = false)` so they draw through walls. Lesson 07 draws initial portal edge frames on `Overlay_slot::Portal_edges` (`portal_wire_mesh`, screen-space stroke with a soft fringe; default blue, 2 px) and optional fills through `overlay_lifted_polygons` into `Overlay_slot::Portals`. All of these go to the renderer's overlay slots.
 
 ## Direction
 

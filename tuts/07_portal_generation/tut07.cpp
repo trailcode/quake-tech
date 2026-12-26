@@ -110,13 +110,15 @@ void draw_bsp_tree_highlight_radios_(void* user)
 
 
 
-// Highlight colors from qt::view. This lesson keeps the green frustum, portal wire color, and wide outline.
+// Highlight colors from qt::view. This lesson keeps the green frustum default and a local portal wire color.
 using qt::view::c_def_face_color;
 using qt::view::c_def_outline_color;
 using qt::view::c_def_plane_color;
 using qt::view::c_def_player_aabb_color;
 using qt::view::c_def_portal_color;
 using qt::view::c_def_portal_look_color;
+using qt::view::c_def_portal_outline_thickness;
+using qt::view::c_def_portal_outline_unit;
 using qt::view::c_def_portal_tree_color;
 using qt::view::c_def_solid_cell_color;
 using qt::view::c_face_color;
@@ -126,12 +128,15 @@ using qt::view::c_plane_color;
 using qt::view::c_player_aabb_color;
 using qt::view::c_portal_color;
 using qt::view::c_portal_look_color;
+using qt::view::c_portal_outline_thickness;
+using qt::view::c_portal_outline_unit;
 using qt::view::c_portal_tree_color;
 using qt::view::c_solid_cell_color;
+using qt::view::portal_outline_stroke_px;
 constexpr float c_def_frustum_alpha     = 0.12f;
 const glm::vec3 c_def_frustum_color     = glm::vec3(0.20f, 0.95f, 0.28f); // green: main camera clip volume (Aux)
 glm::vec3       c_frustum_color         = c_def_frustum_color;
-const glm::vec3 c_def_portal_edge_color = glm::vec3(0.15f, 0.95f, 0.28f); // green: portal wire edges (default view)
+const glm::vec3 c_def_portal_edge_color = glm::vec3(0.20f, 0.45f, 1.00f); // blue: portal wire edges (default view)
 glm::vec3       c_portal_edge_color     = c_def_portal_edge_color;
 #ifndef __EMSCRIPTEN__
 #endif
@@ -178,7 +183,6 @@ int main(int argc, char** argv)
   bool                     fill_all_initial_portals = false; // filled sheets are huge and stack; edges-only is clearer
   int32_t                  shown_portal_tree        = -1;    // portal accented from the tree highlight (-1: none)
   int32_t                  shown_portal_look        = -1;    // portal under the FPV crosshair (-1: none)
-  glm::vec3                portal_wire_eye          = world_box.center(); // eye used for portal wire width
   auto                     upload_portal_overlay    = [&](int32_t tree_portal, int32_t look_portal)
   {
     shown_portal_tree = tree_portal;
@@ -190,9 +194,9 @@ int main(int argc, char** argv)
       return;
     }
 
-    // Initial portals sit 25% past the world box (lesson 08 clips them). Default draw is opaque edge frames so
+    // Initial portals sit 25% past the world box (lesson 08 clips them). Default draw is a blue edge frame so
     // the world stays readable; fill the accented portal, or every sheet when "Fill all" is on.
-    // Wires use the opaque Portal_edges slot: the Portals screen door would punch gaps in a thin band.
+    // Wires use Portal_edges: the shader keeps a screen-pixel stroke, so the Portals screen door cannot gap them.
     qt::Mesh mesh;
     qt::Mesh edges;
     for (size_t i = 0; i < portals.size(); ++i)
@@ -213,14 +217,8 @@ int main(int argc, char** argv)
         const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portals[i].plane.normal, c_face_lift_m);
         qt::view::append_mesh(mesh, qt::build_mesh(lifted));
       }
-      glm::vec3 centroid(0.0f);
-      for (const glm::vec3& v : poly.vertices)
-        centroid += v;
-      centroid *= 1.0f / static_cast<float>(poly.vertices.size());
-      const float     dist       = glm::length(centroid - portal_wire_eye);
-      const float     width      = std::max(0.008f, dist * 0.0035f);
       const glm::vec3 edge_color = accent ? poly.color : c_portal_edge_color;
-      qt::view::append_mesh(edges, face_outline_mesh(poly, width, c_face_lift_m, edge_color));
+      qt::view::append_mesh(edges, portal_wire_mesh(poly, c_face_lift_m, edge_color));
     }
     renderer.set_overlay(Overlay_slot::Portals, mesh);
     renderer.set_overlay(Overlay_slot::Portal_edges, edges, true);
@@ -333,6 +331,8 @@ int main(int argc, char** argv)
       c_frustum_color                = prefs.color_frustum;
       c_portal_color                 = prefs.color_portal;
       c_portal_edge_color            = prefs.color_portal_outline;
+      c_portal_outline_thickness     = prefs.portal_outline_thickness;
+      c_portal_outline_unit          = prefs.portal_outline_unit;
       c_portal_tree_color            = prefs.color_portal_tree;
       c_portal_look_color            = prefs.color_portal_look;
       rebuild_leaf_mesh();
@@ -552,6 +552,14 @@ int main(int argc, char** argv)
         ImGui::SeparatorText("Portals");
         changed |= ImGui::ColorEdit3("Initial portals", &c_portal_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal edges", &c_portal_edge_color.x, ImGuiColorEditFlags_NoAlpha);
+        ImGui::SetNextItemWidth(160.0f);
+        ImGui::SliderFloat("Thickness", &c_portal_outline_thickness, 0.5f, 8.0f, "%.1f");
+        if (ImGui::IsItemHovered())
+          ImGui::SetTooltip("Portal edge width. Pixels are framebuffer pixels; points scale with the window.");
+
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(90.0f);
+        ImGui::Combo("##portal_outline_unit", &c_portal_outline_unit, "Pixels\0Points\0");
         changed |= ImGui::ColorEdit3("Portal (tree)", &c_portal_tree_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Portal (look)", &c_portal_look_color.x, ImGuiColorEditFlags_NoAlpha);
         ImGui::SeparatorText("Portal screen door");
@@ -573,11 +581,13 @@ int main(int argc, char** argv)
           aux_view.show_frustum_fill()      = true;
           aux_view.show_frustum_wireframe() = true;
           aux_view.frustum_alpha()          = c_def_frustum_alpha;
-          c_portal_color      = c_def_portal_color;
-          c_portal_edge_color = c_def_portal_edge_color;
-          c_portal_tree_color = c_def_portal_tree_color;
-          c_portal_look_color = c_def_portal_look_color;
-          changed             = true;
+          c_portal_color             = c_def_portal_color;
+          c_portal_edge_color        = c_def_portal_edge_color;
+          c_portal_outline_thickness = c_def_portal_outline_thickness;
+          c_portal_outline_unit      = c_def_portal_outline_unit;
+          c_portal_tree_color        = c_def_portal_tree_color;
+          c_portal_look_color        = c_def_portal_look_color;
+          changed                    = true;
         }
 
         if (changed)
@@ -673,11 +683,8 @@ int main(int argc, char** argv)
     if (portal_hl && highlight >= 0 && static_cast<size_t>(highlight) < portals.size())
       tree_portal = highlight;
 
-    if (tree_portal != shown_portal_tree || look_portal != shown_portal_look || camera.position != portal_wire_eye)
-    {
-      portal_wire_eye = camera.position;
+    if (tree_portal != shown_portal_tree || look_portal != shown_portal_look)
       upload_portal_overlay(tree_portal, look_portal);
-    }
 
     // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
     const int32_t cell_term  = annotate_cell ? tree_view.hovered_terminator : -1;
@@ -788,6 +795,8 @@ int main(int argc, char** argv)
     qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
     ImGui::Render();
 
+    renderer.set_portal_wire_px(portal_outline_stroke_px(qt::hal::viewer_platform().imgui_scale));
+
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
     WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::hal::viewer_platform().device, &enc_desc);
@@ -883,7 +892,8 @@ int main(int argc, char** argv)
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, &visible, Uniform_bank::Aux);
         else
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, nullptr, Uniform_bank::Aux);
-        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux);
+        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux, aux_view.width(),
+                               aux_view.height());
         aux_view.end_pass(aux_pass);
       }
     }
@@ -984,6 +994,8 @@ int main(int argc, char** argv)
     prefs.color_frustum            = c_frustum_color;
     prefs.color_portal             = c_portal_color;
     prefs.color_portal_outline     = c_portal_edge_color;
+    prefs.portal_outline_thickness = c_portal_outline_thickness;
+    prefs.portal_outline_unit      = c_portal_outline_unit;
     prefs.color_portal_tree        = c_portal_tree_color;
     prefs.color_portal_look        = c_portal_look_color;
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);

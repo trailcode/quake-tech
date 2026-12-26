@@ -25,7 +25,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Used by
 
-`tuts/08_portal_clipping/tut08.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill, alpha 0.45, lifted both ways; opaque green edge bands on `Overlay_slot::Portal_edges`). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. That checkbox starts off each run and is not stored in `viewer.ini`. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents.
+`tuts/08_portal_clipping/tut08.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill, alpha 0.45, lifted both ways; blue screen-space wires on `Overlay_slot::Portal_edges` (default 2 px; Annotation colors Thickness)). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. That checkbox starts off each run and is not stored in `viewer.ini`. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents.
 
 ## Direction
 

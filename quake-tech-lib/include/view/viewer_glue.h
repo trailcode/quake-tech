@@ -100,8 +100,10 @@ struct Viewer_prefs
   glm::vec3 color_portal_tree          = c_def_portal_tree_color;
   glm::vec3 color_portal_look          = c_def_portal_look_color;
   glm::vec3 color_portal_initial       = c_def_portal_initial_color;
-  glm::vec3 color_portal_outline       = c_def_portal_outline_color;
-  glm::vec3 color_active_edge          = c_def_active_edge_color;
+  glm::vec3 color_portal_outline     = c_def_portal_outline_color;
+  float     portal_outline_thickness = c_def_portal_outline_thickness;
+  int       portal_outline_unit      = c_def_portal_outline_unit;
+  glm::vec3 color_active_edge        = c_def_active_edge_color;
   glm::vec3 color_active_miss          = c_def_active_miss_color;
   glm::vec3 color_active_miss_edge     = c_def_active_miss_edge;
 };
