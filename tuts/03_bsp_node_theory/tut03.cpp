@@ -6,21 +6,21 @@
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
 #include <render/camera.h> // lesson 02
-#include <ui/nav_cursor.h> // lesson 02
 #include <ui/earth_nav.h>  // lesson 02
+#include <ui/nav_cursor.h> // lesson 02
+#include <ui/viewer_ui.h>  // lesson 02
+#include <world/test.h>    // lesson 02
+#include <geom/mesh.h>     // lesson 02
+
 #include <bsp/pick.h>      // lesson 04
 #include <ui/earth_pick.h> // lesson 02
-#include <ui/viewer_ui.h> // lesson 02
-#include <geom/plane.h>
-#include <geom/mesh.h> // lesson 02
-#include "renderer.h"
+
 #include <platform/wgpu_app.h>
 #include <view/viewer_glue.h>
 
-#include <world/test.h> // lesson 02
-
+#include "geom/plane.h"
 #include "partition_view.h"
-
+#include "renderer.h"
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 

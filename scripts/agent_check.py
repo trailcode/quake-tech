@@ -4,7 +4,7 @@
 Runs in a single Python process (no PowerShell):
   - 7-bit ASCII in C/C++ under src/, tests/, tuts/, and quake-tech-lib/ (or given paths)
   - Markdown table alignment --check when .md paths are given
-  - Optional: code_style_check.py (vertical rhythm) with --style
+  - Optional: code_style_check.py (vertical rhythm, if-initializer, sorted <> includes) with --style
 
 Usage (from repo root):
   python scripts/agent_check.py

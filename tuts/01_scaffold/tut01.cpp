@@ -6,7 +6,6 @@
 #include <platform/wgpu_app.h>
 
 #include "renderer.h"
-
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 

@@ -4,17 +4,17 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include "camera.h"
-#include "ui_nav_cursor.h"
-#include <ui/earth_nav.h> // lesson 02
-#include <ui/viewer_ui.h> // lesson 02
-#include <geom/mesh.h>
-#include "renderer.h"
+#include <ui/earth_nav.h>  // lesson 02
+#include <ui/viewer_ui.h>  // lesson 02
+#include <geom/mesh.h>     // lesson 02
+
 #include <platform/wgpu_app.h>
 #include <view/viewer_glue.h>
 
+#include "camera.h"
+#include "ui_nav_cursor.h"
 #include "world_test.h"
-
+#include "renderer.h"
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 

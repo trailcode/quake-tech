@@ -7,26 +7,27 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include "bsp_compile_node.h"
-#include "bsp_layout_2d.h"
-#include "bsp_pick.h"
-#include "bsp_query.h"
 #include <render/camera.h> // lesson 02
-#include <ui/nav_cursor.h> // lesson 02
 #include <ui/earth_nav.h>  // lesson 02
+#include <ui/viewer_ui.h>  // lesson 02
 #include <ui/earth_pick.h> // lesson 02
-#include <ui/viewer_ui.h> // lesson 02
-#include <geom/plane.h> // lesson 03
-#include <geom/mesh.h> // lesson 02
-#include "render_overlay.h"
-#include "renderer.h"
+#include <world/test.h>    // lesson 02
+#include <geom/mesh.h>     // lesson 02
+
+#include <geom/plane.h>    // lesson 03
+
 #include <platform/wgpu_app.h>
 #include <view/viewer_glue.h>
 
-#include "ui_bsp_tree.h"
-#include "view_aux.h"
-#include <world/test.h> // lesson 02
+#include "bsp_compile_node.h"
+#include "bsp_pick.h"
 
+#include "bsp_query.h"
+#include "bsp_layout_2d.h"
+#include "ui_bsp_tree.h"
+#include "render_overlay.h"
+#include "renderer.h"
+#include "view_aux.h"
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 
@@ -110,7 +111,7 @@ int main(int argc, char** argv)
   int32_t               shown_face_steps      = 0;  // that outline's width, in 2 mm steps
   int32_t               shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3             shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
-  qt::Mesh                  overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
+  qt::Mesh              overlay_face_scene;                        // Face slot without the player AABB (AABB is Aux only)
   Bsp_layout            layout                = compute_bsp_layout(tree); // This tutorial
   Bsp_tree_view_state   tree_view;
   glm::vec3             los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start

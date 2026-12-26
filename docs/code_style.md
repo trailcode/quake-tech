@@ -9,6 +9,8 @@ Use this style when editing or adding C/C++ code in this project (files under `s
   - In a **`.cpp`** file: include **this file's own header first** (e.g. in `renderer.cpp`, the first line is `#include "renderer.h"`). Then other project headers it needs, then external/system headers (`<...>`). Use a blank line before the `<...>` block when you have both.
   - In a **`.h`** file: include the project headers this file directly depends on first. Then external/system headers. So **project (`"..."`) before external (`<...>`)**, with the most relevant project header at the very top when there is one.
   - **quake-tech-lib** headers use angle includes: `#include <geom/polygon.h>`, `#include <render/camera.h>`, `#include <ui/nav_cursor.h>`, and the other headers under `quake-tech-lib/include`. Treat those as project headers (with the quoted project includes), not as third-party headers. In a tutorial that uses the library, and inside the library itself, add a trailing comment naming the lesson that introduced that header: `#include <geom/polygon.h> // lesson 02`.
+  - **`tutNN.cpp`**: group includes as in [agents/conventions/tutorial-sources.md](../agents/conventions/tutorial-sources.md) (`tut05.cpp` is the reference). Borrowed library headers come first, by introducing lesson, then viewer glue, then this snapshot's quoted locals and ImGui.
+  - **`<>` includes are sorted**: in each consecutive block of `#include <path>` lines, order the paths alphabetically (ASCII). A blank line, a quoted `#include "..."`, or any other line ends the block. Keep a trailing `// lesson NN` comment on the same line as its include. Put the pick header before `<ui/earth_pick.h>` when both are needed (`earth_pick.h` uses `Bsp_pick_ray` at parse time).
 - Prefer **forward declarations** for types used only as pointers/references when it reduces includes.
 
 ## Naming
@@ -61,7 +63,7 @@ Settings:
 - **`AllowShortIfStatementsOnASingleLine: false`** - Do not put an entire `if` (condition + body) on one line; condition and statement stay on separate lines. You may still omit braces for a single-statement body.
 - **`AllowShortLambdasOnASingleLine: Inline`** - Very short **inline** lambdas may stay on one line; longer lambdas break across lines.
 - **`IndentCaseLabels: false`** - `case` / `default` labels align with the surrounding `switch`, not extra-indented under it.
-- **`SortIncludes: false`** - clang-format does **not** reorder `#include` lines. Follow **Headers** above manually (own header first in `.cpp`, project `"..."` before `<...>`).
+- **`SortIncludes: false`** - clang-format leaves `#include` lines in place. Follow **Headers** above (own header first in `.cpp`, project includes before external ones, and sorted `<>` blocks).
 
 Use **`// clang-format off`** / **`// clang-format on`** only around regions where layout must be preserved. Prefer formatting the file normally; do **not** wrap an entire translation unit.
 
@@ -140,7 +142,7 @@ case Action::Toggle_aux: m_aux = !m_aux; break;
 
 Do not sprinkle blank lines inside a tight expression, a one-line `if` body, or a run of one-line `case` bodies; the goal is readable beats, not sparse files.
 
-Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tuts/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. After C++ edits, run `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
+Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tuts/`, `quake-tech-lib/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. Sorted `<>` includes are reported by the `angle-include-sort` rule. After C++ edits, run `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
 
 ### Control flow polarity
 

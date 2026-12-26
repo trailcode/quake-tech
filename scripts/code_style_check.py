@@ -11,6 +11,9 @@ Not part of the default agent_check.py run. Groups:
   regions (column-aligned switch tables).
 - if-initializer: a `for` / `while` whose body is only `Type name = init;` plus
   an `if` that tests `name` should be `for (...) if (Type name = init; cond)`.
+- angle-include-sort: consecutive `#include <path>` lines are sorted
+  alphabetically by path (ASCII). A blank line, a quoted include, or any
+  other line ends the block.
 
 Do not gate a build on groups here unless a rule is as objective as ASCII.
 
@@ -26,6 +29,7 @@ Exit 1 if any finding is reported.
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -1295,6 +1299,37 @@ def _ident_used(masked: str, name: str, start: int, end: int) -> bool:
     return False
 
 
+_ANGLE_INCLUDE = re.compile(r"^\s*#\s*include\s*<([^>]+)>")
+
+
+def check_angle_include_sort(src: Source) -> list[Finding]:
+    """Consecutive `#include <path>` lines must be sorted by path (ASCII)."""
+    findings: list[Finding] = []
+    block: list[tuple[int, str]] = []
+
+    def flush() -> None:
+        for (prev_line, prev_path), (line, path) in zip(block, block[1:]):
+            if path < prev_path:
+                findings.append(
+                    Finding(
+                        src.path,
+                        line,
+                        "angle-include-sort",
+                        f"<> includes should be sorted: <{path}> should come before <{prev_path}>",
+                    )
+                )
+        block.clear()
+
+    for line_no, line in enumerate(src.lines, start=1):
+        match = _ANGLE_INCLUDE.match(line)
+        if match:
+            block.append((line_no, match.group(1).strip()))
+            continue
+        flush()
+    flush()
+    return findings
+
+
 def iter_cpp_files(paths: list[Path]) -> list[Path]:
     files: list[Path] = []
     for path in paths:
@@ -1321,6 +1356,7 @@ def repo_root() -> Path:
 RULES = {
     "vertical-rhythm": check_vertical_rhythm,
     "if-initializer": check_if_initializer,
+    "angle-include-sort": check_angle_include_sort,
 }
 
 

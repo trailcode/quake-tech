@@ -5,33 +5,37 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include "bsp_compile_leaf.h"
+#include <render/camera.h>    // lesson 02
+#include <ui/earth_nav.h>     // lesson 02
+#include <ui/nav_cursor.h>    // lesson 02
+#include <ui/viewer_ui.h>     // lesson 02
+#include <world/test.h>       // lesson 02
+#include <geom/mesh.h>        // lesson 02
+
+#include <geom/plane.h>       // lesson 03
+
 #include <bsp/compile_node.h> // lesson 04
+#include <bsp/pick.h>         // lesson 04
+#include <ui/earth_pick.h>    // lesson 02
+#include <bsp/query.h>        // lesson 04
+#include <ui/bsp_tree.h>      // lesson 04
 #include <ui/bsp_layout_2d.h> // lesson 04
-#include <bsp/pick.h> // lesson 04
-#include <bsp/query.h> // lesson 04
-#include <bsp/query_leaf.h> // lesson 06
-#include <render/camera.h> // lesson 02
-#include <ui/nav_cursor.h> // lesson 02
-#include <ui/earth_nav.h>  // lesson 02
-#include <ui/earth_pick.h> // lesson 02
-#include <ui/viewer_ui.h> // lesson 02
-#include <geom/plane.h> // lesson 03
-#include <geom/mesh.h> // lesson 02
-#include <portal/ops.h> // lesson 07
-#include "pvs_calc.h"
-#include <pvs/set.h> // lesson 07
-#include "render_overlay.h"
-#include "render_world.h"
-#include "renderer.h"
+
+#include <bsp/query_leaf.h>   // lesson 06
+
+#include <portal/ops.h>       // lesson 07
+#include <pvs/set.h>          // lesson 07
+
 #include <platform/wgpu_app.h>
 #include <view/viewer_glue.h>
 #include <view/leaf_skeleton.h>
 
-#include <ui/bsp_tree.h> // lesson 04
+#include "bsp_compile_leaf.h"
+#include "pvs_calc.h"
+#include "render_overlay.h"
+#include "render_world.h"
+#include "renderer.h"
 #include "view_aux.h"
-#include <world/test.h> // lesson 02
-
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 
