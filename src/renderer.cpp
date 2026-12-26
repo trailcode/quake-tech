@@ -744,7 +744,8 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
       write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha);
       wgpuRenderPassEncoderSetBindGroup(pass, 0, m_overlay_bind[static_cast<size_t>(bank)][slot], 0, nullptr);
       WGPURenderPipeline pipeline = m_overlay_pipeline;
-      if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
+      if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Portal_edges) ||
+          slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
         pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
       else if (slot == static_cast<size_t>(Overlay_slot::Frustum))
         pipeline = overlay.depth_test ? m_overlay_add_pipeline : m_overlay_add_nodepth_pipeline;

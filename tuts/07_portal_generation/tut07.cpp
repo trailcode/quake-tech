@@ -131,9 +131,8 @@ using qt::view::c_solid_cell_color;
 constexpr float c_def_frustum_alpha     = 0.12f;
 const glm::vec3 c_def_frustum_color     = glm::vec3(0.20f, 0.95f, 0.28f); // green: main camera clip volume (Aux)
 glm::vec3       c_frustum_color         = c_def_frustum_color;
-const glm::vec3 c_def_portal_edge_color = glm::vec3(0.55f, 0.95f, 1.0f); // cyan: portal wire edges (default view)
+const glm::vec3 c_def_portal_edge_color = glm::vec3(0.15f, 0.95f, 0.28f); // green: portal wire edges (default view)
 glm::vec3       c_portal_edge_color     = c_def_portal_edge_color;
-constexpr float c_portal_outline_m      = 0.1f; // edge band width so huge initial quads still read as frames
 #ifndef __EMSCRIPTEN__
 #endif
 
@@ -179,6 +178,7 @@ int main(int argc, char** argv)
   bool                     fill_all_initial_portals = false; // filled sheets are huge and stack; edges-only is clearer
   int32_t                  shown_portal_tree        = -1;    // portal accented from the tree highlight (-1: none)
   int32_t                  shown_portal_look        = -1;    // portal under the FPV crosshair (-1: none)
+  glm::vec3                portal_wire_eye          = world_box.center(); // eye used for portal wire width
   auto                     upload_portal_overlay    = [&](int32_t tree_portal, int32_t look_portal)
   {
     shown_portal_tree = tree_portal;
@@ -186,12 +186,15 @@ int main(int argc, char** argv)
     if (!show_portals)
     {
       renderer.set_overlay(Overlay_slot::Portals, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Portal_edges, qt::Mesh{});
       return;
     }
 
-    // Initial portals are intentionally oversized (lesson 08 clips them). Default draw is edge frames only so
+    // Initial portals sit 25% past the world box (lesson 08 clips them). Default draw is opaque edge frames so
     // the world stays readable; fill the accented portal, or every sheet when "Fill all" is on.
+    // Wires use the opaque Portal_edges slot: the Portals screen door would punch gaps in a thin band.
     qt::Mesh mesh;
+    qt::Mesh edges;
     for (size_t i = 0; i < portals.size(); ++i)
     {
       qt::Convex_polygon poly    = portals[i].polygon;
@@ -210,10 +213,17 @@ int main(int argc, char** argv)
         const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portals[i].plane.normal, c_face_lift_m);
         qt::view::append_mesh(mesh, qt::build_mesh(lifted));
       }
+      glm::vec3 centroid(0.0f);
+      for (const glm::vec3& v : poly.vertices)
+        centroid += v;
+      centroid *= 1.0f / static_cast<float>(poly.vertices.size());
+      const float     dist       = glm::length(centroid - portal_wire_eye);
+      const float     width      = std::max(0.008f, dist * 0.0035f);
       const glm::vec3 edge_color = accent ? poly.color : c_portal_edge_color;
-      qt::view::append_mesh(mesh, face_outline_mesh(poly, c_portal_outline_m, c_face_lift_m, edge_color));
+      qt::view::append_mesh(edges, face_outline_mesh(poly, width, c_face_lift_m, edge_color));
     }
     renderer.set_overlay(Overlay_slot::Portals, mesh);
+    renderer.set_overlay(Overlay_slot::Portal_edges, edges, true);
   };
 
   auto rebuild_leaf_mesh = [&]()
@@ -663,8 +673,11 @@ int main(int argc, char** argv)
     if (portal_hl && highlight >= 0 && static_cast<size_t>(highlight) < portals.size())
       tree_portal = highlight;
 
-    if (tree_portal != shown_portal_tree || look_portal != shown_portal_look)
+    if (tree_portal != shown_portal_tree || look_portal != shown_portal_look || camera.position != portal_wire_eye)
+    {
+      portal_wire_eye = camera.position;
       upload_portal_overlay(tree_portal, look_portal);
+    }
 
     // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
     const int32_t cell_term  = annotate_cell ? tree_view.hovered_terminator : -1;

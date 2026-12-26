@@ -1,6 +1,6 @@
-// GLFW + WebGPU + ImGui platform (extracted from lesson 01 scaffold).
+// GLFW + WebGPU + ImGui HAL (extracted from lesson 01 scaffold).
 
-#include <platform/wgpu_app.h>
+#include <hal/wgpu_app.h>
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
@@ -65,7 +65,7 @@
 namespace qt
 {
 
-namespace platform
+namespace hal
 {
 namespace
 {
@@ -629,6 +629,6 @@ std::filesystem::path viewer_exe_directory(int argc, char** argv)
 }
 #endif
 
-} // namespace platform
+} // namespace hal
 
 } // namespace qt

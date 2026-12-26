@@ -1308,7 +1308,7 @@ def check_angle_include_sort(src: Source) -> list[Finding]:
     block: list[tuple[int, str]] = []
 
     def flush() -> None:
-        for (prev_line, prev_path), (line, path) in zip(block, block[1:]):
+        for (_prev_line, prev_path), (line, path) in zip(block, block[1:]):
             if path < prev_path:
                 findings.append(
                     Finding(

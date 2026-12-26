@@ -25,9 +25,10 @@ struct Portal
   int32_t        node{-1}; // leaf-tree node whose plane this started on; -1 until assigned
 };
 
-// A square on `plane` centered on the box's center projected onto the plane. Half-size is twice the box diagonal, so
-// the square covers the box with room to spare (lesson 08 clips it down). Winding is counterclockwise seen from the
-// front of the plane. The helper axis used to build the square is never parallel to the normal.
+// A square on `plane` centered on the box's center projected onto the plane. Half-size is 25% larger than half the
+// box diagonal, so the square covers the box with a small margin (lesson 08 clips it down). Winding is
+// counterclockwise seen from the front of the plane. The helper axis used to build the square is never parallel to
+// the normal.
 qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box);
 
 // One oversized portal per leaf-tree node, on that node's plane. `box` is the world AABB the

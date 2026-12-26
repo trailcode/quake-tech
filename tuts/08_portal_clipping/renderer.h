@@ -37,6 +37,7 @@ enum class Overlay_slot
   Plane,         // translucent: the hovered node's splitting plane
   Face,          // translucent: the face under the mouse
   Outline,       // opaque: the edges of that face
+  Portal_edges,  // opaque: portal wire bands, drawn in the main and Aux passes
   Frustum,       // translucent: main camera clip volume; drawn only in the Aux pass
   Frustum_edges, // opaque hairlines of that volume; drawn only in the Aux pass
 };
@@ -129,8 +130,8 @@ class Renderer
   WGPUBuffer    m_uniform_buffer[2]{nullptr, nullptr};
   WGPUBindGroup m_bind_group[2]{nullptr, nullptr};
   // Per-slot UBOs: QueueWriteBuffer applies before submit, so overlay alpha cannot share the scene bank.
-  WGPUBuffer    m_overlay_uniform[2][7]{};
-  WGPUBindGroup m_overlay_bind[2][7]{};
+  WGPUBuffer    m_overlay_uniform[2][8]{};
+  WGPUBindGroup m_overlay_bind[2][8]{};
 
   WGPUBuffer m_vertex_buffer{nullptr};
   WGPUBuffer m_triangle_index_buffer{nullptr};
@@ -144,7 +145,7 @@ class Renderer
   WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
   WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
 
-  Overlay_buffers    m_overlays[7];                       // one per Overlay_slot
+  Overlay_buffers    m_overlays[8];                       // one per Overlay_slot
   WGPURenderPipeline m_overlay_pipeline{nullptr};         // triangles, alpha blended, depth tested, no depth write
   WGPURenderPipeline m_overlay_nodepth_pipeline{nullptr}; // same blend, depth Always
   WGPURenderPipeline m_overlay_door_pipeline{nullptr};    // screen door: opaque dithered pixels, depth tested

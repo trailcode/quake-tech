@@ -61,6 +61,16 @@ TEST(Portals, LargeQuadCoversTheWorldBounds)
   expect_covers_box_(qt::portal_large_quad(plane, {lo, hi}), plane, lo, hi);
 }
 
+TEST(Portals, LargeQuadIsAQuarterPastTheWorldBounds)
+{
+  const qt::Plane          plane = qt::plane_from_point_normal(glm::vec3(6.0f, 3.0f, 1.5f), glm::vec3(0.0f, 1.0f, 0.0f));
+  const glm::vec3          lo(0.0f, 0.0f, 0.0f);
+  const glm::vec3          hi(12.0f, 6.0f, 3.0f);
+  const qt::Convex_polygon square = qt::portal_large_quad(plane, {lo, hi});
+  const float              half   = 0.5f * 1.25f * glm::length(hi - lo);
+  EXPECT_NEAR(square.area(), 4.0f * half * half, 1.0e-2f);
+}
+
 TEST(Portals, LargeQuadHandlesANormalAlongZ)
 {
   // The helper switches to +X when the normal is nearly +Z, so this must not degenerate.

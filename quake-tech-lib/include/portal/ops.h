@@ -14,8 +14,9 @@
 #include <cstdint>
 #include <vector>
 
-// A square on `plane` centered on the box's center projected onto the plane. Half-size is twice the box diagonal, so
-// the square covers the box with room to spare. Winding is counterclockwise seen from the front of the plane.
+// A square on `plane` centered on the box's center projected onto the plane. Half-size is 25% larger than half the
+// box diagonal, so the square covers the box with a small margin. Winding is counterclockwise seen from the front of
+// the plane.
 
 namespace qt
 {

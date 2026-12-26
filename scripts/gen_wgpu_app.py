@@ -8,9 +8,9 @@ start = src.index("#ifndef __EMSCRIPTEN__\n#if defined(__linux__)")
 end = src.rindex("} // namespace\n")
 chunk = src[start:end]
 
-header = r'''// GLFW + WebGPU + ImGui platform (extracted from lesson 01 scaffold).
+header = r'''// GLFW + WebGPU + ImGui HAL (extracted from lesson 01 scaffold).
 
-#include <platform/wgpu_app.h>
+#include <hal/wgpu_app.h>
 
 #include "imgui.h"
 #include "imgui_impl_glfw.h"
@@ -44,7 +44,7 @@ header = r'''// GLFW + WebGPU + ImGui platform (extracted from lesson 01 scaffol
 #include <windows.h>
 #endif
 
-namespace platform
+namespace hal
 {
 namespace
 {
@@ -311,7 +311,7 @@ void viewer_present_frame()
 #endif
 }
 
-} // namespace platform
+} // namespace hal
 '''
 
 # chunk starts with includes then namespace { - we need namespace { before functions

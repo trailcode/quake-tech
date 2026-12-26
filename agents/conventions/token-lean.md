@@ -36,31 +36,32 @@ Goal: give assistants **only what they need** for the task at hand. Full style g
 
 Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.txt`). Filenames match module stems (`renderer.md` <-> `renderer.*` in the newest `tuts/NN_name/` folder). They are **not** user guides — do not duplicate root `README.md` controls/build text. Add a module page when the matching `src/` module lands; do not write pages for code that does not exist yet (use `src/doc/plans/` for intent).
 
-| Module doc                                                                                     | When editing                                      |
-| ---------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| [src/doc/architecture.md](../../src/doc/architecture.md)                                       | Cross-cutting pipeline / module map (`arch`)      |
-| [src/doc/view_aux.md](../../src/doc/view_aux.md)                                               | Aux Earth view pane (`view_aux`)                  |
-| [src/doc/main.md](../../src/doc/main.md)                                                       | `tutNN.cpp` / `src/main.cpp` (viewer entry)       |
-| [quake-tech-lib/include/platform/wgpu_app.h](../../quake-tech-lib/include/platform/wgpu_app.h) | Viewer GLFW/WebGPU/ImGui bootstrap                |
-| [quake-tech-lib/include/view/viewer_glue.h](../../quake-tech-lib/include/view/viewer_glue.h)   | Shared viewer glue (`tutNN.cpp` / `src/main.cpp`) |
-| [src/doc/renderer.md](../../src/doc/renderer.md)                                               | `renderer.*` (newest tutorial)                    |
-| [src/doc/bsp_compile_node.md](../../src/doc/bsp_compile_node.md)                               | `bsp_compile_node.*` (tutorial 04)                |
-| [src/doc/query_leaf.md](../../src/doc/query_leaf.md)                                           | `bsp/query_leaf` (runtime; lib from 07)           |
-| [src/doc/bsp_query.md](../../src/doc/bsp_query.md)                                             | `bsp/query` node oracle (lib from 05)             |
-| [src/doc/bsp_layout_2d.md](../../src/doc/bsp_layout_2d.md)                                     | `ui/bsp_layout_2d` (lib from 05)                  |
-| [src/doc/ui_bsp_tree.md](../../src/doc/ui_bsp_tree.md)                                         | `ui/bsp_tree` (lib from 05)                       |
-| [src/doc/bsp_leaf_tree.md](../../src/doc/bsp_leaf_tree.md)                                     | `bsp_leaf_tree.*` (tutorials 05-06)               |
-| [src/doc/bsp_compile_leaf.md](../../src/doc/bsp_compile_leaf.md)                               | `bsp_compile_leaf.*` (tutorial 06)                |
-| [src/doc/render_world.md](../../src/doc/render_world.md)                                       | `render_world.*` (tutorials 06-07)                |
-| [src/doc/portal_build.md](../../src/doc/portal_build.md)                                       | `portal_build.*` (tutorials 07-08)                |
-| [src/doc/pvs_calc.md](../../src/doc/pvs_calc.md)                                               | `pvs_calc.*` (tutorials 09-10)                    |
-| [src/doc/pvs_set.md](../../src/doc/pvs_set.md)                                                 | `pvs_set.*` (tutorial 07)                         |
-| [src/doc/bsp_pick.md](../../src/doc/bsp_pick.md)                                               | `bsp_pick.*` (tutorial 04)                        |
-| [src/doc/render_overlay.md](../../src/doc/render_overlay.md)                                   | `render_overlay.*` (tutorial 04)                  |
-| [src/doc/pvs_encode_rle.md](../../src/doc/pvs_encode_rle.md)                                   | `pvs_encode_rle.*` (tutorial 05)                  |
-| [src/doc/cull_frustum.md](../../src/doc/cull_frustum.md)                                       | `cull_frustum.*` (tutorial 11)                    |
-| [src/doc/world_io.md](../../src/doc/world_io.md)                                               | `world_io.*` (tutorial 11)                        |
-| [src/doc/world_validate.md](../../src/doc/world_validate.md)                                   | `world_validate.*` (tutorial 11)                  |
+| Module doc                                                                                               | When editing                                      |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| [src/doc/architecture.md](../../src/doc/architecture.md)                                                 | Cross-cutting pipeline / module map (`arch`)      |
+| [src/doc/view_aux.md](../../src/doc/view_aux.md)                                                         | Aux Earth view pane (`view_aux`)                  |
+| [src/doc/main.md](../../src/doc/main.md)                                                                 | `tutNN.cpp` / `src/main.cpp` (viewer entry)       |
+| [quake-tech-lib/include/hal/wgpu_app.h](../../quake-tech-lib/include/hal/wgpu_app.h)                     | HAL: GLFW/WebGPU/ImGui bootstrap                  |
+| [quake-tech-lib/include/view/viewer_glue.h](../../quake-tech-lib/include/view/viewer_glue.h)             | Shared viewer glue (`tutNN.cpp` / `src/main.cpp`) |
+| [quake-tech-lib/include/view/annotation_colors.h](../../quake-tech-lib/include/view/annotation_colors.h) | Shared overlay annotation colors                  |
+| [src/doc/renderer.md](../../src/doc/renderer.md)                                                         | `renderer.*` (newest tutorial)                    |
+| [src/doc/bsp_compile_node.md](../../src/doc/bsp_compile_node.md)                                         | `bsp_compile_node.*` (tutorial 04)                |
+| [src/doc/query_leaf.md](../../src/doc/query_leaf.md)                                                     | `bsp/query_leaf` (runtime; lib from 07)           |
+| [src/doc/bsp_query.md](../../src/doc/bsp_query.md)                                                       | `bsp/query` node oracle (lib from 05)             |
+| [src/doc/bsp_layout_2d.md](../../src/doc/bsp_layout_2d.md)                                               | `ui/bsp_layout_2d` (lib from 05)                  |
+| [src/doc/ui_bsp_tree.md](../../src/doc/ui_bsp_tree.md)                                                   | `ui/bsp_tree` (lib from 05)                       |
+| [src/doc/bsp_leaf_tree.md](../../src/doc/bsp_leaf_tree.md)                                               | `bsp_leaf_tree.*` (tutorials 05-06)               |
+| [src/doc/bsp_compile_leaf.md](../../src/doc/bsp_compile_leaf.md)                                         | `bsp_compile_leaf.*` (tutorial 06)                |
+| [src/doc/render_world.md](../../src/doc/render_world.md)                                                 | `render_world.*` (tutorials 06-07)                |
+| [src/doc/portal_build.md](../../src/doc/portal_build.md)                                                 | `portal_build.*` (tutorials 07-08)                |
+| [src/doc/pvs_calc.md](../../src/doc/pvs_calc.md)                                                         | `pvs_calc.*` (tutorials 09-10)                    |
+| [src/doc/pvs_set.md](../../src/doc/pvs_set.md)                                                           | `pvs_set.*` (tutorial 07)                         |
+| [src/doc/bsp_pick.md](../../src/doc/bsp_pick.md)                                                         | `bsp_pick.*` (tutorial 04)                        |
+| [src/doc/render_overlay.md](../../src/doc/render_overlay.md)                                             | `render_overlay.*` (tutorial 04)                  |
+| [src/doc/pvs_encode_rle.md](../../src/doc/pvs_encode_rle.md)                                             | `pvs_encode_rle.*` (tutorial 05)                  |
+| [src/doc/cull_frustum.md](../../src/doc/cull_frustum.md)                                                 | `cull_frustum.*` (tutorial 11)                    |
+| [src/doc/world_io.md](../../src/doc/world_io.md)                                                         | `world_io.*` (tutorial 11)                        |
+| [src/doc/world_validate.md](../../src/doc/world_validate.md)                                             | `world_validate.*` (tutorial 11)                  |
 
 **On module changes:** read the matching `src/doc/<stem>.md` first. Update it in the same branch when you change public API, invariants, or developer usage patterns. Skip updates for internal-only refactors with no doc impact. Update [architecture.md](../../src/doc/architecture.md) when module boundaries or the compile/render pipeline change, and add the new module to the table above.
 

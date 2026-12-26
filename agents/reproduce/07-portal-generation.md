@@ -23,11 +23,11 @@ Goal:
 - portal_build part 1:
   - One initial portal per node
   - A large quad on the node plane (derive axes from the normal, avoid a parallel helper axis)
-  - Bigger than the world bounds
+  - 25% larger than the world bounds
   - Winding agrees with the plane normal
   - Portal { polygon, plane, node }
 - Debug draw:
-  - Initial portals (Overlay_slot::Portals translucent quads lifted 1 cm both ways via overlay_lifted_polygons)
+  - Initial portals as green edge frames (Overlay_slot::Portal_edges, opaque, width follows camera distance). Optional fills use Overlay_slot::Portals, lifted 1 cm both ways via overlay_lifted_polygons. Annotation colors Portal edges changes the wire color
   - ImGui shows camera leaf id and PVS draws N of M
   - BSP tree Node geom / Portal radios live in tut07.cpp; the tree window itself stays the lesson 04 diagram
 - Tests (suite Portals):

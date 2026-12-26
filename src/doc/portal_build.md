@@ -16,7 +16,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Rules
 
-- **Initial quads.** Same as lesson 07: helper axis not parallel to the normal, half-size twice the box diagonal, winding matches the plane.
+- **Initial quads.** Same as lesson 07: helper axis not parallel to the normal, half-size 25% larger than half the box diagonal, winding matches the plane.
 - **Clip from the root.** Walking from the root clips each portal by every ancestor and every descendant plane. Solid children discard the fragment. A leaf child records that leaf as an owner.
 - **Classification.** Front / back recurse to that child. Spanning splits and sends each half down its side (a solid back drops the back half). On-plane (same epsilon as the leaf compiler) sends the fragment down the front, then each survivor down the back, so a portal can collect one leaf on each side of its plane.
 - **Keep.** Exactly two leaf owners, at least three vertices, positive area. Same unordered leaf pair: keep the larger area (a smaller fragment bridging the same pair is leftover from another node's oversized portal).
@@ -25,7 +25,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Used by
 
-`tuts/08_portal_clipping/tut08.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill + white edge band, alpha 0.45, lifted both ways). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. That checkbox starts off each run and is not stored in `viewer.ini`. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents.
+`tuts/08_portal_clipping/tut08.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill, alpha 0.45, lifted both ways; opaque green edge bands on `Overlay_slot::Portal_edges`). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. That checkbox starts off each run and is not stored in `viewer.ini`. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents.
 
 ## Direction
 

@@ -1,6 +1,6 @@
 #pragma once
 
-// GLFW + WebGPU + Dear ImGui bootstrap shared by tutorial viewers and quake-tech.
+// HAL: GLFW + WebGPU + Dear ImGui bootstrap shared by tutorial viewers and quake-tech.
 // Lesson 01 introduces these entry points; later mains keep lesson glue and call into here.
 
 #include <cstdio>
@@ -14,7 +14,7 @@ struct ImGuiIO;
 namespace qt
 {
 
-namespace platform
+namespace hal
 {
 
 struct Viewer_platform
@@ -168,6 +168,6 @@ void viewer_sync_renderer_depth(Renderer& renderer, int width, int height)
 std::filesystem::path viewer_exe_directory(int argc, char** argv);
 #endif
 
-} // namespace platform
+} // namespace hal
 
 } // namespace qt

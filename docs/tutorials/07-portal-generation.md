@@ -32,7 +32,7 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
   - `build_initial_portals` (one portal per leaf-tree node)
   - `Portal` holds the polygon, the plane, and the node index (lesson 08 rewrites the list in place)
 - Viewer:
-  - "Show initial portals" draws each oversized portal as a cyan edge frame (optional "Fill all portal sheets" restores the stacked translucent quads)
+  - "Show initial portals" draws each oversized portal as a green edge frame (optional "Fill all portal sheets" restores the stacked translucent quads). **Annotation colors** **Portal edges** changes that wire color. The wires are opaque bands whose width follows camera distance, so they stay solid when zoomed out
   - **Node geom** / **Portal** radios in the BSP tree window (`tut07.cpp`) choose the highlight; Portal fills the selected portal
   - ImGui shows the camera leaf id and "PVS draws N of M leaves"
   - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
@@ -57,10 +57,10 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
 - **Where portals come from:**
   - Every node's plane splits space
   - The part of that plane that is *empty on both sides* is a portal between the leaves on either side
-  - Start from a huge polygon on the plane and let the tree trim it (lesson 08)
+  - Start from a square 25% past the world bounds and let the tree trim it (lesson 08)
 - **Initial portal construction:**
-  - Build a very large quad on the plane from its normal
-  - Pick an axis not parallel to the normal, derive two perpendicular edge directions, and scale them past the world bounds (half-size = twice the box diagonal)
+  - Build a covering square on the plane from its normal
+  - Pick an axis not parallel to the normal, derive two perpendicular edge directions, and scale the square 25% past the world bounds (half-size = 1.25 times half the box diagonal)
   - Winding must agree with the plane normal
 - **Placeholder PVS:**
   - Every leaf sees every leaf, including itself
@@ -72,7 +72,7 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
 1. Use the lesson 05 leaf-tree types and RLE codec from `quake-tech-lib` (`#include <bsp/leaf_tree.h> // lesson 05`, `#include <pvs/encode_rle.h> // lesson 05`). This lesson does not keep its own copies. Confirm `bsp_find_leaf` is a loop (not recursion); test it against solid classification and leaf faces.
 2. Add `pvs_set` (placeholder all-ones) and `leaf_ranges_visible`; test that a solid camera leaf yields an empty range list.
 3. Implement `portal_large_quad`; test coplanarity, normal agreement, and that every box corner projects inside the square.
-4. Create one initial portal per leaf-tree node and draw them in the debug view (`Overlay_slot::Portals`).
+4. Create one initial portal per leaf-tree node and draw the green edge frames (`Overlay_slot::Portal_edges`). Optional fills go to `Overlay_slot::Portals`.
 5. Hold the portal list in a `std::vector<Portal>` that lesson 08 can filter and rewrite.
 
 ## Check yourself
@@ -90,7 +90,7 @@ ctest --test-dir build -C Release -R tut07 --output-on-failure
 - [ ] `tut07_portal_generation_tests` passes: `Portals.*` (large quad, leaf finder, placeholder PVS, solid camera draws nothing), plus the earlier tests this snapshot updates
 - [ ] ImGui shows "Camera leaf: N" in empty space and "Camera leaf: none (SOLID...)" when you fly into a wall; the leaf view goes blank in solid space and does not crash
 - [ ] "PVS draws 5 of 5 leaves (placeholder: all)" at the default balance weight (leaf count matches lesson 06)
-- [ ] "Show initial portals" draws cyan translucent quads through the world; turning it off clears them
+- [ ] "Show initial portals" draws green edge frames a little past the world; turning it off clears them. **Fill all portal sheets** shows the translucent fills
 - [ ] L locks the current PVS draw set (collision off); L again unlocks; the checkbox matches
 - [ ] **Aux view** **Hidden leaves** (default off) draws leaves the main camera is not drawing as one transparent color (default blue). The color picker and **Alpha** slider change that fill. **Hidden leaf outlines** (default off) adds screen-space edges (default 2 px) with a separate color. It does not draw in the main view
 - [ ] The arrow keys fly and turn, and the crosshair shows while the mouse is captured (cross-phase UX)

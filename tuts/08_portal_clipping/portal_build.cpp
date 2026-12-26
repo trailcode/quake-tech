@@ -36,11 +36,11 @@ qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box
   const glm::vec3 u      = glm::normalize(glm::cross(helper, n));
   const glm::vec3 v      = glm::cross(n, u);
 
-  // Projection never moves a point farther from the projected center, so a half-size equal to the box diagonal would
-  // already cover the box. Twice that leaves a margin for later clipping.
+  // Projection never moves a point farther from the projected center, so a half-size of half the box diagonal covers
+  // the box. 25% more leaves a margin past the world bounds for later clipping.
   const glm::vec3 center = box.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
-  const float     half   = 2.0f * glm::length(box.extent());
+  const float     half   = 0.5f * 1.25f * glm::length(box.extent());
 
   qt::Convex_polygon square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
