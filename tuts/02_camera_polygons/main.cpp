@@ -93,22 +93,15 @@ int main(int argc, char** argv)
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
                                                        glm::vec3& out) -> bool
   {
-    if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
+    float ndc_x = 0.0f;
+    float ndc_y = 0.0f;
+    if (!qt::ui::earth_mouse_ndc(io, mouse_x, mouse_y, ndc_x, ndc_y))
       return false;
 
-    const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
-    const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
     const Pick_ray ray        = screen_ray_(view_proj, ndc_x, ndc_y);
     float          distance_m = 0.0f;
     const int      hit        = pick_polygon_list_(world, ray, distance_m);
-    if (hit < 0)
-    {
-      out = ray.origin + ray.direction * std::max(1.0f, glm::length(earth.orbit_pivot - ray.origin));
-      return true;
-    }
-
-    out = ray.origin + ray.direction * distance_m;
-    return true;
+    return qt::ui::earth_pivot_from_hit(ray.origin, ray.direction, hit >= 0, distance_m, earth.orbit_pivot, out);
   };
 
 #ifdef __EMSCRIPTEN__

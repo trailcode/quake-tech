@@ -9,6 +9,7 @@
 #include <ui/nav_cursor.h> // lesson 02
 #include <ui/earth_nav.h>  // lesson 02
 #include <bsp/pick.h>      // lesson 04
+#include <ui/earth_pick.h> // lesson 02
 #include <geom/plane.h>
 #include <geom/mesh.h> // lesson 02
 #include "renderer.h"
@@ -86,21 +87,7 @@ int main(int argc, char** argv)
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
                                                        glm::vec3& out) -> bool
   {
-    if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
-      return false;
-
-    const float        ndc_x = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
-    const float        ndc_y = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const qt::Bsp_pick_ray ray   = qt::bsp_screen_ray(view_proj, ndc_x, ndc_y);
-    const qt::Bsp_pick     pick  = qt::pick_polygon_list(shown, ray);
-    if (pick.polygon < 0)
-    {
-      out = ray.origin + ray.direction * std::max(1.0f, glm::length(earth.orbit_pivot - ray.origin));
-      return true;
-    }
-
-    out = ray.origin + ray.direction * pick.distance_m;
-    return true;
+    return qt::ui::earth_pick_pivot_polygons(shown, earth, io, view_proj, mouse_x, mouse_y, out);
   };
 
 #ifdef __EMSCRIPTEN__

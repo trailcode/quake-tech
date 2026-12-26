@@ -157,6 +157,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/ui/nav_cursor.h
   quake-tech-lib/include/ui/earth_nav.h
   quake-tech-lib/include/ui/earth_nav.inl
+  quake-tech-lib/include/ui/earth_pick.h
   quake-tech-lib/include/pvs/encode_rle.h
   quake-tech-lib/include/bsp/compile_node.h
   quake-tech-lib/include/bsp/pick.h
@@ -231,6 +232,7 @@ source_group("ui" FILES
   quake-tech-lib/include/ui/nav_cursor.h
   quake-tech-lib/include/ui/earth_nav.h
   quake-tech-lib/include/ui/earth_nav.inl
+  quake-tech-lib/include/ui/earth_pick.h
   quake-tech-lib/include/ui/bsp_layout_2d.h
   quake-tech-lib/include/ui/bsp_tree.h
 )

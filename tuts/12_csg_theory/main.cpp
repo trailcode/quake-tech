@@ -195,27 +195,7 @@ int main(int argc, char** argv)
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
-    if (io.DisplaySize.x <= 0.0f || io.DisplaySize.y <= 0.0f)
-      return false;
-
-    const float     ndc_x  = 2.0f * mouse_x / io.DisplaySize.x - 1.0f;
-    const float     ndc_y  = 1.0f - 2.0f * mouse_y / io.DisplaySize.y;
-    const glm::mat4 inv    = glm::inverse(view_proj);
-    glm::vec4       near_h = inv * glm::vec4(ndc_x, ndc_y, 0.0f, 1.0f);
-    glm::vec4       far_h  = inv * glm::vec4(ndc_x, ndc_y, 1.0f, 1.0f);
-    near_h /= near_h.w;
-    far_h /= far_h.w;
-    const glm::vec3 origin(near_h);
-    const glm::vec3 dir = glm::normalize(glm::vec3(far_h) - origin);
-    if (std::fabs(dir.z) < 1.0e-6f)
-      return false;
-
-    const float t = (earth.orbit_pivot.z - origin.z) / dir.z;
-    if (t < 0.0f)
-      return false;
-
-    out = origin + dir * t;
-    return true;
+    return qt::ui::earth_pick_pivot_z_plane(earth, io, view_proj, mouse_x, mouse_y, out);
   };
 
 #ifdef __EMSCRIPTEN__
