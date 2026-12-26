@@ -79,14 +79,14 @@ Goal:
   - plane_overlay_mesh (square on the plane clipped to the level's box with split_polygon; non-zero lift emits +/- copies along the normal)
   - overlay_lifted_polygons
   - face_overlay_mesh (polygon lifted along its normal)
-  - face_outline_mesh (band just inside each edge, mitered corners, width capped at a quarter of the inradius, repeated vertices ignored)
-  - outline_width_m (proportional to distance, with a floor and a ceiling)
+  - face_outline_mesh (screen-space wire quads, repeated vertices ignored)
+  - outline_width_m (legacy world width; the wire shader uses a fixed pixel stroke)
 - Renderer overlays:
   - Overlay_slot {Plane, Face, Outline}
   - set_overlay(slot, mesh)
   - draw_overlays(pass, view_proj, camera_pos, options) after draw in the same pass with the same uniform inputs
   - Plane and Face: blended pipeline (alpha 0.35, depth tested, no depth writes, unlit)
-  - Outline: opaque and unlit
+  - Outline: screen-space wire shader, about 3 px
 - Viewer pick overlays:
   - With the mouse free and not over an ImGui window, the face under the cursor gets a pink translucent fill plus a white outline (lifted 1 cm, outline width from the hit distance in 2 mm steps)
   - Its node is ringed magenta in the tree window (Bsp_tree_view_frame::picked_node, separate from the hover / pin highlight)

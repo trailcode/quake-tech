@@ -186,7 +186,7 @@ TEST(RenderOverlay, FaceOverlayIsEmptyForADegeneratePolygon)
   EXPECT_TRUE(face_outline_mesh(line, 0.1f, 0.01f, glm::vec3(1.0f)).triangle_indices.empty());
 }
 
-TEST(RenderOverlay, FaceOutlineStaysInsideThePolygon)
+TEST(RenderOverlay, FaceOutlineStaysOnThePolygon)
 {
   const qt::Mesh mesh = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));
   ASSERT_FALSE(mesh.triangle_indices.empty());
@@ -201,49 +201,29 @@ TEST(RenderOverlay, FaceOutlineStaysInsideThePolygon)
   }
 }
 
-TEST(RenderOverlay, FaceOutlineBandHasTheRequestedWidth)
+TEST(RenderOverlay, FaceOutlineEncodesEachEdgeAsAScreenQuad)
 {
   const qt::Mesh mesh = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));
-  ASSERT_EQ(mesh.vertices.size(), 8u);
-
-  // Vertices 0-3 are the corners; 4-7 are the inset corners, 0.1 m in from both neighbouring edges.
-  const float expected_y[4] = {0.1f, 0.1f, 3.9f, 3.9f};
-  const float expected_z[4] = {0.1f, 1.9f, 1.9f, 0.1f};
-  for (size_t i = 0; i < 4; ++i)
-  {
-    EXPECT_NEAR(mesh.vertices[4 + i].position.y, expected_y[i], 1e-5f) << "corner " << i;
-    EXPECT_NEAR(mesh.vertices[4 + i].position.z, expected_z[i], 1e-5f) << "corner " << i;
-  }
-  EXPECT_EQ(mesh.triangle_indices.size(), 24u) << "four edges, two triangles each";
+  ASSERT_EQ(mesh.vertices.size(), 16u);
+  ASSERT_EQ(mesh.triangle_indices.size(), 24u);
+  EXPECT_EQ(mesh.vertices[0].position, mesh.vertices[1].position);
+  EXPECT_EQ(mesh.vertices[0].normal, mesh.vertices[2].position);
+  EXPECT_EQ(mesh.vertices[2].normal, mesh.vertices[0].position);
 }
 
-TEST(RenderOverlay, FaceOutlineTrianglesFaceTheNormal)
+TEST(RenderOverlay, FaceOutlineKeepsASmallFaceOnItsBoundary)
 {
-  const qt::Convex_polygon wall = wall_();
-  const qt::Mesh           mesh = face_outline_mesh(wall, 0.1f, 0.01f, glm::vec3(1.0f));
-  for (size_t t = 0; t + 2 < mesh.triangle_indices.size(); t += 3)
-  {
-    const glm::vec3 a = mesh.vertices[mesh.triangle_indices[t]].position;
-    const glm::vec3 b = mesh.vertices[mesh.triangle_indices[t + 1]].position;
-    const glm::vec3 c = mesh.vertices[mesh.triangle_indices[t + 2]].position;
-    EXPECT_GT(glm::dot(glm::cross(b - a, c - a), wall.normal()), 0.0f) << "triangle " << t / 3;
-  }
-}
-
-TEST(RenderOverlay, FaceOutlineWidthIsCappedOnASmallFace)
-{
-  // A 0.2 m square: a 1 m band would run far outside it. The cap keeps every inset corner inside.
   qt::Convex_polygon small;
   small.vertices = {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.2f), glm::vec3(1.0f, 0.2f, 0.2f),
                     glm::vec3(1.0f, 0.2f, 0.0f)};
   const qt::Mesh mesh = face_outline_mesh(small, 1.0f, 0.0f, glm::vec3(1.0f));
-  ASSERT_EQ(mesh.vertices.size(), 8u);
-  for (size_t i = 4; i < 8; ++i)
+  ASSERT_EQ(mesh.vertices.size(), 16u);
+  for (const qt::Vertex& v : mesh.vertices)
   {
-    EXPECT_GT(mesh.vertices[i].position.y, 0.0f);
-    EXPECT_LT(mesh.vertices[i].position.y, 0.2f);
-    EXPECT_GT(mesh.vertices[i].position.z, 0.0f);
-    EXPECT_LT(mesh.vertices[i].position.z, 0.2f);
+    EXPECT_GE(v.position.y, 0.0f);
+    EXPECT_LE(v.position.y, 0.2f);
+    EXPECT_GE(v.position.z, 0.0f);
+    EXPECT_LE(v.position.z, 0.2f);
   }
 }
 

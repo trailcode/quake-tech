@@ -31,9 +31,10 @@ std::vector<qt::Convex_polygon> overlay_lifted_polygons(const qt::Convex_polygon
 // An empty mesh for a polygon with fewer than three vertices.
 qt::Mesh face_overlay_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color);
 
-// The polygon's edges as a band `width_m` wide, drawn just inside each edge (so the outline never leaves the face),
-// moved `lift_m` along the normal. The width is capped at a quarter of the polygon's inradius so a small face keeps
-// some fill. Triangles only: the GPU's line primitive is one pixel wide, too thin to stand out.
+// The polygon's edges as screen-space wire quads, moved `lift_m` along the normal. Each edge is four
+// vertices: position is that end and normal is the other end. `width_m` is unused by the mesh; the
+// wire shader expands the stroke. Empty when `width_m` is not positive or the polygon has fewer
+// than three vertices.
 qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color);
 
 // Portal edges for the screen-space wire shader. Each edge is four vertices, in order:
@@ -41,8 +42,8 @@ qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, flo
 // the other end, and `color` is the wire RGB. The shader reads the side from the vertex index.
 qt::Mesh portal_wire_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color);
 
-// Outline along the outer boundary of several coplanar polygons (shared internal edges are skipped). Used when a BSP
-// node owns more than one face on its splitting plane so per-face insets do not leave gaps along interior seams.
+// Screen-space wire outline of the outer boundary of several coplanar polygons (shared internal
+// edges are skipped). Used when a BSP node owns more than one face on its splitting plane.
 qt::Mesh region_outline_mesh(const std::vector<qt::Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color);
 
 
@@ -64,7 +65,7 @@ qt::Mesh aabb_overlay_mesh(const qt::Aabb& box, const glm::vec3& color);
 // Empty when the matrix is not invertible.
 qt::Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color);
 
-// Opaque edge bands of that volume. `viewer_pos` sets per-face width so the lines stay about two pixels
-// from that eye (the Aux camera). Empty when the matrix is not invertible.
+// Screen-space wire edges of that volume. `viewer_pos` is unused; the wire shader keeps the stroke
+// width in pixels. Empty when the matrix is not invertible.
 qt::Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos);
 

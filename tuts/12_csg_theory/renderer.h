@@ -36,9 +36,9 @@ enum class Overlay_slot
   Active_portals, // translucent fill of portals of currently drawn leaves; Aux pass only
   Plane,          // translucent: the hovered node's splitting plane
   Face,           // translucent: the face under the mouse
-  Outline,        // opaque: the edges of that face
+  Outline,        // screen-space edges of that face
   Frustum,        // translucent fill of the main camera clip volume; Aux pass only
-  Frustum_edges,  // opaque hairlines of that volume, the camera AABB, and active-portal edges; Aux pass only
+  Frustum_edges,  // screen-space edges of that volume and the camera AABB; Aux pass only
   Csg,            // lesson 12: translucent fixture result of union / intersection / difference
 };
 
@@ -100,12 +100,14 @@ class Renderer
   // keeps its own alpha. Queue writes apply before the pass runs.
   void set_overlay(Overlay_slot slot, const qt::Mesh& mesh, bool depth_test = true);
   void draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                     const Draw_options& options, Uniform_bank bank = Uniform_bank::Scene);
+                     const Draw_options& options, Uniform_bank bank = Uniform_bank::Scene, uint32_t view_w = 0,
+                     uint32_t view_h = 0);
 
  private:
   // overlay_alpha goes in uniforms.params.w for fs_overlay (scene draw leaves it 0).
   void write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
-                       float overlay_alpha = 0.0f);
+                       float overlay_alpha = 0.0f, uint32_t view_w = 0, uint32_t view_h = 0,
+                       float door_x = -1.0f);
 
   qt::Sky_renderer m_sky;
 
@@ -139,7 +141,11 @@ class Renderer
   WGPURenderPipeline m_overlay_add_nodepth_pipeline{nullptr};
   WGPURenderPipeline m_outline_pipeline{nullptr};         // triangles, opaque, depth tested
   WGPURenderPipeline m_outline_nodepth_pipeline{nullptr}; // opaque, depth Always
+  WGPURenderPipeline m_wire_pipeline{nullptr};            // screen-space wires, depth tested
+  WGPURenderPipeline m_wire_nodepth_pipeline{nullptr};    // same wires, depth Always
 
   WGPUTexture     m_depth_texture{nullptr};
   WGPUTextureView m_depth_view{nullptr};
+  uint32_t        m_view_width{0};
+  uint32_t        m_view_height{0};
 };

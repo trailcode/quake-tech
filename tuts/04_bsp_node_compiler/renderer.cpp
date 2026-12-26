@@ -16,15 +16,17 @@ struct Uniforms_gpu
   glm::vec4 camera_pos_radius;   // xyz camera position (m), w light radius (m)
   glm::vec4 light_color_ambient; // rgb light color * intensity, w ambient
   glm::vec4 params;              // x grid strength (0 = off), y grid spacing (m), z lighting on (0 or 1)
+  glm::vec4 door;                // x stroke or dither cell (px), y pattern, z viewport width, w viewport height
 };
-static_assert(sizeof(Uniforms_gpu) == 112, "Uniforms_gpu must match the WGSL Uniforms layout");
+static_assert(sizeof(Uniforms_gpu) == 128, "Uniforms_gpu must match the WGSL Uniforms layout");
 
 extern const char* c_shader_wgsl;
 WGPUShaderModule   create_shader_module_(WGPUDevice device, const char* code);
 WGPUBuffer         create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage usage, const void* data, size_t bytes);
 WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
                                     WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
-                                    WGPUTextureFormat color_format, bool depth_test, bool blend = false);
+                                    WGPUTextureFormat color_format, bool depth_test, bool blend = false,
+                                    const char* vs_entry = "vs_main");
 void               release_overlay_(Overlay_buffers& overlay);
 } // namespace
 
@@ -150,6 +152,12 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   m_outline_nodepth_pipeline =
       create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None,
                        vbl, m_surface_format, false);
+  // Screen-space wires: quads expanded in the vertex shader, alpha blended so the stroke can fade.
+  m_wire_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
+                                     WGPUCullMode_None, vbl, m_surface_format, true, true, "vs_wire");
+  m_wire_nodepth_pipeline =
+      create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None, vbl,
+                       m_surface_format, false, true, "vs_wire");
 
   wgpuPipelineLayoutRelease(pipeline_layout);
   wgpuBindGroupLayoutRelease(bgl);
@@ -157,7 +165,7 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
 
   if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_fill_cull_nodepth_pipeline ||
       !m_fill_nocull_nodepth_pipeline || !m_overlay_pipeline || !m_overlay_nodepth_pipeline || !m_outline_pipeline ||
-      !m_outline_nodepth_pipeline || !m_uniform_buffer[0] || !m_uniform_buffer[1] || !m_bind_group[0] || !m_bind_group[1])
+      !m_outline_nodepth_pipeline || !m_wire_pipeline || !m_wire_nodepth_pipeline || !m_uniform_buffer[0] || !m_uniform_buffer[1] || !m_bind_group[0] || !m_bind_group[1])
   {
     error = "Failed to create WebGPU mesh pipeline resources";
     shutdown();
@@ -217,6 +225,18 @@ void Renderer::shutdown()
 
   for (Overlay_buffers& overlay : m_overlays)
     release_overlay_(overlay);
+  if (m_wire_nodepth_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_wire_nodepth_pipeline);
+    m_wire_nodepth_pipeline = nullptr;
+  }
+
+  if (m_wire_pipeline)
+  {
+    wgpuRenderPipelineRelease(m_wire_pipeline);
+    m_wire_pipeline = nullptr;
+  }
+
   if (m_outline_nodepth_pipeline)
   {
     wgpuRenderPipelineRelease(m_outline_nodepth_pipeline);
@@ -361,6 +381,8 @@ bool Renderer::resize_depth(uint32_t width, uint32_t height, std::string& error)
     return false;
   }
 
+  m_view_width  = width;
+  m_view_height = height;
   return true;
 }
 
@@ -441,7 +463,8 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
 }
 
 void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                               const Draw_options& options, float overlay_alpha)
+                               const Draw_options& options, float overlay_alpha, uint32_t view_w, uint32_t view_h,
+                               float door_x)
 {
   // GLM is column-major; WGSL mat4x4f expects the same layout.
   Uniforms_gpu u;
@@ -449,6 +472,10 @@ void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, co
   u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
   u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
   u.params = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, overlay_alpha);
+  const float vw   = static_cast<float>(view_w ? view_w : m_view_width);
+  const float vh   = static_cast<float>(view_h ? view_h : m_view_height);
+  const float cell = door_x >= 0.0f ? door_x : 1.0f;
+  u.door           = glm::vec4(cell, 0.0f, vw, vh);
   wgpuQueueWriteBuffer(m_queue, buffer, 0, &u, sizeof(u));
 }
 
@@ -472,7 +499,7 @@ void Renderer::set_overlay(Overlay_slot slot, const qt::Mesh& mesh, bool depth_t
 }
 
 void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                             const Draw_options& options, Uniform_bank bank)
+                             const Draw_options& options, Uniform_bank bank, uint32_t view_w, uint32_t view_h)
 {
   if (!pass)
     return;
@@ -493,11 +520,15 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
         float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum)) ? 0.12f : 0.35f;
         if (overlay.alpha > 0.0f)
           alpha = overlay.alpha;
-        write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha);
+        const bool  wire = slot == static_cast<size_t>(Overlay_slot::Outline) ||
+                    slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
+        const float door_x = wire ? (slot == static_cast<size_t>(Overlay_slot::Outline) ? 3.0f : 2.0f) : -1.0f;
+        write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha, view_w,
+                        view_h, door_x);
         wgpuRenderPassEncoderSetBindGroup(pass, 0, m_overlay_bind[static_cast<size_t>(bank)][slot], 0, nullptr);
         WGPURenderPipeline pipeline = m_overlay_pipeline;
         if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
-          pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
+          pipeline = overlay.depth_test ? m_wire_pipeline : m_wire_nodepth_pipeline;
         else if (!overlay.depth_test)
           pipeline = m_overlay_nodepth_pipeline;
         wgpuRenderPassEncoderSetPipeline(pass, pipeline);
@@ -516,7 +547,8 @@ struct Uniforms {
   view_proj : mat4x4f,
   camera_pos_radius : vec4f,   // xyz camera position (m), w light radius (m)
   light_color_ambient : vec4f, // rgb light color * intensity, w ambient
-  params : vec4f,              // x grid strength, y grid spacing (m), z lighting on
+  params : vec4f,              // x grid strength, y grid spacing (m), z lighting on, w overlay alpha
+  door : vec4f,                // x stroke width (px), y unused, z viewport width, w viewport height
 };
 
 @group(0) @binding(0) var<uniform> uniforms : Uniforms;
@@ -595,6 +627,60 @@ fn fs_overlay(in : VertexOutput) -> @location(0) vec4f {
   return vec4f(in.color, uniforms.params.w);
 }
 
+struct WireOutput {
+  @builtin(position) position : vec4f,
+  @location(0) color : vec3f,
+  @location(1) across_px : f32,
+};
+
+@vertex
+fn vs_wire(in : VertexInput, @builtin(vertex_index) vid : u32) -> WireOutput {
+  var out : WireOutput;
+  let corner = vid % 4u;
+  let side = select(-1.0, 1.0, corner == 1u || corner == 3u);
+  let viewport = max(uniforms.door.zw, vec2f(1.0, 1.0));
+  // Wire slots store the stroke width in uniforms.door.x. Half-extent is half the stroke plus a 1 px fade.
+  let stroke = max(uniforms.door.x, 0.5);
+  let half = stroke * 0.5;
+  let half_px = half + 1.0;
+
+  var clip = uniforms.view_proj * vec4f(in.position, 1.0);
+  let clip_other = uniforms.view_proj * vec4f(in.normal, 1.0);
+  if (clip.w > 0.0001 && clip_other.w > 0.0001) {
+    let ndc = clip.xy / clip.w;
+    let ndc_other = clip_other.xy / clip_other.w;
+    var dir = (ndc_other - ndc) * viewport;
+    let len = length(dir);
+    if (len > 0.0001) {
+      dir = dir / len;
+      let n = vec2f(-dir.y, dir.x);
+      // Square caps: push each end outward so neighbouring edges meet at the corner.
+      let outward = select(-dir, dir, corner >= 2u);
+      let offset_px = n * side * half_px + outward * half_px;
+      let offset_ndc = offset_px * 2.0 / viewport;
+      clip.x = clip.x + offset_ndc.x * clip.w;
+      clip.y = clip.y + offset_ndc.y * clip.w;
+    }
+  }
+  out.position = clip;
+  out.color = in.color;
+  out.across_px = side * half_px;
+  return out;
+}
+
+@fragment
+fn fs_wire(in : WireOutput) -> @location(0) vec4f {
+  let dist = abs(in.across_px);
+  let half = max(uniforms.door.x, 0.5) * 0.5;
+  let aa = max(fwidth(in.across_px), 0.75);
+  let alpha = 1.0 - smoothstep(half - aa, half + aa, dist);
+  if (alpha < 0.02) {
+    discard;
+  }
+  return vec4f(in.color, alpha);
+}
+
+
 @fragment
 fn fs_outline(in : VertexOutput) -> @location(0) vec4f {
   // Opaque and unlit: the outline keeps its color whatever the light does.
@@ -627,7 +713,8 @@ WGPUBuffer create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage us
 
 WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
                                     WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
-                                    WGPUTextureFormat color_format, bool depth_test, bool blend)
+                                    WGPUTextureFormat color_format, bool depth_test, bool blend,
+                                    const char* vs_entry)
 {
   // Blend: source alpha over the destination. Only the overlay uses it.
   WGPUBlendState blend_state  = {};
@@ -672,7 +759,7 @@ WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout
   WGPURenderPipelineDescriptor desc = {};
   desc.layout                       = layout;
   desc.vertex.module                = shader;
-  desc.vertex.entryPoint            = {"vs_main", WGPU_STRLEN};
+  desc.vertex.entryPoint            = {vs_entry, WGPU_STRLEN};
   desc.vertex.bufferCount           = 1;
   desc.vertex.buffers               = &vbl;
   desc.fragment                     = &fragment;

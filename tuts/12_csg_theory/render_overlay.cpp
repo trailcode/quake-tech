@@ -111,7 +111,23 @@ qt::Mesh face_overlay_mesh(const qt::Convex_polygon& polygon, float lift_m, cons
   return qt::build_mesh({lifted});
 }
 
-qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color)
+
+namespace
+{
+void append_wire_edge_(qt::Mesh& mesh, const glm::vec3& a, const glm::vec3& b, const glm::vec3& color)
+{
+  if (glm::length(b - a) < c_min_edge_m)
+    return;
+
+  const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
+  mesh.vertices.push_back(qt::Vertex{a, color, b});
+  mesh.vertices.push_back(qt::Vertex{a, color, b});
+  mesh.vertices.push_back(qt::Vertex{b, color, a});
+  mesh.vertices.push_back(qt::Vertex{b, color, a});
+  mesh.triangle_indices.insert(mesh.triangle_indices.end(), {base, base + 1, base + 2, base + 1, base + 3, base + 2});
+}
+
+qt::Mesh polygon_wire_mesh_(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color)
 {
   const std::vector<glm::vec3> p = distinct_vertices_(polygon);
   const size_t                 n = p.size();
@@ -120,45 +136,23 @@ qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, flo
 
   qt::Convex_polygon shape;
   shape.vertices         = p;
-  const glm::vec3 normal = shape.normal();
+  const glm::vec3 offset = shape.normal() * lift_m;
 
-  // Cap the width: a quarter of the inradius (twice the area over the perimeter, exact for a triangle or a tangential
-  // polygon, close for the rest).
-  float perimeter = 0.0f;
-  for (size_t i = 0; i < n; ++i)
-    perimeter += glm::length(p[(i + 1) % n] - p[i]);
-  const float width = std::min(width_m, 0.25f * 2.0f * shape.area() / perimeter);
-
-  // inward[i] is the in-plane unit direction from edge i (p[i] to p[i+1]) into the polygon: the interior is on the
-  // left of every edge because the vertices run counterclockwise seen from the front.
-  std::vector<glm::vec3> inward(n);
-  for (size_t i = 0; i < n; ++i)
-    inward[i] = glm::normalize(glm::cross(normal, p[(i + 1) % n] - p[i]));
-
-  // Vertices 0..n-1 are the polygon's own corners, n..2n-1 the matching inset corners. The inset corner sits where
-  // the two neighbouring edges' offset lines meet (a miter), so the band has an even width around the corner.
   qt::Mesh mesh;
-  mesh.vertices.resize(2 * n);
+  mesh.vertices.reserve(n * 4);
+  mesh.triangle_indices.reserve(n * 6);
   for (size_t i = 0; i < n; ++i)
-  {
-    const glm::vec3& before = inward[(i + n - 1) % n];
-    const glm::vec3& after  = inward[i];
-    const glm::vec3  miter  = width * (before + after) / std::max(1.0f + glm::dot(before, after), c_min_miter_divisor);
-    const glm::vec3  outer  = p[i] + normal * lift_m;
-    mesh.vertices[i]        = qt::Vertex{outer, color, normal};
-    mesh.vertices[n + i]    = qt::Vertex{outer + miter, color, normal};
-  }
-
-  // One quad per edge, two triangles, counterclockwise seen from the front.
-  for (size_t i = 0; i < n; ++i)
-  {
-    const uint32_t a = static_cast<uint32_t>(i);
-    const uint32_t b = static_cast<uint32_t>((i + 1) % n);
-    const uint32_t c = static_cast<uint32_t>(n + (i + 1) % n);
-    const uint32_t d = static_cast<uint32_t>(n + i);
-    mesh.triangle_indices.insert(mesh.triangle_indices.end(), {a, b, c, a, c, d});
-  }
+    append_wire_edge_(mesh, p[i] + offset, p[(i + 1) % n] + offset, color);
   return mesh;
+}
+} // namespace
+
+qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color)
+{
+  if (width_m <= 0.0f)
+    return qt::Mesh{};
+
+  return polygon_wire_mesh_(polygon, lift_m, color);
 }
 
 
@@ -250,16 +244,9 @@ qt::Mesh region_outline_mesh(const std::vector<qt::Convex_polygon>& polygons, fl
     if (counts[edge_key_(edge.a, edge.b)] != 1)
       continue;
 
-    const glm::vec3 outer_a = edge.a + edge.normal * lift_m;
-    const glm::vec3 outer_b = edge.b + edge.normal * lift_m;
-    const glm::vec3 inner_a = outer_a + edge.inward * width_m;
-    const glm::vec3 inner_b = outer_b + edge.inward * width_m;
-    const uint32_t  base    = static_cast<uint32_t>(mesh.vertices.size());
-    mesh.vertices.push_back(qt::Vertex{outer_a, color, edge.normal});
-    mesh.vertices.push_back(qt::Vertex{outer_b, color, edge.normal});
-    mesh.vertices.push_back(qt::Vertex{inner_b, color, edge.normal});
-    mesh.vertices.push_back(qt::Vertex{inner_a, color, edge.normal});
-    mesh.triangle_indices.insert(mesh.triangle_indices.end(), {base, base + 1, base + 2, base, base + 2, base + 3});
+    const glm::vec3 a = edge.a + edge.normal * lift_m;
+    const glm::vec3 b = edge.b + edge.normal * lift_m;
+    append_wire_edge_(mesh, a, b, color);
   }
   return mesh;
 }
@@ -404,25 +391,20 @@ qt::Mesh aabb_outline_mesh(const qt::Aabb& box, const glm::vec3& color, float wi
 
   const glm::vec3 lo = box.lo;
   const glm::vec3 hi = box.hi;
-  const float     dx = hi.x - lo.x;
-  const float     dy = hi.y - lo.y;
-  const float     dz = hi.z - lo.z;
-
-  qt::Mesh out;
-  auto add_face = [&](const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
-  {
-    qt::Convex_polygon face;
-    face.color    = color;
-    face.vertices = {p0, p0 + a, p0 + a + b, p0 + b};
-    append_mesh_(out, face_outline_mesh(face, width_m, 0.0f, color));
+  const glm::vec3 corners[8] = {
+      {lo.x, lo.y, lo.z}, {hi.x, lo.y, lo.z}, {hi.x, hi.y, lo.z}, {lo.x, hi.y, lo.z},
+      {lo.x, lo.y, hi.z}, {hi.x, lo.y, hi.z}, {hi.x, hi.y, hi.z}, {lo.x, hi.y, hi.z},
   };
 
-  add_face({lo.x, lo.y, lo.z}, {dx, 0, 0}, {0, dy, 0});
-  add_face({lo.x, lo.y, hi.z}, {0, dy, 0}, {dx, 0, 0});
-  add_face({lo.x, lo.y, lo.z}, {0, 0, dz}, {dx, 0, 0});
-  add_face({lo.x, hi.y, lo.z}, {dx, 0, 0}, {0, 0, dz});
-  add_face({lo.x, lo.y, lo.z}, {0, dy, 0}, {0, 0, dz});
-  add_face({hi.x, lo.y, lo.z}, {0, 0, dz}, {0, dy, 0});
+  const int edges[12][2] = {
+      {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7},
+  };
+
+  qt::Mesh out;
+  out.vertices.reserve(48);
+  out.triangle_indices.reserve(72);
+  for (const int* edge : edges)
+    append_wire_edge_(out, corners[edge[0]], corners[edge[1]], color);
   return out;
 }
 
@@ -491,18 +473,20 @@ qt::Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color
 
 qt::Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos)
 {
+  (void)viewer_pos;
   glm::vec3 corners[8];
   if (!frustum_corners_(view_proj, corners))
     return qt::Mesh{};
 
-  qt::Convex_polygon faces[6];
-  frustum_quads_(corners, color, faces);
+  const int edges[12][2] = {
+      {0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7},
+  };
+
   qt::Mesh out;
-  for (const qt::Convex_polygon& face : faces)
-  {
-    const glm::vec3 centroid = 0.25f * (face.vertices[0] + face.vertices[1] + face.vertices[2] + face.vertices[3]);
-    append_mesh_(out, face_outline_mesh(face, hairline_width_m(glm::length(centroid - viewer_pos)), 0.0f, color));
-  }
+  out.vertices.reserve(48);
+  out.triangle_indices.reserve(72);
+  for (const int* edge : edges)
+    append_wire_edge_(out, corners[edge[0]], corners[edge[1]], color);
   return out;
 }
 
@@ -548,19 +532,18 @@ qt::Mesh active_portal_outline_mesh(const std::vector<qt::Portal>& portals, cons
                                 const glm::vec3& color, float lift_m, const glm::vec3& viewer_pos, float edge_pixels,
                                 const std::array<qt::Plane, qt::c_frustum_plane_count>* frustum, const glm::vec3& miss_color)
 {
+  (void)viewer_pos;
   qt::Mesh out;
+  if (edge_pixels <= 0.0f)
+    return out;
+
   for (const qt::Portal& portal : portals)
   {
     if (!portal_drawn_(portal, drawn_leaf))
       continue;
 
-    glm::vec3 centroid(0.0f);
-    for (const glm::vec3& v : portal.polygon.vertices)
-      centroid += v;
-    centroid *= 1.0f / static_cast<float>(portal.polygon.vertices.size());
     const glm::vec3 edge = portal_split_color_(portal, color, frustum, miss_color);
-    append_mesh_(out, face_outline_mesh(portal.polygon, hairline_width_m(glm::length(centroid - viewer_pos), edge_pixels),
-                                        lift_m, edge));
+    append_mesh_(out, face_outline_mesh(portal.polygon, 1.0f, lift_m, edge));
   }
   return out;
 }

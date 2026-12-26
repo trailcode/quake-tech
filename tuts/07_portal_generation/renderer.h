@@ -36,10 +36,11 @@ enum class Overlay_slot
   Portals,       // translucent: all initial portals (lesson 07)
   Plane,         // translucent: the hovered node's splitting plane
   Face,          // translucent: the face under the mouse
-  Outline,       // opaque: the edges of that face
+  Outline,       // screen-space edges of that face
   Portal_edges,  // screen-space portal wires, drawn in the main and Aux passes
   Frustum,       // translucent: main camera clip volume; drawn only in the Aux pass
-  Frustum_edges, // opaque hairlines of that volume; drawn only in the Aux pass
+  Frustum_edges,     // screen-space edges of that volume; drawn only in the Aux pass
+  Hidden_leaf_edges, // screen-space hidden-leaf outlines; Aux pass only
 };
 
 // Separate uniform buffers so the main surface pass and the aux-view pass can share one submit
@@ -95,6 +96,7 @@ class Renderer
   // Screen-door look for portal overlays.
   Door_options& door_options() { return m_door; }
   void          set_portal_wire_px(float px) { m_portal_wire_px = px > 0.25f ? px : 0.25f; }
+  void          set_hidden_leaf_wire_px(float px) { m_hidden_leaf_wire_px = px > 0.25f ? px : 0.25f; }
   glm::vec4     get_clear_color() const { return m_clear_color; }
 
   // Draw the current mesh into an already-begun render pass that has a Depth32Float attachment.
@@ -125,6 +127,7 @@ class Renderer
   qt::Sky_renderer m_sky;
   Door_options m_door;
   float        m_portal_wire_px{2.0f};
+  float        m_hidden_leaf_wire_px{2.0f};
 
   WGPUDevice        m_device{nullptr};
   WGPUQueue         m_queue{nullptr};
@@ -134,8 +137,8 @@ class Renderer
   WGPUBuffer    m_uniform_buffer[2]{nullptr, nullptr};
   WGPUBindGroup m_bind_group[2]{nullptr, nullptr};
   // Per-slot UBOs: QueueWriteBuffer applies before submit, so overlay alpha cannot share the scene bank.
-  WGPUBuffer    m_overlay_uniform[2][8]{};
-  WGPUBindGroup m_overlay_bind[2][8]{};
+  WGPUBuffer    m_overlay_uniform[2][9]{};
+  WGPUBindGroup m_overlay_bind[2][9]{};
 
   WGPUBuffer m_vertex_buffer{nullptr};
   WGPUBuffer m_triangle_index_buffer{nullptr};
@@ -149,7 +152,7 @@ class Renderer
   WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
   WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
 
-  Overlay_buffers    m_overlays[8];                       // one per Overlay_slot
+  Overlay_buffers    m_overlays[9];                       // one per Overlay_slot
   WGPURenderPipeline m_overlay_pipeline{nullptr};         // triangles, alpha blended, depth tested, no depth write
   WGPURenderPipeline m_overlay_nodepth_pipeline{nullptr}; // same blend, depth Always
   WGPURenderPipeline m_overlay_door_pipeline{nullptr};    // screen door: opaque dithered pixels, depth tested

@@ -386,7 +386,7 @@ int main(int argc, char** argv)
         ImGui::SameLine();
         changed |= ImGui::Checkbox("Frustum wireframe", &aux_view.show_frustum_wireframe());
         if (ImGui::IsItemHovered())
-          ImGui::SetTooltip("Opaque edge bands of the clip volume.");
+          ImGui::SetTooltip("Screen-space edges of the clip volume.");
 
         ImGui::BeginDisabled(!aux_view.show_frustum_fill());
         ImGui::SetNextItemWidth(160.0f);
@@ -640,7 +640,8 @@ int main(int argc, char** argv)
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, visible, Uniform_bank::Aux);
         else
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, nullptr, Uniform_bank::Aux);
-        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux);
+        renderer.draw_overlays(aux_pass, aux_vp, camera.position, aux_opts, Uniform_bank::Aux, aux_view.width(),
+                               aux_view.height());
         aux_view.end_pass(aux_pass);
       }
     }

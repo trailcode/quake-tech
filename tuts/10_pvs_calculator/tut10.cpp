@@ -624,7 +624,7 @@ int main(int argc, char** argv)
         ImGui::SameLine();
         changed |= ImGui::Checkbox("Frustum wireframe", &aux_view.show_frustum_wireframe());
         if (ImGui::IsItemHovered())
-          ImGui::SetTooltip("Opaque edge bands of the clip volume.");
+          ImGui::SetTooltip("Screen-space edges of the clip volume.");
 
         ImGui::BeginDisabled(!aux_view.show_frustum_fill());
         ImGui::SetNextItemWidth(160.0f);
@@ -881,6 +881,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     renderer.set_portal_wire_px(portal_outline_stroke_px(qt::hal::viewer_platform().imgui_scale));
+    renderer.set_hidden_leaf_wire_px(aux_view.hidden_leaf_outline_px());
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
@@ -949,7 +950,8 @@ int main(int argc, char** argv)
     {
       const std::vector<qt::Convex_polygon> hidden =
           hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color());
-      qt::Mesh hidden_mesh = qt::build_mesh(hidden);
+      renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
+      qt::Mesh hidden_edges;
       if (aux_view.show_hidden_leaf_outlines())
       {
         for (const qt::Convex_polygon& poly : hidden)
@@ -957,20 +959,17 @@ int main(int argc, char** argv)
           if (poly.vertices.size() < 3)
             continue;
 
-          glm::vec3 centroid(0.0f);
-          for (const glm::vec3& v : poly.vertices)
-            centroid += v;
-          centroid *= 1.0f / static_cast<float>(poly.vertices.size());
-          const float dist = glm::length(centroid - aux_view.camera().position);
-          const float px   = aux_view.hidden_leaf_outline_px();
-          const float w    = std::clamp(dist * 0.002f * px, 0.001f * px, 0.04f * px);
-          qt::view::append_mesh(hidden_mesh, face_outline_mesh(poly, w, c_face_lift_m, aux_view.hidden_leaf_outline_color()));
+          qt::view::append_mesh(hidden_edges,
+                                face_outline_mesh(poly, 1.0f, c_face_lift_m, aux_view.hidden_leaf_outline_color()));
         }
       }
-      renderer.set_overlay(Overlay_slot::Hidden_leaves, hidden_mesh, true, aux_view.hidden_leaf_alpha());
+      renderer.set_overlay(Overlay_slot::Hidden_leaf_edges, hidden_edges, true);
     }
     else
+    {
       renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Hidden_leaf_edges, qt::Mesh{});
+    }
 
     if (aux_view.open())
     {

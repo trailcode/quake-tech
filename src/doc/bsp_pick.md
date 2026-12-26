@@ -20,7 +20,7 @@ Mouse picking against the solid node tree: a screen point becomes a ray, the ray
 
 ## Used by
 
-`src/main.cpp` / `tutNN.cpp`: when the mouse is free (not in fly mode) and ImGui does not want it (the cursor is not over a window), the cursor's NDC position becomes a ray, and the node found is passed to the tree window as `Bsp_tree_view_frame::picked_node`. [ui_bsp_tree.md](ui_bsp_tree.md) draws it as a magenta ring and a line of text. It is separate from the hover / pin highlight, so the two never fight. The same hit also feeds the 3D highlight: `face_overlay_mesh` and `face_outline_mesh` ([render_overlay.md](render_overlay.md)) for `tree.polygons[pick.polygon]`, with the outline width taken from `pick.distance_m`.
+`src/main.cpp` / `tutNN.cpp`: when the mouse is free (not in fly mode) and ImGui does not want it (the cursor is not over a window), the cursor's NDC position becomes a ray, and the node found is passed to the tree window as `Bsp_tree_view_frame::picked_node`. [ui_bsp_tree.md](ui_bsp_tree.md) draws it as a magenta ring and a line of text. It is separate from the hover / pin highlight, so the two never fight. The same hit also feeds the 3D highlight: `face_overlay_mesh` and `face_outline_mesh` ([render_overlay.md](render_overlay.md)) for `tree.polygons[pick.polygon]`. The outline is a screen-space wire at 3 px.
 
 ## Direction
 

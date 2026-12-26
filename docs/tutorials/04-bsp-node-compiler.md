@@ -43,7 +43,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - The owning node gets a magenta ring in the tree window (a separate mark from hover/pin)
 - `render_overlay.h/.cpp` and `Renderer::set_overlay` / `draw_overlays`:
   - Hovered node's splitting plane as a translucent yellow quad clipped to the level
-  - Picked face: lifted fill plus an outline band whose width follows the distance
+  - Picked face: lifted fill plus a screen-space outline about 3 pixels wide
   - `region_outline_mesh` when a hovered node owns several faces on its plane (interior seams stay closed)
   - Green standing AABB around the camera (5 ft 9 in tall, 0.25 m XY, 1.64 m below the eyes, 0.11 m above) so Aux can see the collision volume through walls
 - A thicker test world: two yawed (non-axis-aligned) solid pillars in room B, so the compiler has to cut polygons for real
@@ -132,12 +132,11 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Picking runs only when the mouse is free and ImGui does not want it, so it never competes with hovering a tree node
 - **Drawing a highlight over the scene:**
   - A highlight must not change the scene's own mesh, and it should let the scene show through
-  - The renderer keeps overlay meshes in separate slots and draws them after the scene: the plane and the picked face with alpha blending (no depth writes), the outline opaque
+  - The renderer keeps overlay meshes in separate slots and draws them after the scene: the plane and the picked face with alpha blending (no depth writes), the outline as a screen-space wire
   - The picked face is moved 1 cm along its normal so it does not fight the wall for depth
   - The node plane is lifted 1 cm both ways for the same reason (it is double-sided and often coplanar with a wall)
-  - The outline is a band of triangles just inside each edge, because the GPU's line primitive is one pixel wide, too thin to stand out
-  - Its width is proportional to the distance so it stays about 3 pixels on screen
-  - A hovered node that owns more than one face on its plane uses `region_outline_mesh` so shared interior edges are skipped (per-face insets would leave gaps along those seams)
+  - The outline is a screen-space wire: each edge is a quad the shader expands to about 3 pixels, with a soft fringe, so the stroke stays the same width in the main view and the Aux view
+  - A hovered node that owns more than one face on its plane uses `region_outline_mesh` so shared interior edges are skipped
   - The Face slot also always holds a green standing AABB around the camera (`aabb_overlay_mesh`, 5 ft 9 in tall, half-extents 0.25 m in XY and 0.88 m in Z, eyes near the top) with depth testing off, so an Aux orbit can see the collision volume through walls
 - **Why the pillars:**
   - An axis-aligned set of rooms alone can compile with 0 splits if the splitter chases fewest cuts
@@ -160,7 +159,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 11. Add the two crossing walls to the test world (`<world/test.h>` in quake-tech-lib, pillars from lesson 02 snapshot; now 20 polygons) and update the world tests.
 12. In `tut04.cpp`, compile the world, rebuild when the balance slider moves, re-upload the mesh in painter's order only when the order changes, and show tree stats, the camera's solid/empty state, and line of sight to a target you can drag.
 13. Add `bsp_find_path`, `bsp_polygon_owners`, `bsp_subtree_nodes`, and `bsp_nodes_in_view` to `bsp_query` (small, pure, tested), and `compute_bsp_layout` in `bsp_layout_2d` (leaf slots left to right, parents over the midpoint of their children). Then write `ui_bsp_tree`: an ImGui window that draws edges, terminators, and nodes with the window draw list, hit-tests the mouse against the node circles on an `InvisibleButton` canvas (also accept parent-hierarchy hover clipped to the child rect: over a transparent child ImGui often leaves `HoveredWindow` on the parent), and returns the node to highlight. In `tut04.cpp` tint that node's polygons (and its subtree's) in the uploaded mesh, and also draw its faces as Face/Outline overlays so the highlight reads in the leaf view; re-upload only when the hovered or pinned node changes.
-14. Add `bsp_pick` (test first: the center ray equals the camera forward, every face is picked from just in front of it, a face seen from behind is skipped). Add `render_overlay` (test first: the plane quad lies on its plane inside the level's box and faces its normal; the outline stays inside its polygon, has the requested width, and survives a repeated vertex), then the renderer's overlay slots and the translucent and opaque overlay pipelines. In `tut04.cpp`, when the mouse is free and ImGui does not want it, turn the cursor into a ray, hand the picked node to the tree window (`picked_node`), and rebuild the face fill and outline overlays only when the picked face or the outline width changes. Rebuild the plane overlay only when the highlighted node changes.
+14. Add `bsp_pick` (test first: the center ray equals the camera forward, every face is picked from just in front of it, a face seen from behind is skipped). Add `render_overlay` (test first: the plane quad lies on its plane inside the level's box and faces its normal; the outline stays on its polygon, encodes each edge as a screen quad, and survives a repeated vertex), then the renderer's overlay slots and the translucent overlay and screen-space wire pipelines. In `tut04.cpp`, when the mouse is free and ImGui does not want it, turn the cursor into a ray, hand the picked node to the tree window (`picked_node`), and rebuild the face fill and outline overlays only when the picked face or the outline width changes. Rebuild the plane overlay only when the highlighted node changes.
 
 ## Check yourself
 

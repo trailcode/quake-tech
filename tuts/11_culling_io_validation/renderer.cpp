@@ -549,7 +549,9 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
     // The main camera sits inside the clip volume and the collision AABB; those slots are Aux only.
     const bool aux_only =
         slot == static_cast<size_t>(Overlay_slot::Hidden_leaves) || slot == static_cast<size_t>(Overlay_slot::Active_portals) ||
-        slot == static_cast<size_t>(Overlay_slot::Frustum) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
+        slot == static_cast<size_t>(Overlay_slot::Frustum) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges) ||
+        slot == static_cast<size_t>(Overlay_slot::Active_portal_edges) ||
+        slot == static_cast<size_t>(Overlay_slot::Hidden_leaf_edges);
     if (!(!aux_only || bank == Uniform_bank::Aux))
       continue;
 
@@ -562,16 +564,27 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
                                                                                   : 0.35f;
       if (overlay.alpha > 0.0f)
         alpha = overlay.alpha;
-      const float door_x =
-          slot == static_cast<size_t>(Overlay_slot::Portal_edges) ? m_portal_wire_px : -1.0f;
+      float door_x = -1.0f;
+      if (slot == static_cast<size_t>(Overlay_slot::Portal_edges))
+        door_x = m_portal_wire_px;
+      else if (slot == static_cast<size_t>(Overlay_slot::Outline))
+        door_x = 3.0f;
+      else if (slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
+        door_x = 2.0f;
+      else if (slot == static_cast<size_t>(Overlay_slot::Hidden_leaf_edges))
+        door_x = m_hidden_leaf_wire_px;
+      else if (slot == static_cast<size_t>(Overlay_slot::Active_portal_edges))
+        door_x = m_active_portal_wire_px;
       write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha, view_w,
                         view_h, door_x);
       wgpuRenderPassEncoderSetBindGroup(pass, 0, m_overlay_bind[static_cast<size_t>(bank)][slot], 0, nullptr);
       WGPURenderPipeline pipeline = m_overlay_pipeline;
-      if (slot == static_cast<size_t>(Overlay_slot::Portal_edges))
+      if (slot == static_cast<size_t>(Overlay_slot::Portal_edges) ||
+          slot == static_cast<size_t>(Overlay_slot::Outline) ||
+          slot == static_cast<size_t>(Overlay_slot::Frustum_edges) ||
+          slot == static_cast<size_t>(Overlay_slot::Hidden_leaf_edges) ||
+          slot == static_cast<size_t>(Overlay_slot::Active_portal_edges))
         pipeline = overlay.depth_test ? m_wire_pipeline : m_wire_nodepth_pipeline;
-      else if (slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges))
-        pipeline = overlay.depth_test ? m_outline_pipeline : m_outline_nodepth_pipeline;
       else if (slot == static_cast<size_t>(Overlay_slot::Frustum))
         pipeline = overlay.depth_test ? m_overlay_add_pipeline : m_overlay_add_nodepth_pipeline;
       else if (overlay.depth_test && (slot == static_cast<size_t>(Overlay_slot::Portals) ||
@@ -709,7 +722,7 @@ fn vs_wire(in : VertexInput, @builtin(vertex_index) vid : u32) -> WireOutput {
   let corner = vid % 4u;
   let side = select(-1.0, 1.0, corner == 1u || corner == 3u);
   let viewport = max(uniforms.door.zw, vec2f(1.0, 1.0));
-  // Portal_edges stores the stroke width in uniforms.door.x. Half-extent is half the stroke plus a 1 px fade.
+  // Wire slots store the stroke width in uniforms.door.x. Half-extent is half the stroke plus a 1 px fade.
   let stroke = max(uniforms.door.x, 0.5);
   let half = stroke * 0.5;
   let half_px = half + 1.0;

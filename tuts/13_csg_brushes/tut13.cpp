@@ -776,7 +776,7 @@ int main(int argc, char** argv)
         ImGui::SameLine();
         changed |= ImGui::Checkbox("Frustum wireframe", &aux_view.show_frustum_wireframe());
         if (ImGui::IsItemHovered())
-          ImGui::SetTooltip("Opaque edge bands of the clip volume.");
+          ImGui::SetTooltip("Screen-space edges of the clip volume.");
 
         ImGui::BeginDisabled(!aux_view.show_frustum_fill());
         ImGui::SetNextItemWidth(160.0f);
@@ -1044,6 +1044,8 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     renderer.set_portal_wire_px(portal_outline_stroke_px(qt::hal::viewer_platform().imgui_scale));
+    renderer.set_hidden_leaf_wire_px(aux_view.hidden_leaf_outline_px());
+    renderer.set_active_portal_wire_px(aux_view.portal_edge_px());
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
@@ -1142,6 +1144,8 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Active_portals, qt::Mesh{});
       renderer.set_overlay(Overlay_slot::Frustum, qt::Mesh{});
       renderer.set_overlay(Overlay_slot::Frustum_edges, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Active_portal_edges, qt::Mesh{});
+      renderer.set_overlay(Overlay_slot::Hidden_leaf_edges, qt::Mesh{});
     }
     else
     {
@@ -1150,8 +1154,7 @@ int main(int argc, char** argv)
       qt::Mesh faces_aux = overlay_face_scene;
       qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_box, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
-      qt::Mesh camera_lines = aabb_outline_mesh(player_box, c_camera_line_color,
-                                            hairline_width_m(glm::length(aux_view.camera().position - camera.position)));
+      qt::Mesh camera_lines = aabb_outline_mesh(player_box, c_camera_line_color, 1.0f);
       if (aux_view.show_frustum() && aux_view.show_frustum_wireframe())
         qt::view::append_mesh(camera_lines, frustum_outline_mesh(view_proj, c_camera_line_color, aux_view.camera().position));
 
@@ -1185,21 +1188,31 @@ int main(int argc, char** argv)
                              active_portal_overlay_mesh(portal_set.portals, drawn_leaf, c_active_portal_color, c_face_lift_m,
                                                         split, c_active_miss_color),
                              true);
-        qt::view::append_mesh(camera_lines, active_portal_outline_mesh(portal_set.portals, drawn_leaf, c_active_edge_color,
-                                                              c_face_lift_m, aux_view.camera().position,
-                                                              aux_view.portal_edge_px(), split, c_active_miss_edge));
+        renderer.set_overlay(Overlay_slot::Active_portal_edges,
+                             active_portal_outline_mesh(portal_set.portals, drawn_leaf, c_active_edge_color, c_face_lift_m,
+                                                        aux_view.camera().position, aux_view.portal_edge_px(), split,
+                                                        c_active_miss_edge),
+                             true);
       }
       else
+      {
         renderer.set_overlay(Overlay_slot::Active_portals, qt::Mesh{});
+        renderer.set_overlay(Overlay_slot::Active_portal_edges, qt::Mesh{});
+      }
       std::vector<qt::Convex_polygon> hidden;
       if (use_leaf_view && aux_view.show_hidden_leaves())
       {
         hidden = hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color());
         if (aux_view.show_hidden_leaf_outlines())
-          qt::view::append_mesh(camera_lines, hidden_leaf_outline_mesh(hidden, aux_view.camera().position,
-                                                              aux_view.hidden_leaf_outline_px(),
-                                                              aux_view.hidden_leaf_outline_color(), c_face_lift_m));
+          renderer.set_overlay(Overlay_slot::Hidden_leaf_edges,
+                               hidden_leaf_outline_mesh(hidden, aux_view.camera().position, aux_view.hidden_leaf_outline_px(),
+                                                        aux_view.hidden_leaf_outline_color(), c_face_lift_m),
+                               true);
+        else
+          renderer.set_overlay(Overlay_slot::Hidden_leaf_edges, qt::Mesh{});
       }
+      else
+        renderer.set_overlay(Overlay_slot::Hidden_leaf_edges, qt::Mesh{});
       renderer.set_overlay(Overlay_slot::Frustum_edges, camera_lines, true);
       if (use_leaf_view && aux_view.show_hidden_leaves())
         renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
