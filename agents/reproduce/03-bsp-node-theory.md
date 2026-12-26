@@ -21,6 +21,10 @@ Goal:
   - classify_point (front / back / on) with one central epsilon:
     - Signed distance
   - polygon_contains_point (unused in this lesson; later tutorials use it)
+- geom/aabb:
+  - Axis-aligned box (`lo` / `hi`)
+  - center, extent, half_extent
+  - polygon_bounds returns Aabb
 - classify_polygon:
   - Front / back / on / spanning
 - split_polygon:

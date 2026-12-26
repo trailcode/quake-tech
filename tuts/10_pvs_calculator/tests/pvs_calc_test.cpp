@@ -66,10 +66,8 @@ TEST(Pvs, OneWayPortalsDoubleAndNormalsPointIntoNeighbor)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  const qt::Portal_set  set = qt::build_portals(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set  set = qt::build_portals(tree, world_box);
   const Pvs_portals one = make_one_way_portals(set);
 
   ASSERT_FALSE(set.portals.empty());
@@ -180,10 +178,8 @@ TEST(Pvs, ClippedPvsIsSubsetOfPossibleAndSupersetOfSamples)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  const qt::Portal_set set     = qt::build_portals(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set set     = qt::build_portals(tree, world_box);
   Pvs_portals      portals = make_one_way_portals(set);
   const Pvs_calc_stats stats = calculate_pvs(portals);
   EXPECT_FALSE(stats.cancelled);
@@ -224,10 +220,8 @@ TEST(Pvs, ClippedPvsIsNotLargerThanFlood)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  const qt::Portal_set set = qt::build_portals(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set set = qt::build_portals(tree, world_box);
 
   Pvs_portals clipped = make_one_way_portals(set);
   calculate_pvs(clipped);
@@ -258,10 +252,8 @@ TEST(Pvs, RealPvsDropsPairsVersusAllOnesOnFourRoomHub)
   // Opposite rooms are occluded; the placeholder marks every pair.
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  Pvs_portals portals = make_one_way_portals(qt::build_portals(tree, lo, hi));
+  const qt::Aabb world_box = polygon_bounds(world);
+  Pvs_portals portals = make_one_way_portals(qt::build_portals(tree, world_box));
   calculate_pvs(portals);
   const qt::Pvs_set clipped = pvs_from_portal_vis(portals, tree.leaves.size());
   const qt::Pvs_set all     = qt::pvs_placeholder_all_visible(tree.leaves.size());
@@ -275,10 +267,8 @@ TEST(Pvs, WriteLeafPvsRleRoundTripsAndCountsBytes)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  Pvs_portals portals = make_one_way_portals(qt::build_portals(tree, lo, hi));
+  const qt::Aabb world_box = polygon_bounds(world);
+  Pvs_portals portals = make_one_way_portals(qt::build_portals(tree, world_box));
   calculate_pvs(portals);
 
   const Pvs_leaf_output out = write_leaf_pvs(portals, tree.leaves.size());
@@ -304,10 +294,8 @@ TEST(Pvs, ProgressCallbackCanCancel)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  Pvs_portals portals = make_one_way_portals(qt::build_portals(tree, lo, hi));
+  const qt::Aabb world_box = polygon_bounds(world);
+  Pvs_portals portals = make_one_way_portals(qt::build_portals(tree, world_box));
   ASSERT_GT(portals.portals.size(), 1u);
 
   size_t calls = 0;

@@ -3,6 +3,7 @@
 // Shared viewer helpers (collision AABB, slide move, mesh tint, viewer.ini prefs).
 // Introduced in lesson 01 as part of quake-tech-lib; tutorials call these from main.cpp glue.
 
+#include <geom/aabb.h> // lesson 03
 #include <geom/mesh.h>
 #include <geom/polygon.h>
 
@@ -26,7 +27,7 @@ struct Player_body
   static constexpr float player_above_eye_m = 0.1143f;
 };
 
-void player_standing_aabb(const glm::vec3& eye, glm::vec3& center, glm::vec3& half);
+Aabb player_standing_aabb(const glm::vec3& eye);
 
 // Tree is the lesson-local or library BSP type: same fields, possibly a different C++ type. Query
 // helpers are found by ADL on Tree.

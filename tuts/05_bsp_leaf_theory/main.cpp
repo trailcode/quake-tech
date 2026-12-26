@@ -97,9 +97,7 @@ int main(int argc, char** argv)
   std::vector<qt::Convex_polygon>       shown = world;
   qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
-  glm::vec3 world_min;
-  glm::vec3 world_max;
-  polygon_bounds(world, world_min, world_max); // the hover highlight's plane is clipped to this box
+  qt::Aabb world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
 
   bool                  use_bsp_order = true;
   bool                  mesh_dirty    = true;
@@ -117,7 +115,7 @@ int main(int argc, char** argv)
   glm::vec3             los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 
   qt::Camera camera;
-  aux_view.reset_camera(world_min, world_max);
+  aux_view.reset_camera(world_box);
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
@@ -344,8 +342,8 @@ int main(int argc, char** argv)
         // BSP-tree hover: no depth test so the plane shows through walls.
         renderer.set_overlay(
             Overlay_slot::Plane,
-            plane_overlay_mesh(tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(plane_node)].plane)], world_min,
-                               world_max, c_plane_color, c_face_lift_m),
+            plane_overlay_mesh(tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(plane_node)].plane)], world_box,
+                               c_plane_color, c_face_lift_m),
             false);
       else
         renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
@@ -391,7 +389,7 @@ int main(int argc, char** argv)
         const qt::Bsp_layout_terminator& term = layout.terminators[static_cast<size_t>(cell_term)];
         std::vector<qt::Bsp_path_step>   path;
         if (qt::bsp_path_to_terminator(tree, term.parent, term.is_back, path))
-          qt::view::append_mesh(faces, solid_cell_overlay_mesh(tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
+          qt::view::append_mesh(faces, solid_cell_overlay_mesh(tree, path, world_box, c_solid_cell_color, c_face_lift_m));
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
@@ -481,11 +479,9 @@ int main(int argc, char** argv)
 
     if (aux_view.open())
     {
-      glm::vec3 player_center;
-      glm::vec3 player_half;
-      qt::view::player_standing_aabb(camera.position, player_center, player_half);
+      const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
       qt::Mesh faces_aux = overlay_face_scene;
-      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_box, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
     }
 

@@ -224,9 +224,11 @@ std::vector<qt::Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::
 }
 } // namespace
 
-std::vector<qt::Convex_polygon> csg_shape_faces(Csg_shape shape, const glm::vec3& bounds_min, const glm::vec3& bounds_max)
+std::vector<qt::Convex_polygon> csg_shape_faces(Csg_shape shape, const qt::Aabb& bounds)
 {
-  const glm::vec3 d = bounds_max - bounds_min;
+  const glm::vec3 bounds_min = bounds.lo;
+  const glm::vec3 bounds_max = bounds.hi;
+  const glm::vec3 d          = bounds.extent();
   if (d.x <= qt::c_plane_epsilon || d.y <= qt::c_plane_epsilon || d.z <= qt::c_plane_epsilon)
     return {};
 

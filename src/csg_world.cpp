@@ -37,9 +37,9 @@ void report_progress_(const Csg_progress_fn& progress, const char* stage, float 
     progress(stage, fraction);
 }
 
-Csg_brush box_brush_(const glm::vec3& min, const glm::vec3& max, int32_t id)
+Csg_brush box_brush_(const qt::Aabb& box, int32_t id)
 {
-  return csg_brush_box(min, max, glm::mat4(1.0f), id);
+  return csg_brush_box(box, glm::mat4(1.0f), id);
 }
 
 std::vector<qt::Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
@@ -62,7 +62,7 @@ Csg_brush subtract_(const Csg_brush& solid, const Csg_brush& cavity, int32_t id)
 }
 
 // Outer hull faces sit on the AABB; cavity walls have centroids strictly inside the hull.
-bool interior_centroid_(const qt::Convex_polygon& poly, const glm::vec3& hull_min, const glm::vec3& hull_max)
+bool interior_centroid_(const qt::Convex_polygon& poly, const qt::Aabb& hull)
 {
   if (poly.vertices.empty())
     return false;
@@ -72,17 +72,17 @@ bool interior_centroid_(const qt::Convex_polygon& poly, const glm::vec3& hull_mi
     c += v;
   c /= static_cast<float>(poly.vertices.size());
   constexpr float e = 1.0e-3f;
-  return c.x > hull_min.x + e && c.x < hull_max.x - e && c.y > hull_min.y + e && c.y < hull_max.y - e && c.z > hull_min.z + e &&
-         c.z < hull_max.z - e;
+  return c.x > hull.lo.x + e && c.x < hull.hi.x - e && c.y > hull.lo.y + e && c.y < hull.hi.y - e && c.z > hull.lo.z + e &&
+         c.z < hull.hi.z - e;
 }
 
-std::vector<qt::Convex_polygon> keep_interior_(const Csg_brush& carved, const glm::vec3& hull_min, const glm::vec3& hull_max)
+std::vector<qt::Convex_polygon> keep_interior_(const Csg_brush& carved, const qt::Aabb& hull)
 {
   std::vector<qt::Convex_polygon> polys;
   polys.reserve(carved.faces.size());
   for (const qt::Convex_polygon& face : carved.faces)
   {
-    if (interior_centroid_(face, hull_min, hull_max))
+    if (interior_centroid_(face, hull))
       polys.push_back(face);
   }
   return polys;
@@ -97,14 +97,13 @@ void fill_compile_timings_(const std::vector<qt::Convex_polygon>& polys, Csg_wor
   timings.leaf_ms      = ms_since_(t_leaf);
   timings.leaf_count   = tree.leaves.size();
 
-  glm::vec3 lo(0.0f);
-  glm::vec3 hi(1.0f);
+  qt::Aabb world_box{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}};
   if (!polys.empty())
-    polygon_bounds(polys, lo, hi);
+    world_box = polygon_bounds(polys);
 
   report_progress_(progress, "Building portals...", 0.58f);
   const auto t_portal  = clock::now();
-  qt::Portal_set portals   = qt::build_portals(tree, lo, hi);
+  qt::Portal_set portals   = qt::build_portals(tree, world_box);
   timings.portal_ms    = ms_since_(t_portal);
   timings.portal_count = portals.portals.size();
 
@@ -128,7 +127,7 @@ void fill_compile_timings_(const std::vector<qt::Convex_polygon>& polys, Csg_wor
 
   report_progress_(progress, "Validating...", 0.92f);
   const auto        t_val  = clock::now();
-  const World_check check  = validate_compiled_world(tree, lo, hi);
+  const World_check check  = validate_compiled_world(tree, world_box);
   timings.validate_ms      = ms_since_(t_val);
   timings.sealed           = check.ok;
   timings.validate_message = check.message;
@@ -140,14 +139,13 @@ std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings
   //   Room A empty:  x 0.25..5.75,  y 0.25..5.75,  z 0.25..2.75
   //   Room B empty:  x 6.50..11.75, y 0.25..5.75,  z 0.25..2.75
   //   Doorway:       x 5.75..6.50,  y 2.50..3.50,  z 0.25..2.20
-  const glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
-  const glm::vec3 hull_max(12.0f, 6.0f, 3.0f);
+  const qt::Aabb hull_box{{0.0f, 0.0f, 0.0f}, {12.0f, 6.0f, 3.0f}};
 
   const auto t0     = clock::now();
-  Csg_brush  hull   = box_brush_(hull_min, hull_max, 0);
-  Csg_brush  room_a = box_brush_({0.25f, 0.25f, 0.25f}, {5.75f, 5.75f, 2.75f}, 1);
-  Csg_brush  room_b = box_brush_({6.50f, 0.25f, 0.25f}, {11.75f, 5.75f, 2.75f}, 2);
-  Csg_brush  door   = box_brush_({5.75f, 2.50f, 0.25f}, {6.50f, 3.50f, 2.20f}, 3);
+  Csg_brush  hull   = box_brush_(hull_box, 0);
+  Csg_brush  room_a = box_brush_({{0.25f, 0.25f, 0.25f}, {5.75f, 5.75f, 2.75f}}, 1);
+  Csg_brush  room_b = box_brush_({{6.50f, 0.25f, 0.25f}, {11.75f, 5.75f, 2.75f}}, 2);
+  Csg_brush  door   = box_brush_({{5.75f, 2.50f, 0.25f}, {6.50f, 3.50f, 2.20f}}, 3);
   if (timings != nullptr)
     timings->brush_ms = ms_since_(t0);
 
@@ -159,7 +157,7 @@ std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings
   Csg_brush  carved = subtract_(hull, rooms, 5);
   carved            = subtract_(carved, door, 6);
 
-  std::vector<qt::Convex_polygon> polys = keep_interior_(carved, hull_min, hull_max);
+  std::vector<qt::Convex_polygon> polys = keep_interior_(carved, hull_box);
   if (timings != nullptr)
   {
     timings->clip_ms        = ms_since_(t_clip);
@@ -172,26 +170,25 @@ float room_x0_(int index) { return c_margin_m + static_cast<float>(index) * (c_r
 
 std::vector<qt::Convex_polygon> build_generated_polys_(int room_count, Csg_world_timings* timings)
 {
-  const int       n = std::min(csg_rooms_clamp_count(room_count), c_csg_chain_max);
-  const glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
-  const float     hull_x = c_margin_m + static_cast<float>(n) * c_room_m + static_cast<float>(n - 1) * c_wall_m + c_margin_m;
-  const glm::vec3 hull_max(hull_x, c_hull_y_m, c_hull_z_m);
+  const int      n      = std::min(csg_rooms_clamp_count(room_count), c_csg_chain_max);
+  const float    hull_x = c_margin_m + static_cast<float>(n) * c_room_m + static_cast<float>(n - 1) * c_wall_m + c_margin_m;
+  const qt::Aabb hull{{0.0f, 0.0f, 0.0f}, {hull_x, c_hull_y_m, c_hull_z_m}};
 
   const auto             t0    = clock::now();
-  Csg_brush              solid = box_brush_(hull_min, hull_max, 0);
+  Csg_brush              solid = box_brush_(hull, 0);
   std::vector<Csg_brush> cavities;
   cavities.reserve(static_cast<size_t>(n + n - 1));
   int32_t id = 1;
   for (int i = 0; i < n; ++i)
   {
     const float x0 = room_x0_(i);
-    cavities.push_back(box_brush_({x0, c_margin_m, c_floor_z_m}, {x0 + c_room_m, c_margin_m + c_room_m, c_ceil_z_m}, id));
+    cavities.push_back(box_brush_({{x0, c_margin_m, c_floor_z_m}, {x0 + c_room_m, c_margin_m + c_room_m, c_ceil_z_m}}, id));
     ++id;
   }
   for (int i = 0; i < n - 1; ++i)
   {
     const float x0 = room_x0_(i) + c_room_m;
-    cavities.push_back(box_brush_({x0, c_door_y0_m, c_floor_z_m}, {x0 + c_wall_m, c_door_y1_m, c_door_z_m}, id));
+    cavities.push_back(box_brush_({{x0, c_door_y0_m, c_floor_z_m}, {x0 + c_wall_m, c_door_y1_m, c_door_z_m}}, id));
     ++id;
   }
   if (timings != nullptr)
@@ -201,7 +198,7 @@ std::vector<qt::Convex_polygon> build_generated_polys_(int room_count, Csg_world
   for (size_t i = 0; i < cavities.size(); ++i)
     solid = subtract_(solid, cavities[i], id++);
 
-  std::vector<qt::Convex_polygon> polys = keep_interior_(solid, hull_min, hull_max);
+  std::vector<qt::Convex_polygon> polys = keep_interior_(solid, hull);
   if (timings != nullptr)
   {
     timings->clip_ms        = ms_since_(t_clip);
@@ -220,12 +217,6 @@ constexpr float c_hall_clear_m  = 0.25f;
 constexpr float c_hall_eps_m    = 1.0e-3f;
 constexpr int   c_place_tries   = 80;
 
-struct Room_box
-{
-  glm::vec3 min{0.0f};
-  glm::vec3 max{0.0f};
-};
-
 struct Hall_xy
 {
   float minx{0.0f};
@@ -242,11 +233,11 @@ float rand_range_(std::mt19937& rng, float lo, float hi)
   return dist(rng);
 }
 
-glm::vec3 room_center_(const Room_box& room) { return 0.5f * (room.min + room.max); }
+glm::vec3 room_center_(const qt::Aabb& room) { return room.center(); }
 
-bool rooms_overlap_gap_(const Room_box& a, const Room_box& b, float gap)
+bool rooms_overlap_gap_(const qt::Aabb& a, const qt::Aabb& b, float gap)
 {
-  return a.min.x < b.max.x + gap && a.max.x + gap > b.min.x && a.min.y < b.max.y + gap && a.max.y + gap > b.min.y;
+  return a.lo.x < b.hi.x + gap && a.hi.x + gap > b.lo.x && a.lo.y < b.hi.y + gap && a.hi.y + gap > b.lo.y;
 }
 
 Hall_xy hall_h_(float x0, float x1, float y)
@@ -259,10 +250,10 @@ Hall_xy hall_v_(float y0, float y1, float x)
   return Hall_xy{x - g_hall_half_m, std::min(y0, y1), x + g_hall_half_m, std::max(y0, y1)};
 }
 
-bool hall_overlaps_room_(const Hall_xy& hall, const Room_box& room)
+bool hall_overlaps_room_(const Hall_xy& hall, const qt::Aabb& room)
 {
-  return hall.minx < room.max.x - c_hall_eps_m && hall.maxx > room.min.x + c_hall_eps_m &&
-         hall.miny < room.max.y - c_hall_eps_m && hall.maxy > room.min.y + c_hall_eps_m;
+  return hall.minx < room.hi.x - c_hall_eps_m && hall.maxx > room.lo.x + c_hall_eps_m &&
+         hall.miny < room.hi.y - c_hall_eps_m && hall.maxy > room.lo.y + c_hall_eps_m;
 }
 
 bool hall_overlaps_hall_(const Hall_xy& a, const Hall_xy& b)
@@ -282,13 +273,13 @@ void cover_joint_(Hall_xy& horizontal, Hall_xy& vertical)
   vertical.maxy   = std::max(v.maxy, h.maxy);
 }
 
-bool hall_overlaps_expanded_(const Hall_xy& hall, const Room_box& room, float pad)
+bool hall_overlaps_expanded_(const Hall_xy& hall, const qt::Aabb& room, float pad)
 {
-  return hall.minx < room.max.x + pad - c_hall_eps_m && hall.maxx > room.min.x - pad + c_hall_eps_m &&
-         hall.miny < room.max.y + pad - c_hall_eps_m && hall.maxy > room.min.y - pad + c_hall_eps_m;
+  return hall.minx < room.hi.x + pad - c_hall_eps_m && hall.maxx > room.lo.x - pad + c_hall_eps_m &&
+         hall.miny < room.hi.y + pad - c_hall_eps_m && hall.maxy > room.lo.y - pad + c_hall_eps_m;
 }
 
-bool hall_hits_foreign_(const Hall_xy& hall, const std::vector<Room_box>& rooms, int ia, int ib)
+bool hall_hits_foreign_(const Hall_xy& hall, const std::vector<qt::Aabb>& rooms, int ia, int ib)
 {
   for (int i = 0; i < static_cast<int>(rooms.size()); ++i)
   {
@@ -299,29 +290,29 @@ bool hall_hits_foreign_(const Hall_xy& hall, const std::vector<Room_box>& rooms,
 }
 
 // Full-width doorway through one wall, kept off the room corners when margin allows.
-bool hall_opens_room_(const Room_box& room, const Hall_xy& hall, float margin)
+bool hall_opens_room_(const qt::Aabb& room, const Hall_xy& hall, float margin)
 {
   if (!hall_overlaps_room_(hall, room))
     return false;
 
-  const float ox0       = std::max(hall.minx, room.min.x);
-  const float ox1       = std::min(hall.maxx, room.max.x);
-  const float oy0       = std::max(hall.miny, room.min.y);
-  const float oy1       = std::min(hall.maxy, room.max.y);
+  const float ox0       = std::max(hall.minx, room.lo.x);
+  const float ox1       = std::min(hall.maxx, room.hi.x);
+  const float oy0       = std::max(hall.miny, room.lo.y);
+  const float oy1       = std::min(hall.maxy, room.hi.y);
   const bool  through_y = ox1 - ox0 + c_hall_eps_m >= 2.0f * g_hall_half_m &&
-                         (hall.miny < room.min.y - c_hall_eps_m || hall.maxy > room.max.y + c_hall_eps_m);
+                         (hall.miny < room.lo.y - c_hall_eps_m || hall.maxy > room.hi.y + c_hall_eps_m);
   const bool through_x = oy1 - oy0 + c_hall_eps_m >= 2.0f * g_hall_half_m &&
-                         (hall.minx < room.min.x - c_hall_eps_m || hall.maxx > room.max.x + c_hall_eps_m);
+                         (hall.minx < room.lo.x - c_hall_eps_m || hall.maxx > room.hi.x + c_hall_eps_m);
   if (through_y)
   {
-    if (ox0 + c_hall_eps_m < room.min.x + margin || ox1 - c_hall_eps_m > room.max.x - margin)
+    if (ox0 + c_hall_eps_m < room.lo.x + margin || ox1 - c_hall_eps_m > room.hi.x - margin)
       return false;
     else
       return true;
   }
   else if (through_x)
   {
-    if (oy0 + c_hall_eps_m < room.min.y + margin || oy1 - c_hall_eps_m > room.max.y - margin)
+    if (oy0 + c_hall_eps_m < room.lo.y + margin || oy1 - c_hall_eps_m > room.hi.y - margin)
       return false;
     else
       return true;
@@ -330,7 +321,7 @@ bool hall_opens_room_(const Room_box& room, const Hall_xy& hall, float margin)
     return false;
 }
 
-bool halls_connect_(const std::vector<Hall_xy>& halls, const std::vector<Room_box>& rooms, int ia, int ib, float margin)
+bool halls_connect_(const std::vector<Hall_xy>& halls, const std::vector<qt::Aabb>& rooms, int ia, int ib, float margin)
 {
   if (halls.empty())
     return false;
@@ -344,8 +335,8 @@ bool halls_connect_(const std::vector<Hall_xy>& halls, const std::vector<Room_bo
     else if (hall_hits_foreign_(hall, rooms, ia, ib))
       return false;
 
-    const Room_box& a = rooms[static_cast<size_t>(ia)];
-    const Room_box& b = rooms[static_cast<size_t>(ib)];
+    const qt::Aabb& a = rooms[static_cast<size_t>(ia)];
+    const qt::Aabb& b = rooms[static_cast<size_t>(ib)];
     if (hall_overlaps_room_(hall, a) && !hall_opens_room_(a, hall, margin))
       return false;
     else if (hall_overlaps_room_(hall, b) && !hall_opens_room_(b, hall, margin))
@@ -409,16 +400,16 @@ void door_centers_(float lo, float hi, float prefer, std::vector<float>& out)
   }
 }
 
-bool try_straight_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_box>& rooms, int ia, int ib, float margin,
+bool try_straight_hall_(const qt::Aabb& a, const qt::Aabb& b, const std::vector<qt::Aabb>& rooms, int ia, int ib, float margin,
                         std::vector<Hall_xy>& out)
 {
   const glm::vec3 ac        = room_center_(a);
   const glm::vec3 bc        = room_center_(b);
-  const bool      stacked_y = a.max.y < b.min.y || b.max.y < a.min.y;
-  const bool      stacked_x = a.max.x < b.min.x || b.max.x < a.min.x;
+  const bool      stacked_y = a.hi.y < b.lo.y || b.hi.y < a.lo.y;
+  const bool      stacked_x = a.hi.x < b.lo.x || b.hi.x < a.lo.x;
 
-  const float x_lo = std::max(a.min.x, b.min.x) + g_hall_half_m + margin;
-  const float x_hi = std::min(a.max.x, b.max.x) - g_hall_half_m - margin;
+  const float x_lo = std::max(a.lo.x, b.lo.x) + g_hall_half_m + margin;
+  const float x_hi = std::min(a.hi.x, b.hi.x) - g_hall_half_m - margin;
   if (stacked_y && x_lo <= x_hi + c_hall_eps_m)
   {
     std::vector<float> xs;
@@ -434,8 +425,8 @@ bool try_straight_hall_(const Room_box& a, const Room_box& b, const std::vector<
     }
   }
 
-  const float y_lo = std::max(a.min.y, b.min.y) + g_hall_half_m + margin;
-  const float y_hi = std::min(a.max.y, b.max.y) - g_hall_half_m - margin;
+  const float y_lo = std::max(a.lo.y, b.lo.y) + g_hall_half_m + margin;
+  const float y_hi = std::min(a.hi.y, b.hi.y) - g_hall_half_m - margin;
   if (stacked_x && y_lo <= y_hi + c_hall_eps_m)
   {
     std::vector<float> ys;
@@ -453,7 +444,7 @@ bool try_straight_hall_(const Room_box& a, const Room_box& b, const std::vector<
   return false;
 }
 
-bool try_l_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_box>& rooms, int ia, int ib, float margin,
+bool try_l_hall_(const qt::Aabb& a, const qt::Aabb& b, const std::vector<qt::Aabb>& rooms, int ia, int ib, float margin,
                  std::vector<Hall_xy>& out)
 {
   const glm::vec3 ac = room_center_(a);
@@ -463,10 +454,10 @@ bool try_l_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
   std::vector<float> bxs;
   std::vector<float> axs;
   std::vector<float> bys;
-  door_centers_(a.min.y + g_hall_half_m + margin, a.max.y - g_hall_half_m - margin, ac.y, ays);
-  door_centers_(b.min.x + g_hall_half_m + margin, b.max.x - g_hall_half_m - margin, bc.x, bxs);
-  door_centers_(a.min.x + g_hall_half_m + margin, a.max.x - g_hall_half_m - margin, ac.x, axs);
-  door_centers_(b.min.y + g_hall_half_m + margin, b.max.y - g_hall_half_m - margin, bc.y, bys);
+  door_centers_(a.lo.y + g_hall_half_m + margin, a.hi.y - g_hall_half_m - margin, ac.y, ays);
+  door_centers_(b.lo.x + g_hall_half_m + margin, b.hi.x - g_hall_half_m - margin, bc.x, bxs);
+  door_centers_(a.lo.x + g_hall_half_m + margin, a.hi.x - g_hall_half_m - margin, ac.x, axs);
+  door_centers_(b.lo.y + g_hall_half_m + margin, b.hi.y - g_hall_half_m - margin, bc.y, bys);
 
   for (float ay : ays)
   {
@@ -514,7 +505,7 @@ bool try_l_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
   return false;
 }
 
-bool try_z_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_box>& rooms, int ia, int ib, float margin,
+bool try_z_hall_(const qt::Aabb& a, const qt::Aabb& b, const std::vector<qt::Aabb>& rooms, int ia, int ib, float margin,
                  std::vector<Hall_xy>& out)
 {
   const glm::vec3 ac = room_center_(a);
@@ -524,22 +515,22 @@ bool try_z_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
   float y0 = c_margin_m;
   float x1 = c_margin_m;
   float y1 = c_margin_m;
-  for (const Room_box& room : rooms)
+  for (const qt::Aabb& room : rooms)
   {
-    x0 = std::min(x0, room.min.x);
-    y0 = std::min(y0, room.min.y);
-    x1 = std::max(x1, room.max.x);
-    y1 = std::max(y1, room.max.y);
+    x0 = std::min(x0, room.lo.x);
+    y0 = std::min(y0, room.lo.y);
+    x1 = std::max(x1, room.hi.x);
+    y1 = std::max(y1, room.hi.y);
   }
 
   std::vector<float> axs;
   std::vector<float> ays;
   std::vector<float> bxs;
   std::vector<float> bys;
-  door_centers_(a.min.x + g_hall_half_m + margin, a.max.x - g_hall_half_m - margin, ac.x, axs);
-  door_centers_(a.min.y + g_hall_half_m + margin, a.max.y - g_hall_half_m - margin, ac.y, ays);
-  door_centers_(b.min.x + g_hall_half_m + margin, b.max.x - g_hall_half_m - margin, bc.x, bxs);
-  door_centers_(b.min.y + g_hall_half_m + margin, b.max.y - g_hall_half_m - margin, bc.y, bys);
+  door_centers_(a.lo.x + g_hall_half_m + margin, a.hi.x - g_hall_half_m - margin, ac.x, axs);
+  door_centers_(a.lo.y + g_hall_half_m + margin, a.hi.y - g_hall_half_m - margin, ac.y, ays);
+  door_centers_(b.lo.x + g_hall_half_m + margin, b.hi.x - g_hall_half_m - margin, bc.x, bxs);
+  door_centers_(b.lo.y + g_hall_half_m + margin, b.hi.y - g_hall_half_m - margin, bc.y, bys);
 
   for (float channel = y0 + g_hall_half_m; channel <= y1 - g_hall_half_m + c_hall_eps_m; channel += c_snap_m)
   {
@@ -585,10 +576,10 @@ bool try_z_hall_(const Room_box& a, const Room_box& b, const std::vector<Room_bo
   return false;
 }
 
-bool route_hall_(const std::vector<Room_box>& rooms, int ia, int ib, std::vector<Hall_xy>& out)
+bool route_hall_(const std::vector<qt::Aabb>& rooms, int ia, int ib, std::vector<Hall_xy>& out)
 {
-  const Room_box& a = rooms[static_cast<size_t>(ia)];
-  const Room_box& b = rooms[static_cast<size_t>(ib)];
+  const qt::Aabb& a = rooms[static_cast<size_t>(ia)];
+  const qt::Aabb& b = rooms[static_cast<size_t>(ib)];
   for (float margin : {c_door_margin_m, 0.0f})
   {
     if (try_straight_hall_(a, b, rooms, ia, ib, margin, out))
@@ -624,19 +615,19 @@ float hall_len_lo_(const Csg_gen_params& p) { return std::max(std::max(c_wall_m,
 float hall_len_hi_(const Csg_gen_params& p) { return std::max(hall_len_lo_(p), p.hall_len_max_m); }
 
 // Manhattan gap between two room footprints: what the shortest hall between them has to span.
-float room_gap_(const Room_box& a, const Room_box& b)
+float room_gap_(const qt::Aabb& a, const qt::Aabb& b)
 {
-  const float dx = std::max(0.0f, std::max(a.min.x - b.max.x, b.min.x - a.max.x));
-  const float dy = std::max(0.0f, std::max(a.min.y - b.max.y, b.min.y - a.max.y));
+  const float dx = std::max(0.0f, std::max(a.lo.x - b.hi.x, b.lo.x - a.hi.x));
+  const float dy = std::max(0.0f, std::max(a.lo.y - b.hi.y, b.lo.y - a.hi.y));
   return dx + dy;
 }
 
 // A candidate fits when it keeps `len_min` from every room and sits within `len_max` of the nearest one.
-bool room_fits_(const Room_box& cand, const std::vector<Room_box>& rooms, const Csg_gen_params& p)
+bool room_fits_(const qt::Aabb& cand, const std::vector<qt::Aabb>& rooms, const Csg_gen_params& p)
 {
   const float gap_min = hall_len_lo_(p);
   float       nearest = 1.0e9f;
-  for (const Room_box& room : rooms)
+  for (const qt::Aabb& room : rooms)
   {
     if (rooms_overlap_gap_(cand, room, gap_min))
       return false;
@@ -646,7 +637,7 @@ bool room_fits_(const Room_box& cand, const std::vector<Room_box>& rooms, const 
   return rooms.empty() || nearest <= hall_len_hi_(p) + c_hall_eps_m;
 }
 
-bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, float area, const Csg_gen_params& p, Room_box& out)
+bool try_place_room_(std::mt19937& rng, const std::vector<qt::Aabb>& rooms, float area, const Csg_gen_params& p, qt::Aabb& out)
 {
   const float z0 = c_floor_z_m;
   const float z1 = c_floor_z_m + p.room_height_m;
@@ -656,7 +647,7 @@ bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, floa
     const float d = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
     const float x = snap_m_(rand_range_(rng, c_margin_m, area - c_margin_m - w));
     const float y = snap_m_(rand_range_(rng, c_margin_m, area - c_margin_m - d));
-    Room_box    cand{{x, y, z0}, {x + w, y + d, z1}};
+    qt::Aabb    cand{{x, y, z0}, {x + w, y + d, z1}};
     if (room_fits_(cand, rooms, p))
     {
       out = cand;
@@ -668,7 +659,7 @@ bool try_place_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, floa
 
 // Attach beside an existing room: pick an anchor, a side, and a gap in the hall-length range. Mostly
 // the rooms face each other (a straight hall fits); sometimes they are corner-offset (an L hall).
-bool try_attach_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, const Csg_gen_params& p, Room_box& out)
+bool try_attach_room_(std::mt19937& rng, const std::vector<qt::Aabb>& rooms, const Csg_gen_params& p, qt::Aabb& out)
 {
   if (rooms.empty())
     return false;
@@ -680,16 +671,16 @@ bool try_attach_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, con
   const float len_hi = hall_len_hi_(p);
   for (int attempt = 0; attempt < c_place_tries; ++attempt)
   {
-    const Room_box& anchor = rooms[static_cast<size_t>(rand_range_(rng, 0.0f, static_cast<float>(rooms.size()) - 0.001f))];
+    const qt::Aabb& anchor = rooms[static_cast<size_t>(rand_range_(rng, 0.0f, static_cast<float>(rooms.size()) - 0.001f))];
     const float     w      = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
     const float     d      = snap_m_(rand_range_(rng, p.room_min_m, p.room_max_m));
     const float     gap    = snap_m_(rand_range_(rng, len_lo, len_hi));
     const int       side   = static_cast<int>(rand_range_(rng, 0.0f, 3.999f));
     const bool      facing = rand_range_(rng, 0.0f, 1.0f) < 0.75f;
-    const float     ax0    = anchor.min.x;
-    const float     ax1    = anchor.max.x;
-    const float     ay0    = anchor.min.y;
-    const float     ay1    = anchor.max.y;
+    const float     ax0    = anchor.lo.x;
+    const float     ax1    = anchor.hi.x;
+    const float     ay0    = anchor.lo.y;
+    const float     ay1    = anchor.hi.y;
     float           x      = 0.0f;
     float           y      = 0.0f;
     if (side == 0 || side == 1)
@@ -706,7 +697,7 @@ bool try_attach_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, con
     }
     if (x >= c_margin_m && y >= c_margin_m)
     {
-      Room_box cand{{x, y, z0}, {x + w, y + d, z1}};
+      qt::Aabb cand{{x, y, z0}, {x + w, y + d, z1}};
       if (room_fits_(cand, rooms, p))
       {
         out = cand;
@@ -717,16 +708,16 @@ bool try_attach_room_(std::mt19937& rng, const std::vector<Room_box>& rooms, con
   return false;
 }
 
-Room_box fallback_room_(const std::vector<Room_box>& rooms, const Csg_gen_params& p)
+qt::Aabb fallback_room_(const std::vector<qt::Aabb>& rooms, const Csg_gen_params& p)
 {
   float x0 = c_margin_m;
-  for (const Room_box& room : rooms)
-    x0 = std::max(x0, room.max.x + hall_len_lo_(p));
+  for (const qt::Aabb& room : rooms)
+    x0 = std::max(x0, room.hi.x + hall_len_lo_(p));
   const float side = 0.5f * (p.room_min_m + p.room_max_m);
-  return Room_box{{x0, c_margin_m, c_floor_z_m}, {x0 + side, c_margin_m + side, c_floor_z_m + p.room_height_m}};
+  return qt::Aabb{{x0, c_margin_m, c_floor_z_m}, {x0 + side, c_margin_m + side, c_floor_z_m + p.room_height_m}};
 }
 
-int nearest_room_(const std::vector<Room_box>& rooms, int index)
+int nearest_room_(const std::vector<qt::Aabb>& rooms, int index)
 {
   int             best   = 0;
   float           best_d = 1.0e9f;
@@ -775,16 +766,16 @@ void snap_coord_(float& value, std::vector<float>& anchors)
   anchors.push_back(value);
 }
 
-void weld_cavity_planes_(const std::vector<Room_box>& rooms, std::vector<Hall_box>& halls)
+void weld_cavity_planes_(const std::vector<qt::Aabb>& rooms, std::vector<Hall_box>& halls)
 {
   std::vector<float> xs;
   std::vector<float> ys;
-  for (const Room_box& room : rooms)
+  for (const qt::Aabb& room : rooms)
   {
-    xs.push_back(room.min.x);
-    xs.push_back(room.max.x);
-    ys.push_back(room.min.y);
-    ys.push_back(room.max.y);
+    xs.push_back(room.lo.x);
+    xs.push_back(room.hi.x);
+    ys.push_back(room.lo.y);
+    ys.push_back(room.hi.y);
   }
   for (Hall_box& hall : halls)
   {
@@ -843,7 +834,7 @@ Hall_xy hall_span_(const Hall_xy& leg, bool horizontal, float u0, float u1)
 // leg with the longest straight run clear of both rooms and the other legs. Legs before it sit at `fa`,
 // legs after it at `fb`. Each step is its own cavity box, butted against the next; the clipper resolves
 // the shared riser planes. Returns false (and writes nothing) when no leg is long enough.
-bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, const Room_box& b, float fa, float fb,
+bool plan_stair_halls_(const std::vector<Hall_xy>& route, const qt::Aabb& a, const qt::Aabb& b, float fa, float fb,
                        const Csg_gen_params& p, bool flat_roof, std::vector<Hall_box>& out)
 {
   const float dz = fb - fa;
@@ -886,9 +877,9 @@ bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, con
           other.miny < route[k].maxy - c_hall_eps_m && other.maxy > route[k].miny + c_hall_eps_m)
         clip_to(other);
     }
-    for (const Room_box* room : {&a, &b})
+    for (const qt::Aabb* room : {&a, &b})
     {
-      const Hall_xy as_hall{room->min.x, room->min.y, room->max.x, room->max.y};
+      const Hall_xy as_hall{room->lo.x, room->lo.y, room->hi.x, room->hi.y};
       if (hall_overlaps_room_(route[k], *room))
         clip_to(as_hall);
     }
@@ -911,7 +902,7 @@ bool plan_stair_halls_(const std::vector<Hall_xy>& route, const Room_box& a, con
   const float    leg_hi     = hall_hi_(leg, horizontal);
 
   // The a-side end is the one nearer the previous leg (or room a for the first leg).
-  glm::vec2 ref(0.5f * (a.min.x + a.max.x), 0.5f * (a.min.y + a.max.y));
+  glm::vec2 ref(a.center().x, a.center().y);
   if (best_leg > 0)
   {
     const Hall_xy& prev = route[static_cast<size_t>(best_leg) - 1];
@@ -1015,7 +1006,7 @@ Csg_brush wedge_brush_(const Hall_xy& xy, float z0, float c_lo, float c_hi, bool
   return csg_brush_from_faces(faces, glm::mat4(1.0f), id);
 }
 
-bool poly_overlaps_bounds_(const qt::Convex_polygon& poly, const glm::vec3& bmin, const glm::vec3& bmax)
+bool poly_overlaps_bounds_(const qt::Convex_polygon& poly, const qt::Aabb& bounds)
 {
   glm::vec3 lo(1.0e9f);
   glm::vec3 hi(-1.0e9f);
@@ -1024,7 +1015,7 @@ bool poly_overlaps_bounds_(const qt::Convex_polygon& poly, const glm::vec3& bmin
     lo = glm::min(lo, v);
     hi = glm::max(hi, v);
   }
-  return csg_bounds_overlap(lo, hi, bmin, bmax);
+  return csg_bounds_overlap({lo, hi}, bounds);
 }
 
 qt::Convex_polygon flip_winding_(qt::Convex_polygon poly)
@@ -1051,7 +1042,7 @@ std::vector<qt::Convex_polygon> carve_cavities_(const Csg_brush& hull, const std
     next.reserve(surface.size() + 8);
     for (const qt::Convex_polygon& face : surface)
     {
-      if (!poly_overlaps_bounds_(face, cut.bounds_min, cut.bounds_max))
+      if (!poly_overlaps_bounds_(face, cut.bounds))
         next.push_back(face);
       else
         csg_clip_poly_to_tree(face, cut.tree, cut.tree.root, false, qt::Csg_op::Difference, true, next);
@@ -1066,7 +1057,7 @@ std::vector<qt::Convex_polygon> carve_cavities_(const Csg_brush& hull, const std
         std::vector<qt::Convex_polygon> kept;
         for (const qt::Convex_polygon& piece : pieces)
         {
-          if (!poly_overlaps_bounds_(piece, prior.bounds_min, prior.bounds_max))
+          if (!poly_overlaps_bounds_(piece, prior.bounds))
             kept.push_back(piece);
           else
             csg_clip_poly_to_tree(piece, prior.tree, prior.tree.root, false, qt::Csg_op::Union, false, kept);
@@ -1093,7 +1084,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   out.room_count = p.room_count;
 
   std::mt19937          rng(p.seed);
-  std::vector<Room_box> rooms;
+  std::vector<qt::Aabb> rooms;
   rooms.reserve(static_cast<size_t>(out.room_count));
   const float area = 12.0f + 7.0f * static_cast<float>(out.room_count);
 
@@ -1101,7 +1092,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   report_progress_(progress, "Placing rooms...", 0.02f);
   for (int i = 0; i < out.room_count; ++i)
   {
-    Room_box room;
+    qt::Aabb room;
     if (try_place_room_(rng, rooms, area, p, room))
       rooms.push_back(room);
     else if (try_attach_room_(rng, rooms, p, room))
@@ -1159,36 +1150,35 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   int level_max = room_level.front();
   for (size_t i = 0; i < rooms.size(); ++i)
   {
-    rooms[i].min.z = level_floor_(p, room_level[i]);
-    rooms[i].max.z = rooms[i].min.z + p.room_height_m;
-    level_min      = std::min(level_min, room_level[i]);
-    level_max      = std::max(level_max, room_level[i]);
+    rooms[i].lo.z = level_floor_(p, room_level[i]);
+    rooms[i].hi.z = rooms[i].lo.z + p.room_height_m;
+    level_min     = std::min(level_min, room_level[i]);
+    level_max     = std::max(level_max, room_level[i]);
   }
   out.level_count = level_max - level_min + 1;
   weld_cavity_planes_(rooms, halls);
 
-  glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
-  glm::vec3 hull_max(c_margin_m, c_margin_m, hull_z_m);
-  for (const Room_box& room : rooms)
+  qt::Aabb hull{{0.0f, 0.0f, 0.0f}, {c_margin_m, c_margin_m, hull_z_m}};
+  for (const qt::Aabb& room : rooms)
   {
-    hull_max.x = std::max(hull_max.x, room.max.x + c_margin_m);
-    hull_max.y = std::max(hull_max.y, room.max.y + c_margin_m);
-    hull_max.z = std::max(hull_max.z, room.max.z + 0.25f);
+    hull.hi.x = std::max(hull.hi.x, room.hi.x + c_margin_m);
+    hull.hi.y = std::max(hull.hi.y, room.hi.y + c_margin_m);
+    hull.hi.z = std::max(hull.hi.z, room.hi.z + 0.25f);
   }
   for (const Hall_box& hall : halls)
   {
-    hull_max.x = std::max(hull_max.x, hall.xy.maxx + c_margin_m);
-    hull_max.y = std::max(hull_max.y, hall.xy.maxy + c_margin_m);
-    hull_max.z = std::max(hull_max.z, std::max(hall.z1, hall.sloped ? hall.z1_hi : hall.z1) + 0.25f);
+    hull.hi.x = std::max(hull.hi.x, hall.xy.maxx + c_margin_m);
+    hull.hi.y = std::max(hull.hi.y, hall.xy.maxy + c_margin_m);
+    hull.hi.z = std::max(hull.hi.z, std::max(hall.z1, hall.sloped ? hall.z1_hi : hall.z1) + 0.25f);
   }
 
-  Csg_brush              solid = box_brush_(hull_min, hull_max, 0);
+  Csg_brush              solid = box_brush_(hull, 0);
   std::vector<Csg_brush> cavities;
   cavities.reserve(static_cast<size_t>(rooms.size() + halls.size()));
   int32_t id = 1;
-  for (const Room_box& room : rooms)
+  for (const qt::Aabb& room : rooms)
   {
-    cavities.push_back(box_brush_(room.min, room.max, id));
+    cavities.push_back(box_brush_(room, id));
     ++id;
   }
   for (const Hall_box& box : halls)
@@ -1197,7 +1187,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
       if (box.sloped)
         cavities.push_back(wedge_brush_(hall, box.z0, box.z1, box.z1_hi, box.along_x, id));
       else
-        cavities.push_back(box_brush_({hall.minx, hall.miny, box.z0}, {hall.maxx, hall.maxy, box.z1}, id));
+        cavities.push_back(box_brush_({{hall.minx, hall.miny, box.z0}, {hall.maxx, hall.maxy, box.z1}}, id));
       ++id;
     }
   if (timings != nullptr)
@@ -1207,7 +1197,7 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
   Csg_brush  carved;
   carved.faces = carve_cavities_(solid, cavities, progress);
 
-  out.polygons = keep_interior_(carved, hull_min, hull_max);
+  out.polygons = keep_interior_(carved, hull);
   if (timings != nullptr)
   {
     timings->clip_ms        = ms_since_(t_clip);
@@ -1216,8 +1206,8 @@ Csg_generated_world build_random_world_(const Csg_gen_params& requested, Csg_wor
 
   const glm::vec3 first = room_center_(rooms.front());
   const glm::vec3 last  = room_center_(rooms.back());
-  out.spawn             = glm::vec3(first.x, first.y, rooms.front().min.z + (c_eye_z_m - c_floor_z_m));
-  out.look_target       = glm::vec3(last.x, last.y, rooms.back().min.z + (c_eye_z_m - c_floor_z_m));
+  out.spawn             = glm::vec3(first.x, first.y, rooms.front().lo.z + (c_eye_z_m - c_floor_z_m));
+  out.look_target       = glm::vec3(last.x, last.y, rooms.back().lo.z + (c_eye_z_m - c_floor_z_m));
   return out;
 }
 } // namespace

@@ -11,7 +11,7 @@ The main camera can sit in a leaf or FPV corridor while the aux camera orbits ou
 | Member                                    | Purpose                                                                                                                       |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | `init` / `shutdown`                       | Device and color format; release textures                                                                                     |
-| `reset_camera(world_min/max)`             | Place the camera outside the AABB looking at its center                                                                       |
+| `reset_camera(world)`                     | Place the camera outside the AABB looking at its center                                                                       |
 | `draw_gui(title, enable_nav, pick_pivot)` | ImGui window, resize, image; Earth LMB/RMB/wheel only over the image and `enable_nav` (not FPV). Hover does not steal W/S.    |
 | `begin_pass` / `end_pass`                 | Clear color+depth render pass into the offscreen target                                                                       |
 | `view_proj` / `screen_ray`                | Aux camera matrices (near/far fit the world AABB so zooming out does not clip rooms) and a ray for a pixel inside the image   |

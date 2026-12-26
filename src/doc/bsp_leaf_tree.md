@@ -9,7 +9,7 @@ Types for the solid leaf tree: plane-only nodes, child links that say whether th
 | `Bsp_child_kind` | `node`, `leaf`, or `solid`                                                             |
 | `Bsp_child`      | A kind plus an `index` (meaningful for `node` and `leaf` only)                         |
 | `Bsp_leaf_node`  | `plane` (index into `planes`), `front` link, `back` link. No polygons                  |
-| `Bsp_leaf`       | `first_polygon`, `polygon_count`, `bounds_min` / `bounds_max`, `pvs_row`               |
+| `Bsp_leaf`       | `first_polygon`, `polygon_count`, `bounds` (`Aabb`), `pvs_row`                         |
 | `Bsp_leaf_stats` | Compile counters: nodes, leaves, polygons in and out, splits, solid terminators, depth |
 | `Bsp_leaf_tree`  | `nodes`, `planes`, `leaves`, `polygons` (grouped per leaf), `root` link, `stats`       |
 

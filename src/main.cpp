@@ -204,9 +204,7 @@ int main(int argc, char** argv)
   qt::Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options);
   std::vector<qt::Convex_polygon> shown     = world;
   qt::Mesh                        mesh      = qt::build_mesh(shown);
-  glm::vec3                   world_min;
-  glm::vec3                   world_max;
-  polygon_bounds(world, world_min, world_max); // the hover highlight's plane is clipped to this box
+  qt::Aabb                    world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
 
   // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
   // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the lesson-10 clipped PVS.
@@ -294,8 +292,8 @@ int main(int argc, char** argv)
   {
     leaf_mesh       = qt::build_mesh(leaf_polygons(leaf_tree, color_by_leaf));
     leaf_ranges     = leaf_index_ranges(leaf_tree);
-    initial_portals = qt::build_initial_portals(leaf_tree, world_min, world_max);
-    portal_set      = qt::build_portals(leaf_tree, world_min, world_max);
+    initial_portals = qt::build_initial_portals(leaf_tree, world_box);
+    portal_set      = qt::build_portals(leaf_tree, world_box);
     pvs_portals     = make_one_way_portals(portal_set);
     if (calculate)
     {
@@ -347,7 +345,7 @@ int main(int argc, char** argv)
     lock_render_set = false;
     locked_leaf     = -1;
     locked_visible.clear();
-    world_check = validate_compiled_world(leaf_tree, world_min, world_max);
+    world_check = validate_compiled_world(leaf_tree, world_box);
   };
 
   rebuild_leaf_mesh();
@@ -418,7 +416,7 @@ int main(int argc, char** argv)
     generated   = csg_generate_random_world(gen_params_now(), csg_timings, report);
     world       = generated.polygons;
     shown       = world;
-    polygon_bounds(world, world_min, world_max);
+    world_box = polygon_bounds(world);
     invalidate_node_tree();
     leaf_options.balance_weight = bsp_options.balance_weight;
     report("Compiling leaf tree...", 0.45f);
@@ -441,14 +439,14 @@ int main(int argc, char** argv)
     csg_timings.sealed            = world_check.ok;
     csg_timings.validate_message  = world_check.message;
     report("Done", 1.0f);
-    aux_view.reset_camera(world_min, world_max);
+    aux_view.reset_camera(world_box);
   };
 
   auto apply_loaded_world = [&](qt::Compiled_world loaded, const std::string& src_path)
   {
     leaf_tree = std::move(loaded.tree);
     pvs       = std::move(loaded.pvs);
-    polygon_bounds(leaf_tree.polygons, world_min, world_max);
+    world_box = polygon_bounds(leaf_tree.polygons);
     world                 = leaf_tree.polygons;
     invalidate_node_tree();
     leaf_skeleton         = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
@@ -553,7 +551,7 @@ int main(int argc, char** argv)
   qt::Camera camera;
   camera.position = generated.spawn; // first room, looking toward the last room
   camera.look_at(generated.look_target);
-  aux_view.reset_camera(world_min, world_max);
+  aux_view.reset_camera(world_box);
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
@@ -655,7 +653,7 @@ int main(int argc, char** argv)
       camera.position = generated.spawn;
       camera.look_at(generated.look_target);
       los_target      = generated.look_target;
-      earth.orbit_pivot     = 0.5f * (world_min + world_max);
+      earth.orbit_pivot     = world_box.center();
       gen_pending     = false;
     }
 
@@ -1125,8 +1123,8 @@ int main(int argc, char** argv)
         // BSP-tree hover: no depth test so the plane shows through walls.
         renderer.set_overlay(
             Overlay_slot::Plane,
-            plane_overlay_mesh(tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(plane_node)].plane)], world_min,
-                               world_max, c_plane_color, c_face_lift_m),
+            plane_overlay_mesh(tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(plane_node)].plane)], world_box,
+                               c_plane_color, c_face_lift_m),
             false);
       else
         renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
@@ -1185,7 +1183,7 @@ int main(int argc, char** argv)
         const qt::Bsp_layout_terminator& term = ui_layout.terminators[static_cast<size_t>(cell_term)];
         std::vector<qt::Bsp_path_step>   path;
         if (qt::bsp_path_to_terminator(ui_tree, term.parent, term.is_back, path))
-          qt::view::append_mesh(faces, solid_cell_overlay_mesh(ui_tree, path, world_min, world_max, c_solid_cell_color, c_face_lift_m));
+          qt::view::append_mesh(faces, solid_cell_overlay_mesh(ui_tree, path, world_box, c_solid_cell_color, c_face_lift_m));
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
@@ -1302,7 +1300,7 @@ int main(int argc, char** argv)
 
           ++cull_stats.pvs_count;
           if (leaf < leaf_tree.leaves.size() &&
-              qt::aabb_in_frustum(leaf_tree.leaves[leaf].bounds_min, leaf_tree.leaves[leaf].bounds_max, frustum))
+              qt::aabb_in_frustum(leaf_tree.leaves[leaf].bounds, frustum))
           {
             visible_storage.push_back(leaf_ranges[leaf]);
             ++cull_stats.frustum_count;
@@ -1356,13 +1354,11 @@ int main(int argc, char** argv)
     else
     {
       // Aux only: the main camera sits inside this volume, so the same mesh would fill the scene pass.
-      glm::vec3 player_center;
-      glm::vec3 player_half;
-      qt::view::player_standing_aabb(camera.position, player_center, player_half);
+      const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
       qt::Mesh faces_aux = overlay_face_scene;
-      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_center, player_half, c_player_aabb_color));
+      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_box, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
-      qt::Mesh camera_lines = aabb_outline_mesh(player_center, player_half, c_camera_line_color,
+      qt::Mesh camera_lines = aabb_outline_mesh(player_box, c_camera_line_color,
                                             hairline_width_m(glm::length(aux_view.camera().position - camera.position)));
       if (aux_view.show_frustum() && aux_view.show_frustum_wireframe())
         qt::view::append_mesh(camera_lines, frustum_outline_mesh(view_proj, c_camera_line_color, aux_view.camera().position));

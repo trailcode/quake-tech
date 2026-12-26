@@ -14,13 +14,14 @@ namespace
 constexpr WGPUTextureFormat c_depth_format = WGPUTextureFormat_Depth32Float;
 
 // Near/far from the world AABB in view space so zooming out does not clip the rooms.
-void clip_range_for_bounds_(const glm::mat4& view, const glm::vec3& bmin, const glm::vec3& bmax, float& near_m, float& far_m)
+void clip_range_for_bounds_(const glm::mat4& view, const qt::Aabb& world, float& near_m, float& far_m)
 {
   float zmin = 1.0e30f;
   float zmax = -1.0e30f;
   for (int i = 0; i < 8; ++i)
   {
-    const glm::vec3 p((i & 1) != 0 ? bmax.x : bmin.x, (i & 2) != 0 ? bmax.y : bmin.y, (i & 4) != 0 ? bmax.z : bmin.z);
+    const glm::vec3 p((i & 1) != 0 ? world.hi.x : world.lo.x, (i & 2) != 0 ? world.hi.y : world.lo.y,
+                      (i & 4) != 0 ? world.hi.z : world.lo.z);
     const float     z = -(view * glm::vec4(p, 1.0f)).z;
     zmin              = std::min(zmin, z);
     zmax              = std::max(zmax, z);
@@ -59,12 +60,11 @@ void View_aux::shutdown()
   m_color_format = WGPUTextureFormat_Undefined;
 }
 
-void View_aux::reset_camera(const glm::vec3& world_min, const glm::vec3& world_max)
+void View_aux::reset_camera(const qt::Aabb& world)
 {
-  m_world_min            = world_min;
-  m_world_max            = world_max;
-  const glm::vec3 center = 0.5f * (world_min + world_max);
-  const glm::vec3 extent = world_max - world_min;
+  m_world                = world;
+  const glm::vec3 center = world.center();
+  const glm::vec3 extent = world.extent();
   const float     radius = 0.5f * glm::length(extent);
   m_orbit_pivot          = center;
   m_camera.position      = center + glm::vec3(-radius * 1.6f, -radius * 1.2f, radius * 0.9f);
@@ -187,7 +187,7 @@ glm::mat4 View_aux::view_proj() const
   const glm::mat4 view   = m_camera.view();
   float           near_m = m_camera.near_m;
   float           far_m  = m_camera.far_m;
-  clip_range_for_bounds_(view, m_world_min, m_world_max, near_m, far_m);
+  clip_range_for_bounds_(view, m_world, near_m, far_m);
   return glm::perspectiveRH_ZO(glm::radians(m_camera.fov_y_deg), aspect, near_m, far_m) * view;
 }
 

@@ -45,6 +45,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `geom/mesh`        | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
 | `world/test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | lib    |
 | `geom/plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
+| `geom/aabb`        | Axis-aligned box (`lo` / `hi`), center, extent                      | 03     | lib    |
 | `bsp/compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
 | `bsp/query_leaf`   | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 06     | lib    |
 | `bsp/query`        | Node-tree oracle queries and BSP tree viewer helpers                | 04     | lib    |

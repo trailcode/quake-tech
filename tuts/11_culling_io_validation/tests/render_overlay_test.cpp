@@ -30,9 +30,9 @@ void expect_on_plane_inside_box(const qt::Mesh& mesh, const qt::Plane& plane, co
 TEST(RenderOverlay, PolygonBoundsContainEveryVertex)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
   for (const qt::Convex_polygon& polygon : world)
   {
     for (const glm::vec3& v : polygon.vertices)
@@ -43,12 +43,12 @@ TEST(RenderOverlay, PolygonBoundsContainEveryVertex)
 TEST(RenderOverlay, PlaneOverlayLiesOnPlaneInsideBox)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
 
   const qt::Plane plane = qt::plane_from_point_normal(0.5f * (lo + hi), glm::vec3(0.0f, 1.0f, 0.0f));
-  const qt::Mesh  mesh  = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f, 0.9f, 0.1f), 0.0f);
+  const qt::Mesh  mesh  = plane_overlay_mesh(plane, world_box, glm::vec3(1.0f, 0.9f, 0.1f), 0.0f);
   ASSERT_FALSE(mesh.triangle_indices.empty());
   expect_on_plane_inside_box(mesh, plane, lo, hi);
   for (const qt::Vertex& v : mesh.vertices)
@@ -58,24 +58,24 @@ TEST(RenderOverlay, PlaneOverlayLiesOnPlaneInsideBox)
 TEST(RenderOverlay, PlaneOverlayIsEmptyWhenPlaneMissesBox)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
 
   const qt::Plane plane = qt::plane_from_point_normal(hi + glm::vec3(10.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
-  EXPECT_TRUE(plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
+  EXPECT_TRUE(plane_overlay_mesh(plane, world_box, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
 }
 
 TEST(RenderOverlay, PlaneOverlayTrianglesFaceTheirPlaneNormal)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
 
   // Oblique plane, so the basis does not line up with the axes.
   const qt::Plane plane = qt::plane_from_point_normal(0.5f * (lo + hi), glm::vec3(0.3f, -0.5f, 0.8f));
-  const qt::Mesh  mesh  = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), 0.0f);
+  const qt::Mesh  mesh  = plane_overlay_mesh(plane, world_box, glm::vec3(1.0f), 0.0f);
   ASSERT_FALSE(mesh.triangle_indices.empty());
   for (size_t t = 0; t + 2 < mesh.triangle_indices.size(); t += 3)
   {
@@ -90,15 +90,15 @@ TEST(RenderOverlay, EveryNodePlaneOverlayIsNonEmpty)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
   const qt::Bsp_tree                    tree  = qt::compile_bsp_node(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
 
   // Every splitter is a world polygon, so every node plane crosses the box.
   for (size_t n = 0; n < tree.nodes.size(); ++n)
   {
     const qt::Plane& plane = tree.planes[static_cast<size_t>(tree.nodes[n].plane)];
-    const qt::Mesh   mesh  = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), 0.0f);
+    const qt::Mesh   mesh  = plane_overlay_mesh(plane, world_box, glm::vec3(1.0f), 0.0f);
     ASSERT_FALSE(mesh.triangle_indices.empty()) << "node " << n;
     expect_on_plane_inside_box(mesh, plane, lo, hi);
   }
@@ -107,13 +107,13 @@ TEST(RenderOverlay, EveryNodePlaneOverlayIsNonEmpty)
 TEST(RenderOverlay, PlaneOverlayLiftClearsBothSidesOfThePlane)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
 
   const qt::Plane plane  = qt::plane_from_point_normal(0.5f * (lo + hi), glm::vec3(0.0f, 1.0f, 0.0f));
   const float lift_m = 0.01f;
-  const qt::Mesh  mesh   = plane_overlay_mesh(plane, lo, hi, glm::vec3(1.0f), lift_m);
+  const qt::Mesh  mesh   = plane_overlay_mesh(plane, world_box, glm::vec3(1.0f), lift_m);
   ASSERT_FALSE(mesh.triangle_indices.empty());
 
   bool saw_front = false;
@@ -294,9 +294,9 @@ TEST(RenderOverlay, EveryTreePolygonHasAnOutlineOnItsOwnPlane)
 TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const glm::vec3 lo = world_box.lo;
+  const glm::vec3 hi = world_box.hi;
   const qt::Bsp_tree tree = qt::compile_bsp_node(world);
 
   // First solid terminator link in the tree.
@@ -317,7 +317,7 @@ TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
 
   std::vector<qt::Bsp_path_step> path;
   ASSERT_TRUE(qt::bsp_path_to_terminator(tree, parent, is_back, path));
-  const qt::Mesh mesh = solid_cell_overlay_mesh(tree, path, lo, hi, glm::vec3(1.0f, 0.0f, 0.0f), 0.0f);
+  const qt::Mesh mesh = solid_cell_overlay_mesh(tree, path, world_box, glm::vec3(1.0f, 0.0f, 0.0f), 0.0f);
   ASSERT_FALSE(mesh.triangle_indices.empty());
   ASSERT_FALSE(mesh.vertices.empty());
 
@@ -327,14 +327,14 @@ TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
     EXPECT_TRUE(glm::all(glm::greaterThanEqual(v.position, lo - tol)));
     EXPECT_TRUE(glm::all(glm::lessThanEqual(v.position, hi + tol)));
   }
-  EXPECT_TRUE(solid_cell_overlay_mesh(tree, {}, lo, hi, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
+  EXPECT_TRUE(solid_cell_overlay_mesh(tree, {}, world_box, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
 }
 
 TEST(RenderOverlay, AabbOverlayHasSixFacesAndRejectsNonPositiveExtents)
 {
   const glm::vec3 center(1.0f, 2.0f, 3.0f);
   const glm::vec3 half(0.25f, 0.25f, 0.25f);
-  const qt::Mesh      mesh = aabb_overlay_mesh(center, half, glm::vec3(0.2f, 0.9f, 0.3f));
+  const qt::Mesh      mesh = aabb_overlay_mesh(qt::aabb_from_center_half(center, half), glm::vec3(0.2f, 0.9f, 0.3f));
   ASSERT_EQ(mesh.vertices.size(), 24u);
   ASSERT_EQ(mesh.triangle_indices.size(), 36u);
 
@@ -347,18 +347,18 @@ TEST(RenderOverlay, AabbOverlayHasSixFacesAndRejectsNonPositiveExtents)
     EXPECT_TRUE(glm::all(glm::lessThanEqual(v.position, hi + tol)));
     EXPECT_EQ(v.color, glm::vec3(0.2f, 0.9f, 0.3f));
   }
-  EXPECT_TRUE(aabb_overlay_mesh(center, glm::vec3(0.0f), glm::vec3(1.0f)).triangle_indices.empty());
-  EXPECT_TRUE(aabb_overlay_mesh(center, glm::vec3(-0.1f, 0.2f, 0.2f), glm::vec3(1.0f)).triangle_indices.empty());
+  EXPECT_TRUE(aabb_overlay_mesh(qt::aabb_from_center_half(center, glm::vec3(0.0f)), glm::vec3(1.0f)).triangle_indices.empty());
+  EXPECT_TRUE(aabb_overlay_mesh(qt::aabb_from_center_half(center, glm::vec3(-0.1f, 0.2f, 0.2f)), glm::vec3(1.0f)).triangle_indices.empty());
 }
 
 TEST(RenderOverlay, AabbOutlineHasEdgesAndRejectsNonPositiveExtents)
 {
   const glm::vec3 center(1.0f, 2.0f, 3.0f);
   const glm::vec3 half(0.25f, 0.25f, 0.25f);
-  const qt::Mesh      mesh = aabb_outline_mesh(center, half, glm::vec3(1.0f), 0.02f);
+  const qt::Mesh      mesh = aabb_outline_mesh(qt::aabb_from_center_half(center, half), glm::vec3(1.0f), 0.02f);
   ASSERT_FALSE(mesh.triangle_indices.empty());
-  EXPECT_TRUE(aabb_outline_mesh(center, glm::vec3(0.0f), glm::vec3(1.0f), 0.02f).triangle_indices.empty());
-  EXPECT_TRUE(aabb_outline_mesh(center, half, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
+  EXPECT_TRUE(aabb_outline_mesh(qt::aabb_from_center_half(center, glm::vec3(0.0f)), glm::vec3(1.0f), 0.02f).triangle_indices.empty());
+  EXPECT_TRUE(aabb_outline_mesh(qt::aabb_from_center_half(center, half), glm::vec3(1.0f), 0.0f).triangle_indices.empty());
 }
 
 TEST(RenderOverlay, FrustumOverlayHasClipCornersAndRejectsSingularMatrix)

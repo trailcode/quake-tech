@@ -38,8 +38,8 @@ bool result_solid_(const Csg_box& a, const Csg_box& b, qt::Csg_op op, const glm:
 
 float sampled_volume_(const Csg_box& a, const Csg_box& b, qt::Csg_op op)
 {
-  const glm::vec3 lo = glm::min(a.min, b.min);
-  const glm::vec3 hi = glm::max(a.max, b.max);
+  const glm::vec3 lo = glm::min(a.lo, b.lo);
+  const glm::vec3 hi = glm::max(a.hi, b.hi);
   const glm::vec3 d  = hi - lo;
   const float     cell =
       (d.x / static_cast<float>(c_grid)) * (d.y / static_cast<float>(c_grid)) * (d.z / static_cast<float>(c_grid));
@@ -214,8 +214,8 @@ TEST(Csg, ConvexClipMatchesCornerBoxVolumes)
 {
   const Csg_box a = csg_fixture_corner_a();
   const Csg_box b = csg_fixture_corner_b();
-  const auto    fa = csg_shape_faces(Csg_shape::Box, a.min, a.max);
-  const auto    fb = csg_shape_faces(Csg_shape::Box, b.min, b.max);
+  const auto    fa = csg_shape_faces(Csg_shape::Box, a);
+  const auto    fb = csg_shape_faces(Csg_shape::Box, b);
   EXPECT_NEAR(csg_fragments_volume(csg_clip_convex(qt::Csg_op::Union, fa, fb)), 15.0f, 0.05f);
   EXPECT_NEAR(csg_fragments_volume(csg_clip_convex(qt::Csg_op::Intersection, fa, fb)), 1.0f, 0.05f);
   EXPECT_NEAR(csg_fragments_volume(csg_clip_convex(qt::Csg_op::Difference, fa, fb)), 7.0f, 0.05f);
@@ -230,7 +230,7 @@ TEST(Csg, ShapesEmitClosedOutwardFaces)
                              Csg_shape::Cylinder};
   for (Csg_shape kind : kinds)
   {
-    const auto faces = csg_shape_faces(kind, mn, mx);
+    const auto faces = csg_shape_faces(kind, {mn, mx});
     ASSERT_FALSE(faces.empty());
     for (const qt::Convex_polygon& face : faces)
     {
@@ -246,8 +246,8 @@ TEST(Csg, SphereBoxDifferenceIsNonEmpty)
 {
   const Csg_box a = csg_fixture_corner_a();
   const Csg_box b = csg_fixture_corner_b();
-  const auto    fa = csg_shape_faces(Csg_shape::Sphere, a.min, a.max);
-  const auto    fb = csg_shape_faces(Csg_shape::Box, b.min, b.max);
+  const auto    fa = csg_shape_faces(Csg_shape::Sphere, a);
+  const auto    fb = csg_shape_faces(Csg_shape::Box, b);
   const auto    frags = csg_clip_convex(qt::Csg_op::Difference, fa, fb);
   EXPECT_FALSE(frags.empty());
   EXPECT_GT(csg_fragments_volume(frags), 0.1f);
@@ -256,7 +256,7 @@ TEST(Csg, SphereBoxDifferenceIsNonEmpty)
 TEST(Csg, BrushBoxTreeClassifiesInsideSolid)
 {
   const Csg_box   a     = csg_fixture_corner_a();
-  const Csg_brush brush = csg_brush_box(a.min, a.max);
+  const Csg_brush brush = csg_brush_box(a);
   EXPECT_TRUE(qt::classify_point_solid(brush.tree, glm::vec3(1.0f, 1.0f, 1.0f)));
   EXPECT_FALSE(qt::classify_point_solid(brush.tree, glm::vec3(-0.5f, 1.0f, 1.0f)));
   EXPECT_FALSE(qt::classify_point_solid(brush.tree, glm::vec3(1.0f, 1.0f, 2.5f)));
@@ -266,8 +266,8 @@ TEST(Csg, TreeClipMatchesCornerBoxVolumes)
 {
   const Csg_box   a = csg_fixture_corner_a();
   const Csg_box   b = csg_fixture_corner_b();
-  const Csg_brush ba = csg_brush_box(a.min, a.max, glm::mat4(1.0f), 0);
-  const Csg_brush bb = csg_brush_box(b.min, b.max, glm::mat4(1.0f), 1);
+  const Csg_brush ba = csg_brush_box(a, glm::mat4(1.0f), 0);
+  const Csg_brush bb = csg_brush_box(b, glm::mat4(1.0f), 1);
   EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Union, ba, bb)), 15.0f, 0.05f);
   EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Intersection, ba, bb)), 1.0f, 0.05f);
   EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Difference, ba, bb)), 7.0f, 0.05f);
@@ -276,15 +276,15 @@ TEST(Csg, TreeClipMatchesCornerBoxVolumes)
 TEST(Csg, TreeClipMatchesAlignedAndTouchFixtures)
 {
   {
-    const Csg_brush ba = csg_brush_box(csg_fixture_aligned_a().min, csg_fixture_aligned_a().max);
-    const Csg_brush bb = csg_brush_box(csg_fixture_aligned_b().min, csg_fixture_aligned_b().max);
+    const Csg_brush ba = csg_brush_box(csg_fixture_aligned_a());
+    const Csg_brush bb = csg_brush_box(csg_fixture_aligned_b());
     EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Union, ba, bb)), 12.0f, 0.05f);
     EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Intersection, ba, bb)), 4.0f, 0.05f);
     EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Difference, ba, bb)), 4.0f, 0.05f);
   }
   {
-    const Csg_brush ba = csg_brush_box(csg_fixture_touch_a().min, csg_fixture_touch_a().max);
-    const Csg_brush bb = csg_brush_box(csg_fixture_touch_b().min, csg_fixture_touch_b().max);
+    const Csg_brush ba = csg_brush_box(csg_fixture_touch_a());
+    const Csg_brush bb = csg_brush_box(csg_fixture_touch_b());
     EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Union, ba, bb)), 2.0f, 0.05f);
     EXPECT_TRUE(csg_clip(qt::Csg_op::Intersection, ba, bb).empty());
     EXPECT_NEAR(csg_fragments_volume(csg_clip(qt::Csg_op::Difference, ba, bb)), 1.0f, 0.05f);
@@ -293,8 +293,8 @@ TEST(Csg, TreeClipMatchesAlignedAndTouchFixtures)
 
 TEST(Csg, BrushReuseAfterCopyTreeAndDeletedFlags)
 {
-  Csg_brush a = csg_brush_box(csg_fixture_corner_a().min, csg_fixture_corner_a().max);
-  Csg_brush b = csg_brush_box(csg_fixture_corner_b().min, csg_fixture_corner_b().max);
+  Csg_brush a = csg_brush_box(csg_fixture_corner_a());
+  Csg_brush b = csg_brush_box(csg_fixture_corner_b());
   qt::Bsp_tree  copy = csg_copy_tree(a.tree);
   EXPECT_EQ(copy.nodes.size(), a.tree.nodes.size());
   EXPECT_TRUE(qt::classify_point_solid(copy, glm::vec3(1.0f, 1.0f, 1.0f)));
@@ -315,7 +315,7 @@ TEST(Csg, BrushReuseAfterCopyTreeAndDeletedFlags)
 
 TEST(Csg, InvertPolysFlipsFacing)
 {
-  const Csg_brush             brush = csg_brush_box({0, 0, 0}, {1, 1, 1});
+  const Csg_brush             brush = csg_brush_box({{0, 0, 0}, {1, 1, 1}});
   const std::vector<qt::Convex_polygon> flipped = csg_invert_polys(brush.faces);
   ASSERT_EQ(flipped.size(), brush.faces.size());
   for (size_t i = 0; i < flipped.size(); ++i)
@@ -334,10 +334,8 @@ TEST(Csg, ScriptedRoomsWorldIsSealedAndRoundTrips)
 
   qt::Compiled_world world;
   world.tree = compile_bsp_leaf(polys);
-  glm::vec3 lo;
-  glm::vec3 hi;
-  polygon_bounds(polys, lo, hi);
-  const qt::Portal_set set     = qt::build_portals(world.tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(polys);
+  const qt::Portal_set set     = qt::build_portals(world.tree, world_box);
   Pvs_portals      portals = make_one_way_portals(set);
   calculate_pvs(portals);
   const Pvs_leaf_output leaf_out = write_leaf_pvs(portals, world.tree.leaves.size());

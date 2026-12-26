@@ -34,9 +34,9 @@ bool line_of_sight_clear(const Bsp_leaf_tree& tree, const glm::vec3& a, const gl
   return !leaf_segment_blocked_(tree, tree.root, a, b);
 }
 
-bool bsp_aabb_overlaps_solid(const Bsp_leaf_tree& tree, const glm::vec3& mins, const glm::vec3& maxs)
+bool bsp_aabb_overlaps_solid(const Bsp_leaf_tree& tree, const qt::Aabb& box)
 {
-  return aabb_overlaps_solid_(tree.polygons, classify_point_solid(tree, 0.5f * (mins + maxs)), mins, maxs);
+  return aabb_overlaps_solid_(tree.polygons, classify_point_solid(tree, box.center()), box.lo, box.hi);
 }
 
 void bsp_leaves_back_to_front(const Bsp_leaf_tree& tree, const glm::vec3& eye, std::vector<uint32_t>& order)

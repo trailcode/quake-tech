@@ -167,10 +167,8 @@ TEST(RenderWorld, PortalFrustumKeepsCameraLeafAndNeverAddsLeaves)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         world_min(0.0f);
-  glm::vec3                         world_max(0.0f);
-  polygon_bounds(world, world_min, world_max);
-  const qt::Portal_set portals = qt::build_portals(tree, world_min, world_max);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set portals = qt::build_portals(tree, world_box);
   const auto       ranges  = leaf_index_ranges(tree);
   const qt::Pvs_set    pvs     = qt::pvs_placeholder_all_visible(tree.leaves.size());
 
@@ -204,10 +202,8 @@ TEST(RenderWorld, PortalFrustumDropsALeafWhoseOpeningsMissTheView)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         world_min(0.0f);
-  glm::vec3                         world_max(0.0f);
-  polygon_bounds(world, world_min, world_max);
-  const qt::Portal_set portals = qt::build_portals(tree, world_min, world_max);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set portals = qt::build_portals(tree, world_box);
   const auto       ranges  = leaf_index_ranges(tree);
   const qt::Pvs_set    pvs     = qt::pvs_placeholder_all_visible(tree.leaves.size());
 

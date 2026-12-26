@@ -153,6 +153,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
+  quake-tech-lib/include/geom/aabb.h
   quake-tech-lib/include/render/sky.h
   quake-tech-lib/include/render/camera.h
   quake-tech-lib/include/ui/nav_cursor.h
@@ -220,6 +221,7 @@ source_group("geom" FILES
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
   quake-tech-lib/include/geom/plane.h
+  quake-tech-lib/include/geom/aabb.h
 )
 source_group("render" FILES
   quake-tech-lib/src/sky.cpp

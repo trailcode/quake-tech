@@ -6,16 +6,16 @@ This page is the **solid node tree** oracle and BSP tree viewer helpers. Lesson 
 
 ## Node API (`<bsp/query.h>`, lesson 04 `bsp_query.h`)
 
-| Member                                      | Purpose                                                       |
-| ------------------------------------------- | ------------------------------------------------------------- |
-| `classify_point_solid(tree, p)`             | Solid vs empty for the node tree                              |
-| `line_of_sight_clear(tree, a, b)`           | Segment test (node polygons on plane crossings)               |
-| `bsp_aabb_overlaps_solid(tree, mins, maxs)` | Player box vs walls (node tree)                               |
-| `bsp_back_to_front(tree, eye, out)`         | Painter's polygon order                                       |
-| `bsp_find_path(tree, p, path)`              | Nodes visited; works on full node tree or **leaf skeleton**   |
-| `bsp_polygon_owners(tree)`                  | Owning node per polygon                                       |
-| `bsp_subtree_nodes(tree, node)`             | Subtree membership flags                                      |
-| `bsp_nodes_in_view(tree, vp, eye, out)`     | Frustum-facing nodes (no occlusion); skeleton has no polygons |
+| Member                                  | Purpose                                                       |
+| --------------------------------------- | ------------------------------------------------------------- |
+| `classify_point_solid(tree, p)`         | Solid vs empty for the node tree                              |
+| `line_of_sight_clear(tree, a, b)`       | Segment test (node polygons on plane crossings)               |
+| `bsp_aabb_overlaps_solid(tree, box)`    | Player box vs walls (node tree)                               |
+| `bsp_back_to_front(tree, eye, out)`     | Painter's polygon order                                       |
+| `bsp_find_path(tree, p, path)`          | Nodes visited; works on full node tree or **leaf skeleton**   |
+| `bsp_polygon_owners(tree)`              | Owning node per polygon                                       |
+| `bsp_subtree_nodes(tree, node)`         | Subtree membership flags                                      |
+| `bsp_nodes_in_view(tree, vp, eye, out)` | Frustum-facing nodes (no occlusion); skeleton has no polygons |
 
 ## Used by
 

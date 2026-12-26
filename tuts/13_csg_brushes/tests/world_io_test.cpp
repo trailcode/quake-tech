@@ -18,10 +18,8 @@ qt::Compiled_world compile_hub_()
   const std::vector<qt::Convex_polygon> world = csg_scripted_rooms_world();
   qt::Compiled_world                    out;
   out.tree = compile_bsp_leaf(world);
-  glm::vec3 lo;
-  glm::vec3 hi;
-  polygon_bounds(world, lo, hi);
-  const qt::Portal_set set     = qt::build_portals(out.tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set set     = qt::build_portals(out.tree, world_box);
   Pvs_portals      portals = make_one_way_portals(set);
   calculate_pvs(portals);
   const Pvs_leaf_output leaf_out = write_leaf_pvs(portals, out.tree.leaves.size());
@@ -47,8 +45,8 @@ void expect_equal_(const qt::Compiled_world& a, const qt::Compiled_world& b)
     EXPECT_EQ(a.tree.leaves[i].first_polygon, b.tree.leaves[i].first_polygon);
     EXPECT_EQ(a.tree.leaves[i].polygon_count, b.tree.leaves[i].polygon_count);
     EXPECT_EQ(a.tree.leaves[i].pvs_row, b.tree.leaves[i].pvs_row);
-    EXPECT_EQ(a.tree.leaves[i].bounds_min, b.tree.leaves[i].bounds_min);
-    EXPECT_EQ(a.tree.leaves[i].bounds_max, b.tree.leaves[i].bounds_max);
+    EXPECT_EQ(a.tree.leaves[i].bounds.lo, b.tree.leaves[i].bounds.lo);
+    EXPECT_EQ(a.tree.leaves[i].bounds.hi, b.tree.leaves[i].bounds.hi);
   }
   for (size_t i = 0; i < a.tree.polygons.size(); ++i)
   {

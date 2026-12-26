@@ -41,10 +41,8 @@ TEST(Validate, FourRoomHubIsSealedAndLegal)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  const World_check check = validate_compiled_world(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const World_check check = validate_compiled_world(tree, world_box);
   EXPECT_TRUE(check.ok) << check.message;
 }
 
@@ -53,10 +51,8 @@ TEST(Validate, OpenBoxIsUnsealedAndNamesAPoint)
   std::vector<qt::Convex_polygon> world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
   world.pop_back(); // drop the +X outer wall
   const qt::Bsp_leaf_tree tree = compile_bsp_leaf(world);
-  glm::vec3           lo;
-  glm::vec3           hi;
-  polygon_bounds(world, lo, hi);
-  const World_check check = validate_world_sealed(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const World_check check = validate_world_sealed(tree, world_box);
   EXPECT_FALSE(check.ok);
   EXPECT_NE(check.message.find("unsealed"), std::string::npos);
   EXPECT_NE(check.message.find("at ("), std::string::npos);
@@ -69,10 +65,8 @@ TEST(Validate, ZeroThicknessWallIsIllegal)
   add_quad_(world, {2.0f, 0.5f, 0.5f}, {0, 3.0f, 0}, {0, 0, 2.0f}); // +X
   add_quad_(world, {2.0f, 0.5f, 0.5f}, {0, 0, 2.0f}, {0, 3.0f, 0}); // -X
   const qt::Bsp_leaf_tree tree = compile_bsp_leaf(world);
-  glm::vec3           lo;
-  glm::vec3           hi;
-  polygon_bounds(world, lo, hi);
-  const World_check sealed = validate_world_sealed(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const World_check sealed = validate_world_sealed(tree, world_box);
   ASSERT_TRUE(sealed.ok) << sealed.message;
   const World_check faces = validate_world_faces(tree);
   EXPECT_FALSE(faces.ok);

@@ -27,11 +27,11 @@ glm::vec3 centroid_(const qt::Convex_polygon& poly)
 }
 } // namespace
 
-World_check validate_world_sealed(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max)
+World_check validate_world_sealed(const qt::Bsp_leaf_tree& tree, const qt::Aabb& world)
 {
-  const glm::vec3 lo = world_min - glm::vec3(c_outside_step_m);
-  const glm::vec3 hi = world_max + glm::vec3(c_outside_step_m);
-  const glm::vec3 c  = 0.5f * (world_min + world_max);
+  const glm::vec3 lo = world.lo - glm::vec3(c_outside_step_m);
+  const glm::vec3 hi = world.hi + glm::vec3(c_outside_step_m);
+  const glm::vec3 c  = world.center();
 
   const glm::vec3 samples[] = {
       {lo.x, c.y, c.z},  {hi.x, c.y, c.z},  {c.x, lo.y, c.z},  {c.x, hi.y, c.z},  {c.x, c.y, lo.z},  {c.x, c.y, hi.z},
@@ -88,9 +88,9 @@ World_check validate_world_faces(const qt::Bsp_leaf_tree& tree)
   return {};
 }
 
-World_check validate_compiled_world(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max)
+World_check validate_compiled_world(const qt::Bsp_leaf_tree& tree, const qt::Aabb& world)
 {
-  const World_check sealed = validate_world_sealed(tree, world_min, world_max);
+  const World_check sealed = validate_world_sealed(tree, world);
   if (!sealed.ok)
     return sealed;
 

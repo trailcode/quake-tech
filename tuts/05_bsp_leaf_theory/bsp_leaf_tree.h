@@ -8,6 +8,7 @@
 //   - Leaves hang off a node's front only. A node's back is a node or solid. The types allow more, so the compiler
 //     (lesson 06) and the validator enforce this rule.
 
+#include <geom/aabb.h> // lesson 03
 #include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 
@@ -63,8 +64,7 @@ struct Bsp_leaf
 {
   uint32_t  first_polygon{0};
   uint32_t  polygon_count{0};
-  glm::vec3 bounds_min{0.0f}; // axis-aligned bounds of the leaf's polygons (see bsp_leaf_set_bounds)
-  glm::vec3 bounds_max{0.0f};
+  qt::Aabb  bounds{}; // axis-aligned bounds of the leaf's polygons (see bsp_leaf_set_bounds)
   uint32_t  pvs_row{c_no_pvs_row}; // this leaf's row in the compiled PVS, once one exists
 };
 
@@ -77,6 +77,5 @@ struct Bsp_leaf_tree
   Bsp_child                   root{bsp_child_solid()};
 };
 
-// Sets leaf.bounds_min / bounds_max from the leaf's polygon range in `polygons`. A leaf with no polygons gets zero
-// bounds.
+// Sets leaf.bounds from the leaf's polygon range in `polygons`. A leaf with no polygons gets a zero box.
 void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<qt::Convex_polygon>& polygons);

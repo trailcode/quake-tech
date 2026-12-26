@@ -271,7 +271,7 @@ void clip_brush_faces_(std::vector<Csg_fragment>& out, qt::Csg_op op, Csg_brush_
                        const Csg_brush& faces_brush, const Csg_brush& other)
 {
   const bool from_a = source == Csg_brush_id::A;
-  if (!csg_bounds_overlap(faces_brush.bounds_min, faces_brush.bounds_max, other.bounds_min, other.bounds_max))
+  if (!csg_bounds_overlap(faces_brush.bounds, other.bounds))
   {
     // No AABB overlap: every face is outside the other brush.
     if (keep_inside)

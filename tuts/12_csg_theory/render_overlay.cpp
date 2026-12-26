@@ -25,22 +25,24 @@ constexpr float c_min_edge_m        = 1e-6f;
 bool                   clip_to_front_(const qt::Plane& plane, qt::Convex_polygon& polygon);
 std::vector<glm::vec3> distinct_vertices_(const qt::Convex_polygon& polygon);
 void                   append_mesh_(qt::Mesh& dst, const qt::Mesh& src);
-qt::Convex_polygon         plane_quad_(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max);
+qt::Convex_polygon         plane_quad_(const qt::Plane& plane, const qt::Aabb& box);
 } // namespace
 
-void polygon_bounds(const std::vector<qt::Convex_polygon>& polygons, glm::vec3& box_min, glm::vec3& box_max)
+qt::Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons)
 {
   assert(!polygons.empty() && !polygons[0].vertices.empty() && "polygon_bounds needs at least one vertex");
-  box_min = polygons[0].vertices[0];
-  box_max = box_min;
+  qt::Aabb box;
+  box.lo = polygons[0].vertices[0];
+  box.hi = box.lo;
   for (const qt::Convex_polygon& polygon : polygons)
   {
     for (const glm::vec3& v : polygon.vertices)
     {
-      box_min = glm::min(box_min, v);
-      box_max = glm::max(box_max, v);
+      box.lo = glm::min(box.lo, v);
+      box.hi = glm::max(box.hi, v);
     }
   }
+  return box;
 }
 
 std::vector<qt::Convex_polygon> overlay_lifted_polygons(const qt::Convex_polygon& polygon, const glm::vec3& unit_normal, float lift_m)
@@ -62,8 +64,7 @@ std::vector<qt::Convex_polygon> overlay_lifted_polygons(const qt::Convex_polygon
   return out;
 }
 
-qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max, const glm::vec3& color,
-                        float lift_m)
+qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const qt::Aabb& box, const glm::vec3& color, float lift_m)
 {
   // A basis (u, v) in the plane with u x v = normal, so the square below is counterclockwise seen from the front.
   const glm::vec3 n      = plane.normal;
@@ -73,9 +74,9 @@ qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const glm::vec3& box_min, co
 
   // The square is centered on the box's center projected onto the plane. Projection never moves a point farther
   // from the center, so a half-size equal to the box diagonal covers the box.
-  const glm::vec3 center = 0.5f * (box_min + box_max);
+  const glm::vec3 center = box.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
-  const float     half   = glm::length(box_max - box_min);
+  const float     half   = glm::length(box.extent());
   qt::Convex_polygon  square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
@@ -86,7 +87,7 @@ qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const glm::vec3& box_min, co
   {
     glm::vec3 e(0.0f);
     e[axis] = 1.0f;
-    if (!clip_to_front_(qt::Plane{e, box_min[axis]}, square) || !clip_to_front_(qt::Plane{-e, -box_max[axis]}, square))
+    if (!clip_to_front_(qt::Plane{e, box.lo[axis]}, square) || !clip_to_front_(qt::Plane{-e, -box.hi[axis]}, square))
       return qt::Mesh{};
   }
   if (square.vertices.size() < 3 || square.area() < 1e-6f)
@@ -301,15 +302,15 @@ void append_mesh_(qt::Mesh& dst, const qt::Mesh& src)
 }
 
 // Large quad on `plane` centered on the box, big enough to cover it before clipping.
-qt::Convex_polygon plane_quad_(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
+qt::Convex_polygon plane_quad_(const qt::Plane& plane, const qt::Aabb& box)
 {
   const glm::vec3 n      = plane.normal;
   const glm::vec3 helper = std::fabs(n.z) < 0.9f ? glm::vec3(0.0f, 0.0f, 1.0f) : glm::vec3(1.0f, 0.0f, 0.0f);
   const glm::vec3 u      = glm::normalize(glm::cross(helper, n));
   const glm::vec3 v      = glm::cross(n, u);
-  const glm::vec3 center = 0.5f * (box_min + box_max);
+  const glm::vec3 center = box.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
-  const float     half   = glm::length(box_max - box_min);
+  const float     half   = glm::length(box.extent());
   qt::Convex_polygon  square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
@@ -317,8 +318,8 @@ qt::Convex_polygon plane_quad_(const qt::Plane& plane, const glm::vec3& box_min,
 }
 } // namespace
 
-qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt::Bsp_path_step>& path, const glm::vec3& box_min,
-                             const glm::vec3& box_max, const glm::vec3& color, float lift_m)
+qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt::Bsp_path_step>& path, const qt::Aabb& box,
+                             const glm::vec3& color, float lift_m)
 {
   if (path.empty())
     return qt::Mesh{};
@@ -336,14 +337,14 @@ qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt:
   {
     glm::vec3 e(0.0f);
     e[axis] = 1.0f;
-    keep.push_back(qt::Plane{e, box_min[axis]});
-    keep.push_back(qt::Plane{-e, -box_max[axis]});
+    keep.push_back(qt::Plane{e, box.lo[axis]});
+    keep.push_back(qt::Plane{-e, -box.hi[axis]});
   }
 
   qt::Mesh out;
   for (size_t i = 0; i < keep.size(); ++i)
   {
-    qt::Convex_polygon face = plane_quad_(keep[i], box_min, box_max);
+    qt::Convex_polygon face = plane_quad_(keep[i], box);
     face.color          = color;
     bool ok             = true;
     for (size_t j = 0; j < keep.size() && ok; ++j)
@@ -364,13 +365,14 @@ qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt:
   return out;
 }
 
-qt::Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color)
+qt::Mesh aabb_overlay_mesh(const qt::Aabb& box, const glm::vec3& color)
 {
-  if (half_extents.x <= 0.0f || half_extents.y <= 0.0f || half_extents.z <= 0.0f)
+  const glm::vec3 half = box.half_extent();
+  if (half.x <= 0.0f || half.y <= 0.0f || half.z <= 0.0f)
     return qt::Mesh{};
 
-  const glm::vec3 lo = center - half_extents;
-  const glm::vec3 hi = center + half_extents;
+  const glm::vec3 lo = box.lo;
+  const glm::vec3 hi = box.hi;
   const float     dx = hi.x - lo.x;
   const float     dy = hi.y - lo.y;
   const float     dz = hi.z - lo.z;
@@ -394,13 +396,14 @@ qt::Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extent
   return out;
 }
 
-qt::Mesh aabb_outline_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color, float width_m)
+qt::Mesh aabb_outline_mesh(const qt::Aabb& box, const glm::vec3& color, float width_m)
 {
-  if (half_extents.x <= 0.0f || half_extents.y <= 0.0f || half_extents.z <= 0.0f || width_m <= 0.0f)
+  const glm::vec3 half = box.half_extent();
+  if (half.x <= 0.0f || half.y <= 0.0f || half.z <= 0.0f || width_m <= 0.0f)
     return qt::Mesh{};
 
-  const glm::vec3 lo = center - half_extents;
-  const glm::vec3 hi = center + half_extents;
+  const glm::vec3 lo = box.lo;
+  const glm::vec3 hi = box.hi;
   const float     dx = hi.x - lo.x;
   const float     dy = hi.y - lo.y;
   const float     dz = hi.z - lo.z;

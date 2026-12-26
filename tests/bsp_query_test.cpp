@@ -404,6 +404,6 @@ TEST(BspQuery, StandingBoxStopsAtTheSharedWall)
   const glm::vec3 half(0.25f, 0.25f, 0.66f);
   const glm::vec3 open(3.0f, 3.0f, 1.5f);
   const glm::vec3 in_wall(5.90f, 1.0f, 1.5f);
-  EXPECT_FALSE(qt::bsp_aabb_overlaps_solid(tree, open - half, open + half));
-  EXPECT_TRUE(qt::bsp_aabb_overlaps_solid(tree, in_wall - half, in_wall + half));
+  EXPECT_FALSE(qt::bsp_aabb_overlaps_solid(tree, qt::aabb_from_center_half(open, half)));
+  EXPECT_TRUE(qt::bsp_aabb_overlaps_solid(tree, qt::aabb_from_center_half(in_wall, half)));
 }

@@ -8,8 +8,7 @@ void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<qt::Convex_polygon>& 
 
   if (leaf.polygon_count == 0)
   {
-    leaf.bounds_min = glm::vec3(0.0f);
-    leaf.bounds_max = glm::vec3(0.0f);
+    leaf.bounds = {};
     return;
   }
 
@@ -23,6 +22,6 @@ void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<qt::Convex_polygon>& 
       hi = glm::max(hi, v);
     }
   }
-  leaf.bounds_min = lo;
-  leaf.bounds_max = hi;
+  leaf.bounds.lo = lo;
+  leaf.bounds.hi = hi;
 }

@@ -36,7 +36,7 @@ TEST(Cull, BoxInFrontOfCameraIsInside)
   // A small box a few meters along +X, around eye height.
   const glm::vec3 lo(2.0f, -0.25f, 1.25f);
   const glm::vec3 hi(2.5f, 0.25f, 1.75f);
-  EXPECT_TRUE(aabb_in_frustum(lo, hi, planes));
+  EXPECT_TRUE(aabb_in_frustum({lo, hi}, planes));
 }
 
 TEST(Cull, BoxBehindCameraIsOutside)
@@ -45,7 +45,7 @@ TEST(Cull, BoxBehindCameraIsOutside)
   const auto      planes = frustum_planes(look_down_x_(eye));
   const glm::vec3 lo(-4.0f, -0.25f, 1.25f);
   const glm::vec3 hi(-3.5f, 0.25f, 1.75f);
-  EXPECT_FALSE(aabb_in_frustum(lo, hi, planes));
+  EXPECT_FALSE(aabb_in_frustum({lo, hi}, planes));
 }
 
 TEST(Cull, NearPlaneUsesZeroToOneDepth)
@@ -58,12 +58,12 @@ TEST(Cull, NearPlaneUsesZeroToOneDepth)
   const auto      planes = frustum_planes(proj * view);
 
   const glm::vec3 between_cam_and_near(0.0f, 0.0f, -0.5f);
-  EXPECT_TRUE(aabb_behind_plane(between_cam_and_near, between_cam_and_near,
+  EXPECT_TRUE(aabb_behind_plane({between_cam_and_near, between_cam_and_near},
                                 planes[static_cast<size_t>(Frustum_plane::Near)]));
 
   const glm::vec3 past_near(0.0f, 0.0f, -5.0f);
-  EXPECT_FALSE(aabb_behind_plane(past_near, past_near, planes[static_cast<size_t>(Frustum_plane::Near)]));
-  EXPECT_TRUE(aabb_in_frustum(past_near, past_near, planes));
+  EXPECT_FALSE(aabb_behind_plane({past_near, past_near}, planes[static_cast<size_t>(Frustum_plane::Near)]));
+  EXPECT_TRUE(aabb_in_frustum({past_near, past_near}, planes));
 }
 
 TEST(Cull, StraddlingBoxIsKept)
@@ -73,7 +73,7 @@ TEST(Cull, StraddlingBoxIsKept)
   // Crosses the camera (x = 0): half in front, half behind. Conservative keep.
   const glm::vec3 lo(-1.0f, -0.25f, 1.25f);
   const glm::vec3 hi(2.0f, 0.25f, 1.75f);
-  EXPECT_TRUE(aabb_in_frustum(lo, hi, planes));
+  EXPECT_TRUE(aabb_in_frustum({lo, hi}, planes));
 }
 
 TEST(Cull, PolygonInFrontOfCameraMeetsFrustum)
@@ -94,7 +94,7 @@ TEST(Cull, PolygonCloserThanNearStillMeetsViewCone)
   qt::Convex_polygon poly;
   poly.vertices = {glm::vec3(0.2f, -0.05f, 1.45f), glm::vec3(0.2f, 0.05f, 1.45f), glm::vec3(0.2f, 0.05f, 1.55f),
                    glm::vec3(0.2f, -0.05f, 1.55f)};
-  EXPECT_TRUE(aabb_behind_plane(poly.vertices[0], poly.vertices[0], planes[static_cast<size_t>(Frustum_plane::Near)]));
+  EXPECT_TRUE(aabb_behind_plane({poly.vertices[0], poly.vertices[0]}, planes[static_cast<size_t>(Frustum_plane::Near)]));
   EXPECT_TRUE(polygon_in_frustum(poly, planes));
 }
 

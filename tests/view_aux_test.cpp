@@ -7,7 +7,7 @@
 TEST(ViewAux, FollowPlayerPansWithThePlayerAndKeepsItInPlace)
 {
   qt::View_aux aux;
-  aux.reset_camera(glm::vec3(0.0f), glm::vec3(10.0f));
+  aux.reset_camera({glm::vec3(0.0f), glm::vec3(10.0f)});
   EXPECT_TRUE(aux.follow_player()); // on by default
 
   const glm::vec3 eye0 = aux.camera().position;
@@ -23,7 +23,7 @@ TEST(ViewAux, FollowPlayerPansWithThePlayerAndKeepsItInPlace)
 TEST(ViewAux, FollowOffLeavesTheViewAloneAndResyncsOnToggle)
 {
   qt::View_aux aux;
-  aux.reset_camera(glm::vec3(0.0f), glm::vec3(10.0f));
+  aux.reset_camera({glm::vec3(0.0f), glm::vec3(10.0f)});
   aux.follow_player() = false;
 
   const glm::vec3 eye0 = aux.camera().position;
@@ -42,9 +42,9 @@ TEST(ViewAux, FollowOffLeavesTheViewAloneAndResyncsOnToggle)
 TEST(ViewAux, ResetCameraResyncsFollowAfterARespawn)
 {
   qt::View_aux aux;
-  aux.reset_camera(glm::vec3(0.0f), glm::vec3(10.0f));
+  aux.reset_camera({glm::vec3(0.0f), glm::vec3(10.0f)});
   aux.follow(glm::vec3(0.0f));
-  aux.reset_camera(glm::vec3(0.0f), glm::vec3(20.0f)); // new world, player teleports
+  aux.reset_camera({glm::vec3(0.0f), glm::vec3(20.0f)}); // new world, player teleports
   const glm::vec3 eye = aux.camera().position;
   aux.follow(glm::vec3(100.0f, 100.0f, 0.0f));
   EXPECT_EQ(aux.camera().position, eye);
@@ -55,7 +55,7 @@ TEST(ViewAux, AutoClipKeepsWorldWhenZoomedOut)
   qt::View_aux        aux;
   const glm::vec3 lo(0.0f);
   const glm::vec3 hi(40.0f, 40.0f, 10.0f);
-  aux.reset_camera(lo, hi);
+  aux.reset_camera({lo, hi});
   const glm::vec3 center = 0.5f * (lo + hi);
   aux.camera().zoom_toward(center, 40.0f);
 

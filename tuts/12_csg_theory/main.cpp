@@ -113,8 +113,8 @@ qt::Mesh csg_scene_mesh_(int shape_a, int shape_b, int pair, int op, bool show, 
   Csg_box b_box;
   placement_bounds_(pair, a_box, b_box);
 
-  const std::vector<qt::Convex_polygon> faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box.min, a_box.max);
-  const std::vector<qt::Convex_polygon> faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box.min, b_box.max);
+  const std::vector<qt::Convex_polygon> faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box);
+  const std::vector<qt::Convex_polygon> faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box);
   const std::vector<Csg_fragment>   frags   = csg_clip_convex(op_from_ui_(op), faces_a, faces_b);
   frag_count                                = frags.size();
   volume                                    = csg_fragments_volume(frags);

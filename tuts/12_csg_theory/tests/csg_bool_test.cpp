@@ -29,8 +29,8 @@ bool result_solid_(const Csg_box& a, const Csg_box& b, Csg_op op, const glm::vec
 
 float sampled_volume_(const Csg_box& a, const Csg_box& b, Csg_op op)
 {
-  const glm::vec3 lo = glm::min(a.min, b.min);
-  const glm::vec3 hi = glm::max(a.max, b.max);
+  const glm::vec3 lo = glm::min(a.lo, b.lo);
+  const glm::vec3 hi = glm::max(a.hi, b.hi);
   const glm::vec3 d  = hi - lo;
   const float     cell =
       (d.x / static_cast<float>(c_grid)) * (d.y / static_cast<float>(c_grid)) * (d.z / static_cast<float>(c_grid));
@@ -205,8 +205,8 @@ TEST(Csg, ConvexClipMatchesCornerBoxVolumes)
 {
   const Csg_box a = csg_fixture_corner_a();
   const Csg_box b = csg_fixture_corner_b();
-  const auto    fa = csg_shape_faces(Csg_shape::Box, a.min, a.max);
-  const auto    fb = csg_shape_faces(Csg_shape::Box, b.min, b.max);
+  const auto    fa = csg_shape_faces(Csg_shape::Box, a);
+  const auto    fb = csg_shape_faces(Csg_shape::Box, b);
   EXPECT_NEAR(csg_fragments_volume(csg_clip_convex(Csg_op::Union, fa, fb)), 15.0f, 0.05f);
   EXPECT_NEAR(csg_fragments_volume(csg_clip_convex(Csg_op::Intersection, fa, fb)), 1.0f, 0.05f);
   EXPECT_NEAR(csg_fragments_volume(csg_clip_convex(Csg_op::Difference, fa, fb)), 7.0f, 0.05f);
@@ -221,7 +221,7 @@ TEST(Csg, ShapesEmitClosedOutwardFaces)
                              Csg_shape::Cylinder};
   for (Csg_shape kind : kinds)
   {
-    const auto faces = csg_shape_faces(kind, mn, mx);
+    const auto faces = csg_shape_faces(kind, {mn, mx});
     ASSERT_FALSE(faces.empty());
     for (const qt::Convex_polygon& face : faces)
     {
@@ -237,8 +237,8 @@ TEST(Csg, SphereBoxDifferenceIsNonEmpty)
 {
   const Csg_box a = csg_fixture_corner_a();
   const Csg_box b = csg_fixture_corner_b();
-  const auto    fa = csg_shape_faces(Csg_shape::Sphere, a.min, a.max);
-  const auto    fb = csg_shape_faces(Csg_shape::Box, b.min, b.max);
+  const auto    fa = csg_shape_faces(Csg_shape::Sphere, a);
+  const auto    fb = csg_shape_faces(Csg_shape::Box, b);
   const auto    frags = csg_clip_convex(Csg_op::Difference, fa, fb);
   EXPECT_FALSE(frags.empty());
   EXPECT_GT(csg_fragments_volume(frags), 0.1f);

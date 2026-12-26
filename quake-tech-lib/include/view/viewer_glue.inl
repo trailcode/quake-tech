@@ -46,12 +46,12 @@ glm::vec3 slide_move_solid(const Tree& tree, const glm::vec3& from, const glm::v
       {
         glm::vec3 next = position;
         next[axis] += step;
-        glm::vec3 center;
-        glm::vec3 half;
-        player_standing_aabb(next, center, half);
-        half.x = radius;
-        half.y = radius;
-        if (bsp_aabb_overlaps_solid(tree, center - half, center + half))
+        const Aabb      standing = player_standing_aabb(next);
+        const glm::vec3 center   = standing.center();
+        glm::vec3       half     = standing.half_extent();
+        half.x                   = radius;
+        half.y                   = radius;
+        if (bsp_aabb_overlaps_solid(tree, aabb_from_center_half(center, half)))
           break;
         else
           position = next;

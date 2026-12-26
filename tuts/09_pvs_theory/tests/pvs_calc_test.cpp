@@ -52,10 +52,8 @@ TEST(Pvs, OneWayPortalsDoubleAndNormalsPointIntoNeighbor)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  const qt::Portal_set  set  = qt::build_portals(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set  set  = qt::build_portals(tree, world_box);
   const Pvs_portals one  = make_one_way_portals(set);
 
   ASSERT_FALSE(set.portals.empty());
@@ -135,10 +133,8 @@ TEST(Pvs, FloodActualIsSubsetOfPossibleAndSupersetOfSamples)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
-  glm::vec3                         lo;
-  glm::vec3                         hi;
-  polygon_bounds(world, lo, hi);
-  const qt::Portal_set  set     = qt::build_portals(tree, lo, hi);
+  const qt::Aabb world_box = polygon_bounds(world);
+  const qt::Portal_set  set     = qt::build_portals(tree, world_box);
   Pvs_portals       portals = make_one_way_portals(set);
   calculate_pvs(portals);
 

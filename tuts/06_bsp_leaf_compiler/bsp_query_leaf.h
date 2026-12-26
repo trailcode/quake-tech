@@ -4,6 +4,7 @@
 // Production compile path (portals, PVS, draw) needs only this header, not compile_node.h.
 
 #include "bsp_leaf_tree.h"
+#include <geom/aabb.h> // lesson 03
 
 #include <glm/glm.hpp>
 
@@ -21,7 +22,7 @@ bool classify_point_solid(const Bsp_leaf_tree& tree, const glm::vec3& point);
 bool line_of_sight_clear(const Bsp_leaf_tree& tree, const glm::vec3& a, const glm::vec3& b);
 
 // True if the axis-aligned box overlaps solid space or a wall face by more than 1 mm; touching is free.
-bool bsp_aabb_overlaps_solid(const Bsp_leaf_tree& tree, const glm::vec3& mins, const glm::vec3& maxs);
+bool bsp_aabb_overlaps_solid(const Bsp_leaf_tree& tree, const qt::Aabb& box);
 
 // Painter's order for leaf indices (into tree.leaves), farthest first. Solid children emit nothing.
 void bsp_leaves_back_to_front(const Bsp_leaf_tree& tree, const glm::vec3& eye, std::vector<uint32_t>& order);

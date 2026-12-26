@@ -3,6 +3,7 @@
 // Dockable ImGui pane that shows an offscreen color target. Earth-style orbit only (no FPV).
 // The app draws the same mesh / overlays / fill ranges as the main view into begin_pass / end_pass.
 
+#include <geom/aabb.h> // lesson 03
 #include <render/camera.h> // lesson 02
 
 #include <webgpu/webgpu.h>
@@ -20,7 +21,7 @@ class View_aux
   void shutdown();
 
   // Place the camera outside the world AABB looking toward its center.
-  void reset_camera(const glm::vec3& world_min, const glm::vec3& world_max);
+  void reset_camera(const qt::Aabb& world);
 
   // ImGui window: resize the offscreen target to the content region, show the last frame's color,
   // and apply Google Earth orbit / pan / zoom only while the pointer is over the image (not FPV).
@@ -88,8 +89,7 @@ class View_aux
   float  m_frustum_alpha{0.18f};
   bool   m_show_active_portals{true};
   float  m_portal_edge_px{2.5f};
-  glm::vec3 m_world_min{0.0f};
-  glm::vec3 m_world_max{1.0f, 1.0f, 1.0f};
+  qt::Aabb  m_world{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}};
   bool   m_hovered{false};
   float  m_image_min_x{0.0f};
   float  m_image_min_y{0.0f};

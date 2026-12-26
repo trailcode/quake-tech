@@ -21,6 +21,10 @@ Drawing a level in the right order each frame is expensive if you sort every pol
   - `classify_point`:
     - Signed distance
   - `polygon_contains_point` (not used in this lesson; later tutorials use it for segment queries and face picking)
+- `geom/aabb`:
+  - Axis-aligned box with inclusive corners `lo` and `hi`
+  - `center`, `extent`, and `half_extent`
+  - `polygon_bounds` returns that box
 - `classify_polygon`:
   - Front, back, on-plane, or spanning
   - One epsilon policy
@@ -69,6 +73,10 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 - **Indexed triangles:**
   - The compiler uses whole convex polygons
   - Convert to indexed triangle lists only when preparing GPU buffers
+- **AABB:**
+  - Inclusive corners `lo` and `hi`
+  - `polygon_bounds` is the world box of a polygon list
+  - Later lessons clip overlays, build portals, and fit the aux camera to that box
 - **Precision:**
   - Points that are almost on a plane must be treated as on it, or splits explode into slivers
   - Choose one epsilon policy and keep it central
@@ -82,7 +90,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 ## Steps
 
 1. Use the lesson 02 polygon, mesh, sky, camera, and nav cursor from `quake-tech-lib`: `#include <geom/polygon.h> // lesson 02`, `#include <geom/mesh.h> // lesson 02`, `#include <render/sky.h> // lesson 02`, `#include <render/camera.h> // lesson 02`, and `#include <ui/nav_cursor.h> // lesson 02`. This lesson does not keep its own copies.
-2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, `classify_point` with `c_plane_epsilon`, and `polygon_contains_point` (`geom/plane.h` / `.cpp`). `polygon_contains_point` is not used in this lesson; later tutorials use it for segment queries and face picking.
+2. Add `Plane` (unit normal + distance, `dot(normal, p) == distance`), `plane_from_polygon`, `classify_point` with `c_plane_epsilon`, and `polygon_contains_point` (`geom/plane.h` / `.cpp`). `polygon_contains_point` is not used in this lesson; later tutorials use it for segment queries and face picking. Add `Aabb` (`geom/aabb.h`) with `lo` / `hi`, and make `polygon_bounds` return it.
 3. Add polygon classification built on point classification (count front / back / on). A vertex on the plane counts for neither side.
 4. Write the failing tests first (`tests/geom_plane_test.cpp`): all front, all back, spanning, coplanar, nearly coplanar, touching from the front.
 5. Implement `split_polygon`; assert the two pieces have the original area (within tolerance), keep the winding, and share the split edge.

@@ -4,6 +4,7 @@
 // helpers. Runtime walk / collision / camera leaf live in <bsp/query_leaf.h>.
 
 #include <bsp/compile_node.h> // lesson 04
+#include <geom/aabb.h> // lesson 03
 
 #include <glm/glm.hpp>
 
@@ -15,7 +16,7 @@ namespace qt
 
 bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point);
 bool line_of_sight_clear(const Bsp_tree& tree, const glm::vec3& a, const glm::vec3& b);
-bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const glm::vec3& mins, const glm::vec3& maxs);
+bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const Aabb& box);
 void bsp_back_to_front(const Bsp_tree& tree, const glm::vec3& eye, std::vector<uint32_t>& order);
 
 struct Bsp_path_step

@@ -60,8 +60,8 @@ TEST(BspLeafTree, LeafBoundsCoverItsOwnPolygonsOnly)
   leaf.polygon_count = 2;
   bsp_leaf_set_bounds(leaf, polygons);
 
-  EXPECT_EQ(leaf.bounds_min, glm::vec3(1.0f, 1.0f, 0.0f));
-  EXPECT_EQ(leaf.bounds_max, glm::vec3(4.0f, 5.0f, 4.0f));
+  EXPECT_EQ(leaf.bounds.lo, glm::vec3(1.0f, 1.0f, 0.0f));
+  EXPECT_EQ(leaf.bounds.hi, glm::vec3(4.0f, 5.0f, 4.0f));
 }
 
 TEST(BspLeafTree, LeafWithNoPolygonsHasZeroBounds)
@@ -72,6 +72,6 @@ TEST(BspLeafTree, LeafWithNoPolygonsHasZeroBounds)
   leaf.polygon_count = 0;
   bsp_leaf_set_bounds(leaf, polygons);
 
-  EXPECT_EQ(leaf.bounds_min, glm::vec3(0.0f));
-  EXPECT_EQ(leaf.bounds_max, glm::vec3(0.0f));
+  EXPECT_EQ(leaf.bounds.lo, glm::vec3(0.0f));
+  EXPECT_EQ(leaf.bounds.hi, glm::vec3(0.0f));
 }

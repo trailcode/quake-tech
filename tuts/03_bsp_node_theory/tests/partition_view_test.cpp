@@ -14,9 +14,7 @@
 TEST(PartitionView, SplitPlaneOverlayLiesOnPlaneAndOvershootsTheWorldBox)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                             lo;
-  glm::vec3                             hi;
-  polygon_bounds(world, lo, hi);
+  const Aabb world_box = polygon_bounds(world);
 
   Split_settings settings;
   const Plane    plane = split_plane(settings, world);
@@ -34,26 +32,24 @@ TEST(PartitionView, SplitPlaneOverlayLiesOnPlaneAndOvershootsTheWorldBox)
   }
 
   // Default split is x = 3. The patch covers 1.5 times the world box on Y and Z.
-  const glm::vec3 center = 0.5f * (lo + hi);
-  const glm::vec3 half   = 0.75f * (hi - lo);
+  const glm::vec3 center = world_box.center();
+  const glm::vec3 half   = 1.5f * world_box.half_extent();
   EXPECT_NEAR(mesh_lo.y, center.y - half.y, 1e-4f);
   EXPECT_NEAR(mesh_hi.y, center.y + half.y, 1e-4f);
   EXPECT_NEAR(mesh_lo.z, center.z - half.z, 1e-4f);
   EXPECT_NEAR(mesh_hi.z, center.z + half.z, 1e-4f);
-  EXPECT_LT(mesh_lo.y, lo.y);
-  EXPECT_GT(mesh_hi.y, hi.y);
-  EXPECT_LT(mesh_lo.z, lo.z);
-  EXPECT_GT(mesh_hi.z, hi.z);
+  EXPECT_LT(mesh_lo.y, world_box.lo.y);
+  EXPECT_GT(mesh_hi.y, world_box.hi.y);
+  EXPECT_LT(mesh_lo.z, world_box.lo.z);
+  EXPECT_GT(mesh_hi.z, world_box.hi.z);
 }
 
 TEST(PartitionView, SplitPlaneOverlayIsEmptyWhenThePlaneMissesTheExpandedBox)
 {
   const std::vector<qt::Convex_polygon> world = qt::build_test_world();
-  glm::vec3                             lo;
-  glm::vec3                             hi;
-  polygon_bounds(world, lo, hi);
+  const Aabb world_box = polygon_bounds(world);
 
-  const Plane plane = plane_from_point_normal(hi + glm::vec3(20.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+  const Plane plane = plane_from_point_normal(world_box.hi + glm::vec3(20.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
   EXPECT_TRUE(split_plane_overlay_mesh(plane, world, glm::vec3(1.0f)).edge_indices.empty());
 }
 

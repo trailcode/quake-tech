@@ -1,4 +1,5 @@
 #include <cull/frustum.h> // lesson 11
+#include <geom/aabb.h> // lesson 03
 
 #include <cmath>
 
@@ -27,10 +28,10 @@ Plane from_clip_(const glm::vec4& c)
   return plane;
 }
 
-glm::vec3 positive_vertex_(const glm::vec3& box_min, const glm::vec3& box_max, const glm::vec3& normal)
+glm::vec3 positive_vertex_(const Aabb& box, const glm::vec3& normal)
 {
-  return glm::vec3(normal.x >= 0.0f ? box_max.x : box_min.x, normal.y >= 0.0f ? box_max.y : box_min.y,
-                   normal.z >= 0.0f ? box_max.z : box_min.z);
+  return glm::vec3(normal.x >= 0.0f ? box.hi.x : box.lo.x, normal.y >= 0.0f ? box.hi.y : box.lo.y,
+                   normal.z >= 0.0f ? box.hi.z : box.lo.z);
 }
 } // namespace
 
@@ -52,23 +53,21 @@ std::array<Plane, c_frustum_plane_count> frustum_planes(const glm::mat4& view_pr
   return out;
 }
 
-bool aabb_behind_plane(const glm::vec3& box_min, const glm::vec3& box_max, const Plane& plane)
+bool aabb_behind_plane(const Aabb& box, const Plane& plane)
 {
-  const glm::vec3 p = positive_vertex_(box_min, box_max, plane.normal);
+  const glm::vec3 p = positive_vertex_(box, plane.normal);
   return plane.signed_distance(p) < -c_plane_epsilon;
 }
 
-bool aabb_in_frustum(const glm::vec3& box_min, const glm::vec3& box_max,
-                     const std::array<Plane, c_frustum_plane_count>& planes)
+bool aabb_in_frustum(const Aabb& box, const std::array<Plane, c_frustum_plane_count>& planes)
 {
-  glm::vec3 lo = box_min;
-  glm::vec3 hi = box_max;
-  if (hi.x < lo.x || hi.y < lo.y || hi.z < lo.z)
-    hi = lo;
+  Aabb clipped = box;
+  if (clipped.hi.x < clipped.lo.x || clipped.hi.y < clipped.lo.y || clipped.hi.z < clipped.lo.z)
+    clipped.hi = clipped.lo;
 
   for (const Plane& plane : planes)
   {
-    if (aabb_behind_plane(lo, hi, plane))
+    if (aabb_behind_plane(clipped, plane))
       return false;
   }
   return true;

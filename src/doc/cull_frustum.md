@@ -7,8 +7,8 @@ View-frustum planes and AABB tests. Lesson: [11-culling-io-validation.md](../../
 | Member                             | Purpose                                                                  |
 | ---------------------------------- | ------------------------------------------------------------------------ |
 | `frustum_planes(view_proj)`        | Six inward unit planes from the renderer's view-projection matrix        |
-| `aabb_behind_plane(lo, hi, plane)` | True when the box's positive vertex is strictly behind `plane`           |
-| `aabb_in_frustum(lo, hi, planes)`  | True unless the box is fully behind any of the six planes (conservative) |
+| `aabb_behind_plane(box, plane)`    | True when the box's positive vertex is strictly behind `plane`           |
+| `aabb_in_frustum(box, planes)`     | True unless the box is fully behind any of the six planes (conservative) |
 | `polygon_in_frustum(poly, planes)` | True when clipping to sides and far leaves a piece (near skipped)        |
 
 Plane order is `Frustum_plane`: Left, Right, Bottom, Top, Near, Far. Inside is the front of each plane (`signed_distance >= 0`).

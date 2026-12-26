@@ -19,9 +19,9 @@ float ms_since_(clock::time_point start)
   return std::chrono::duration<float, std::milli>(clock::now() - start).count();
 }
 
-Csg_brush box_brush_(const glm::vec3& min, const glm::vec3& max, int32_t id)
+Csg_brush box_brush_(const qt::Aabb& box, int32_t id)
 {
-  return csg_brush_box(min, max, glm::mat4(1.0f), id);
+  return csg_brush_box(box, glm::mat4(1.0f), id);
 }
 
 std::vector<qt::Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
@@ -44,7 +44,7 @@ Csg_brush subtract_(const Csg_brush& solid, const Csg_brush& cavity, int32_t id)
 }
 
 // Outer hull faces sit on the AABB; cavity walls have centroids strictly inside the hull.
-bool interior_centroid_(const qt::Convex_polygon& poly, const glm::vec3& hull_min, const glm::vec3& hull_max)
+bool interior_centroid_(const qt::Convex_polygon& poly, const qt::Aabb& hull)
 {
   if (poly.vertices.empty())
     return false;
@@ -54,8 +54,8 @@ bool interior_centroid_(const qt::Convex_polygon& poly, const glm::vec3& hull_mi
     c += v;
   c /= static_cast<float>(poly.vertices.size());
   constexpr float e = 1.0e-3f;
-  return c.x > hull_min.x + e && c.x < hull_max.x - e && c.y > hull_min.y + e && c.y < hull_max.y - e &&
-         c.z > hull_min.z + e && c.z < hull_max.z - e;
+  return c.x > hull.lo.x + e && c.x < hull.hi.x - e && c.y > hull.lo.y + e && c.y < hull.hi.y - e && c.z > hull.lo.z + e &&
+         c.z < hull.hi.z - e;
 }
 
 std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
@@ -64,14 +64,13 @@ std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings
   //   Room A empty:  x 0.25..5.75,  y 0.25..5.75,  z 0.25..2.75
   //   Room B empty:  x 6.50..11.75, y 0.25..5.75,  z 0.25..2.75
   //   Doorway:       x 5.75..6.50,  y 2.50..3.50,  z 0.25..2.20
-  const glm::vec3 hull_min(0.0f, 0.0f, 0.0f);
-  const glm::vec3 hull_max(12.0f, 6.0f, 3.0f);
+  const qt::Aabb hull_box{{0.0f, 0.0f, 0.0f}, {12.0f, 6.0f, 3.0f}};
 
   const auto t0 = clock::now();
-  Csg_brush  hull   = box_brush_(hull_min, hull_max, 0);
-  Csg_brush  room_a = box_brush_({0.25f, 0.25f, 0.25f}, {5.75f, 5.75f, 2.75f}, 1);
-  Csg_brush  room_b = box_brush_({6.50f, 0.25f, 0.25f}, {11.75f, 5.75f, 2.75f}, 2);
-  Csg_brush  door   = box_brush_({5.75f, 2.50f, 0.25f}, {6.50f, 3.50f, 2.20f}, 3);
+  Csg_brush  hull   = box_brush_(hull_box, 0);
+  Csg_brush  room_a = box_brush_({{0.25f, 0.25f, 0.25f}, {5.75f, 5.75f, 2.75f}}, 1);
+  Csg_brush  room_b = box_brush_({{6.50f, 0.25f, 0.25f}, {11.75f, 5.75f, 2.75f}}, 2);
+  Csg_brush  door   = box_brush_({{5.75f, 2.50f, 0.25f}, {6.50f, 3.50f, 2.20f}}, 3);
   if (timings != nullptr)
     timings->brush_ms = ms_since_(t0);
 
@@ -88,7 +87,7 @@ std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings
   polys.reserve(carved.faces.size());
   for (const qt::Convex_polygon& face : carved.faces)
   {
-    if (interior_centroid_(face, hull_min, hull_max))
+    if (interior_centroid_(face, hull_box))
       polys.push_back(face);
   }
   if (timings != nullptr)
@@ -115,13 +114,12 @@ std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timi
   timings.leaf_ms      = ms_since_(t_leaf);
   timings.leaf_count   = tree.leaves.size();
 
-  glm::vec3 lo(0.0f);
-  glm::vec3 hi(1.0f);
+  qt::Aabb world_box{{0.0f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}};
   if (!polys.empty())
-    polygon_bounds(polys, lo, hi);
+    world_box = polygon_bounds(polys);
 
   const auto t_portal  = clock::now();
-  qt::Portal_set portals   = qt::build_portals(tree, lo, hi);
+  qt::Portal_set portals   = qt::build_portals(tree, world_box);
   timings.portal_ms    = ms_since_(t_portal);
   timings.portal_count = portals.portals.size();
 
@@ -143,7 +141,7 @@ std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timi
   timings.pvs_visible_pairs = visible;
 
   const auto        t_val  = clock::now();
-  const World_check check  = validate_compiled_world(tree, lo, hi);
+  const World_check check  = validate_compiled_world(tree, world_box);
   timings.validate_ms      = ms_since_(t_val);
   timings.sealed           = check.ok;
   timings.validate_message = check.message;

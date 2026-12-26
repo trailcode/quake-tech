@@ -6,6 +6,7 @@
 // between two empty leaves, drop duplicates and degenerates, and attach each survivor to its two leaves.
 
 #include <bsp/leaf_tree.h> // lesson 05
+#include <geom/aabb.h> // lesson 03
 #include <geom/plane.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 
@@ -33,10 +34,10 @@ struct Portal_set
 
 // A square on `plane` centered on the box's center projected onto the plane. Half-size is twice the box diagonal, so
 // the square covers the box with room to spare. Winding is counterclockwise seen from the front of the plane.
-qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max);
+qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box);
 
 // One oversized portal per leaf-tree node, on that node's plane.
-std::vector<Portal> build_initial_portals(const qt::Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max);
+std::vector<Portal> build_initial_portals(const qt::Bsp_leaf_tree& tree, const qt::Aabb& box);
 
 // Keep the part of `polygon` on the front (keep_front) or back (!keep_front) of `plane`. Returns false when nothing
 // is left. Built on classify_polygon / split_polygon (lesson 03).
@@ -44,7 +45,7 @@ bool clip_portal_to_plane(const qt::Plane& plane, qt::Convex_polygon& polygon, b
 
 // Clip every initial portal from the root, keep fragments with exactly two empty leaves, drop duplicates (same two
 // leaves: keep the larger area) and degenerates (< 3 vertices), and fill per-leaf portal index lists.
-Portal_set build_portals(const qt::Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max);
+Portal_set build_portals(const qt::Bsp_leaf_tree& tree, const qt::Aabb& box);
 
 // Nearest portal the ray hits from either side. Returns -1 when nothing is hit. `distance_m`, when non-null, receives
 // the hit distance from the ray origin.

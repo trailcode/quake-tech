@@ -9,6 +9,7 @@
 // leaf polygon must be solid; a point in front must be empty.
 
 #include <bsp/leaf_tree.h> // lesson 05
+#include <geom/aabb.h> // lesson 03
 
 #include <glm/glm.hpp>
 
@@ -20,11 +21,11 @@ struct World_check
   std::string message; // empty when ok; otherwise a readable location
 };
 
-// Points a short step outside [world_min, world_max] must be solid.
-World_check validate_world_sealed(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max);
+// Points a short step outside `world` must be solid.
+World_check validate_world_sealed(const qt::Bsp_leaf_tree& tree, const qt::Aabb& world);
 
 // Each leaf polygon: front sample empty, back sample solid.
 World_check validate_world_faces(const qt::Bsp_leaf_tree& tree);
 
 // Sealed first, then faces. First failure wins.
-World_check validate_compiled_world(const qt::Bsp_leaf_tree& tree, const glm::vec3& world_min, const glm::vec3& world_max);
+World_check validate_compiled_world(const qt::Bsp_leaf_tree& tree, const qt::Aabb& world);

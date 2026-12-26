@@ -61,9 +61,9 @@ int main(int argc, char** argv)
   if (!qt::platform::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
     return 1;
 
+  Split_settings                        split;
+  Polygon_partition                     partition;
   const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
-  Split_settings                    split;
-  Polygon_partition                 partition;
   std::vector<qt::Convex_polygon>       shown = build_shown_polygons(split, world, partition); // This tutorial
   qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
@@ -79,10 +79,8 @@ int main(int argc, char** argv)
 
   upload_split_plane();
 
-  glm::vec3 world_min;
-  glm::vec3 world_max;
-  polygon_bounds(world, world_min, world_max);
-  const glm::vec3 world_center = 0.5f * (world_min + world_max);
+  const Aabb world_box = polygon_bounds(world);
+  const glm::vec3 world_center = world_box.center();
 
   qt::Camera       camera;
   camera.position = world_center + glm::vec3(-14.0f, -16.0f, 12.0f);

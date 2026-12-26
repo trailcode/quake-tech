@@ -7,6 +7,7 @@
 #include <bsp/compile_node.h>
 #include <bsp/query.h>
 #include <cull/frustum.h>
+#include <geom/aabb.h> // lesson 03
 #include <geom/plane.h>
 #include <geom/mesh.h>
 #include <portal/portal.h>
@@ -18,13 +19,12 @@
 #include <vector>
 
 // Axis-aligned box around every polygon vertex. `polygons` must not be empty.
-void polygon_bounds(const std::vector<qt::Convex_polygon>& polygons, glm::vec3& box_min, glm::vec3& box_max);
+qt::Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons);
 
-// A node's splitting plane as one convex polygon, clipped to the box [box_min, box_max] (the hover highlight draws
-// it). When lift_m is non-zero, the mesh is two copies moved +/- lift_m along the plane normal so either side clears
-// coplanar walls. Returns an empty mesh when the plane misses the box. Triangles only (no edge list).
-qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max, const glm::vec3& color,
-                        float lift_m);
+// A node's splitting plane as one convex polygon, clipped to `box` (the hover highlight draws it). When lift_m is
+// non-zero, the mesh is two copies moved +/- lift_m along the plane normal so either side clears coplanar walls.
+// Returns an empty mesh when the plane misses the box. Triangles only (no edge list).
+qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const qt::Aabb& box, const glm::vec3& color, float lift_m);
 
 // Copies of `polygon` for a translucent overlay: one unmoved copy when lift_m is 0, otherwise two copies moved
 // +/- lift_m along unit_normal so either side clears coplanar geometry. Color is taken from `polygon.color`.
@@ -50,16 +50,16 @@ float outline_width_m(float distance_m);
 float hairline_width_m(float distance_m, float pixels = 1.0f);
 
 // Convex solid cell for a terminator path from bsp_path_to_terminator: the intersection of the half-spaces along
-// `path` (front or back of each node plane) clipped to [box_min, box_max]. Each bounding plane contributes one
-// translucent face. Empty mesh when the cell vanishes or `path` is empty.
-qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt::Bsp_path_step>& path, const glm::vec3& box_min,
-                             const glm::vec3& box_max, const glm::vec3& color, float lift_m);
+// `path` (front or back of each node plane) clipped to `box`. Each bounding plane contributes one translucent face.
+// Empty mesh when the cell vanishes or `path` is empty.
+qt::Mesh solid_cell_overlay_mesh(const qt::Bsp_tree& tree, const std::vector<qt::Bsp_path_step>& path, const qt::Aabb& box,
+                             const glm::vec3& color, float lift_m);
 
 // Axis-aligned box as six translucent faces. Empty when any half-extent is not positive.
-qt::Mesh aabb_overlay_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color);
+qt::Mesh aabb_overlay_mesh(const qt::Aabb& box, const glm::vec3& color);
 
 // Edge bands of that box. Empty when any half-extent or `width_m` is not positive.
-qt::Mesh aabb_outline_mesh(const glm::vec3& center, const glm::vec3& half_extents, const glm::vec3& color, float width_m);
+qt::Mesh aabb_outline_mesh(const qt::Aabb& box, const glm::vec3& color, float width_m);
 
 // Main-camera clip volume as six faces. `view_proj` is the same matrix the scene uses (WebGPU 0..1 depth).
 // Empty when the matrix is not invertible.

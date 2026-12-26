@@ -4,6 +4,7 @@
 // these fragment lists, volumes, and surface areas. Pure CPU.
 
 #include "csg_bool.h"
+#include <geom/aabb.h> // lesson 03
 #include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>
@@ -26,11 +27,8 @@ struct Csg_fragment
   qt::Convex_polygon polygon;
 };
 
-struct Csg_box
-{
-  glm::vec3 min{0.0f};
-  glm::vec3 max{1.0f};
-};
+// Axis-aligned CSG box. Same layout as qt::Aabb.
+using Csg_box = qt::Aabb;
 
 // Six outward quads, face order -X +X -Y +Y -Z +Z.
 std::vector<qt::Convex_polygon> csg_box_faces(const Csg_box& box);

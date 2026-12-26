@@ -30,7 +30,7 @@ void                   order_leaves_by_plane_(const Bsp_leaf_tree& tree, Portal&
 glm::vec3              leaf_center_(const Bsp_leaf_tree& tree, int32_t leaf);
 } // namespace
 
-Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, const glm::vec3& box_max)
+Convex_polygon portal_large_quad(const Plane& plane, const Aabb& box)
 {
   // A basis (u, v) in the plane with u x v = normal, so the square is counterclockwise seen from the front. The
   // helper is the axis farthest from the normal, so it is never parallel to it.
@@ -41,9 +41,9 @@ Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, c
 
   // Projection never moves a point farther from the projected center, so a half-size equal to the box diagonal would
   // already cover the box. Twice that leaves a margin for later clipping.
-  const glm::vec3 center = 0.5f * (box_min + box_max);
+  const glm::vec3 center = box.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
-  const float     half   = 2.0f * glm::length(box_max - box_min);
+  const float     half   = 2.0f * glm::length(box.extent());
 
   Convex_polygon square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
@@ -51,7 +51,7 @@ Convex_polygon portal_large_quad(const Plane& plane, const glm::vec3& box_min, c
   return square;
 }
 
-std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
+std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const Aabb& box)
 {
   std::vector<Portal> portals;
   portals.reserve(tree.nodes.size());
@@ -59,7 +59,7 @@ std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const glm::
   {
     Portal portal;
     portal.plane   = tree.planes[tree.nodes[n].plane];
-    portal.polygon = portal_large_quad(portal.plane, box_min, box_max);
+    portal.polygon = portal_large_quad(portal.plane, box);
     portal.node    = static_cast<int32_t>(n);
     portals.push_back(portal);
   }
@@ -71,12 +71,12 @@ bool clip_portal_to_plane(const Plane& plane, Convex_polygon& polygon, bool keep
   return clip_polygon_keep_(plane, polygon, keep_front);
 }
 
-Portal_set build_portals(const Bsp_leaf_tree& tree, const glm::vec3& box_min, const glm::vec3& box_max)
+Portal_set build_portals(const Bsp_leaf_tree& tree, const Aabb& box)
 {
   Portal_set out;
   out.by_leaf.resize(tree.leaves.size());
 
-  const std::vector<Portal> initials = build_initial_portals(tree, box_min, box_max);
+  const std::vector<Portal> initials = build_initial_portals(tree, box);
   for (const Portal& initial : initials)
   {
     Fragment_ frag;
@@ -207,7 +207,7 @@ bool same_leaf_pair_(int32_t a0, int32_t b0, int32_t a1, int32_t b1)
 glm::vec3 leaf_center_(const Bsp_leaf_tree& tree, int32_t leaf)
 {
   const Bsp_leaf& info = tree.leaves[static_cast<size_t>(leaf)];
-  return 0.5f * (info.bounds_min + info.bounds_max);
+  return info.bounds.center();
 }
 
 void order_leaves_by_plane_(const Bsp_leaf_tree& tree, Portal& portal)

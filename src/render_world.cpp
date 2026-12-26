@@ -112,7 +112,7 @@ std::vector<qt::Index_range> leaf_ranges_visible_frustum(const std::vector<qt::I
       continue;
 
     const qt::Bsp_leaf& info = tree.leaves[leaf];
-    if (!qt::aabb_in_frustum(info.bounds_min, info.bounds_max, frustum))
+    if (!qt::aabb_in_frustum(info.bounds, frustum))
       continue;
 
     out.push_back(all_ranges[leaf]);

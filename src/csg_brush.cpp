@@ -37,21 +37,21 @@ void compute_bounds_(Csg_brush& brush)
     {
       if (first)
       {
-        brush.bounds_min = v;
-        brush.bounds_max = v;
+        brush.bounds.lo = v;
+        brush.bounds.hi = v;
         first            = false;
       }
       else
       {
-        brush.bounds_min = glm::min(brush.bounds_min, v);
-        brush.bounds_max = glm::max(brush.bounds_max, v);
+        brush.bounds.lo = glm::min(brush.bounds.lo, v);
+        brush.bounds.hi = glm::max(brush.bounds.hi, v);
       }
     }
   }
   if (first)
   {
-    brush.bounds_min = glm::vec3(0.0f);
-    brush.bounds_max = glm::vec3(0.0f);
+    brush.bounds.lo = glm::vec3(0.0f);
+    brush.bounds.hi = glm::vec3(0.0f);
   }
 }
 
@@ -79,12 +79,9 @@ void drop_degenerate_(std::vector<qt::Convex_polygon>& faces, std::vector<Csg_fa
 }
 } // namespace
 
-Csg_brush csg_brush_box(const glm::vec3& min, const glm::vec3& max, const glm::mat4& transform, int32_t brush_id)
+Csg_brush csg_brush_box(const qt::Aabb& bounds, const glm::mat4& transform, int32_t brush_id)
 {
-  Csg_box box;
-  box.min = min;
-  box.max = max;
-  std::vector<qt::Convex_polygon> faces = csg_box_faces(box);
+  std::vector<qt::Convex_polygon> faces = csg_box_faces(bounds);
   std::vector<Csg_face_attr>  attrs;
   attrs.reserve(faces.size());
   for (int32_t i = 0; i < static_cast<int32_t>(faces.size()); ++i)
@@ -130,9 +127,9 @@ qt::Bsp_tree csg_copy_tree(const qt::Bsp_tree& tree)
   return tree; // vectors copy; nodes hold indices only
 }
 
-bool csg_bounds_overlap(const glm::vec3& a_min, const glm::vec3& a_max, const glm::vec3& b_min, const glm::vec3& b_max)
+bool csg_bounds_overlap(const qt::Aabb& a, const qt::Aabb& b)
 {
-  return a_min.x <= b_max.x + qt::c_plane_epsilon && a_max.x >= b_min.x - qt::c_plane_epsilon &&
-         a_min.y <= b_max.y + qt::c_plane_epsilon && a_max.y >= b_min.y - qt::c_plane_epsilon &&
-         a_min.z <= b_max.z + qt::c_plane_epsilon && a_max.z >= b_min.z - qt::c_plane_epsilon;
+  return a.lo.x <= b.hi.x + qt::c_plane_epsilon && a.hi.x >= b.lo.x - qt::c_plane_epsilon &&
+         a.lo.y <= b.hi.y + qt::c_plane_epsilon && a.hi.y >= b.lo.y - qt::c_plane_epsilon &&
+         a.lo.z <= b.hi.z + qt::c_plane_epsilon && a.hi.z >= b.lo.z - qt::c_plane_epsilon;
 }

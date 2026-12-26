@@ -154,8 +154,8 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
   {
     put_u32_(bytes, leaf.first_polygon);
     put_u32_(bytes, leaf.polygon_count);
-    put_vec3_(bytes, leaf.bounds_min);
-    put_vec3_(bytes, leaf.bounds_max);
+    put_vec3_(bytes, leaf.bounds.lo);
+    put_vec3_(bytes, leaf.bounds.hi);
     put_u32_(bytes, leaf.pvs_row);
   }
   for (const qt::Convex_polygon& poly : tree.polygons)
@@ -297,8 +297,8 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   tree.leaves.resize(leaf_count);
   for (qt::Bsp_leaf& leaf : tree.leaves)
   {
-    if (!in.u32(leaf.first_polygon) || !in.u32(leaf.polygon_count) || !in.vec3(leaf.bounds_min) ||
-        !in.vec3(leaf.bounds_max) || !in.u32(leaf.pvs_row))
+    if (!in.u32(leaf.first_polygon) || !in.u32(leaf.polygon_count) || !in.vec3(leaf.bounds.lo) ||
+        !in.vec3(leaf.bounds.hi) || !in.u32(leaf.pvs_row))
     {
       error = in.err.empty() ? "world file: truncated at leaves" : in.err;
       return false;

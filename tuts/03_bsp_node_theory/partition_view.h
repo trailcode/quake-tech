@@ -1,5 +1,6 @@
 #pragma once
 
+#include "geom/aabb.h"
 #include "geom/plane.h"
 
 #include <geom/mesh.h> // lesson 02
@@ -28,7 +29,7 @@ std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& setti
                                                  Polygon_partition& partition_out);
 
 // Axis-aligned box around every polygon vertex. `polygons` must not be empty.
-void polygon_bounds(const std::vector<qt::Convex_polygon>& polygons, glm::vec3& box_min, glm::vec3& box_max);
+Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons);
 
 // The split plane as an unfilled wireframe patch, clipped to a box 1.5 times the world AABB. Empty
 // when the plane misses that box. Edges only.
