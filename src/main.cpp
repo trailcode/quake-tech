@@ -25,9 +25,10 @@
 #include "render_overlay.h"
 #include "render_world.h"
 #include "renderer.h"
-#include <platform/wgpu_app.h>
-#include <view/viewer_glue.h>
+#include <hal/wgpu_app.h>
+#include <view/annotation_colors.h>
 #include <view/leaf_skeleton.h>
+#include <view/viewer_glue.h>
 
 #include <ui/bsp_tree.h>
 #include <view/view_aux.h>
@@ -117,43 +118,42 @@ void draw_bsp_tree_highlight_radios_(void* user)
 
 
 
-// Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
-const glm::vec3 c_def_plane_color          = glm::vec3(1.0f, 0.9f, 0.1f);
-const glm::vec3 c_def_face_color           = glm::vec3(1.0f, 0.35f, 0.85f);
-const glm::vec3 c_def_outline_color        = glm::vec3(1.0f, 1.0f, 1.0f);
-const glm::vec3 c_def_solid_cell_color     = glm::vec3(0.95f, 0.22f, 0.18f);
-const glm::vec3 c_def_player_aabb_color    = glm::vec3(0.25f, 0.95f, 0.45f);
-constexpr float c_def_frustum_alpha        = 0.18f;
-const glm::vec3 c_def_frustum_color        = glm::vec3(0.22f, 0.55f, 1.00f);
-const glm::vec3 c_def_camera_line_color    = glm::vec3(0.0f, 1.0f, 0.0f);
-const glm::vec3 c_def_active_portal_color  = glm::vec3(0.20f, 0.40f, 1.00f);
-const glm::vec3 c_def_portal_color         = glm::vec3(0.2f, 0.85f, 1.0f);
-const glm::vec3 c_def_portal_tree_color    = glm::vec3(1.0f, 0.9f, 0.1f);
-const glm::vec3 c_def_portal_look_color    = glm::vec3(1.0f, 0.35f, 0.85f);
-const glm::vec3 c_def_portal_initial_color = glm::vec3(0.55f, 0.25f, 0.85f);
-const glm::vec3 c_def_portal_outline_color = glm::vec3(1.0f, 1.0f, 1.0f);
-const glm::vec3 c_def_active_edge_color    = glm::vec3(1.0f, 1.0f, 1.0f);
-const glm::vec3 c_def_active_miss_color    = glm::vec3(1.00f, 0.55f, 0.15f);
-const glm::vec3 c_def_active_miss_edge     = glm::vec3(1.00f, 0.70f, 0.20f);
-
-glm::vec3       c_plane_color          = c_def_plane_color;
-glm::vec3       c_face_color           = c_def_face_color;
-glm::vec3       c_outline_color        = c_def_outline_color;
-glm::vec3       c_solid_cell_color     = c_def_solid_cell_color;
-glm::vec3       c_player_aabb_color    = c_def_player_aabb_color;
-glm::vec3       c_frustum_color        = c_def_frustum_color;
-glm::vec3       c_camera_line_color    = c_def_camera_line_color;
-glm::vec3       c_active_portal_color  = c_def_active_portal_color;
-glm::vec3       c_portal_color         = c_def_portal_color;
-glm::vec3       c_portal_tree_color    = c_def_portal_tree_color;
-glm::vec3       c_portal_look_color    = c_def_portal_look_color;
-glm::vec3       c_portal_initial_color = c_def_portal_initial_color;
-glm::vec3       c_portal_outline_color = c_def_portal_outline_color;
-glm::vec3       c_active_edge_color    = c_def_active_edge_color;
-glm::vec3       c_active_miss_color    = c_def_active_miss_color;
-glm::vec3       c_active_miss_edge     = c_def_active_miss_edge;
-constexpr float c_face_lift_m          = 0.01f;
-constexpr float c_portal_outline_m     = 0.04f; // edge band width so small openings read clearly
+// Highlight colors from qt::view.
+using qt::view::c_active_edge_color;
+using qt::view::c_active_miss_color;
+using qt::view::c_active_miss_edge;
+using qt::view::c_active_portal_color;
+using qt::view::c_camera_line_color;
+using qt::view::c_def_active_edge_color;
+using qt::view::c_def_active_miss_color;
+using qt::view::c_def_active_miss_edge;
+using qt::view::c_def_active_portal_color;
+using qt::view::c_def_camera_line_color;
+using qt::view::c_def_face_color;
+using qt::view::c_def_frustum_alpha;
+using qt::view::c_def_frustum_color;
+using qt::view::c_def_outline_color;
+using qt::view::c_def_plane_color;
+using qt::view::c_def_player_aabb_color;
+using qt::view::c_def_portal_color;
+using qt::view::c_def_portal_initial_color;
+using qt::view::c_def_portal_look_color;
+using qt::view::c_def_portal_outline_color;
+using qt::view::c_def_portal_tree_color;
+using qt::view::c_def_solid_cell_color;
+using qt::view::c_face_color;
+using qt::view::c_face_lift_m;
+using qt::view::c_frustum_color;
+using qt::view::c_outline_color;
+using qt::view::c_plane_color;
+using qt::view::c_player_aabb_color;
+using qt::view::c_portal_color;
+using qt::view::c_portal_initial_color;
+using qt::view::c_portal_look_color;
+using qt::view::c_portal_outline_color;
+using qt::view::c_portal_outline_m;
+using qt::view::c_portal_tree_color;
+using qt::view::c_solid_cell_color;
 #ifndef __EMSCRIPTEN__
 #endif
 
@@ -167,11 +167,11 @@ int main(int argc, char** argv)
   Renderer    renderer;
   GLFWwindow* window = nullptr;
   ImGuiIO*    io     = nullptr;
-  if (!qt::platform::viewer_start_depth(argc, argv, "quake-tech", renderer, window, io))
+  if (!qt::hal::viewer_start_depth(argc, argv, "quake-tech", renderer, window, io))
     return 1;
 
   qt::View_aux aux_view;
-  if (!qt::platform::viewer_start_aux(aux_view))
+  if (!qt::hal::viewer_start_aux(aux_view))
     return 1;
 
   // Brush CSG rooms world: the leaf tree (portals, PVS, draw) is always compiled from the polygons. The solid node
@@ -282,7 +282,7 @@ int main(int argc, char** argv)
   char        world_path[512] = "/worlds/test_world.pvsb";
 #ifndef __EMSCRIPTEN__
   {
-    const std::filesystem::path dir = qt::platform::viewer_exe_directory(argc, argv);
+    const std::filesystem::path dir = qt::hal::viewer_exe_directory(argc, argv);
     const std::string           p   = dir.empty() ? std::string("test_world.pvsb") : (dir / "test_world.pvsb").string();
     std::snprintf(world_path, sizeof(world_path), "%s", p.c_str());
   }
@@ -489,12 +489,12 @@ int main(int argc, char** argv)
 #ifdef __EMSCRIPTEN__
     emscripten_sleep(0);
 #endif
-    qt::platform::Viewer_swapchain swapchain;
-    const qt::platform::Viewer_frame_status frame_status = qt::platform::viewer_frame_begin(swapchain);
-    if (frame_status != qt::platform::Viewer_frame_status::Ok)
+    qt::hal::Viewer_swapchain swapchain;
+    const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
+    if (frame_status != qt::hal::Viewer_frame_status::Ok)
       return;
 
-    qt::platform::viewer_sync_renderer_depth(renderer, swapchain.width, swapchain.height);
+    qt::hal::viewer_sync_renderer_depth(renderer, swapchain.width, swapchain.height);
 
     ImGui::OpenPopup("Generating world");
     const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
@@ -511,7 +511,7 @@ int main(int argc, char** argv)
     ImGui::Render();
 
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::hal::viewer_platform().device, &enc_desc);
     WGPURenderPassColorAttachment ui_color = {};
     ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
     ui_color.loadOp                        = WGPULoadOp_Clear;
@@ -531,9 +531,9 @@ int main(int argc, char** argv)
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
 
-    qt::platform::viewer_submit_frame(cmd);
-    qt::platform::viewer_present_frame();
-    qt::platform::viewer_release_swapchain(swapchain);
+    qt::hal::viewer_submit_frame(cmd);
+    qt::hal::viewer_present_frame();
+    qt::hal::viewer_release_swapchain(swapchain);
   };
 
   auto last_progress_at = std::chrono::steady_clock::time_point{};
@@ -570,7 +570,7 @@ int main(int argc, char** argv)
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io, &node_tree_ready);
 
 #ifndef __EMSCRIPTEN__
-  const std::filesystem::path exe_dir = qt::platform::viewer_exe_directory(argc, argv);
+  const std::filesystem::path exe_dir = qt::hal::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
   {
     qt::view::Viewer_prefs prefs;
@@ -657,17 +657,17 @@ int main(int argc, char** argv)
       gen_pending     = false;
     }
 
-    qt::platform::Viewer_swapchain swapchain;
-    const qt::platform::Viewer_frame_status frame_status = qt::platform::viewer_frame_begin(swapchain);
-    if (frame_status == qt::platform::Viewer_frame_status::Quit)
+    qt::hal::Viewer_swapchain swapchain;
+    const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
+    if (frame_status == qt::hal::Viewer_frame_status::Quit)
       break;
 
-    if (frame_status == qt::platform::Viewer_frame_status::Retry)
+    if (frame_status == qt::hal::Viewer_frame_status::Retry)
       continue;
 
     const int width  = swapchain.width;
     const int height = swapchain.height;
-    qt::platform::viewer_sync_renderer_depth(renderer, width, height);
+    qt::hal::viewer_sync_renderer_depth(renderer, width, height);
 
     qt::ui::viewer_release_fpv_on_esc(window, mouse_captured, esc_was_down);
 
@@ -1250,12 +1250,12 @@ int main(int argc, char** argv)
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
-    qt::platform::viewer_draw_fpv_crosshair(mouse_captured);
+    qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
     ImGui::Render();
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::hal::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -1491,9 +1491,9 @@ int main(int argc, char** argv)
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
 
-    qt::platform::viewer_submit_frame(cmd_buffer);
-    qt::platform::viewer_present_frame();
-    qt::platform::viewer_release_swapchain(swapchain);
+    qt::hal::viewer_submit_frame(cmd_buffer);
+    qt::hal::viewer_present_frame();
+    qt::hal::viewer_release_swapchain(swapchain);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;
@@ -1567,6 +1567,6 @@ int main(int argc, char** argv)
 
   aux_view.shutdown();
   renderer.shutdown();
-  qt::platform::viewer_shutdown();
+  qt::hal::viewer_shutdown();
   return 0;
 }

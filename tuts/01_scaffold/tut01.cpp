@@ -1,9 +1,9 @@
 // pvs: BSP / PVS world generation and rendering (Dear ImGui + GLFW + WebGPU + GLM).
 // Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
-// Tutorial 01: scaffold (triangle + ImGui). Platform setup lives in quake-tech-lib (platform/wgpu_app.h).
+// Tutorial 01: scaffold (triangle + ImGui). HAL setup lives in quake-tech-lib (hal/wgpu_app.h).
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include <platform/wgpu_app.h>
+#include <hal/wgpu_app.h>
 
 #include "renderer.h"
 #include "imgui.h"
@@ -23,7 +23,7 @@ int main(int argc, char** argv)
 {
   Renderer    renderer;
   GLFWwindow* window = nullptr;
-  if (!qt::platform::viewer_start(argc, argv, "pvs", renderer, window))
+  if (!qt::hal::viewer_start(argc, argv, "pvs", renderer, window))
     return 1;
 
   float     rotation_deg = 0.0f;
@@ -36,12 +36,12 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    qt::platform::Viewer_swapchain swapchain;
-    const qt::platform::Viewer_frame_status frame_status = qt::platform::viewer_frame_begin(swapchain);
-    if (frame_status == qt::platform::Viewer_frame_status::Quit)
+    qt::hal::Viewer_swapchain swapchain;
+    const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
+    if (frame_status == qt::hal::Viewer_frame_status::Quit)
       break;
 
-    if (frame_status == qt::platform::Viewer_frame_status::Retry)
+    if (frame_status == qt::hal::Viewer_frame_status::Retry)
       continue;
 
     if (ImGui::BeginMainMenuBar())
@@ -82,7 +82,7 @@ int main(int argc, char** argv)
     render_pass_desc.colorAttachments         = &color_attachments;
 
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::hal::viewer_platform().device, &enc_desc);
     WGPURenderPassEncoder        pass     = wgpuCommandEncoderBeginRenderPass(encoder, &render_pass_desc);
 
     const float aspect = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
@@ -100,15 +100,15 @@ int main(int argc, char** argv)
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
 
-    qt::platform::viewer_submit_frame(cmd_buffer);
-    qt::platform::viewer_present_frame();
-    qt::platform::viewer_release_swapchain(swapchain);
+    qt::hal::viewer_submit_frame(cmd_buffer);
+    qt::hal::viewer_present_frame();
+    qt::hal::viewer_release_swapchain(swapchain);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;
 #endif
 
   renderer.shutdown();
-  qt::platform::viewer_shutdown();
+  qt::hal::viewer_shutdown();
   return 0;
 }

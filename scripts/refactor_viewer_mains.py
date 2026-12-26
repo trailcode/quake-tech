@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Point tutorial mains and src/main.cpp at platform/wgpu_app and view/viewer_glue."""
+"""Point tutorial mains and src/main.cpp at hal/wgpu_app and view/viewer_glue."""
 from __future__ import annotations
 
 import re
@@ -9,14 +9,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 REPLACEMENTS = [
-    ("g_surface_config", "platform::viewer_platform().surface_config"),
-    ("g_surface_width", "platform::viewer_platform().surface_width"),
-    ("g_surface_height", "platform::viewer_platform().surface_height"),
-    ("g_instance", "platform::viewer_platform().instance"),
-    ("g_device", "platform::viewer_platform().device"),
-    ("g_surface", "platform::viewer_platform().surface"),
-    ("g_queue", "platform::viewer_platform().queue"),
-    ("resize_surface_(", "platform::viewer_resize_surface("),
+    ("g_surface_config", "hal::viewer_platform().surface_config"),
+    ("g_surface_width", "hal::viewer_platform().surface_width"),
+    ("g_surface_height", "hal::viewer_platform().surface_height"),
+    ("g_instance", "hal::viewer_platform().instance"),
+    ("g_device", "hal::viewer_platform().device"),
+    ("g_surface", "hal::viewer_platform().surface"),
+    ("g_queue", "hal::viewer_platform().queue"),
+    ("resize_surface_(", "hal::viewer_resize_surface("),
     ("polygons_in_order_(", "view::polygons_in_bsp_order("),
     ("append_mesh_(", "view::append_mesh("),
     ("tint_highlight_(", "view::tint_bsp_node_highlight("),
@@ -24,7 +24,7 @@ REPLACEMENTS = [
     ("player_aabb_(", "view::player_standing_aabb("),
     ("load_viewer_prefs_(", "view::load_viewer_prefs("),
     ("save_viewer_prefs_(", "view::save_viewer_prefs("),
-    ("exe_directory_(", "platform::viewer_exe_directory("),
+    ("exe_directory_(", "hal::viewer_exe_directory("),
     ("c_camera_radius_m", "view::Player_body::camera_radius_m"),
     ("c_player_below_eye_m", "view::Player_body::player_below_eye_m"),
     ("c_player_above_eye_m", "view::Player_body::player_above_eye_m"),
@@ -89,13 +89,13 @@ def remove_viewer_prefs_struct(text: str) -> str:
 
 
 def add_includes(text: str) -> str:
-    if "<platform/wgpu_app.h>" in text:
+    if "<hal/wgpu_app.h>" in text:
         return text
     if '#include "renderer.h"' in text:
         idx = text.index('#include "renderer.h"') + len('#include "renderer.h"')
     else:
         idx = 0
-    ins = '\n#include <platform/wgpu_app.h>\n#include <view/viewer_glue.h>\n'
+    ins = '\n#include <hal/wgpu_app.h>\n#include <view/viewer_glue.h>\n'
     return text[:idx] + ins + text[idx:]
 
 
@@ -118,9 +118,9 @@ def refactor_main(path: Path) -> bool:
         re.DOTALL,
     )
     startup_new = (
-        f'  if (!platform::viewer_startup(argc, argv, "{title}"))\n'
+        f'  if (!hal::viewer_startup(argc, argv, "{title}"))\n'
         "    return 1;\n\n"
-        "  GLFWwindow* const window = platform::viewer_platform().window;\n\n"
+        "  GLFWwindow* const window = hal::viewer_platform().window;\n\n"
     )
     text, n = startup_pat.subn(startup_new, text, count=1)
 
@@ -134,16 +134,16 @@ def refactor_main(path: Path) -> bool:
         "  ImGui_ImplWGPU_Shutdown();\n"
         "  ImGui_ImplGlfw_Shutdown();\n"
         "  ImGui::DestroyContext();\n\n"
-        "  wgpuSurfaceUnconfigure(platform::viewer_platform().surface);\n"
-        "  wgpuSurfaceRelease(platform::viewer_platform().surface);\n"
-        "  wgpuQueueRelease(platform::viewer_platform().queue);\n"
-        "  wgpuDeviceRelease(platform::viewer_platform().device);\n"
-        "  wgpuInstanceRelease(platform::viewer_platform().instance);\n\n"
+        "  wgpuSurfaceUnconfigure(hal::viewer_platform().surface);\n"
+        "  wgpuSurfaceRelease(hal::viewer_platform().surface);\n"
+        "  wgpuQueueRelease(hal::viewer_platform().queue);\n"
+        "  wgpuDeviceRelease(hal::viewer_platform().device);\n"
+        "  wgpuInstanceRelease(hal::viewer_platform().instance);\n\n"
         "  glfwDestroyWindow(window);\n"
         "  glfwTerminate();\n"
     )
     if old_shutdown in text:
-        text = text.replace(old_shutdown, "  platform::viewer_shutdown();\n")
+        text = text.replace(old_shutdown, "  hal::viewer_shutdown();\n")
 
     if text != orig:
         path.write_text(text, encoding="utf-8", newline="\n")

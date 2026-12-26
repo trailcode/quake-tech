@@ -4,23 +4,18 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include <ui/earth_nav.h>  // lesson 02
-#include <ui/viewer_ui.h>  // lesson 02
-#include <geom/mesh.h>     // lesson 02
-
-#include <platform/wgpu_app.h>
-#include <view/viewer_glue.h>
+#include <geom/mesh.h>         // lesson 02
+#include <hal/wgpu_app.h>
+#include <ui/earth_nav.h>      // lesson 02
+#include <ui/viewer_ui.h>      // lesson 02
 
 #include "camera.h"
-#include "ui_nav_cursor.h"
 #include "world_test.h"
 #include "renderer.h"
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
 
 #include <cmath>
-#include <cstdlib>
-#include <filesystem>
 #include <limits>
 #include <vector>
 
@@ -28,7 +23,6 @@
 #include <webgpu/webgpu.h>
 
 #include <glm/glm.hpp>
-#include <glm/gtc/matrix_inverse.hpp>
 
 #if defined(_MSC_VER) && (_MSC_VER >= 1900) && !defined(IMGUI_DISABLE_WIN32_FUNCTIONS)
 #pragma comment(lib, "legacy_stdio_definitions")
@@ -66,7 +60,7 @@ int main(int argc, char** argv)
   Renderer    renderer;
   GLFWwindow* window = nullptr;
   ImGuiIO*    io     = nullptr;
-  if (!qt::platform::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
+  if (!qt::hal::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
     return 1;
 
   const std::vector<Convex_polygon> world          = build_test_world(); // This tutorial
@@ -107,17 +101,17 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    qt::platform::Viewer_swapchain swapchain;
-    const qt::platform::Viewer_frame_status frame_status = qt::platform::viewer_frame_begin(swapchain);
-    if (frame_status == qt::platform::Viewer_frame_status::Quit)
+    qt::hal::Viewer_swapchain swapchain;
+    const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
+    if (frame_status == qt::hal::Viewer_frame_status::Quit)
       break;
 
-    if (frame_status == qt::platform::Viewer_frame_status::Retry)
+    if (frame_status == qt::hal::Viewer_frame_status::Retry)
       continue;
 
     const int width  = swapchain.width;
     const int height = swapchain.height;
-    qt::platform::viewer_sync_renderer_depth(renderer, width, height);
+    qt::hal::viewer_sync_renderer_depth(renderer, width, height);
 
     qt::ui::viewer_release_fpv_on_esc(window, mouse_captured, esc_was_down);
 
@@ -152,12 +146,12 @@ int main(int argc, char** argv)
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
-    qt::platform::viewer_draw_fpv_crosshair(mouse_captured);
+    qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
     ImGui::Render();
 
     const glm::vec4              cc       = renderer.get_clear_color();
     WGPUCommandEncoderDescriptor enc_desc = {};
-    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::platform::viewer_platform().device, &enc_desc);
+    WGPUCommandEncoder           encoder  = wgpuDeviceCreateCommandEncoder(qt::hal::viewer_platform().device, &enc_desc);
 
     // Scene pass: color cleared to the clear color, depth cleared to 1.0 (far).
     WGPURenderPassColorAttachment scene_color = {};
@@ -211,16 +205,16 @@ int main(int argc, char** argv)
     wgpuRenderPassEncoderRelease(pass);
     wgpuCommandEncoderRelease(encoder);
 
-    qt::platform::viewer_submit_frame(cmd_buffer);
-    qt::platform::viewer_present_frame();
-    qt::platform::viewer_release_swapchain(swapchain);
+    qt::hal::viewer_submit_frame(cmd_buffer);
+    qt::hal::viewer_present_frame();
+    qt::hal::viewer_release_swapchain(swapchain);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;
 #endif
 
   renderer.shutdown();
-  qt::platform::viewer_shutdown();
+  qt::hal::viewer_shutdown();
   return 0;
 }
 

@@ -179,7 +179,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/csg/bool.h
   quake-tech-lib/include/csg/clip2d.h
   quake-tech-lib/include/view/view_aux.h
-  quake-tech-lib/include/platform/wgpu_app.h
+  quake-tech-lib/include/hal/wgpu_app.h
+  quake-tech-lib/include/view/annotation_colors.h
   quake-tech-lib/include/view/viewer_glue.h
   quake-tech-lib/include/view/viewer_glue.inl
   quake-tech-lib/include/view/leaf_skeleton.h
@@ -203,13 +204,14 @@ endif()
 if(MSVC)
   target_compile_options(quake-tech-lib PRIVATE /EHc /MP)
 endif()
-source_group("platform" FILES
+source_group("hal" FILES
   quake-tech-lib/src/wgpu_app.cpp
-  quake-tech-lib/include/platform/wgpu_app.h
+  quake-tech-lib/include/hal/wgpu_app.h
 )
 source_group("view" FILES
   quake-tech-lib/src/viewer_glue.cpp
   quake-tech-lib/src/leaf_skeleton.cpp
+  quake-tech-lib/include/view/annotation_colors.h
   quake-tech-lib/include/view/viewer_glue.h
   quake-tech-lib/include/view/viewer_glue.inl
   quake-tech-lib/include/view/leaf_skeleton.h

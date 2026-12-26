@@ -36,41 +36,42 @@ camera position -> find leaf (walk tree)
 
 Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_detail`). Names are targets, not commitments; the lesson that introduces a module may refine them.
 
-| Module (stem)      | Role                                                                | Lesson | Status |
-| ------------------ | ------------------------------------------------------------------- | ------ | ------ |
-| `main`             | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists |
-| `renderer`         | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists |
-| `render/camera`    | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | lib    |
-| `geom/polygon`     | Convex polygon, normal, area, and used_as_splitter                  | 02     | lib    |
-| `geom/mesh`        | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
-| `world/test`       | Hardcoded two-room test world (replaced by generated input)         | 02     | lib    |
-| `geom/plane`       | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
-| `geom/aabb`        | Axis-aligned box (`lo` / `hi`), center, extent                      | 03     | lib    |
-| `bsp/compile_node` | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
-| `bsp/query_leaf`   | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 06     | lib    |
-| `bsp/query`        | Node-tree oracle queries and BSP tree viewer helpers                | 04     | lib    |
-| `ui/bsp_layout_2d` | Tidy 2D diagram layout of the node tree (pure math, tested)         | 04     | lib    |
-| `ui/bsp_tree`      | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | lib    |
-| `bsp_compile_leaf` | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |
-| `portal/build`     | Initial portal per node, clip to tree, duplicates                   | 07-08  | lib    |
-| `pvs/set`          | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | lib    |
-| `pvs_calc`         | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 09-10  | exists |
-| `pvs/encode_rle`   | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | lib    |
-| `bsp/leaf_tree`    | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | lib    |
-| `cull/frustum`     | Frustum planes, AABB vs frustum                                     | 11     | lib    |
-| `world/io`         | Save / load the compiled world                                      | 11     | lib    |
-| `world_validate`   | Sealed-geometry and illegal-geometry checks                         | 11     | exists |
-| `csg_brush`        | Convex brush volumes (faces, bounds, transform, own tree)           | 13     | exists |
-| `csg_clip`         | Tree clipper: union / intersection / difference                     | 13     | exists |
-| `csg_world`        | Scripted rooms/corridors from brush CSG                             | 13     | exists |
-| `render_world`     | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
-| `bsp/pick`         | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | lib    |
-| `render_overlay`   | Highlight meshes: plane, face, region outline, AABB, frustum        | 04     | exists |
-| `view/view_aux`    | Dockable Earth-only second view of the main draw set                | 04     | lib    |
-| `render/sky`       | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |
-| `ui/nav_cursor`    | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | lib    |
-| `ui/earth_nav`     | Earth-mode mouse / keyboard routing for the main view (after ImGui) | 02     | lib    |
-| `ui/viewer_ui`     | Shared viewer input, menus, and Camera / Render / World chrome      | 02     | lib    |
+| Module (stem)            | Role                                                                | Lesson | Status |
+| ------------------------ | ------------------------------------------------------------------- | ------ | ------ |
+| `main`                   | App entry: GLFW, WebGPU init, ImGui, frame loop                     | 01     | exists |
+| `renderer`               | WebGPU pipelines, mesh buffers, depth texture, draw into a pass     | 01-02  | exists |
+| `render/camera`          | Fly and orbit camera: mouse look, WASD, speed, view and projection  | 02     | lib    |
+| `geom/polygon`           | Convex polygon, normal, area, and used_as_splitter                  | 02     | lib    |
+| `geom/mesh`              | Vertex, Mesh, Index_range, fan triangles, edge list, mesh build     | 02     | lib    |
+| `world/test`             | Hardcoded two-room test world (replaced by generated input)         | 02     | lib    |
+| `geom/plane`             | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
+| `geom/aabb`              | Axis-aligned box (`lo` / `hi`), center, extent                      | 03     | lib    |
+| `bsp/compile_node`       | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
+| `bsp/query_leaf`         | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 06     | lib    |
+| `bsp/query`              | Node-tree oracle queries and BSP tree viewer helpers                | 04     | lib    |
+| `ui/bsp_layout_2d`       | Tidy 2D diagram layout of the node tree (pure math, tested)         | 04     | lib    |
+| `ui/bsp_tree`            | "BSP tree" ImGui window: diagram, camera path, hover / pin          | 04     | lib    |
+| `bsp_compile_leaf`       | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |
+| `portal/build`           | Initial portal per node, clip to tree, duplicates                   | 07-08  | lib    |
+| `pvs/set`                | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | lib    |
+| `pvs_calc`               | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 09-10  | exists |
+| `pvs/encode_rle`         | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | lib    |
+| `bsp/leaf_tree`          | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | lib    |
+| `cull/frustum`           | Frustum planes, AABB vs frustum                                     | 11     | lib    |
+| `world/io`               | Save / load the compiled world                                      | 11     | lib    |
+| `world_validate`         | Sealed-geometry and illegal-geometry checks                         | 11     | exists |
+| `csg_brush`              | Convex brush volumes (faces, bounds, transform, own tree)           | 13     | exists |
+| `csg_clip`               | Tree clipper: union / intersection / difference                     | 13     | exists |
+| `csg_world`              | Scripted rooms/corridors from brush CSG                             | 13     | exists |
+| `render_world`           | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
+| `bsp/pick`               | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | lib    |
+| `render_overlay`         | Highlight meshes: plane, face, region outline, AABB, frustum        | 04     | exists |
+| `view/view_aux`          | Dockable Earth-only second view of the main draw set                | 04     | lib    |
+| `view/annotation_colors` | Shared overlay RGB defaults, live colors, and lift / outline widths | 04     | lib    |
+| `render/sky`             | Procedural space sky: stars, nebula, ringed planet, sun             | 02     | lib    |
+| `ui/nav_cursor`          | Orbit / pan cursor glyphs and pivot marker for Earth navigation     | 02     | lib    |
+| `ui/earth_nav`           | Earth-mode mouse / keyboard routing for the main view (after ImGui) | 02     | lib    |
+| `ui/viewer_ui`           | Shared viewer input, menus, and Camera / Render / World chrome      | 02     | lib    |
 
 ## Threading rules
 
@@ -83,7 +84,7 @@ Each tutorial folder serves native and WASM; differences sit behind `#ifdef __EM
 
 ## Project layout
 
-One root `CMakeLists.txt` defines `pvs_add_tutorial(<dir> <target> ...)`; each call makes an executable (`tutNN.cpp` plus the lesson `.cpp` files) and a `<target>_tests` executable that links the lesson `.obj` files. Compiler code stays testable without a window or GPU, and the CPU sources compile once. The application is `quake-tech` from `src/`, plus `quake-tech_tests` that links the `quake-tech` objects. ImGui builds once into the native static library `quake-tech-imgui`. A tutorial is a copy of the previous one plus the new work.
+One root `CMakeLists.txt` defines `pvs_add_tutorial(<dir> <target> ...)`; each call makes an executable (`tutNN.cpp` plus the lesson `.cpp` files) and a `<target>_tests` executable that links the lesson `.obj` files. Compiler code stays testable without a window or GPU, and the CPU sources compile once. The application is `quake-tech` from `src/`, plus `quake-tech_tests` that links the `quake-tech` objects. ImGui builds once into the native static library `quake-tech-imgui`. Shared headers live under `quake-tech-lib/include/<kind>/`; `hal/` is the Hardware Abstraction Layer (`#include <hal/wgpu_app.h>`, `namespace qt::hal`). A tutorial is a copy of the previous one plus the new work.
 
 ## Related
 
