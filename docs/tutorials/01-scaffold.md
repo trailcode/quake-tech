@@ -41,14 +41,14 @@ If `cmake` does not list `Visual Studio 18 2026`, update CMake or fix the VS ins
 
 ```
 CMakeLists.txt                          the only CMake file (native and Emscripten)
-tuts/01_scaffold/main.cpp               lesson glue + frame body (platform in quake-tech-lib `platform/wgpu_app.h`)
+tuts/01_scaffold/tut01.cpp              lesson glue + frame body (platform in quake-tech-lib `platform/wgpu_app.h`)
 tuts/01_scaffold/renderer.*             triangle pipeline: the toolchain smoke test
 tuts/01_scaffold/tests/                 Google Test, native only
 third_party/                            imgui (vendored), glm, stb
 web/shell.html                          HTML page template for the WASM build
 ```
 
-The root `CMakeLists.txt` builds each `tuts/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `main.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech-imgui`. Keeping `main.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
+The root `CMakeLists.txt` builds each `tuts/NN_name/` folder into its own executable (`tut01_scaffold`) and, when the folder has a `tests/` subfolder, a test executable (`tut01_scaffold_tests`) that compiles the same lesson sources without `tut01.cpp`. Dear ImGui and the GLFW, WebGPU, and GLM settings are shared through the small static library `quake-tech-imgui`. Keeping `tut01.cpp` thin and everything else in separate files is the seam that lets compiler code (lessons 03-13) be unit-tested without a window or GPU.
 
 ### WebGPU object model in one page
 
@@ -86,7 +86,7 @@ glfwPollEvents
 
 Two rules fall out of this: **ImGui is drawn last into the same pass as the scene**, and **only this thread touches WebGPU and ImGui** (see [architecture.md](../../src/doc/architecture.md)).
 
-### Native vs WASM differences you can see in `main.cpp`
+### Native vs WASM differences you can see in `tut01.cpp`
 
 - **Loop:**
   - Native: `while (!glfwWindowShouldClose)`
@@ -140,7 +140,7 @@ The first configure is slow: it downloads GLFW (NuGet), wgpu-native binaries, an
 - Open **View > ImGui Demo**; dock the **pvs** panel into the window edge (docking is enabled).
 - Resize the window: the surface is reconfigured in `resize_surface_`.
 
-### 3. Read `main.cpp` in this order
+### 3. Read `tut01.cpp` in this order
 
 1. `main`: GLFW init, maximized window on the primary monitor with `GLFW_NO_API` (WebGPU draws, not OpenGL).
 2. `init_wgpu_`: instance, adapter, device, surface, capabilities, `wgpuSurfaceConfigure`. Note the preferred format is taken from the surface capabilities, and presentation is `Fifo` (vsync).
@@ -193,7 +193,7 @@ Open `http://localhost:8000/tut01_scaffold.html` in a recent Chrome or Edge. It 
 
 ### 8. Make three small changes (on both targets)
 
-1. Change the default clear color in `Renderer` and in `main.cpp`'s initial value, rebuild, confirm both targets agree.
+1. Change the default clear color in `Renderer` and in `tut01.cpp`'s initial value, rebuild, confirm both targets agree.
 2. Add a line to the **pvs** panel showing the surface size (`g_surface_width` x `g_surface_height`) and watch it change on resize.
 3. Change one vertex color in `renderer.cpp`; confirm the gradient changes.
 
@@ -227,7 +227,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 - [ ] Why does ImGui draw into the same render pass, after the scene?
 - [ ] Why does the WASM link need ASYNCIFY?
-- [ ] Why does the test executable compile the lesson sources but not `main.cpp`?
+- [ ] Why does the test executable compile the lesson sources but not `tut01.cpp`?
 - [ ] Which thread may call WebGPU?
 
 ## Common mistakes
@@ -237,7 +237,7 @@ ctest --test-dir build -C Release --output-on-failure
 - Opening the WASM page from `file://` or a LAN IP (no secure context, `navigator.gpu` missing)
 - Adding a source file and not seeing it: the glob only refreshes when you re-run the build (`cmake --build`); on a stale IDE project, re-configure
 - Touching WebGPU from a background thread later (the habit starts here)
-- Putting new app logic into `main.cpp`; add separate modules in the tutorial folder instead
+- Putting new app logic into `tut01.cpp`; add separate modules in the tutorial folder instead
 - Skipping the WASM build until "the end"
 
 ## Stretch

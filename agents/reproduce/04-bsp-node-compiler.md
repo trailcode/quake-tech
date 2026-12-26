@@ -66,7 +66,7 @@ Goal:
   - Tooltip with plane / counts / camera side
   - Hover = highlight node, click pins (toggle), Unpin button
   - Returns the highlight node (hover, else pin, else -1)
-  - main.cpp lights that node's faces as Face/Outline overlays (not only mesh tint), so the leaf view still shows the highlight
+  - tut04.cpp lights that node's faces as Face/Outline overlays (not only mesh tint), so the leaf view still shows the highlight
 - Viewer highlight:
   - Tints the node's polygons yellow (mix 0.85) and its subtree's faint cyan (mix 0.45) in the uploaded mesh, only in BSP order
   - Re-upload only when the order or the highlight changes

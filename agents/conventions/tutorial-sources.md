@@ -1,10 +1,10 @@
 # Tutorial and app sources
 
-Edit the real files next to `main.cpp`. Do not open or edit anything under `build/_vs_src_mirror/`.
+Edit the real files next to `tutNN.cpp` (tutorials) or `src/main.cpp` (the application). Do not open or edit anything under `build/_vs_src_mirror/`.
 
 ## Where the files live
 
-- Tutorial lesson sources: `tuts/NN_name/` beside that lesson's `main.cpp` (including `geom/*.cpp`).
+- Tutorial lesson sources: `tuts/NN_name/` beside that lesson's `tutNN.cpp` (including `geom/*.cpp`). Lesson 03 is `tuts/03_bsp_node_theory/tut03.cpp`.
 - Application sources: `src/` beside `src/main.cpp`.
 - Shared library copies: `quake-tech-lib/`.
 

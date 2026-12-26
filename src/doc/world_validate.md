@@ -14,4 +14,4 @@ A leak is empty space that reaches outside the hull. Illegal geometry is a front
 
 ## Used by
 
-`main.cpp` runs `validate_compiled_world` after each compile or load and prints the message in the panel when it fails.
+`src/main.cpp` / `tutNN.cpp` runs `validate_compiled_world` after each compile or load and prints the message in the panel when it fails.

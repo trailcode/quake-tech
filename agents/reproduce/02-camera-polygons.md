@@ -85,7 +85,7 @@ Native and WASM commands: see [01-scaffold.md](01-scaffold.md), with `tut02_came
 
 - Coordinate system, handedness, and depth range
 - `Convex_polygon` shape (vertices, normal) used by every later phase
-- Camera never lives in `main.cpp`
+- Camera never lives in `tut02.cpp`
 
 ## Handoff
 

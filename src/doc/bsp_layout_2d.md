@@ -22,4 +22,4 @@ Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)
 
 ## Used by
 
-`ui_bsp_tree.cpp` / `bsp_tree.cpp` and `main.cpp` (recomputed only when the tree is rebuilt).
+`ui_bsp_tree.cpp` / `bsp_tree.cpp` and `src/main.cpp` / `tutNN.cpp` (recomputed only when the tree is rebuilt).

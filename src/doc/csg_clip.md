@@ -17,4 +17,4 @@ A polygon coplanar with a node uses the coplanar policy only where it overlaps t
 
 ## Used by
 
-Tut13 viewer (`main.cpp`), `csg_world`, and `Csg` tests.
+Tut13 viewer (`tut13.cpp`), `csg_world`, and `Csg` tests.

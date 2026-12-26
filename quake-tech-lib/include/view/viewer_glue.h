@@ -1,7 +1,7 @@
 #pragma once
 
 // Shared viewer helpers (collision AABB, slide move, mesh tint, viewer.ini prefs).
-// Introduced in lesson 01 as part of quake-tech-lib; tutorials call these from main.cpp glue.
+// Introduced in lesson 01 as part of quake-tech-lib; tutorials call these from tutNN.cpp glue.
 
 #include <geom/aabb.h> // lesson 03
 #include <geom/mesh.h>

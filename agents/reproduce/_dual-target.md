@@ -20,7 +20,7 @@ emsdk: root [README.md](../../README.md) (Emscripten >= 4.0.10). Secure context 
 | Present       | `wgpuSurfacePresent`             | Browser compositor                                               |
 | Heavy compile | Same code, may use `std::thread` | Same code, **no pthreads**; keep it on one thread or in a Worker |
 
-The BSP / portal / PVS compilers are plain CPU code with **no GPU or window dependency**: they sit in their own files with no WebGPU / GLFW / ImGui includes (`main.cpp` and `renderer.*` are the only GPU-facing files), are unit-tested natively, and run in both targets. PVS calculation is expensive; prefer compiling offline natively and loading the result, and keep any in-browser compile limited to small levels (see [src/doc/plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)).
+The BSP / portal / PVS compilers are plain CPU code with **no GPU or window dependency**: they sit in their own files with no WebGPU / GLFW / ImGui includes (`tutNN.cpp` and `renderer.*` are the only GPU-facing files), are unit-tested natively, and run in both targets. PVS calculation is expensive; prefer compiling offline natively and loading the result, and keep any in-browser compile limited to small levels (see [src/doc/plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)).
 
 See [architecture.md](../../src/doc/architecture.md) for the module map.
 

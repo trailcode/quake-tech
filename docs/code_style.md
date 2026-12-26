@@ -238,12 +238,12 @@ User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the styl
 
   Reference: `quake-tech-lib/include/ui/earth_nav.h` and `earth_nav.inl`. Use this when bodies are non-trivial or pull in extra headers (ImGui, GLFW); tiny one-liners may stay in the `.h`. Do not compile `.inl` on its own or `#include` it from `.cpp` files.
 
-- **Shared API origin (`quake-tech-lib` and tutorial glue):** Library headers use a trailing include comment for the lesson that introduced the module: `#include <world/test.h> // lesson 02`. In tutorial `main.cpp`, tag **main-scope** calls to borrowed APIs on the same line as the statement (not a block comment above):
+- **Shared API origin (`quake-tech-lib` and tutorial glue):** Library headers use a trailing include comment for the lesson that introduced the module: `#include <world/test.h> // lesson 02`. In tutorial `tutNN.cpp`, tag **main-scope** calls to borrowed APIs on the same line as the statement (not a block comment above):
 
   Library APIs live in `namespace qt`. Lesson snapshots keep their own copies of the module they introduce, so those local names stay unqualified.
 
   ```cpp
-  // lesson 04 main.cpp (startup block)
+  // lesson 04 tut04.cpp (startup block)
   const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
   Bsp_tree                              tree  = compile_bsp_node(world, bsp_options); // This tutorial
   qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02

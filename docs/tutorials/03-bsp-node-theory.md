@@ -96,7 +96,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 5. Implement `split_polygon`; assert the two pieces have the original area (within tolerance), keep the winding, and share the split edge.
 6. Add `partition_polygons` and test it on the lesson 02 world: cutting at x = 3 splits four polygons (room A's floor, ceiling, and two side walls) into 15 front and 5 back pieces; the plane x = 6 holds the six shared-wall pieces on the plane.
 7. Prepare input: compute each polygon's plane and normal. A "used as splitter" flag comes later.
-8. Add the debug view in `main.cpp`: partition the world against a chosen plane, tint the pieces by side, and draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB. The **Plane** combo offers X, Y, Z, and **35 deg on all axes**. Start the camera zoomed out so both rooms and the cut are on screen.
+8. Add the debug view in `tut03.cpp`: partition the world against a chosen plane, tint the pieces by side, and draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB. The **Plane** combo offers X, Y, Z, and **35 deg on all axes**. Start the camera zoomed out so both rooms and the cut are on screen.
 9. Hand-split the floor plan from lesson 02 and check your drawing against the debug view.
 
 ## Check yourself

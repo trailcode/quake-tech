@@ -99,7 +99,7 @@ A `Convex_polygon` holds an ordered list of vertices that bound a convex face, p
   - Evaluate the sum relative to the centroid so walls far from the origin keep an accurate normal
 - **Name:**
   - The type is `Convex_polygon`, not `Polygon`
-  - `windows.h` (included by `main.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes
+  - `windows.h` (included by `tut02.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes
 - **Inward normals:**
   - In this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space
   - This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 11)
@@ -216,7 +216,7 @@ Run `tut02_camera_polygons_tests`. The tests should fail, then pass once you wri
 
 ### 4. Add the depth texture
 
-1. Add a depth texture and view to `Renderer` or to a small `Render_targets` struct in `main.cpp` (keep GPU objects on the render thread).
+1. Add a depth texture and view to `Renderer` or to a small `Render_targets` struct in `tut02.cpp` (keep GPU objects on the render thread).
 2. Create them after the surface is configured, and recreate them in `resize_surface_`.
 3. Pass the depth view into the render pass descriptor, clearing to `1.0`.
 4. Update the render pipeline with a depth state using `Less` and depth writes on.
@@ -225,7 +225,7 @@ Run the native build. The old triangle now sits at z = 0 and should still show, 
 
 ### 5. Build the test world
 
-Add `build_test_world()` returning a `std::vector<Convex_polygon>` built from the room table above. Keep it in its own file (`src/world_test.cpp`); the BSP lessons will later replace it with generated input, and it should not live in `main.cpp`.
+Add `build_test_world()` returning a `std::vector<Convex_polygon>` built from the room table above. Keep it in its own file (`src/world_test.cpp`); the BSP lessons will later replace it with generated input, and it should not live in `tut02.cpp`.
 
 Build it with a helper per box face: give the helper the four corners in order and the intended normal side, and have it reject a polygon whose computed normal disagrees with the intended one. That catches winding mistakes at build time instead of on screen.
 
@@ -245,7 +245,7 @@ Create `src/camera.h` / `.cpp` with position, yaw, pitch, and:
 - `glm::mat4 view() const`
 - `glm::mat4 projection(float aspect) const`
 
-Then in `main.cpp`, feed `io.DeltaTime` and key state into `update` once per frame, and use `view()` and `projection()` for the MVP. Replace the old rotation slider in the **pvs** panel with the camera pose readout.
+Then in `tut02.cpp`, feed `io.DeltaTime` and key state into `update` once per frame, and use `view()` and `projection()` for the MVP. Replace the old rotation slider in the **pvs** panel with the camera pose readout.
 
 Unit-test `camera`:
 
@@ -329,7 +329,7 @@ ctest --test-dir build -C Release --output-on-failure
 - Building the shared wall once instead of once per room (one side has no face)
 - Winding a polygon clockwise from its intended normal side, then blaming the depth buffer
 - Naming the type `Polygon` on Windows: the GDI declaration in `windows.h` breaks the build
-- Camera or mesh code in `main.cpp` instead of new modules
+- Camera or mesh code in `tut02.cpp` instead of new modules
 - Forgetting that ImGui still sees key presses while the camera is also reading them (check `io.WantCaptureKeyboard`)
 
 ## Stretch

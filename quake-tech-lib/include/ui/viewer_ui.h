@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared viewer input and ImGui panels (lesson 02+). Lesson World bodies stay in each main.cpp.
+// Shared viewer input and ImGui panels (lesson 02+). Lesson World bodies stay in each tutNN.cpp.
 
 #include <ui/earth_nav.h> // lesson 02
 

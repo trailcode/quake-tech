@@ -17,7 +17,7 @@ Read first:
 Goal:
 - One CMake file:
   - Root CMakeLists.txt, C++20, serving BOTH targets
-  - Code in tuts/01_scaffold/ (main.cpp, renderer.*, tests/)
+  - Code in tuts/01_scaffold/ (tut01.cpp, renderer.*, tests/)
   - CMake target tut01_scaffold, tests tut01_scaffold_tests
   - Native window starts maximized on the primary monitor (WASM sizes to the screen)
 - Root CMakeLists.txt:
@@ -87,7 +87,7 @@ Open http://localhost:8000/tut01_scaffold.html
 - Generator / toolset native: VS 2026 / v145
 - Dual-target CMake from here on
 - Render-thread ownership of GPU (keep forever)
-- Layout: one self-contained folder per tutorial; the test executable compiles the tutorial's sources minus `main.cpp`
+- Layout: one self-contained folder per tutorial; the test executable compiles the tutorial's sources minus `tutNN.cpp`
 - Root `CMakeLists.txt` stays the only CMake file
 
 ## Handoff

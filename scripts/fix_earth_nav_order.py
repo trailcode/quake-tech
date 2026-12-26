@@ -10,16 +10,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 MAINS = [
-    ROOT / "tuts/04_bsp_node_compiler/main.cpp",
-    ROOT / "tuts/05_bsp_leaf_theory/main.cpp",
-    ROOT / "tuts/06_bsp_leaf_compiler/main.cpp",
-    ROOT / "tuts/07_portal_generation/main.cpp",
-    ROOT / "tuts/08_portal_clipping/main.cpp",
-    ROOT / "tuts/09_pvs_theory/main.cpp",
-    ROOT / "tuts/10_pvs_calculator/main.cpp",
-    ROOT / "tuts/11_culling_io_validation/main.cpp",
-    ROOT / "tuts/12_csg_theory/main.cpp",
-    ROOT / "tuts/13_csg_brushes/main.cpp",
+    ROOT / "tuts/04_bsp_node_compiler/tut04.cpp",
+    ROOT / "tuts/05_bsp_leaf_theory/tut05.cpp",
+    ROOT / "tuts/06_bsp_leaf_compiler/tut06.cpp",
+    ROOT / "tuts/07_portal_generation/tut07.cpp",
+    ROOT / "tuts/08_portal_clipping/tut08.cpp",
+    ROOT / "tuts/09_pvs_theory/tut09.cpp",
+    ROOT / "tuts/10_pvs_calculator/tut10.cpp",
+    ROOT / "tuts/11_culling_io_validation/tut11.cpp",
+    ROOT / "tuts/12_csg_theory/tut12.cpp",
+    ROOT / "tuts/13_csg_brushes/tut13.cpp",
     ROOT / "src/main.cpp",
 ]
 

@@ -152,7 +152,7 @@ def refactor_main(path: Path) -> bool:
 
 
 def main() -> int:
-    paths = list((ROOT / "tuts").glob("*/main.cpp"))
+    paths = list((ROOT / "tuts").glob("*/tut*.cpp"))
     paths.append(ROOT / "src/main.cpp")
     changed = 0
     for p in sorted(paths):

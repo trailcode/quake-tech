@@ -20,7 +20,7 @@ Per-leaf Potential Visibility Set container. Lesson: [07-portal-generation.md](.
 
 ## Used by
 
-`leaf_ranges_visible` in [render_world.md](render_world.md), and the ImGui "PVS draws N of M leaves" line in `main.cpp`. Each leaf's `pvs_row` is set to its own index when the placeholder is built.
+`leaf_ranges_visible` in [render_world.md](render_world.md), and the ImGui "PVS draws N of M leaves" line in `src/main.cpp` / `tutNN.cpp`. Each leaf's `pvs_row` is set to its own index when the placeholder is built.
 
 ## Direction
 

@@ -1,6 +1,6 @@
 # `ui/viewer_ui` (`quake-tech-lib/include/ui/viewer_ui.h`, `viewer_ui.inl`, `quake-tech-lib/src/viewer_ui.cpp`, lesson 02)
 
-Shared input and ImGui chrome for tutorial viewers and the application. Lesson World bodies, prefs field maps, annotation-color windows, and scene draw stay in each `main.cpp`.
+Shared input and ImGui chrome for tutorial viewers and the application. Lesson World bodies, prefs field maps, annotation-color windows, and scene draw stay in `src/main.cpp` and each `tutNN.cpp`.
 
 | Function / type                 | Purpose                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------ |

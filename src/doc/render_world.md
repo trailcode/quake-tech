@@ -24,7 +24,7 @@ The mesh is `build_mesh(tree.polygons)`. The leaf tree groups polygons per leaf,
 
 ## Use
 
-`main.cpp` uploads the leaf mesh once (and again only when the tree or the color mode changes). Each frame it finds the camera leaf, asks `leaf_ranges_visible` for the PVS subset, and calls `Renderer::draw(..., &visible)`. The leaf view forces the depth test on: the leaves are convex and their faces point into empty space, so the depth buffer alone orders them.
+`src/main.cpp` / `tutNN.cpp` uploads the leaf mesh once (and again only when the tree or the color mode changes). Each frame it finds the camera leaf, asks `leaf_ranges_visible` for the PVS subset, and calls `Renderer::draw(..., &visible)`. The leaf view forces the depth test on: the leaves are convex and their faces point into empty space, so the depth buffer alone orders them.
 
 ## Direction
 

@@ -52,7 +52,7 @@ Unproject the eight WebGPU clip corners (`x/y` in `-1..1`, depth `0` near and `1
 
 ## Used by
 
-`main.cpp`: the hovered or pinned node's plane (yellow, rebuilt only when the node changes, lifted 1 cm both ways), the picked face from [bsp_pick.md](bsp_pick.md) (pink fill, white outline), the standing player AABB (green fill in both views; lesson 11 adds full-green hairline edges in Aux only), and the main camera frustum (Aux only). BSP-tree hover plane/faces/outline and the Face slot (it always includes the AABB) use `set_overlay(..., depth_test = false)` so they draw through walls. Lesson 07 also draws initial portals through `overlay_lifted_polygons` into `Overlay_slot::Portals`. All of these go to the renderer's overlay slots.
+`src/main.cpp` / `tutNN.cpp`: the hovered or pinned node's plane (yellow, rebuilt only when the node changes, lifted 1 cm both ways), the picked face from [bsp_pick.md](bsp_pick.md) (pink fill, white outline), the standing player AABB (green fill in both views; lesson 11 adds full-green hairline edges in Aux only), and the main camera frustum (Aux only). BSP-tree hover plane/faces/outline and the Face slot (it always includes the AABB) use `set_overlay(..., depth_test = false)` so they draw through walls. Lesson 07 also draws initial portals through `overlay_lifted_polygons` into `Overlay_slot::Portals`. All of these go to the renderer's overlay slots.
 
 ## Direction
 

@@ -18,4 +18,4 @@ Load never asserts on file bytes: truncated, huge, or inconsistent data returns 
 
 ## Used by
 
-`main.cpp` File menu and the Compiled world file panel. WASM preloads `data/test_world.pvsb` as `/worlds/test_world.pvsb`. Native tests also write that fixture next to the tutorial sources.
+`src/main.cpp` / `tutNN.cpp` File menu and the Compiled world file panel. WASM preloads `data/test_world.pvsb` as `/worlds/test_world.pvsb`. Native tests also write that fixture next to the tutorial sources.

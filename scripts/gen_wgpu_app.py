@@ -3,7 +3,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-src = (ROOT / "tuts/01_scaffold/main.cpp").read_text(encoding="utf-8")
+src = (ROOT / "tuts/01_scaffold/tut01.cpp").read_text(encoding="utf-8")
 start = src.index("#ifndef __EMSCRIPTEN__\n#if defined(__linux__)")
 end = src.rindex("} // namespace\n")
 chunk = src[start:end]

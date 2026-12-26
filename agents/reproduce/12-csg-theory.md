@@ -14,7 +14,7 @@ Goal:
   - Copy of tuts/11_culling_io_validation/ plus this phase
   - Add pvs_add_tutorial(12_csg_theory tut12_csg_theory ...)
   - Viewer is a flat floor and the CSG solid
-  - main.cpp calls csg_union / csg_intersection / csg_difference
+  - tut12.cpp calls csg_union / csg_intersection / csg_difference
   - Do not draw the hub, BSP tree, portals, or PVS
 - Brush concept:
   - Convex solid = intersection of half-spaces (Quake map primitive)

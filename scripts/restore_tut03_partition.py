@@ -29,7 +29,7 @@ header = """// Lesson 03 split-view helpers (partition tint for the debug plane)
 #include <vector>
 
 """
-# Split_settings and declarations stay in main.cpp; move only implementations to .cpp
+# Split_settings and declarations stay in tut03.cpp; move only implementations to .cpp
 # Extract from Plane split_plane_ through build_shown_polygons_ closing brace
 
 body_start = impl.index("Plane split_plane_(const Split_settings")

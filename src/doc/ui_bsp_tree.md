@@ -19,14 +19,14 @@ The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the came
 - Click toggles the pin on the clicked node. The caller must reset `pinned_node` to -1 when the tree is rebuilt (node numbers change).
 - Because the window is hovered, ImGui reports `WantCaptureMouse`, so clicking a node never captures the mouse for fly mode.
 - Sizes follow the font size (HiDPI) and the zoom slider; labels are hidden below zoom 0.7.
-- `after_legend` draws extra widgets after the color legend. Lesson 07+ `main.cpp` uses it for the **Node geom** / **Portal** radios. `hover_help` points at the hint under those checkboxes; the radio callback updates it in the same frame.
+- `after_legend` draws extra widgets after the color legend. Lesson 07+ `tutNN.cpp` / `src/main.cpp` uses it for the **Node geom** / **Portal** radios. `hover_help` points at the hint under those checkboxes; the radio callback updates it in the same frame.
 
 ## Used by
 
-`main.cpp`: the tint of the highlight node's polygons (yellow) and its subtree's (faint cyan) in the uploaded mesh is done in `tint_highlight_`, only in BSP draw order.
+`src/main.cpp` / `tutNN.cpp`: the tint of the highlight node's polygons (yellow) and its subtree's (faint cyan) in the uploaded mesh is done in `tint_highlight_`, only in BSP draw order.
 
-Lesson 04 (`main.cpp`) also fills `Bsp_tree_view_frame::picked_node`: the node that owns the face under the mouse in the 3D view ([bsp_pick.md](bsp_pick.md)). The window draws it as a magenta ring and a line of text. It is separate from the highlight: it never changes the hover, the pin, or the returned highlight node, and `main.cpp` fills it only when the mouse is free and ImGui does not want it, so hovering the tree always wins.
+Lesson 04 (`tut04.cpp`) also fills `Bsp_tree_view_frame::picked_node`: the node that owns the face under the mouse in the 3D view ([bsp_pick.md](bsp_pick.md)). The window draws it as a magenta ring and a line of text. It is separate from the highlight: it never changes the hover, the pin, or the returned highlight node, and `src/main.cpp` / `tutNN.cpp` fills it only when the mouse is free and ImGui does not want it, so hovering the tree always wins.
 
-`main.cpp` also draws the highlight node's splitting plane as a translucent yellow quad (`plane_overlay_mesh`, [render_overlay.md](render_overlay.md)), so the highlight works when the tint does not apply (lesson 06's leaf view, or BSP order off). The picked face gets a pink fill and a white outline in the 3D view from the same pick.
+`src/main.cpp` / `tutNN.cpp` also draws the highlight node's splitting plane as a translucent yellow quad (`plane_overlay_mesh`, [render_overlay.md](render_overlay.md)), so the highlight works when the tint does not apply (lesson 06's leaf view, or BSP order off). The picked face gets a pink fill and a white outline in the 3D view from the same pick.
 
-Lesson 07 `main.cpp` owns `highlight_kind`: **Node geom** keeps the plane + polygon tint on the solid node tree; **Portal** swaps the diagram to a leaf-tree skeleton (leaf children as empty terminators, no polygons) so hovered node indices match `Portal::node`, and accents that portal in the cyan overlay instead of drawing the yellow plane. Switching the radio clears the pin, because node numbers belong to the other tree.
+Lesson 07 `tut07.cpp` owns `highlight_kind`: **Node geom** keeps the plane + polygon tint on the solid node tree; **Portal** swaps the diagram to a leaf-tree skeleton (leaf children as empty terminators, no polygons) so hovered node indices match `Portal::node`, and accents that portal in the cyan overlay instead of drawing the yellow plane. Switching the radio clears the pin, because node numbers belong to the other tree.

@@ -404,13 +404,13 @@ endif()
 # pvs_add_tutorial(<dir under tuts/> <target> [DOC <lesson .md>] [DEFS <compile defs>...] [PRELOAD <src@dst>...])
 #
 # Layout of tuts/<dir>/:
-#   main.cpp, *.cpp, *.h   the lesson's code; main.cpp is the entry point
+#   tutNN.cpp, *.cpp, *.h  the lesson's code; tutNN.cpp is the entry point (tut01.cpp ... tut13.cpp)
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   render_sky.*, camera.* present only in the lesson that introduces them (lesson 02)
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present.
 #                          A later lesson keeps a test only when that file is new or changed.
 #
-# CPU sources (everything except main.cpp and the viewer files renderer / view_aux / ui_* /
+# CPU sources (everything except tutNN.cpp and the viewer files renderer / view_aux / ui_* /
 # render_sky) compile on the tutorial executable. Native tests link those .obj files so the
 # sources compile once. Lessons 01-02 tests also link renderer.obj (and lesson 02 render_sky.obj)
 # because smoke_test.cpp constructs a Renderer.
@@ -447,8 +447,22 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
   file(GLOB _geom_hdrs CONFIGURE_DEPENDS "${_dir}/geom/*.h")
   list(APPEND _srcs ${_geom_srcs})
   list(APPEND _hdrs ${_geom_hdrs})
-  set(_main "${_dir}/main.cpp")
-  list(REMOVE_ITEM _srcs "${_main}")
+  string(SUBSTRING "${TUT_DIR}" 0 2 _nn)
+  set(_main_name "tut${_nn}.cpp")
+  set(_main "${_dir}/${_main_name}")
+  if(NOT EXISTS "${_main}")
+    message(FATAL_ERROR "Tutorial ${TUT_DIR} is missing ${_main}")
+  endif()
+  # Drop the entry by filename so tests never compile a second main().
+  set(_lesson_srcs)
+  foreach(_src IN LISTS _srcs)
+    get_filename_component(_name "${_src}" NAME)
+    if(_name STREQUAL "${_main_name}")
+      continue()
+    endif()
+    list(APPEND _lesson_srcs "${_src}")
+  endforeach()
+  set(_srcs ${_lesson_srcs})
 
   # Viewer-only translation units. Everything else in _srcs is CPU and shared with the tests.
   set(_view_srcs)
@@ -527,7 +541,7 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
     set_source_files_properties(${ARG_DOC} PROPERTIES HEADER_FILE_ONLY TRUE)
   endif()
 
-  # Visual Studio: lesson .h / .cpp live under a src filter next to main.cpp.
+  # Visual Studio: lesson .h / .cpp live under a src filter next to tutNN.cpp.
   source_group("src" FILES ${_main} ${_view_srcs} ${_cpu_srcs} ${_hdrs})
   if(_geom_srcs OR _geom_hdrs)
     source_group("geom" FILES ${_geom_srcs} ${_geom_hdrs})

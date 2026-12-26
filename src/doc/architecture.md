@@ -83,7 +83,7 @@ Each tutorial folder serves native and WASM; differences sit behind `#ifdef __EM
 
 ## Project layout
 
-One root `CMakeLists.txt` defines `pvs_add_tutorial(<dir> <target> ...)`; each call makes an executable (`main.cpp` plus the lesson `.cpp` files) and a `<target>_tests` executable that links the lesson `.obj` files. Compiler code stays testable without a window or GPU, and the CPU sources compile once. The application is `quake-tech` from `src/`, plus `quake-tech_tests` that links the `quake-tech` objects. ImGui builds once into the native static library `quake-tech-imgui`. A tutorial is a copy of the previous one plus the new work.
+One root `CMakeLists.txt` defines `pvs_add_tutorial(<dir> <target> ...)`; each call makes an executable (`tutNN.cpp` plus the lesson `.cpp` files) and a `<target>_tests` executable that links the lesson `.obj` files. Compiler code stays testable without a window or GPU, and the CPU sources compile once. The application is `quake-tech` from `src/`, plus `quake-tech_tests` that links the `quake-tech` objects. ImGui builds once into the native static library `quake-tech-imgui`. A tutorial is a copy of the previous one plus the new work.
 
 ## Related
 
