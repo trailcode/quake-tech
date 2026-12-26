@@ -242,7 +242,7 @@ int main(int argc, char** argv)
   int32_t                  debug_one_way_portal = -1; // index into pvs_portals.portals; -1: none
   bool                     draw_portal_possible = false;
   std::vector<qt::Portal>      initial_portals;
-  bool                     show_clipped_portals  = true;
+  bool                     show_clipped_portals  = false; // app starts with this off each run
   bool                     show_initial_portals  = false;
   int32_t                  shown_portal_tree     = -1; // leaf-tree node whose portals are accented (-1: none)
   int32_t                  shown_portal_look     = -1; // portal under the FPV crosshair (-1: none)
@@ -494,6 +494,7 @@ int main(int argc, char** argv)
     shown_face            = -2;
     mesh_dirty            = true;
     rebuild_leaf_mesh(false);
+    aux_view.reset_camera(world_box);
     world_io_status = "Loaded " + src_path;
   };
 
@@ -587,8 +588,49 @@ int main(int argc, char** argv)
   };
 
   qt::Camera camera;
-  camera.position = generated.spawn; // first room, looking toward the last room
-  camera.look_at(generated.look_target);
+  auto       spawn_player = [&]()
+  {
+    camera.position  = generated.spawn; // first room; face an opening when the leaf has a portal
+    camera.yaw_rad   = 0.0f;
+    camera.pitch_rad = 0.0f;
+    los_target       = generated.look_target;
+
+    const int32_t leaf = qt::bsp_find_leaf(leaf_tree, camera.position);
+    if (leaf < 0 || static_cast<size_t>(leaf) >= portal_set.by_leaf.size())
+      return;
+
+    const std::vector<uint32_t>& ids = portal_set.by_leaf[static_cast<size_t>(leaf)];
+    int                          best      = -1;
+    float                        best_area = 0.0f;
+    for (uint32_t id : ids)
+    {
+      if (id >= portal_set.portals.size())
+        continue;
+
+      const float area = portal_set.portals[id].polygon.area();
+      if (best < 0 || area > best_area)
+      {
+        best      = static_cast<int>(id);
+        best_area = area;
+      }
+    }
+
+    if (best < 0)
+      return;
+
+    const qt::Convex_polygon& poly = portal_set.portals[static_cast<size_t>(best)].polygon;
+    if (poly.vertices.size() < 3)
+      return;
+
+    glm::vec3 center(0.0f);
+    for (const glm::vec3& v : poly.vertices)
+      center += v;
+
+    center /= static_cast<float>(poly.vertices.size());
+    camera.look_at(center);
+  };
+
+  spawn_player();
   aux_view.reset_camera(world_box);
   Draw_options draw_opts;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
@@ -618,7 +660,6 @@ int main(int argc, char** argv)
       use_leaf_view                  = prefs.use_leaf_view;
       color_by_leaf                  = prefs.color_by_leaf;
       cull_portal_frustum            = prefs.cull_portal_frustum;
-      show_clipped_portals           = prefs.show_clipped_portals;
       use_bsp_order                  = prefs.use_bsp_order;
       draw_opts.back_face_cull       = prefs.back_face_cull;
       draw_opts.edges                = prefs.edges;
@@ -694,11 +735,9 @@ int main(int argc, char** argv)
     if (gen_pending)
     {
       rebuild_csg_world();
-      camera.position = generated.spawn;
-      camera.look_at(generated.look_target);
-      los_target      = generated.look_target;
-      earth.orbit_pivot     = world_box.center();
-      gen_pending     = false;
+      spawn_player();
+      earth.orbit_pivot = world_box.center();
+      gen_pending       = false;
     }
 
     qt::hal::Viewer_swapchain swapchain;
