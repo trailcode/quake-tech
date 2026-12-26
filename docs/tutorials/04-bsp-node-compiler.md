@@ -47,9 +47,10 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Picked face: lifted fill plus a screen-space outline about 3 pixels wide
   - `region_outline_mesh` when a hovered node owns several faces on its plane (interior seams stay closed)
   - Green standing AABB around the camera (5 ft 9 in tall, 0.25 m XY, 1.64 m below the eyes, 0.11 m above) so Aux can see the collision volume through walls
+  - SSAO treats that standing AABB as an occluder: the box is Aux-only, it does not write depth, and FPV sits inside it
 - A thicker test world: two yawed (non-axis-aligned) solid pillars in room B, so the compiler has to cut polygons for real
 - Viewer:
-  - Painter's-order draw (depth test switchable off)
+  - Painter's-order draw (depth test switchable off); SSAO still fills nearest depth when that path is active
   - Tree stats
   - Slide the camera along walls
   - Line of sight to a draggable target
@@ -161,7 +162,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 7. Implement `line_of_sight_clear`: both ends in front (or touching) go front, both behind go back, otherwise cut at the crossing, test the node's polygons there, then test both halves. Test it against an oracle that knows where the doorway and the X walls are.
 8. Use `polygon_contains_point` from the lesson 03 plane (`#include <geom/plane.h> // lesson 03`) for the polygon rule above. This lesson does not keep its own plane.
 9. Implement `bsp_back_to_front` and test it with random rays from random eye positions (the farther of two hits must come earlier).
-10. In the renderer, add `Draw_options::depth_test` (two extra pipelines with depth compare `Always` and no depth writes) so you can see painter's order do the work alone.
+10. In the renderer, add `Draw_options::depth_test` (two extra pipelines with depth compare `Always` and no depth writes) so you can see painter's order do the work alone. When SSAO is on, call `write_ssao_depth` before that painter's-order pass and load the filled depth so contacts still occlude.
 11. Add the two crossing walls to the test world (`<world/test.h>` in quake-tech-lib, pillars from lesson 02 snapshot; now 20 polygons) and update the world tests.
 12. In `tut04.cpp`, compile the world, rebuild when the balance slider moves, re-upload the mesh in painter's order only when the order changes, and show tree stats, the camera's solid/empty state, and line of sight to a target you can drag.
 13. Add `bsp_find_path`, `bsp_polygon_owners`, `bsp_subtree_nodes`, and `bsp_nodes_in_view` to `bsp_query` (small, pure, tested), and `compute_bsp_layout` in `bsp_layout_2d` (leaf slots left to right, parents over the midpoint of their children). Then write `ui_bsp_tree`: an ImGui window that draws edges, terminators, and nodes with the window draw list, hit-tests the mouse against the node circles on an `InvisibleButton` canvas (also accept parent-hierarchy hover clipped to the child rect: over a transparent child ImGui often leaves `HoveredWindow` on the parent), and returns the node to highlight. In `tut04.cpp` tint that node's polygons (and its subtree's) in the uploaded mesh, and also draw its faces as Face/Outline overlays so the highlight reads in the leaf view; re-upload only when the hovered or pinned node changes.

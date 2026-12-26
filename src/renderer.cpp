@@ -30,9 +30,11 @@ struct Ssao_uniforms_gpu
   glm::mat4 inv_view_proj;
   glm::vec4 camera_pos; // xyz eye (m)
   glm::vec4 params;     // x width, y height, z radius (m), w bias (m)
-  glm::vec4 extra;      // x ssao on, y strength
+  glm::vec4 extra;      // x ssao on, y strength, z player aabb on
+  glm::vec4 aabb_lo;    // xyz standing player box min (m)
+  glm::vec4 aabb_hi;    // xyz standing player box max (m)
 };
-static_assert(sizeof(Ssao_uniforms_gpu) == 176, "Ssao_uniforms_gpu must match the WGSL SsaoUniforms layout");
+static_assert(sizeof(Ssao_uniforms_gpu) == 208, "Ssao_uniforms_gpu must match the WGSL SsaoUniforms layout");
 
 extern const char* c_shader_wgsl;
 extern const char* c_bloom_blur_wgsl;
@@ -861,6 +863,44 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
   }
 }
 
+void Renderer::write_ssao_depth(WGPUCommandEncoder encoder, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                                const Draw_options& options, const std::vector<qt::Index_range>* fill_ranges,
+                                Uniform_bank bank)
+{
+  if (!encoder || !m_scene_color_view || !m_depth_view || !m_vertex_buffer)
+    return;
+
+  WGPURenderPassColorAttachment color = {};
+  color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
+  color.loadOp                        = WGPULoadOp_Clear;
+  color.storeOp                       = WGPUStoreOp_Store;
+  color.clearValue                    = {0.0, 0.0, 0.0, 1.0};
+  color.view                          = m_scene_color_view;
+
+  WGPURenderPassDepthStencilAttachment depth = {};
+  depth.view                                 = m_depth_view;
+  depth.depthLoadOp                          = WGPULoadOp_Clear;
+  depth.depthStoreOp                         = WGPUStoreOp_Store;
+  depth.depthClearValue                      = 1.0f;
+  depth.depthReadOnly                        = false;
+
+  WGPURenderPassDescriptor desc = {};
+  desc.colorAttachmentCount     = 1;
+  desc.colorAttachments         = &color;
+  desc.depthStencilAttachment   = &depth;
+
+  WGPURenderPassEncoder pass = wgpuCommandEncoderBeginRenderPass(encoder, &desc);
+  if (!pass)
+    return;
+
+  Draw_options depth_opts = options;
+  depth_opts.depth_test   = true;
+  depth_opts.edges        = false;
+  draw(pass, view_proj, camera_pos, depth_opts, fill_ranges, bank);
+  wgpuRenderPassEncoderEnd(pass);
+  wgpuRenderPassEncoderRelease(pass);
+}
+
 void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                                const Draw_options& options, float overlay_alpha, uint32_t view_w, uint32_t view_h,
                                float door_x)
@@ -1148,7 +1188,9 @@ void Renderer::write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3&
   u.inv_view_proj = glm::inverse(view_proj);
   u.camera_pos    = glm::vec4(camera_pos, 0.0f);
   u.params = glm::vec4(static_cast<float>(m_scene_width), static_cast<float>(m_scene_height), ssao.radius_m, ssao.bias_m);
-  u.extra  = glm::vec4(ssao.enabled ? 1.0f : 0.0f, ssao.strength, 0.0f, 0.0f);
+  u.extra   = glm::vec4(ssao.enabled ? 1.0f : 0.0f, ssao.strength, ssao.player_aabb ? 1.0f : 0.0f, 0.0f);
+  u.aabb_lo = glm::vec4(ssao.aabb_lo, 0.0f);
+  u.aabb_hi = glm::vec4(ssao.aabb_hi, 0.0f);
   wgpuQueueWriteBuffer(m_queue, m_ssao_uniform, 0, &u, sizeof(u));
 }
 
@@ -1901,7 +1943,9 @@ struct SsaoUniforms {
   inv_view_proj : mat4x4f,
   camera_pos : vec4f,
   params : vec4f, // x width, y height, z radius (m), w bias (m)
-  extra : vec4f,  // x ssao on, y strength
+  extra : vec4f,  // x ssao on, y strength, z player aabb on
+  aabb_lo : vec4f,
+  aabb_hi : vec4f,
 };
 
 @group(0) @binding(0) var depth_tex : texture_depth_2d;
@@ -1972,6 +2016,8 @@ fn fs_ssao(@builtin(position) frag : vec4f) -> @location(0) vec4f {
   for (var i = 0; i < 16; i++) {
     let k = kernel[i];
     let sample_pos = origin + (t * k.x + b * k.y + n * k.z) * radius * (0.15 + 0.85 * f32(i) / 15.0);
+    var blocked = false;
+    var dist = 0.0;
     let clip = ssao_u.view_proj * vec4f(sample_pos, 1.0);
     if (clip.w > 0.0001) {
       let suv = clip.xy / clip.w;
@@ -1982,12 +2028,23 @@ fn fs_ssao(@builtin(position) frag : vec4f) -> @location(0) vec4f {
         if (sd < 0.9999) {
           let hit = world_from_depth(spix, sd);
           let delta = hit - origin;
-          let dist = length(delta);
+          dist = length(delta);
           if (dist < radius && dot(delta, n) > bias) {
-            occ += 1.0 - dist / radius;
+            blocked = true;
           }
         }
       }
+    }
+    if (!blocked && ssao_u.extra.z > 0.5) {
+      if (all(sample_pos >= ssao_u.aabb_lo.xyz) && all(sample_pos <= ssao_u.aabb_hi.xyz)) {
+        dist = length(sample_pos - origin);
+        if (dist < radius && dist > bias) {
+          blocked = true;
+        }
+      }
+    }
+    if (blocked) {
+      occ += 1.0 - dist / radius;
     }
   }
 
@@ -2003,6 +2060,8 @@ struct SsaoUniforms {
   camera_pos : vec4f,
   params : vec4f,
   extra : vec4f,
+  aabb_lo : vec4f,
+  aabb_hi : vec4f,
 };
 
 @group(0) @binding(0) var blur_tex : texture_2d<f32>;
@@ -2037,6 +2096,8 @@ struct SsaoUniforms {
   camera_pos : vec4f,
   params : vec4f,
   extra : vec4f,
+  aabb_lo : vec4f,
+  aabb_hi : vec4f,
 };
 
 @group(0) @binding(0) var scene_tex : texture_2d<f32>;

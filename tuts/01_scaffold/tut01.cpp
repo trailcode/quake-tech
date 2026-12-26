@@ -23,7 +23,7 @@ int main(int argc, char** argv)
 {
   Renderer    renderer;
   GLFWwindow* window = nullptr;
-  if (!qt::hal::viewer_start(argc, argv, "pvs", renderer, window))
+  if (!qt::hal::viewer_start(argc, argv, "Quake Tech Tutorial 01", renderer, window))
     return 1;
 
   float     rotation_deg = 0.0f;

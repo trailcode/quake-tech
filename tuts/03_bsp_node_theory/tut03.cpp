@@ -49,7 +49,7 @@ int main(int argc, char** argv)
   Renderer    renderer;
   GLFWwindow* window = nullptr;
   ImGuiIO*    io     = nullptr;
-  if (!qt::hal::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
+  if (!qt::hal::viewer_start_depth(argc, argv, "Quake Tech Tutorial 03", renderer, window, io))
     return 1;
 
   Split_settings                        split;
@@ -77,6 +77,10 @@ int main(int argc, char** argv)
   camera.position = world_center + glm::vec3(-14.0f, -16.0f, 12.0f);
   camera.look_at(world_center);
   Draw_options draw_opts;
+  bool         ssao          = true;
+  float        ssao_radius_m = 0.55f;
+  float        ssao_bias_m   = 0.03f;
+  float        ssao_strength = 0.85f;
   draw_opts.light_radius_m = 30.0f;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
@@ -126,7 +130,12 @@ int main(int argc, char** argv)
     qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x,
                                    last_cursor_y, {});
 
-    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color);
+    qt::ui::Viewer_ssao_panel ssao_panel;
+    ssao_panel.enabled  = &ssao;
+    ssao_panel.radius_m = &ssao_radius_m;
+    ssao_panel.bias_m   = &ssao_bias_m;
+    ssao_panel.strength = &ssao_strength;
+    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
@@ -183,7 +192,7 @@ int main(int argc, char** argv)
     scene_color.loadOp                        = WGPULoadOp_Clear;
     scene_color.storeOp                       = WGPUStoreOp_Store;
     scene_color.clearValue                    = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
-    scene_color.view                          = swapchain.texture_view;
+    scene_color.view                          = renderer.scene_color_view();
 
     // Stencil fields stay zero (Undefined): the depth format has no stencil.
     WGPURenderPassDepthStencilAttachment scene_depth = {};
@@ -208,13 +217,23 @@ int main(int argc, char** argv)
     renderer.draw_overlay(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
+    if (renderer.scene_color_view() && renderer.depth_view())
+    {
+      Ssao_options ssao_opts;
+      ssao_opts.enabled  = ssao;
+      ssao_opts.radius_m = ssao_radius_m;
+      ssao_opts.bias_m   = ssao_bias_m;
+      ssao_opts.strength = ssao_strength;
+      renderer.resolve_scene(encoder, swapchain.texture_view, view_proj, camera.position, ssao_opts);
+    }
 
     // UI pass: ImGui's pipeline has no depth state, so it gets its own pass that keeps the scene's color.
     WGPURenderPassColorAttachment ui_color = {};
     ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
-    ui_color.loadOp                        = WGPULoadOp_Load;
-    ui_color.storeOp                       = WGPUStoreOp_Store;
-    ui_color.view                          = swapchain.texture_view;
+    ui_color.loadOp     = (renderer.scene_color_view() && renderer.depth_view()) ? WGPULoadOp_Load : WGPULoadOp_Clear;
+    ui_color.storeOp    = WGPUStoreOp_Store;
+    ui_color.clearValue = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
+    ui_color.view       = swapchain.texture_view;
 
     WGPURenderPassDescriptor ui_desc = {};
     ui_desc.colorAttachmentCount     = 1;

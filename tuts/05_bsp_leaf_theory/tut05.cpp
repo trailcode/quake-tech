@@ -82,7 +82,7 @@ int main(int argc, char** argv)
   Renderer    renderer;
   GLFWwindow* window = nullptr;
   ImGuiIO*    io     = nullptr;
-  if (!qt::hal::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
+  if (!qt::hal::viewer_start_depth(argc, argv, "Quake Tech Tutorial 05", renderer, window, io))
     return 1;
 
   View_aux aux_view;
@@ -115,6 +115,10 @@ int main(int argc, char** argv)
   qt::Camera camera;
   aux_view.reset_camera(world_box);
   Draw_options draw_opts;
+  bool         ssao          = true;
+  float        ssao_radius_m = 0.55f;
+  float        ssao_bias_m   = 0.03f;
+  float        ssao_strength = 0.85f;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
   bool         render_open    = true;
@@ -173,6 +177,10 @@ int main(int argc, char** argv)
       qt::view::c_bloom_enabled   = prefs.bloom_enabled;
       qt::view::c_bloom_intensity = prefs.bloom_intensity;
       qt::view::c_bloom_radius_px = prefs.bloom_radius_px;
+      ssao                           = prefs.ssao;
+      ssao_radius_m                  = prefs.ssao_radius_m;
+      ssao_bias_m                    = prefs.ssao_bias_m;
+      ssao_strength                  = prefs.ssao_strength;
       mesh_dirty                     = true;
     }
   }
@@ -221,7 +229,12 @@ int main(int argc, char** argv)
     qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x,
                                    last_cursor_y, camera_panel);
 
-    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color);
+    qt::ui::Viewer_ssao_panel ssao_panel;
+    ssao_panel.enabled  = &ssao;
+    ssao_panel.radius_m = &ssao_radius_m;
+    ssao_panel.bias_m   = &ssao_bias_m;
+    ssao_panel.strength = &ssao_strength;
+    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
@@ -471,7 +484,7 @@ int main(int argc, char** argv)
     scene_color.loadOp                        = WGPULoadOp_Clear;
     scene_color.storeOp                       = WGPUStoreOp_Store;
     scene_color.clearValue                    = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
-    scene_color.view                          = swapchain.texture_view;
+    scene_color.view                          = renderer.scene_color_view();
 
     // Stencil fields stay zero (Undefined): the depth format has no stencil.
     WGPURenderPassDepthStencilAttachment scene_depth = {};
@@ -533,6 +546,13 @@ int main(int argc, char** argv)
     if (aux_view.open())
       renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
 
+    // Painter's order does not write depth. SSAO still needs the nearest surface.
+    if (ssao && !draw_opts.depth_test)
+    {
+      renderer.write_ssao_depth(encoder, view_proj, camera.position, draw_opts);
+      scene_depth.depthLoadOp = WGPULoadOp_Load;
+    }
+
     WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
 
     renderer.draw_sky(scene_pass, view_proj);
@@ -543,15 +563,29 @@ int main(int argc, char** argv)
     renderer.draw_overlays(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
+    if (renderer.scene_color_view() && renderer.depth_view())
+    {
+      Ssao_options ssao_opts;
+      ssao_opts.enabled  = ssao;
+      ssao_opts.radius_m = ssao_radius_m;
+      ssao_opts.bias_m   = ssao_bias_m;
+      ssao_opts.strength = ssao_strength;
+      const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
+      ssao_opts.player_aabb     = true;
+      ssao_opts.aabb_lo         = player_box.lo;
+      ssao_opts.aabb_hi         = player_box.hi;
+      renderer.resolve_scene(encoder, swapchain.texture_view, view_proj, camera.position, ssao_opts);
+    }
     renderer.apply_bloom(encoder, swapchain.texture_view, renderer.depth_view(), view_proj, camera.position, draw_opts,
                          Uniform_bank::Scene, static_cast<uint32_t>(width), static_cast<uint32_t>(height));
 
     // UI pass: ImGui's pipeline has no depth state, so it gets its own pass that keeps the scene's color.
     WGPURenderPassColorAttachment ui_color = {};
     ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
-    ui_color.loadOp                        = WGPULoadOp_Load;
-    ui_color.storeOp                       = WGPUStoreOp_Store;
-    ui_color.view                          = swapchain.texture_view;
+    ui_color.loadOp     = (renderer.scene_color_view() && renderer.depth_view()) ? WGPULoadOp_Load : WGPULoadOp_Clear;
+    ui_color.storeOp    = WGPUStoreOp_Store;
+    ui_color.clearValue = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
+    ui_color.view       = swapchain.texture_view;
 
     WGPURenderPassDescriptor ui_desc = {};
     ui_desc.colorAttachmentCount     = 1;
@@ -614,6 +648,10 @@ int main(int argc, char** argv)
     prefs.bloom_enabled   = qt::view::c_bloom_enabled;
     prefs.bloom_intensity = qt::view::c_bloom_intensity;
     prefs.bloom_radius_px = qt::view::c_bloom_radius_px;
+    prefs.ssao                    = ssao;
+    prefs.ssao_radius_m           = ssao_radius_m;
+    prefs.ssao_bias_m             = ssao_bias_m;
+    prefs.ssao_strength           = ssao_strength;
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif

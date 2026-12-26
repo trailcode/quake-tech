@@ -1540,6 +1540,13 @@ int main(int argc, char** argv)
 
     if (renderer.scene_color_view() && renderer.depth_view())
     {
+      // Painter's order does not write depth. Leaf view already forces the depth test on.
+      if (ssao && !use_leaf_view && !draw_opts.depth_test)
+      {
+        renderer.write_ssao_depth(encoder, view_proj, camera.position, draw_opts);
+        scene_depth.depthLoadOp = WGPULoadOp_Load;
+      }
+
       WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
       renderer.draw_sky(scene_pass, view_proj);
 
@@ -1561,6 +1568,10 @@ int main(int argc, char** argv)
       ssao_opts.radius_m = ssao_radius_m;
       ssao_opts.bias_m   = ssao_bias_m;
       ssao_opts.strength = ssao_strength;
+      const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
+      ssao_opts.player_aabb     = true;
+      ssao_opts.aabb_lo         = player_box.lo;
+      ssao_opts.aabb_hi         = player_box.hi;
       renderer.resolve_scene(encoder, swapchain.texture_view, view_proj, camera.position, ssao_opts);
       renderer.apply_bloom(encoder, swapchain.texture_view, renderer.depth_view(), view_proj, camera.position, draw_opts,
                            Uniform_bank::Scene, static_cast<uint32_t>(width), static_cast<uint32_t>(height));

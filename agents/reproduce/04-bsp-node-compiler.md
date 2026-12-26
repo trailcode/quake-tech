@@ -40,6 +40,7 @@ Goal:
   - polygon_contains_point already lives there
 - Renderer:
   - Draw_options::depth_test (extra pipelines: depth compare Always, no depth writes)
+  - write_ssao_depth when SSAO is on and painter's order left depth empty
 - World:
   - Add two thin double-sided walls crossing in an X in room B (20 polygons, 40 triangles), so splits are unavoidable
 - Viewer:

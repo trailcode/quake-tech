@@ -156,7 +156,7 @@ int main(int argc, char** argv)
   Renderer    renderer;
   GLFWwindow* window = nullptr;
   ImGuiIO*    io     = nullptr;
-  if (!qt::hal::viewer_start_depth(argc, argv, "pvs", renderer, window, io))
+  if (!qt::hal::viewer_start_depth(argc, argv, "Quake Tech Tutorial 12", renderer, window, io))
     return 1;
 
   // Flat floor plus the fixture result. Rebuilt when the CSG pair or operation changes.
@@ -176,6 +176,10 @@ int main(int argc, char** argv)
   camera.position = glm::vec3(8.0f, -6.0f, 4.5f);
   camera.look_at(glm::vec3(1.5f, 1.5f, 1.0f));
   Draw_options draw_opts;
+  bool         ssao          = true;
+  float        ssao_radius_m = 0.55f;
+  float        ssao_bias_m   = 0.03f;
+  float        ssao_strength = 0.85f;
   glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
   bool         camera_open    = true;
   bool         render_open    = true;
@@ -226,7 +230,12 @@ int main(int argc, char** argv)
     qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x,
                                    last_cursor_y, {});
 
-    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color);
+    qt::ui::Viewer_ssao_panel ssao_panel;
+    ssao_panel.enabled  = &ssao;
+    ssao_panel.radius_m = &ssao_radius_m;
+    ssao_panel.bias_m   = &ssao_bias_m;
+    ssao_panel.strength = &ssao_strength;
+    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
@@ -286,7 +295,7 @@ int main(int argc, char** argv)
     scene_color.loadOp                        = WGPULoadOp_Clear;
     scene_color.storeOp                       = WGPUStoreOp_Store;
     scene_color.clearValue                    = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
-    scene_color.view                          = swapchain.texture_view;
+    scene_color.view                          = renderer.scene_color_view();
 
     // Stencil fields stay zero (Undefined): the depth format has no stencil.
     WGPURenderPassDepthStencilAttachment scene_depth = {};
@@ -301,22 +310,37 @@ int main(int argc, char** argv)
     scene_desc.colorAttachments         = &scene_color;
     scene_desc.depthStencilAttachment   = &scene_depth;
 
-    WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
-
-
     const float     aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj = camera.projection(aspect) * camera.view();
+    if (ssao && !draw_opts.depth_test)
+    {
+      renderer.write_ssao_depth(encoder, view_proj, camera.position, draw_opts);
+      scene_depth.depthLoadOp = WGPULoadOp_Load;
+    }
+
+    WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
+
     renderer.draw_sky(scene_pass, view_proj);
     renderer.draw(scene_pass, view_proj, camera.position, draw_opts);
     wgpuRenderPassEncoderEnd(scene_pass);
     wgpuRenderPassEncoderRelease(scene_pass);
+    if (renderer.scene_color_view() && renderer.depth_view())
+    {
+      Ssao_options ssao_opts;
+      ssao_opts.enabled  = ssao;
+      ssao_opts.radius_m = ssao_radius_m;
+      ssao_opts.bias_m   = ssao_bias_m;
+      ssao_opts.strength = ssao_strength;
+      renderer.resolve_scene(encoder, swapchain.texture_view, view_proj, camera.position, ssao_opts);
+    }
 
     // UI pass: ImGui's pipeline has no depth state, so it gets its own pass that keeps the scene's color.
     WGPURenderPassColorAttachment ui_color = {};
     ui_color.depthSlice                    = WGPU_DEPTH_SLICE_UNDEFINED;
-    ui_color.loadOp                        = WGPULoadOp_Load;
-    ui_color.storeOp                       = WGPUStoreOp_Store;
-    ui_color.view                          = swapchain.texture_view;
+    ui_color.loadOp     = (renderer.scene_color_view() && renderer.depth_view()) ? WGPULoadOp_Load : WGPULoadOp_Clear;
+    ui_color.storeOp    = WGPUStoreOp_Store;
+    ui_color.clearValue = {cc.r * cc.a, cc.g * cc.a, cc.b * cc.a, cc.a};
+    ui_color.view       = swapchain.texture_view;
 
     WGPURenderPassDescriptor ui_desc = {};
     ui_desc.colorAttachmentCount     = 1;

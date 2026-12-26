@@ -65,12 +65,17 @@ struct Overlay_buffers
 };
 
 // SSAO composite controls. Radius is the hemisphere size in meters.
+// player_aabb: samples inside aabb_lo/hi count as occluders. The standing box is an Aux overlay and
+// does not write depth, and FPV sits inside it, so SSAO tests the box analytically.
 struct Ssao_options
 {
-  bool  enabled  = true;
-  float radius_m = 0.55f;
-  float bias_m   = 0.03f;
-  float strength = 0.85f;
+  bool      enabled     = true;
+  float     radius_m    = 0.55f;
+  float     bias_m      = 0.03f;
+  float     strength    = 0.85f;
+  bool      player_aabb = false;
+  glm::vec3 aabb_lo{};
+  glm::vec3 aabb_hi{};
 };
 
 // Screen-door controls for the Portals and Active_portals overlays (fs_overlay_door).
@@ -134,6 +139,12 @@ class Renderer
   // range per leaf). Null or empty draws the whole triangle list in one call.
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
             const std::vector<qt::Index_range>* fill_ranges = nullptr, Uniform_bank bank = Uniform_bank::Scene);
+
+  // Fill nearest-surface depth for SSAO. Painter's-order draws leave depth at the far plane, so call this before the
+  // scene pass when SSAO is on and depth_test is off, then load that depth in the scene pass.
+  void write_ssao_depth(WGPUCommandEncoder encoder, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                        const Draw_options& options, const std::vector<qt::Index_range>* fill_ranges = nullptr,
+                        Uniform_bank bank = Uniform_bank::Scene);
 
   // Overlays (lesson 04): small meshes drawn over the scene, triangles only. Each slot holds one mesh; an empty mesh
   // clears the slot. Plane and Face are alpha blended (no depth write); Frustum is additive so overlapping faces

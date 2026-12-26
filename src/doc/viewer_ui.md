@@ -13,4 +13,4 @@ Shared input and ImGui chrome for tutorial viewers and the application. Lesson W
 | `viewer_begin_world_window`     | World pane title and FPS line                                            |
 | `viewer_apply_earth_and_camera` | Earth nav, W/S zoom, then `camera.update`                                |
 
-`Viewer_camera_panel` keeps lesson differences: fly-speed max, collide tooltip, lock disable, Aux help, and the L-lock line. The application passes SSAO sliders into `viewer_draw_render_panel`.
+`Viewer_camera_panel` keeps lesson differences: fly-speed max, collide tooltip, lock disable, Aux help, and the L-lock line. Tutorials 02-13 and the application pass SSAO sliders into `viewer_draw_render_panel`.

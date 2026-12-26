@@ -24,7 +24,8 @@ This lesson also makes two decisions that are expensive to change later:
 ## You will build
 
 - Z-up, right-handed world coordinates, documented in `geom/polygon.h`
-- A depth texture on the surface render pass, recreated on resize
+- A depth texture plus an offscreen scene color target, recreated on resize
+- SSAO that composites the offscreen scene onto the swapchain, with **Render** pane controls
 - `Convex_polygon`:
   - Ordered vertices, a color, and a normal
   - Fan triangulation into an index list
@@ -55,7 +56,7 @@ This lesson also makes two decisions that are expensive to change later:
   - Camera pose and speed
   - Back-face culling toggle
   - Edge (wireframe) toggle
-  - Headlamp and grid controls
+  - Headlamp, grid, and SSAO controls
   - Polygon and triangle counts
 - Unit tests for triangulation and the camera basis
 
@@ -112,7 +113,7 @@ The render pipeline culls back faces: triangles whose winding looks clockwise fr
 
 ### Depth buffer in WebGPU
 
-- Create a `Depth32Float` texture the same size as the surface, with `RenderAttachment` usage, and a view of it.
+- Create a `Depth32Float` texture the same size as the surface, with `RenderAttachment | TextureBinding` usage, a DepthOnly view of it, and a matching offscreen color texture. SSAO samples that depth.
 - Recreate it in `resize_surface_` (release the old texture and view first). Remember that the surface configure call and the depth texture must agree on size.
 - The render pipeline's depth state uses compare function `Less` with depth writes on.
 - The render pass clears depth to `1.0` each frame and stores it.
@@ -216,9 +217,9 @@ Run `tut02_camera_polygons_tests`. The tests should fail, then pass once you wri
 
 ### 4. Add the depth texture
 
-1. Add a depth texture and view to `Renderer` or to a small `Render_targets` struct in `tut02.cpp` (keep GPU objects on the render thread).
-2. Create them after the surface is configured, and recreate them in `resize_surface_`.
-3. Pass the depth view into the render pass descriptor, clearing to `1.0`.
+1. Add a depth texture and view to `Renderer` or to a small `Render_targets` struct in `tut02.cpp` (keep GPU objects on the render thread). Also create an offscreen scene color target the same size as the surface.
+2. Create them after the surface is configured, and recreate them in `resize_surface_`. Depth needs `TextureBinding` so SSAO can sample it.
+3. Draw the scene into the offscreen color target, pass the depth view into the render pass descriptor, clearing to `1.0`. Then composite onto the swapchain, applying SSAO when it is enabled.
 4. Update the render pipeline with a depth state using `Less` and depth writes on.
 
 Run the native build. The old triangle now sits at z = 0 and should still show, which proves the depth attachment did not break the pass.
@@ -304,6 +305,7 @@ ctest --test-dir build -C Release --output-on-failure
 - [ ] Resizing keeps the image correct and creates no WebGPU errors
 - [ ] Arrow keys fly like Doom or Quake without capturing the mouse; moving the mouse right turns right
 - [ ] Walls near the camera are brighter and fade with distance; the grid lines make movement and scale easy to see; both toggle off in the panel
+- [ ] SSAO darkens contacts at wall corners and along the floor; turning it off in **Render** removes that darkening
 - [ ] `tut02_camera_polygons_tests` passes: triangulation (16 polygons, 32 triangles for the test world), normals, camera basis, pitch clamp
 - [ ] ASCII check reports no hits
 

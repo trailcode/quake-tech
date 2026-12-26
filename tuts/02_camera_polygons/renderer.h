@@ -27,6 +27,21 @@ struct Draw_options
   float grid_spacing_m = 1.0f;
 };
 
+
+// SSAO composite controls. Radius is the hemisphere size in meters.
+// player_aabb: samples inside aabb_lo/hi count as occluders. The standing box is an Aux overlay and
+// does not write depth, and FPV sits inside it, so SSAO tests the box analytically.
+struct Ssao_options
+{
+  bool      enabled     = true;
+  float     radius_m    = 0.55f;
+  float     bias_m      = 0.03f;
+  float     strength    = 0.85f;
+  bool      player_aabb = false;
+  glm::vec3 aabb_lo{};
+  glm::vec3 aabb_hi{};
+};
+
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
 class Renderer
 {
@@ -34,10 +49,17 @@ class Renderer
   bool init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error);
   void shutdown();
 
-  // Depth texture (Depth32Float) that matches the surface size. Call after every surface resize.
-  // A zero width or height releases the texture and is not an error.
+  // Depth texture (Depth32Float) plus the offscreen scene color target. Call after every surface resize.
+  // A zero width or height releases the textures and is not an error.
   bool            resize_depth(uint32_t width, uint32_t height, std::string& error);
   WGPUTextureView depth_view() const { return m_depth_view; }
+
+  WGPUTextureView scene_color_view() const { return m_scene_color_view; }
+
+  // Copy the offscreen scene onto `dest` (the swapchain view). When `ssao.enabled` is true, darken contacts from the
+  // stored depth first. dest must match the surface format. Call after the scene pass has ended.
+  void resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                     const Ssao_options& ssao);
 
   // Upload vertex and index buffers, replacing any previous mesh. An empty mesh draws nothing.
   void     set_mesh(const Mesh& mesh);
@@ -57,6 +79,11 @@ class Renderer
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options);
 
  private:
+
+  void release_scene_targets_();
+  bool create_ssao_pipelines_(std::string& error);
+  bool rebuild_ssao_bind_groups_(std::string& error);
+  void write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao);
   Sky_renderer m_sky;
 
   WGPUDevice        m_device{nullptr};
@@ -79,4 +106,29 @@ class Renderer
 
   WGPUTexture     m_depth_texture{nullptr};
   WGPUTextureView m_depth_view{nullptr};
+  uint32_t        m_view_width{0};
+  uint32_t        m_view_height{0};
+
+  uint32_t        m_scene_width{0};
+  uint32_t        m_scene_height{0};
+  WGPUTexture     m_scene_color_texture{nullptr};
+  WGPUTextureView m_scene_color_view{nullptr};
+  WGPUTexture     m_ssao_texture{nullptr};
+  WGPUTextureView m_ssao_view{nullptr};
+  WGPUTexture     m_ssao_blur_texture{nullptr};
+  WGPUTextureView m_ssao_blur_view{nullptr};
+
+  WGPUBuffer          m_ssao_uniform{nullptr};
+  WGPUBindGroupLayout m_ssao_bgl{nullptr};
+  WGPUBindGroupLayout m_blur_bgl{nullptr};
+  WGPUBindGroupLayout m_composite_bgl{nullptr};
+  WGPUBindGroup       m_ssao_bg{nullptr};
+  WGPUBindGroup       m_blur_bg{nullptr};
+  WGPUBindGroup       m_composite_bg{nullptr};
+  WGPUPipelineLayout  m_ssao_layout{nullptr};
+  WGPUPipelineLayout  m_blur_layout{nullptr};
+  WGPUPipelineLayout  m_composite_layout{nullptr};
+  WGPURenderPipeline  m_ssao_pipeline{nullptr};
+  WGPURenderPipeline  m_blur_pipeline{nullptr};
+  WGPURenderPipeline  m_composite_pipeline{nullptr};
 };

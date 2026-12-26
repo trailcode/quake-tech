@@ -15,7 +15,8 @@ Read first:
 Goal:
 - New folder tuts/02_camera_polygons/ = copy of tuts/01_scaffold/ plus this phase; add pvs_add_tutorial(02_camera_polygons tut02_camera_polygons ... DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE) to the root CMakeLists.txt (no other CMake file). Tests in tuts/02_camera_polygons/tests/ -> tut02_camera_polygons_tests. Drop any test file that is unchanged from an earlier lesson
 - Pick and document the up axis + handedness; define GLM_FORCE_DEPTH_ZERO_TO_ONE (per-tutorial DEFS)
-- Depth attachment (Depth32Float) on the surface render pass; recreate on resize
+- Depth attachment (Depth32Float, TextureBinding) plus offscreen scene color; recreate on resize
+- SSAO composite onto the swapchain; Render pane: enable, radius, bias, strength
 - Camera:
   - Mouse look, WASD, shift boost, Esc releases
   - Pointer lock works on WASM
@@ -77,6 +78,7 @@ Native and WASM commands: see [01-scaffold.md](01-scaffold.md), with `tut02_came
 - [ ] Resize keeps the image correct
 - [ ] Arrow keys, PgUp/PgDn, End work; mouse right turns right
 - [ ] Headlamp brightens nearby surfaces, grid lines visible, both toggle off
+- [ ] SSAO darkens wall-floor contacts; the Render pane toggle turns it off
 - [ ] Crosshair visible at the center only while the mouse is captured
 - [ ] Back-face culling toggle hides a deliberately flipped polygon
 - [ ] `Geometry` / `camera` tests pass; ASCII check clean
