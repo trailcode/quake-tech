@@ -1004,7 +1004,7 @@ void Renderer::apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGP
     write_uniforms_(m_outline_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, 3.0f);
 
   if (have_glow)
-    write_uniforms_(m_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, 2.0f);
+    write_uniforms_(m_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, 3.0f);
 
   WGPURenderPassColorAttachment glow_color = {};
   glow_color.view                          = m_bloom_a_view[bi];

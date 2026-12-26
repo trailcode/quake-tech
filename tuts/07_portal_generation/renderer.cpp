@@ -1035,7 +1035,11 @@ void Renderer::apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGP
     write_uniforms_(m_outline_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, 3.0f);
 
   if (have_glow)
-    write_uniforms_(m_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, m_portal_wire_px);
+  {
+    // Thin portal strokes lose most of their energy in the blur, so the glow source is at least 3 px.
+    const float glow_px = m_portal_wire_px > 3.0f ? m_portal_wire_px : 3.0f;
+    write_uniforms_(m_glow_uniform[bi], view_proj, camera_pos, options, 0.0f, view_w, view_h, glow_px);
+  }
 
   WGPURenderPassColorAttachment glow_color = {};
   glow_color.view                          = m_bloom_a_view[bi];
