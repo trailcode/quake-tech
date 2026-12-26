@@ -29,7 +29,7 @@ Goal:
 - Debug draw:
   - Initial portals as blue edge frames (Overlay_slot::Portal_edges, screen-space stroke with a soft fringe, default 2 px). Optional fills use Overlay_slot::Portals, lifted 1 cm both ways via overlay_lifted_polygons. Annotation colors Portal edges changes the wire color; Thickness sets the width in pixels or points
   - ImGui shows camera leaf id and PVS draws N of M
-  - BSP tree Node geom / Portal radios live in tut07.cpp; the tree window itself stays the lesson 04 diagram
+  - BSP tree Node geom / Portal radios live in tut07.cpp and draw in BSP tree options; the tree window itself stays the lesson 04 diagram
 - Tests (suite Portals):
   - Leaf finder vs solid classification
   - Quad lies on plane, covers bounds, normal matches

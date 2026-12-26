@@ -17,7 +17,7 @@ WASM: serve `build-em` and open the matching `tutNN_*.html` on localhost. Counts
 From lesson 02 onward:
 
 - Free mouse: LMB orbit, RMB pan, wheel or W/S zoom. Double-click or **Camera mode** for FPV. Esc frees the mouse.
-- **View** menu: **Aux view**, **BSP tree**, and **Annotation colors** in lessons 04-11 and 13. Lesson 12 is the flat CSG view and does not have those panes.
+- **View** menu: **Aux view**, **BSP tree**, **BSP tree options**, and **Annotation colors** in lessons 04-11 and 13. Lesson 12 is the flat CSG view and does not have those panes.
 - Native `viewer.ini` next to the exe remembers checkboxes, including tut11+ **Portal frustum cull**.
 
 Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux view** when the point is what the main camera is drawing, seen from outside.

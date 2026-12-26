@@ -202,12 +202,13 @@ int main(int argc, char** argv)
         qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, mouse_captured, last_cursor_x, last_cursor_y);
 
     qt::ui::Viewer_menu menu;
-    menu.tree_open   = &tree_view.open;
-    menu.aux_open    = &aux_view.open();
-    menu.colors_open = &colors_open;
-    menu.camera_open = &camera_open;
-    menu.render_open = &render_open;
-    menu.show_demo   = &show_demo;
+    menu.tree_open         = &tree_view.open;
+    menu.tree_options_open = &tree_view.options_open;
+    menu.aux_open          = &aux_view.open();
+    menu.colors_open       = &colors_open;
+    menu.camera_open       = &camera_open;
+    menu.render_open       = &render_open;
+    menu.show_demo         = &show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::Viewer_camera_panel camera_panel;
@@ -325,7 +326,7 @@ int main(int argc, char** argv)
     tree_frame.picked_node = pick.node;
     const int32_t highlight = draw_bsp_tree_window(tree_view, tree_frame);
 
-    // Solid S hover: optional parent-face and solid-cell annotations (BSP tree window checkboxes).
+    // Solid S hover: optional parent-face and solid-cell annotations (BSP tree options checkboxes).
     const bool over_solid_term =
         tree_view.hovered_terminator >= 0 && layout.terminators[static_cast<size_t>(tree_view.hovered_terminator)].solid;
     const bool annotate_faces = !over_solid_term || tree_view.annotate_solid_faces;

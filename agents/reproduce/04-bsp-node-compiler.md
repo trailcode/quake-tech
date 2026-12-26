@@ -61,8 +61,9 @@ Goal:
   - row = depth - 1, terminators one row below their parent
 - ui_bsp_tree:
   - ImGui window "BSP tree" (View menu)
+  - ImGui window "BSP tree options" (View menu): Zoom, Compact (default 0.75), Rotate CCW (default on), Unpin, Solid S annotate
   - Draw list diagram on a transparent child canvas (InvisibleButton + IsItemHovered(RectOnly) or parent-hierarchy IsWindowHovered(RootWindow|ChildWindows) clipped to the child rect)
-  - Zoom slider, camera path in orange, green nodes = in view, E/S terminator squares
+  - Default view is Rotate CCW: root on the left, front children down, back children up; camera path in orange, green nodes = in view, E/S terminator squares
   - Tooltip with plane / counts / camera side
   - Hover = highlight node, click pins (toggle), Unpin button
   - Returns the highlight node (hover, else pin, else -1)

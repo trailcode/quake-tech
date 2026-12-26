@@ -1,8 +1,11 @@
 #pragma once
 
 // "BSP tree" window: the compiled solid node tree drawn as a diagram (ImGui draw lists, no textures).
+// "BSP tree options" holds zoom, compact, rotate, pin, and Solid S annotate.
 //
-//   - Front children hang to the left, back children to the right (layout in bsp_layout_2d.h).
+//   - Default view is Rotate CCW with Compact 0.75: the root sits on the left, front children hang down,
+//     and back children hang up. Uncheck Rotate CCW for front children on the left and back children on the right
+//     (layout in bsp_layout_2d.h).
 //   - Orange: the path the camera takes through the tree, ending in the terminator the camera is in.
 //   - Green node: the node's polygons face the camera and are inside the view frustum (occlusion is ignored).
 //   - Hover a node: it becomes the "highlight" node. Click a node to pin it so it stays highlighted after the
@@ -25,8 +28,11 @@
 struct Bsp_tree_view_state
 {
   bool    open{true};
+  bool    options_open{true};
   float   zoom{1.0f};
-  int32_t pinned_node{-1};            // -1: nothing pinned
+  float   compact{0.75f};              // 0.75: default edge spacing; lower packs slots and rows
+  bool    rotate_ccw{true};            // true: root on the left, growth to the right
+  int32_t pinned_node{-1};             // -1: nothing pinned
   bool    annotate_solid_faces{true}; // hover S: light the parent node's faces
   bool    annotate_solid_cell{true};  // hover S: draw the solid half-space cell
   int32_t hovered_terminator{-1};     // layout.terminators index while hovering S/E; -1 none
@@ -43,7 +49,8 @@ struct Bsp_tree_view_frame
   int32_t                           picked_node{-1}; // node that owns the face under the mouse in 3D; -1: none
 };
 
-// Draws the window (call between ImGui::NewFrame and ImGui::Render). Returns the node to highlight in 3D:
+// Draws the tree window and, when options_open, the BSP tree options panel
+// (call between ImGui::NewFrame and ImGui::Render). Returns the node to highlight in 3D:
 // the node under the mouse, else the parent of a hovered terminator, else the pinned node, else -1.
-// Changes `state` (zoom, pin, hovered_terminator, annotate flags).
+// Changes `state` (options_open, zoom, compact, rotate_ccw, pin, hovered_terminator, annotate flags).
 int32_t draw_bsp_tree_window(Bsp_tree_view_state& state, const Bsp_tree_view_frame& frame);

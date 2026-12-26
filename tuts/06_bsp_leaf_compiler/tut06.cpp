@@ -254,12 +254,13 @@ int main(int argc, char** argv)
 
 
     qt::ui::Viewer_menu menu;
-    menu.tree_open   = &tree_view.open;
-    menu.aux_open    = &aux_view.open();
-    menu.colors_open = &colors_open;
-    menu.camera_open = &camera_open;
-    menu.render_open = &render_open;
-    menu.show_demo   = &show_demo;
+    menu.tree_open         = &tree_view.open;
+    menu.tree_options_open = &tree_view.options_open;
+    menu.aux_open          = &aux_view.open();
+    menu.colors_open       = &colors_open;
+    menu.camera_open       = &camera_open;
+    menu.render_open       = &render_open;
+    menu.show_demo         = &show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::Viewer_camera_panel camera_panel;

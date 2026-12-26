@@ -38,12 +38,13 @@ struct Viewer_ssao_panel
 
 struct Viewer_menu
 {
-  bool*                 tree_open   = nullptr;
-  bool*                 aux_open    = nullptr;
-  bool*                 colors_open = nullptr;
-  bool*                 camera_open = nullptr;
-  bool*                 render_open = nullptr;
-  bool*                 show_demo   = nullptr;
+  bool*                 tree_open         = nullptr;
+  bool*                 tree_options_open = nullptr;
+  bool*                 aux_open          = nullptr;
+  bool*                 colors_open       = nullptr;
+  bool*                 camera_open       = nullptr;
+  bool*                 render_open       = nullptr;
+  bool*                 show_demo         = nullptr;
   std::function<void()> save_world;
   std::function<void()> load_world;
 };

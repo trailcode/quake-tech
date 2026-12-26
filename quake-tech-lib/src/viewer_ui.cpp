@@ -50,6 +50,9 @@ void viewer_draw_main_menu(const Viewer_menu& menu)
     if (menu.tree_open)
       ImGui::MenuItem("BSP tree", nullptr, menu.tree_open);
 
+    if (menu.tree_options_open)
+      ImGui::MenuItem("BSP tree options", nullptr, menu.tree_options_open);
+
     if (menu.aux_open)
       ImGui::MenuItem("Aux view", nullptr, menu.aux_open);
 

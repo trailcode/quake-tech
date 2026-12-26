@@ -32,6 +32,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Structural checker the tests (and a debug build) can call
 - `bsp_layout_2d` and `ui_bsp_tree`:
   - **BSP tree** window that draws the compiled tree as a diagram
+  - **BSP tree options** pane with Zoom, Compact, Rotate CCW, Unpin, and Solid S annotate
   - Camera path through the tree
   - Which nodes face the camera
   - 3D polygons of the node under the mouse
@@ -118,6 +119,10 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Nodes are stored in pre-order and own a contiguous range of polygons
 - **Reading the tree window:**
   - Front children hang to the left and back children to the right, so a node is always drawn over the midpoint of its two children (`bsp_layout_2d`: every terminator takes the next slot left to right, nothing overlaps)
+  - The default view is **Rotate CCW** with **Compact** 0.75: the root sits on the left, front children hang down, and back children hang up
+  - Uncheck **Rotate CCW** in **BSP tree options** to put front children back on the left
+  - **Compact** packs slot and row spacing so the edges get shorter; node and label size still follow **Zoom**
+  - **BSP tree options** (View menu) holds Zoom, Compact, Rotate CCW, Unpin, and Solid S annotate
   - The orange line is the walk `classify_point_solid` makes for the camera: at each node it takes the front link or the back link (`bsp_find_path`), and it ends in an empty or solid square
   - A **green** node is one whose polygons face the camera (the eye is strictly on the plane's front side) and are not entirely outside the view frustum (`bsp_nodes_in_view`)
   - That is *plausibly visible*, not *visible*: a wall behind another wall still counts, which is exactly the gap the PVS closes in later lessons
@@ -179,7 +184,7 @@ ctest --test-dir build -C Release -R tut04 --output-on-failure
 - [ ] With "Draw in BSP back-to-front order" on and "Depth test" off, the world still looks right from every angle and from both rooms
 - [ ] With the BSP order off and the depth test off, the image breaks (walls draw over nearer walls). That is why the order matters
 - [ ] **Collide with walls** on (in FPV): you cannot fly through the walls, floor, ceiling, or the X walls, you can fly through the doorway, and you slide along a wall instead of sticking to it
-- [ ] The **BSP tree** window (View menu) draws the tree with front children on the left. At the start the orange camera path ends in an empty square, and the node for the shared wall facing room A is green while the node for the same wall's other side is not. Press Esc to free the mouse, hover a node: its polygons turn yellow in the 3D view (its subtree's faint cyan). Click a node to pin it, fly around, and the tint stays. Turning the BSP order off disables the tint, but the node's yellow plane quad still shows
+- [ ] The **BSP tree** window (View menu) starts rotated: the root is on the left, front children hang down, and back children hang up. **BSP tree options** (View menu) has Zoom, Compact (default 0.75), Rotate CCW, Unpin, and Solid S annotate. Uncheck **Rotate CCW** to draw front children on the left. At the start the orange camera path ends in an empty square, and the node for the shared wall facing room A is green while the node for the same wall's other side is not. Press Esc to free the mouse, hover a node: its polygons turn yellow in the 3D view (its subtree's faint cyan). Click a node to pin it, fly around, and the tint stays. Turning the BSP order off disables the tint, but the node's yellow plane quad still shows
 - [ ] With the mouse free (Esc) and the cursor over a wall or the floor in the 3D view, that face gets a pink fill and a white outline about 3 pixels wide, a magenta ring marks its node in the tree window, and the line above the tree names the node. Moving the cursor over a window, or capturing the mouse, clears the face and the ring. Hovering a tree node still shows its tooltip, tint, and plane quad at the same time
 - [ ] A green standing AABB around the camera matches the collision volume (wider than a cube in Z, eyes near the top). In **Aux view**, orbit outside a wall and the box still shows through the world; it follows the main camera as you fly. Zooming far out still shows the rooms (near/far follow the world AABB). **Back-face culling** (default on) hides wall backs so the orbit is a dollhouse; uncheck to see both sides. Independent of **Render**. With **Camera frustum** on, a green translucent pyramid plus wireframe shows the main camera's near/far clip volume from outside; **Annotation colors** **Frustum fill** / **Frustum wireframe** / **Frustum alpha** change that look; unchecking **Camera frustum** hides it. It does not draw in the main view (the eye sits inside it)
 - [ ] **Annotation colors** (View menu) changes those overlay colors in the 3D view; **Reset** restores yellow plane / pink face / white edges / green AABB and frustum, plus frustum fill, wireframe, and alpha

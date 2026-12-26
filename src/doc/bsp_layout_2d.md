@@ -14,7 +14,7 @@ Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)
 
 ## Rules
 
-- Coordinates are abstract grid units; the UI multiplies by a pixel spacing.
+- Coordinates are abstract grid units; the UI multiplies by a pixel spacing. Compact and Rotate CCW are view transforms in [ui_bsp_tree.md](ui_bsp_tree.md); this layout stays `(slot, row)`.
 - Terminators take consecutive slots `0, 1, 2, ...` in the order a front-first walk reaches them, so the front subtree is always left of the back subtree and nothing overlaps.
 - A node sits over the midpoint of its two children. Its row is `depth - 1` (root row 0); a terminator is one row below its parent.
 - A tree with no geometry is one terminator with `parent == -1`.
