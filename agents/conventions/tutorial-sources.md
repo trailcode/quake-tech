@@ -8,7 +8,7 @@ Edit the real files next to `main.cpp`. Do not open or edit anything under `buil
 - Application sources: `src/` beside `src/main.cpp`.
 - Shared library copies: `quake-tech-lib/`.
 
-Visual Studio lists the lesson and app `.cpp` files on the viewer and tests projects. Those listings must be the real paths above, not a build-tree mirror.
+Visual Studio lists the lesson and app `.cpp` files on the viewer project. Those listings must be the real paths above, not a build-tree mirror. Native tests link the viewer `.obj` files.
 
 ## Two copies
 
