@@ -137,6 +137,8 @@ bool load_viewer_prefs(const std::filesystem::path& path, Viewer_prefs& prefs)
       prefs.clear_b = v;
     else if (std::sscanf(line, "colors_open=%d", &i) == 1)
       prefs.colors_open = i != 0;
+    else if (std::sscanf(line, "portals_pvs_open=%d", &i) == 1)
+      prefs.portals_pvs_open = i != 0;
     else if (std::sscanf(line, "color_plane=%f,%f,%f", &r, &g, &b) == 3)
       prefs.color_plane = glm::vec3(r, g, b);
     else if (std::sscanf(line, "color_face=%f,%f,%f", &r, &g, &b) == 3)
@@ -243,6 +245,7 @@ bool save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& pr
   std::fprintf(f, "clear_g=%.6f\n", prefs.clear_g);
   std::fprintf(f, "clear_b=%.6f\n", prefs.clear_b);
   std::fprintf(f, "colors_open=%d\n", prefs.colors_open ? 1 : 0);
+  std::fprintf(f, "portals_pvs_open=%d\n", prefs.portals_pvs_open ? 1 : 0);
   std::fprintf(f, "color_plane=%.6f,%.6f,%.6f\n", prefs.color_plane.x, prefs.color_plane.y, prefs.color_plane.z);
   std::fprintf(f, "color_face=%.6f,%.6f,%.6f\n", prefs.color_face.x, prefs.color_face.y, prefs.color_face.z);
   std::fprintf(f, "color_outline=%.6f,%.6f,%.6f\n", prefs.color_outline.x, prefs.color_outline.y, prefs.color_outline.z);

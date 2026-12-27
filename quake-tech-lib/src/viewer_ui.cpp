@@ -65,6 +65,9 @@ void viewer_draw_main_menu(const Viewer_menu& menu)
     if (menu.render_open)
       ImGui::MenuItem("Render", nullptr, menu.render_open);
 
+    if (menu.portals_pvs_open)
+      ImGui::MenuItem("Portals & PVS", nullptr, menu.portals_pvs_open);
+
     if (menu.show_demo)
       ImGui::MenuItem("ImGui Demo", nullptr, menu.show_demo);
     ImGui::EndMenu();

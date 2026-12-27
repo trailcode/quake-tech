@@ -56,6 +56,7 @@ struct Viewer_prefs
   float     clear_g                    = 0.14f;
   float     clear_b                    = 0.18f;
   bool      colors_open                = false;
+  bool      portals_pvs_open           = true;
   glm::vec3 color_plane                = c_def_plane_color;
   glm::vec3 color_face                 = c_def_face_color;
   glm::vec3 color_outline              = c_def_outline_color;

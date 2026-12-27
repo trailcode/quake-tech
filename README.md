@@ -53,7 +53,8 @@ Each pane is its own window; the **View** menu shows or hides it.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Camera            | Position, yaw/pitch, Earth/FPV mode, fly speed, field of view, look sensitivity, collide with walls, orbit pivot, key help                                  |
 | Render            | Back-face culling, wireframe, headlamp, grid, SSAO, space sky controls, clear color                                                                         |
-| World             | Frame time, world and tree stats, portals, PVS, culling, line of sight, save/load (lessons 04+ add the sections)                                            |
+| World             | Frame time, draw toggles, node and leaf tree compile stats, line of sight, save/load (07+); earlier lessons add only the sections they need                 |
+| Portals & PVS     | Portal overlays and counts, PVS visibility and lock (L), debug portal, compile/cull stats (lessons 07+, full app)                                           |
 | Aux view          | Outside orbit of the same draw set; back-face culling (default on), camera frustum, hidden leaves, active portals (04+)                                     |
 | BSP tree          | Tree diagram with the camera path and hover/pin highlights (lessons 04+)                                                                                    |
 | BSP tree options  | Zoom, Compact (default 0.75), Rotate CCW (default on), Unpin, Solid S annotate (lessons 04+)                                                                |

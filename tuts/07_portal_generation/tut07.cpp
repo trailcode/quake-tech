@@ -19,7 +19,8 @@
 #include <ui/earth_nav.h>       // lesson 02
 #include <ui/earth_pick.h>      // lesson 02
 #include <ui/nav_cursor.h>      // lesson 02
-#include <ui/viewer_ui.h>       // lesson 02
+#include <ui/viewer_portals_pvs.h>
+#include <ui/viewer_ui.h> // lesson 02
 #include <view/annotation_colors.h>
 #include <view/leaf_skeleton.h>
 #include <view/viewer_glue.h>
@@ -374,6 +375,7 @@ int main(int argc, char** argv)
     menu.colors_open       = &prefs.colors_open;
     menu.camera_open       = &session.camera_open;
     menu.render_open       = &session.render_open;
+    menu.portals_pvs_open  = &prefs.portals_pvs_open;
     menu.show_demo         = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
@@ -411,19 +413,6 @@ int main(int argc, char** argv)
     if (ImGui::Checkbox("Color by leaf", &prefs.color_by_leaf))
       rebuild_leaf_mesh();
 
-    if (ImGui::Checkbox("Show initial portals", &show_portals))
-      upload_portal_overlay(portal_overlay_cache.shown_portal_tree, portal_overlay_cache.shown_portal_look,
-                            portal_overlay_cache.shown_portal_hover);
-
-    if (show_portals)
-    {
-      if (ImGui::Checkbox("Fill all portal sheets", &fill_all_initial_portals))
-        upload_portal_overlay(portal_overlay_cache.shown_portal_tree, portal_overlay_cache.shown_portal_look,
-                            portal_overlay_cache.shown_portal_hover);
-      ImGui::TextDisabled("Initial portals are oversized node planes (lesson 08 clips them). Edges by default;");
-      ImGui::TextDisabled("tree/FPV highlight fills one portal. Fill-all shows the stacked cyan sheets.");
-    }
-
     if (prefs.use_leaf_view)
       ImGui::TextDisabled("Leaves are convex, so the depth test alone orders them. No sorting is needed.");
 
@@ -454,62 +443,67 @@ int main(int argc, char** argv)
     ImGui::Text("Line of sight to target: node tree %s",
                 qt::line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
 
-    // Solid leaf tree (lesson 06) plus portals and a placeholder PVS (lesson 07).
+    // Solid leaf tree (lesson 06); portals and PVS live in View -> Portals & PVS.
     ImGui::Separator();
     ImGui::Text("Solid leaf tree");
     ImGui::Text("Leaves %zu  nodes %zu  depth %u", leaf_tree.stats.leaf_count, leaf_tree.stats.node_count,
                 leaf_tree.stats.max_depth);
     ImGui::Text("Polygons %zu -> %zu after splitting", leaf_tree.stats.polygons_in, leaf_tree.stats.polygons_out);
-    ImGui::Text("Initial portals: %zu (one per node)", portals.size());
     const int32_t camera_leaf = qt::bsp_find_leaf(leaf_tree, camera.position);
     if (camera_leaf >= 0)
       ImGui::Text("Camera leaf: %d (empty space)", camera_leaf);
     else
       ImGui::Text("Camera leaf: none (SOLID space; nothing is drawn)");
+    ImGui::Text("Line of sight to target: leaf tree %s",
+                qt::line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
+
+    ImGui::Separator();
+    ImGui::End();
+
+    namespace Portal_pvs_style = qt::ui::Viewer_portals_pvs_style;
+    if (prefs.portals_pvs_open)
     {
-      std::vector<uint32_t> visible;
+      std::vector<uint32_t> pvs_visible;
       if (lock_render_set)
       {
         if (locked_leaf >= 0)
-          pvs_visible_leaves(pvs, static_cast<uint32_t>(locked_leaf), visible);
-        ImGui::Text("PVS locked: %zu of %zu leaves (from leaf %d)", visible.size(), leaf_tree.leaves.size(), locked_leaf);
+          pvs_visible_leaves(pvs, static_cast<uint32_t>(locked_leaf), pvs_visible);
       }
-      else
-      {
-        if (camera_leaf >= 0)
-          pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), visible);
-        ImGui::Text("PVS draws %zu of %zu leaves (placeholder: all)", visible.size(), leaf_tree.leaves.size());
-      }
-    }
-    ImGui::Text("Line of sight to target: leaf tree %s",
-                qt::line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
-    {
-      const bool was_locked = lock_render_set;
-      if (ImGui::Checkbox("Lock render set (L)", &lock_render_set))
-      {
-        if (lock_render_set && !was_locked)
+      else if (camera_leaf >= 0)
+        pvs_visible_leaves(pvs, static_cast<uint32_t>(camera_leaf), pvs_visible);
+
+      qt::ui::Viewer_portals_pvs_frame portals_pvs;
+      portals_pvs.style = Portal_pvs_style::tut07_initial_tools | Portal_pvs_style::pvs_placeholder_all |
+                          Portal_pvs_style::lock_render_set;
+      portals_pvs.initial_only_count      = portals.size();
+      portals_pvs.show_initial_portals    = &show_portals;
+      portals_pvs.fill_all_initial        = &fill_all_initial_portals;
+      portals_pvs.on_portal_overlay_changed = [&]() {
+        upload_portal_overlay(portal_overlay_cache.shown_portal_tree, portal_overlay_cache.shown_portal_look,
+                              portal_overlay_cache.shown_portal_hover);
+      };
+
+      portals_pvs.leaf_count                = leaf_tree.leaves.size();
+      portals_pvs.pvs_visible_count         = pvs_visible.size();
+      portals_pvs.camera_leaf               = camera_leaf;
+      portals_pvs.lock_render_set           = &lock_render_set;
+      portals_pvs.locked_leaf               = locked_leaf;
+      portals_pvs.locked_range_count        = locked_visible.size();
+      portals_pvs.on_lock_render_set_changed = [&](bool locked) {
+        if (locked)
         {
           locked_leaf    = qt::bsp_find_leaf(leaf_tree, camera.position);
           locked_visible = leaf_ranges_visible(leaf_ranges, pvs, locked_leaf);
         }
-        else if (!lock_render_set && was_locked)
+        else
         {
           locked_leaf = -1;
           locked_visible.clear();
         }
-      }
+      };
 
-      if (lock_render_set)
-      {
-        if (locked_leaf >= 0)
-          ImGui::TextDisabled("Frozen PVS from leaf %d (%zu ranges); fly freely", locked_leaf, locked_visible.size());
-        else
-          ImGui::TextDisabled("Locked with empty set (camera was in solid)");
-      }
+      qt::ui::viewer_portals_pvs_window(prefs.portals_pvs_open, portals_pvs);
     }
-
-    ImGui::Separator();
-    ImGui::End();
 
     if (prefs.colors_open)
     {

@@ -151,6 +151,7 @@ void viewer_draw_render_panel(bool& render_open, Draw_options& draw_opts, Render
       ImGui::SliderFloat("Light intensity", &draw_opts.light_intensity, 0.0f, 3.0f);
       ImGui::SliderFloat("Ambient", &draw_opts.ambient, 0.0f, 1.0f);
     }
+
     ImGui::Checkbox("Grid", &draw_opts.grid);
     if (draw_opts.grid)
       ImGui::SliderFloat("Grid spacing (m)", &draw_opts.grid_spacing_m, 0.25f, 4.0f);
@@ -168,6 +169,7 @@ void viewer_draw_render_panel(bool& render_open, Draw_options& draw_opts, Render
         ImGui::SliderFloat("SSAO strength", ssao->strength, 0.0f, 1.0f);
       }
     }
+
     ImGui::SeparatorText("Sky");
     auto& sky_opts = renderer.sky_options();
     ImGui::Checkbox("Space sky", &sky_opts.enabled);
@@ -177,6 +179,7 @@ void viewer_draw_render_panel(bool& render_open, Draw_options& draw_opts, Render
       ImGui::SliderFloat("Nebula", &sky_opts.nebula, 0.0f, 2.0f);
       ImGui::Checkbox("Planet, moon, and sun", &sky_opts.planet);
     }
+
     ImGui::ColorEdit3("Clear", &clear_color.x);
     ImGui::End();
   }

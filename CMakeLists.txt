@@ -131,6 +131,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/nav_cursor.cpp
   quake-tech-lib/src/earth_nav.cpp
   quake-tech-lib/src/viewer_ui.cpp
+  quake-tech-lib/src/viewer_portals_pvs.cpp
   quake-tech-lib/src/encode_rle.cpp
   quake-tech-lib/src/compile_node.cpp
   quake-tech-lib/src/pick.cpp
@@ -162,6 +163,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/ui/earth_pick.h
   quake-tech-lib/include/ui/viewer_ui.h
   quake-tech-lib/include/ui/viewer_ui.inl
+  quake-tech-lib/include/ui/viewer_portals_pvs.h
   quake-tech-lib/include/pvs/encode_rle.h
   quake-tech-lib/include/bsp/compile_node.h
   quake-tech-lib/include/bsp/pick.h
@@ -266,6 +268,7 @@ source_group("ui" FILES
   quake-tech-lib/src/nav_cursor.cpp
   quake-tech-lib/src/earth_nav.cpp
   quake-tech-lib/src/viewer_ui.cpp
+  quake-tech-lib/src/viewer_portals_pvs.cpp
   quake-tech-lib/src/bsp_layout_2d.cpp
   quake-tech-lib/src/bsp_tree.cpp
   quake-tech-lib/include/ui/nav_cursor.h
@@ -274,6 +277,7 @@ source_group("ui" FILES
   quake-tech-lib/include/ui/earth_pick.h
   quake-tech-lib/include/ui/viewer_ui.h
   quake-tech-lib/include/ui/viewer_ui.inl
+  quake-tech-lib/include/ui/viewer_portals_pvs.h
   quake-tech-lib/include/ui/bsp_layout_2d.h
   quake-tech-lib/include/ui/bsp_tree.h
 )
