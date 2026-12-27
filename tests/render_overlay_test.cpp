@@ -1,8 +1,9 @@
 #include <render/overlay.h>
 
 #include <bsp/compile_node.h>
-#include <render/camera.h>
+#include <bsp/query.h>
 #include <geom/plane.h>
+#include <render/camera.h>
 #include <world/test.h>
 
 #include <gtest/gtest.h>
@@ -330,7 +331,8 @@ TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
     EXPECT_TRUE(glm::all(glm::greaterThanEqual(v.position, lo - tol)));
     EXPECT_TRUE(glm::all(glm::lessThanEqual(v.position, hi + tol)));
   }
-  EXPECT_TRUE(solid_cell_overlay_mesh(tree, {}, world_box, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
+  EXPECT_TRUE(solid_cell_overlay_mesh(tree, std::vector<qt::Bsp_path_step>{}, world_box, glm::vec3(1.0f), 0.0f)
+                  .triangle_indices.empty());
 }
 
 TEST(RenderOverlay, AabbOverlayHasSixFacesAndRejectsNonPositiveExtents)

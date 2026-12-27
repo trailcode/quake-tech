@@ -31,6 +31,7 @@
 #include <render/overlay.h>
 #include "render_world.h"
 #include "renderer.h"
+#include <view/viewer_bsp_sync.h>
 #include "view_aux.h"
 #include "imgui.h"
 #include "imgui_impl_wgpu.h"
@@ -201,14 +202,11 @@ int main(int argc, char** argv)
   bool                     draw_portal_possible = false;
   std::vector<qt::Portal>      initial_portals;
   bool                     show_initial_portals  = false;
-  int32_t                  shown_portal_tree     = -1; // leaf-tree node whose portals are accented (-1: none)
-  int32_t                  shown_portal_look     = -1; // portal under the FPV crosshair (-1: none)
-  int32_t                  shown_portal_hover    = -1; // node-tree node of the hovered face (-1: none)
-  auto                     upload_portal_overlay = [&](int32_t tree_portal_node, int32_t look_portal, int32_t hover_face_node)
+  qt::view::Viewer_portal_overlay_cache portal_overlay_cache;
+  auto                                  upload_portal_overlay = [&](int32_t tree_portal_node, int32_t look_portal,
+                                                                   int32_t hover_face_node)
   {
-    shown_portal_tree  = tree_portal_node;
-    shown_portal_look  = look_portal;
-    shown_portal_hover = hover_face_node;
+    portal_overlay_cache.mark_shown(tree_portal_node, look_portal, hover_face_node);
     if (!prefs.show_clipped_portals && !show_initial_portals)
     {
       renderer.set_overlay(Overlay_slot::Portals, qt::Mesh{});
@@ -318,17 +316,8 @@ int main(int argc, char** argv)
 
   rebuild_leaf_mesh();
 
-  bool                    shown_leaf    = false; // which mesh the GPU holds right now
-  bool                    mesh_dirty    = true;
-  std::vector<uint32_t>   shown_order;
-  std::vector<uint8_t>    highlight_state;
-  int32_t                 shown_highlight       = -1;
-  int32_t                 shown_plane           = -1; // node whose plane the overlay holds (-1: none)
-  int32_t                 shown_face            = -1; // polygon / tree-face key whose fill the overlays hold (-1: none)
-  int32_t                 shown_face_steps      = 0;  // that outline's width, in 2 mm steps
-  int32_t                 shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
-  glm::vec3               shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
-  qt::Mesh                    overlay_face_scene;                       // Face slot without the player AABB (AABB is Aux only)
+  qt::view::Viewer_bsp_mesh_cache    mesh_cache;
+  qt::view::Viewer_bsp_overlay_cache overlay_cache;
   qt::Bsp_layout              layout                = qt::compute_bsp_layout(tree); // Tutorial 04
   qt::Bsp_tree                leaf_skeleton         = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
   qt::Bsp_layout              leaf_layout           = qt::compute_bsp_layout(leaf_skeleton); // Tutorial 04
@@ -472,9 +461,8 @@ int main(int argc, char** argv)
       tree                        = qt::compile_bsp_node(world, bsp_options);
       layout                      = qt::compute_bsp_layout(tree);
       tree_view.pinned_node       = -1; // node numbers belong to the old tree
-      shown_plane                 = -1; // so the overlays are rebuilt from the new tree
-      shown_face                  = -2;
-      mesh_dirty                  = true;
+      overlay_cache.invalidate_picks();
+      mesh_cache.invalidate_mesh();
       leaf_options.balance_weight = bsp_options.balance_weight;
       leaf_tree                   = compile_bsp_leaf(world, leaf_options);
       leaf_skeleton               = qt::view::leaf_skeleton_from_leaf_tree(leaf_tree);
@@ -501,11 +489,11 @@ int main(int argc, char** argv)
     ImGui::Text("Portals: %zu clipped  (%zu one-way)  (%zu initial oversized)", portal_set.portals.size(),
                 pvs_portals.portals.size(), initial_portals.size());
     if (ImGui::Checkbox("Show clipped portals", &prefs.show_clipped_portals))
-      upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
+      upload_portal_overlay(portal_overlay_cache.shown_portal_tree, portal_overlay_cache.shown_portal_look, portal_overlay_cache.shown_portal_hover);
 
     ImGui::SameLine();
     if (ImGui::Checkbox("Show initial portals", &show_initial_portals))
-      upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
+      upload_portal_overlay(portal_overlay_cache.shown_portal_tree, portal_overlay_cache.shown_portal_look, portal_overlay_cache.shown_portal_hover);
     ImGui::TextDisabled("Clipped = cyan fills with white edges at openings. Initial = purple sheets.");
     {
       int       dbg       = debug_one_way_portal;
@@ -687,10 +675,8 @@ int main(int argc, char** argv)
 
         if (changed)
         {
-          shown_plane       = -1;
-          shown_face        = -2;
-          shown_player_aabb = glm::vec3(1.0e9f);
-          upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
+          overlay_cache.invalidate_picks();
+          upload_portal_overlay(portal_overlay_cache.shown_portal_tree, portal_overlay_cache.shown_portal_look, portal_overlay_cache.shown_portal_hover);
         }
       }
       ImGui::End();
@@ -736,9 +722,9 @@ int main(int argc, char** argv)
     if (highlight_kind != shown_highlight_kind)
     {
       shown_highlight_kind = highlight_kind;
-      shown_plane          = -1;
-      shown_highlight      = -2; // force a node-mesh rebuild without the old tint
-      mesh_dirty           = true;
+      overlay_cache.invalidate_picks();
+      mesh_cache.shown_highlight = -2;
+      mesh_cache.mesh_dirty = true;
       if (portal_hl)
         renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
     }
@@ -748,24 +734,7 @@ int main(int argc, char** argv)
         tree_view.hovered_terminator >= 0 && ui_layout.terminators[static_cast<size_t>(tree_view.hovered_terminator)].solid;
     const bool annotate_faces = !over_solid_term || tree_view.annotate_solid_faces;
     const bool annotate_cell  = over_solid_term && tree_view.annotate_solid_cell;
-    const bool tree_faces     = !portal_hl && highlight >= 0 && annotate_faces;
-    const bool want_plane     = tree_faces; // parent plane rides with parent-face annotate
-
-    // Node-geom mode: the hovered (or pinned) node's splitting plane. Portal mode accents that node's portal instead.
-    const int32_t plane_node = want_plane ? highlight : -1;
-    if (!portal_hl && plane_node != shown_plane)
-    {
-      shown_plane = plane_node;
-      if (plane_node >= 0)
-        // BSP-tree hover: no depth test so the plane shows through walls.
-        renderer.set_overlay(
-            Overlay_slot::Plane,
-            plane_overlay_mesh(tree.planes[static_cast<size_t>(tree.nodes[static_cast<size_t>(plane_node)].plane)], world_box,
-                               c_plane_color, c_face_lift_m),
-            false);
-      else
-        renderer.set_overlay(Overlay_slot::Plane, qt::Mesh{});
-    }
+    const bool tree_faces = !portal_hl && highlight >= 0 && annotate_faces;
 
     // FPV: the portal under the crosshair (screen center). Free mouse keeps look accent cleared.
     int32_t look_portal = -1;
@@ -774,105 +743,27 @@ int main(int argc, char** argv)
       const qt::Bsp_pick_ray ray = qt::bsp_screen_ray(view_proj, 0.0f, 0.0f);
       look_portal            = qt::pick_portal(portal_set.portals, ray.origin, ray.direction, nullptr);
     }
-    // Tree "Portal" mode accents every portal that started on the hovered leaf-tree node (Portal::node).
     const int32_t tree_portal_node = (portal_hl && highlight >= 0) ? highlight : -1;
-    const int32_t hover_face_node = (pick.polygon >= 0) ? pick.node : -1;
-    if (tree_portal_node != shown_portal_tree || look_portal != shown_portal_look || hover_face_node != shown_portal_hover)
+    const int32_t hover_face_node  = (pick.polygon >= 0) ? pick.node : -1;
+    if (portal_overlay_cache.keys_changed(tree_portal_node, look_portal, hover_face_node))
       upload_portal_overlay(tree_portal_node, look_portal, hover_face_node);
 
-    // Faces: tree-node / solid-S annotate wins over free-mouse pick. face_id < -1 encodes "tree node N" as (-2 - N).
-    const int32_t cell_term  = annotate_cell ? tree_view.hovered_terminator : -1;
-    const int32_t face_id    = tree_faces ? (-2 - highlight) : (annotate_cell ? (-1000 - cell_term) : pick.polygon);
-    const int32_t face_steps = (tree_faces || annotate_cell)
-                                   ? 5
-                                   : (pick.polygon >= 0 ? static_cast<int32_t>(outline_width_m(pick.distance_m) * 500.0f) : 0);
-    if (face_id != shown_face || face_steps != shown_face_steps || cell_term != shown_solid_cell_term ||
-        camera.position != shown_player_aabb)
-    {
-      shown_face            = face_id;
-      shown_face_steps      = face_steps;
-      shown_solid_cell_term = cell_term;
-      shown_player_aabb     = camera.position;
-      qt::Mesh faces;
-      qt::Mesh outlines;
-      if (tree_faces)
-      {
-        const qt::Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
-        const float     width = static_cast<float>(face_steps) / 500.0f;
-        qt::Convex_polys node_faces;
-        node_faces.reserve(node.polygon_count);
-        for (uint32_t k = 0; k < node.polygon_count; ++k)
-        {
-          const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
-          node_faces.push_back(face);
-          qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
-        }
-        if (node.polygon_count <= 1)
-        {
-          if (node.polygon_count == 1)
-            qt::view::append_mesh(outlines, face_outline_mesh(node_faces[0], width, c_face_lift_m, c_outline_color));
-        }
-        else
-          qt::view::append_mesh(outlines, region_outline_mesh(node_faces, width, c_face_lift_m, c_outline_color));
-      }
+    qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, ui_tree, ui_layout, world_box, camera.position,
+                                    highlight, pick, tree_view, !portal_hl, tree_faces, c_plane_color, c_face_color,
+                                    c_outline_color, c_solid_cell_color, c_face_lift_m);
 
-      if (annotate_cell)
-      {
-        const qt::Bsp_layout_terminator& term = ui_layout.terminators[static_cast<size_t>(cell_term)];
-        std::vector<qt::Bsp_path_step>   path;
-        if (qt::bsp_path_to_terminator(ui_tree, term.parent, term.is_back, path))
-          qt::view::append_mesh(faces, solid_cell_overlay_mesh(ui_tree, path, world_box, c_solid_cell_color, c_face_lift_m));
-      }
-      else if (pick.polygon >= 0 && !tree_faces)
-      {
-        const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(pick.polygon)];
-        qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
-        qt::view::append_mesh(outlines,
-                     face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
-      }
-      // AABB fill is Aux only: overlay cull is off, so from inside the box the front face covers the main view.
-      overlay_face_scene = faces;
-      renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
-      renderer.set_overlay(Overlay_slot::Outline, outlines, false);
-    }
-
-    // The GPU holds one mesh at a time. The leaf mesh is static: it changes only with the tree or the colors.
-    // The node mesh depends on the eye (painter's order) and the highlight, so it is re-uploaded only when they change.
     if (prefs.use_leaf_view)
     {
-      if (leaf_mesh_dirty || !shown_leaf)
+      if (leaf_mesh_dirty || !mesh_cache.shown_leaf)
       {
         renderer.set_mesh(leaf_mesh);
-        leaf_mesh_dirty = false;
-        shown_leaf      = true;
+        leaf_mesh_dirty         = false;
+        mesh_cache.shown_leaf = true;
       }
     }
     else
-    {
-      // The geom highlight needs the tree's own (split) polygons, so it only applies in BSP order + Node geom mode.
-      std::vector<uint32_t> want_order;
-      if (prefs.use_bsp_order)
-        qt::bsp_back_to_front(tree, camera.position, want_order);
-      const int32_t want_highlight = (prefs.use_bsp_order && tree_faces) ? highlight : -1;
-      if (mesh_dirty || shown_leaf || want_order != shown_order || want_highlight != shown_highlight)
-      {
-        if (want_highlight >= 0)
-          qt::view::fill_bsp_node_highlight(tree, want_highlight, highlight_state);
-        else
-          highlight_state.clear();
-
-        if (want_order.empty())
-          mesh = qt::build_mesh(world);
-        else
-          mesh = qt::build_mesh(tree.polygons, want_order, highlight_state);
-        renderer.set_mesh(mesh);
-        shown_order     = std::move(want_order);
-        shown_highlight = want_highlight;
-        mesh_dirty      = false;
-        shown_leaf      = false;
-      }
-    }
-
+      qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree,
+                                  camera.position, world, &mesh_cache.shown_leaf);
     if (session.show_demo)
       ImGui::ShowDemoWindow(&session.show_demo);
 
@@ -993,7 +884,7 @@ int main(int argc, char** argv)
     if (aux_view.open())
     {
       const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
-      qt::Mesh faces_aux = overlay_face_scene;
+      qt::Mesh faces_aux = overlay_cache.overlay_face_scene;
       qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_box, c_player_aabb_color));
       renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
     }
@@ -1039,7 +930,7 @@ int main(int argc, char** argv)
     }
 
     if (aux_view.open())
-      renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
+      renderer.set_overlay(Overlay_slot::Face, overlay_cache.overlay_face_scene, false);
 
     // Painter's order does not write depth. Leaf view already forces the depth test on.
     if (prefs.ssao && !prefs.use_leaf_view && !draw_opts.depth_test)

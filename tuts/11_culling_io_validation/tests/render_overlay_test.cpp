@@ -1,8 +1,9 @@
 #include <render/overlay.h>
 
 #include <bsp/compile_node.h> // lesson 04
+#include <bsp/query.h>        // lesson 04
+#include <geom/plane.h>    // lesson 03
 #include <render/camera.h> // lesson 02
-#include <geom/plane.h> // lesson 03
 #include <world/test.h> // lesson 02
 
 #include <gtest/gtest.h>
@@ -318,7 +319,8 @@ TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
     EXPECT_TRUE(glm::all(glm::greaterThanEqual(v.position, lo - tol)));
     EXPECT_TRUE(glm::all(glm::lessThanEqual(v.position, hi + tol)));
   }
-  EXPECT_TRUE(solid_cell_overlay_mesh(tree, {}, world_box, glm::vec3(1.0f), 0.0f).triangle_indices.empty());
+  EXPECT_TRUE(solid_cell_overlay_mesh(tree, std::vector<qt::Bsp_path_step>{}, world_box, glm::vec3(1.0f), 0.0f)
+                  .triangle_indices.empty());
 }
 
 TEST(RenderOverlay, AabbOverlayHasSixFacesAndRejectsNonPositiveExtents)
@@ -439,7 +441,8 @@ TEST(RenderOverlay, ActivePortalOverlaySplitsColorsByViewConeWhenFrustumIsSet)
   cam.near_m                                             = 0.5f;
   cam.far_m                                              = 50.0f;
   cam.fov_y_deg                                          = 90.0f;
-  const std::array<qt::Plane, c_frustum_plane_count> frustum = frustum_planes(cam.projection(1.0f) * cam.view());
+  const std::array<qt::Plane, qt::c_frustum_plane_count> frustum =
+      qt::frustum_planes(cam.projection(1.0f) * cam.view());
 
   const glm::vec3            hit(0.2f, 0.4f, 1.0f);
   const glm::vec3            miss_fill(1.0f, 0.55f, 0.15f);
