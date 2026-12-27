@@ -287,7 +287,6 @@ int main(int argc, char** argv)
   qt::Bsp_tree_view_state     tree_view;
   Bsp_tree_highlight_kind highlight_kind       = Bsp_tree_highlight_kind::Node_geom;
   Bsp_tree_highlight_kind shown_highlight_kind = highlight_kind;
-  glm::vec3               los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 
   qt::Camera camera;
   aux_view.reset_camera(world_box);
@@ -439,9 +438,6 @@ int main(int argc, char** argv)
     ImGui::Checkbox("Depth test", &draw_opts.depth_test);
     ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
     ImGui::Text("Camera is in %s space (node tree)", qt::classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
-    ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
-    ImGui::Text("Line of sight to target: node tree %s",
-                qt::line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
 
     // Solid leaf tree (lesson 06); portals and PVS live in View -> Portals & PVS.
     ImGui::Separator();
@@ -452,10 +448,6 @@ int main(int argc, char** argv)
     const int32_t camera_leaf = qt::bsp_find_leaf(leaf_tree, camera.position);
     if (camera_leaf >= 0)
       ImGui::Text("Camera leaf: %d (empty space)", camera_leaf);
-    else
-      ImGui::Text("Camera leaf: none (SOLID space; nothing is drawn)");
-    ImGui::Text("Line of sight to target: leaf tree %s",
-                qt::line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
 
     ImGui::Separator();
     ImGui::End();

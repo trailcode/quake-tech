@@ -859,11 +859,11 @@ int main(int argc, char** argv)
     ImGui::Text("Polygons %zu -> %zu after splitting", leaf_tree.stats.polygons_in, leaf_tree.stats.polygons_out);
     const int32_t camera_leaf = qt::bsp_find_leaf(leaf_tree, camera.position);
     if (camera_leaf >= 0)
+    {
       ImGui::Text("Camera leaf: %d (empty space)", camera_leaf);
-    else
-      ImGui::Text("Camera leaf: none (SOLID space; nothing is drawn)");
-    ImGui::Text("Line of sight to target: leaf tree %s",
-                qt::line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
+      ImGui::Text("Line of sight to target: leaf tree %s",
+                  qt::line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
+    }
 
     ImGui::Separator();
     ImGui::Text("Compiled world file");

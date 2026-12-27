@@ -131,7 +131,6 @@ int main(int argc, char** argv)
   qt::view::Viewer_bsp_overlay_cache overlay_cache;
   qt::Bsp_layout                     layout = qt::compute_bsp_layout(tree); // Tutorial 04
   qt::Bsp_tree_view_state            tree_view;
-  glm::vec3 los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 
   qt::Camera camera;
   aux_view.reset_camera(world_box);
@@ -274,11 +273,8 @@ int main(int argc, char** argv)
     ImGui::Checkbox("Depth test", &draw_opts.depth_test);
     ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
     ImGui::Text("Camera is in %s space (node tree)", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
-    ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
-    ImGui::Text("Line of sight to target: node tree %s",
-                line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
 
-    // Solid leaf tree (lesson 06): the leaves hold the polygons, so collision and line of sight use this tree.
+    // Solid leaf tree (lesson 06): the leaves hold the polygons, so collision uses this tree.
     ImGui::Separator();
     ImGui::Text("Solid leaf tree");
     ImGui::Text("Leaves %zu  nodes %zu  depth %u", leaf_tree.stats.leaf_count, leaf_tree.stats.node_count,
@@ -296,8 +292,6 @@ int main(int argc, char** argv)
     }
     else
       ImGui::Text("Leaf draw: all %zu per-leaf ranges", leaf_ranges.size());
-    ImGui::Text("Line of sight to target: leaf tree %s",
-                line_of_sight_clear(leaf_tree, camera.position, los_target) ? "clear" : "BLOCKED");
     {
       const bool was_locked = lock_render_set;
       if (ImGui::Checkbox("Lock render set (L)", &lock_render_set))

@@ -102,7 +102,6 @@ int main(int argc, char** argv)
   qt::view::Viewer_prefs prefs;
   qt::view::Viewer_bsp_mesh_cache    mesh_cache;
   qt::view::Viewer_bsp_overlay_cache overlay_cache;
-  glm::vec3              los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 
   qt::Camera camera;
   aux_view.reset_camera(world_box);
@@ -207,8 +206,6 @@ int main(int argc, char** argv)
     ImGui::Checkbox("Depth test", &draw_opts.depth_test);
     ImGui::TextDisabled("Turn the depth test off to see painter's order alone");
     ImGui::Text("Camera is in %s space", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
-    ImGui::DragFloat3("Line-of-sight target (m)", &los_target.x, 0.05f);
-    ImGui::Text("Line of sight to target: %s", line_of_sight_clear(tree, camera.position, los_target) ? "clear" : "BLOCKED");
 
     ImGui::Separator();
     ImGui::End();
