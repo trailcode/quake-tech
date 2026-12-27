@@ -341,20 +341,9 @@ int main(int argc, char** argv)
   camera.position = glm::vec3(3.0f, 8.0f, 1.64f); // west room, looking +X into the hub
   aux_view.reset_camera(world_box);
   Draw_options draw_opts;
-  bool         ssao          = true;
-  float        ssao_radius_m = 0.55f;
-  float        ssao_bias_m   = 0.03f;
-  float        ssao_strength = 0.85f;
-  glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
-  bool         camera_open    = true;
-  bool         render_open    = true;
-  bool         show_demo      = false;
-  bool         colors_open    = false;
-  bool         mouse_captured = false;
-  bool         esc_was_down   = false;
-  bool         l_was_down     = false;
-  double       last_cursor_x  = 0.0;
-  double       last_cursor_y  = 0.0;
+  glm::vec4    clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
+  qt::ui::Viewer_session session;
+  bool                   l_was_down = false;
   // Free-mouse Google Earth style: orbit/pan around a depth-picked pivot; double-click enters FPV.
   qt::ui::Earth_nav_state earth;
 
@@ -363,8 +352,7 @@ int main(int argc, char** argv)
 
   const qt::view::Viewer_colors pref_colors = qt::view::viewer_colors_portal_clip(c_frustum_color);
   auto pref_live =
-      qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, colors_open, ssao, ssao_radius_m,
-                            ssao_bias_m, ssao_strength, pref_colors);
+      qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, prefs.colors_open, prefs.ssao, prefs.ssao_radius_m, prefs.ssao_bias_m, prefs.ssao_strength, pref_colors);
 
 #ifndef __EMSCRIPTEN__
   const std::filesystem::path exe_dir = qt::hal::viewer_exe_directory(argc, argv);
@@ -403,13 +391,13 @@ int main(int argc, char** argv)
     const int height = swapchain.height;
     qt::hal::viewer_sync_renderer_depth(renderer, width, height);
 
-    qt::ui::viewer_release_fpv_on_esc(window, mouse_captured, esc_was_down);
+    qt::ui::viewer_release_fpv_on_esc(window, session.mouse_captured, session.esc_was_down);
 
 
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
     const qt::Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, mouse_captured, last_cursor_x, last_cursor_y);
+        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
     // L toggles a frozen PVS render set (and forces collision off while locked).
     const bool l_down = qt::ui::viewer_key_down(window, GLFW_KEY_L);
     if (l_down && !l_was_down && !io->WantTextInput)
@@ -433,10 +421,10 @@ int main(int argc, char** argv)
     menu.tree_open         = &tree_view.open;
     menu.tree_options_open = &tree_view.options_open;
     menu.aux_open          = &aux_view.open();
-    menu.colors_open       = &colors_open;
-    menu.camera_open       = &camera_open;
-    menu.render_open       = &render_open;
-    menu.show_demo         = &show_demo;
+    menu.colors_open       = &prefs.colors_open;
+    menu.camera_open       = &session.camera_open;
+    menu.render_open       = &session.render_open;
+    menu.show_demo         = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::Viewer_camera_panel camera_panel;
@@ -447,15 +435,15 @@ int main(int argc, char** argv)
         "Detect walls with the leaf tree and slide along them instead of passing through.\n"
         "Only in FPV (Camera mode). Off while the render set is locked (L).";
     camera_panel.lock_help = "L locks the current PVS render set (collision off until unlocked)";
-    qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x,
-                                   last_cursor_y, camera_panel);
+    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x,
+                                   session.last_cursor_y, camera_panel);
 
     qt::ui::Viewer_ssao_panel ssao_panel;
-    ssao_panel.enabled  = &ssao;
-    ssao_panel.radius_m = &ssao_radius_m;
-    ssao_panel.bias_m   = &ssao_bias_m;
-    ssao_panel.strength = &ssao_strength;
-    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color, &ssao_panel);
+    ssao_panel.enabled  = &prefs.ssao;
+    ssao_panel.radius_m = &prefs.ssao_radius_m;
+    ssao_panel.bias_m   = &prefs.ssao_bias_m;
+    ssao_panel.strength = &prefs.ssao_strength;
+    qt::ui::viewer_draw_render_panel(session.render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
@@ -607,9 +595,9 @@ int main(int argc, char** argv)
     ImGui::Separator();
     ImGui::End();
 
-    if (colors_open)
+    if (prefs.colors_open)
     {
-      if (ImGui::Begin("Annotation colors", &colors_open))
+      if (ImGui::Begin("Annotation colors", &prefs.colors_open))
       {
         bool changed = false;
         ImGui::SeparatorText("Geom");
@@ -730,7 +718,7 @@ int main(int argc, char** argv)
     // Picking: with the mouse free (not in fly mode) and not over any ImGui window, the face under the cursor names
     // the node that owns it, and the tree window marks that node. Over a window ImGui wants the mouse, so this never
     // competes with hovering a node in the tree. Face pick always uses the node tree (it owns the polygons).
-    const qt::Bsp_pick pick = qt::ui::viewer_hover_pick(tree, *io, mouse_captured, view_proj, true);
+    const qt::Bsp_pick pick = qt::ui::viewer_hover_pick(tree, *io, session.mouse_captured, view_proj, true);
     if (!portal_hl)
       tree_frame.picked_node = pick.node;
     const char*           hover_help =
@@ -781,7 +769,7 @@ int main(int argc, char** argv)
 
     // FPV: the portal under the crosshair (screen center). Free mouse keeps look accent cleared.
     int32_t look_portal = -1;
-    if (mouse_captured && prefs.show_clipped_portals && !portal_set.portals.empty())
+    if (session.mouse_captured && prefs.show_clipped_portals && !portal_set.portals.empty())
     {
       const qt::Bsp_pick_ray ray = qt::bsp_screen_ray(view_proj, 0.0f, 0.0f);
       look_portal            = qt::pick_portal(portal_set.portals, ray.origin, ray.direction, nullptr);
@@ -885,26 +873,26 @@ int main(int argc, char** argv)
       }
     }
 
-    if (show_demo)
-      ImGui::ShowDemoWindow(&show_demo);
+    if (session.show_demo)
+      ImGui::ShowDemoWindow(&session.show_demo);
 
     // Second pane: same mesh / PVS set / overlays as the main view; Earth navigation only (not in FPV).
     aux_view.follow(camera.position);
-    const bool aux_nav = !mouse_captured;
+    const bool aux_nav = !session.mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree));
 
     const glm::vec3 position_before = camera.position;
-    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
-                                          last_cursor_y, earth_pick_pivot, *io, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x,
+                                          session.last_cursor_y, earth_pick_pivot, *io, cam_input);
     // Collision only in FPV: Earth orbit sits on a sphere and should not slide off the pivot.
-    if (mouse_captured && prefs.collide && !lock_render_set)
+    if (session.mouse_captured && prefs.collide && !lock_render_set)
       camera.position = qt::view::slide_move_solid(leaf_tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
 
-    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
-    qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
+    qt::hal::viewer_draw_fpv_crosshair(session.mouse_captured);
     ImGui::Render();
 
     renderer.set_portal_wire_px(portal_outline_stroke_px(qt::hal::viewer_platform().imgui_scale));
@@ -1011,10 +999,10 @@ int main(int argc, char** argv)
     }
 
     Ssao_options ssao_opts;
-    ssao_opts.enabled         = ssao;
-    ssao_opts.radius_m        = ssao_radius_m;
-    ssao_opts.bias_m          = ssao_bias_m;
-    ssao_opts.strength        = ssao_strength;
+    ssao_opts.enabled         = prefs.ssao;
+    ssao_opts.radius_m        = prefs.ssao_radius_m;
+    ssao_opts.bias_m          = prefs.ssao_bias_m;
+    ssao_opts.strength        = prefs.ssao_strength;
     const qt::Aabb ssao_player = qt::view::player_standing_aabb(camera.position);
     ssao_opts.player_aabb     = true;
     ssao_opts.aabb_lo         = ssao_player.lo;
@@ -1054,7 +1042,7 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
 
     // Painter's order does not write depth. Leaf view already forces the depth test on.
-    if (ssao && !prefs.use_leaf_view && !draw_opts.depth_test)
+    if (prefs.ssao && !prefs.use_leaf_view && !draw_opts.depth_test)
     {
       renderer.write_ssao_depth(encoder, view_proj, camera.position, draw_opts);
       scene_depth.depthLoadOp = WGPULoadOp_Load;

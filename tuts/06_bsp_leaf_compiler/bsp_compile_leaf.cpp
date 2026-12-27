@@ -1,7 +1,7 @@
 #include "bsp_compile_leaf.h"
 
 #include <bsp/compile_node.h> // lesson 04
-#include <geom/plane.h> // lesson 03
+#include <geom/plane.h>       // lesson 03
 
 #include <algorithm>
 #include <cassert>
@@ -118,13 +118,11 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
   }
 
   for (size_t i = 0; i < node_count; ++i)
-  {
     if (tree.nodes[i].plane >= tree.planes.size())
     {
       error = "node " + std::to_string(i) + " has a plane index out of range";
       return false;
     }
-  }
 
   // Walk from the root. Every node and leaf must be reached exactly once. Leaves may only hang off a node's front.
   std::vector<int>       node_visits(node_count, 0);
@@ -173,13 +171,12 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
     }
   }
   for (size_t i = 0; i < node_count; ++i)
-  {
     if (node_visits[i] == 0)
     {
       error = "node " + std::to_string(i) + " is not reachable from the root";
       return false;
     }
-  }
+
   for (size_t i = 0; i < leaf_count; ++i)
   {
     if (leaf_visits[i] == 0)
@@ -218,13 +215,11 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
     }
   }
   for (size_t i = 0; i < owners.size(); ++i)
-  {
     if (owners[i] != 1)
     {
       error = "polygon " + std::to_string(i) + " is owned by " + std::to_string(owners[i]) + " leaves";
       return false;
     }
-  }
 
   // Convexity: a leaf lies in front of each of its polygons, so every leaf vertex is in front of or on each one.
   for (size_t i = 0; i < leaf_count; ++i)
@@ -234,17 +229,13 @@ bool validate_bsp_leaf(const Bsp_leaf_tree& tree, std::string& error)
     {
       const qt::Plane face = qt::plane_from_polygon(tree.polygons[leaf.first_polygon + a]);
       for (uint32_t b = 0; b < leaf.polygon_count; ++b)
-      {
         for (const glm::vec3& v : tree.polygons[leaf.first_polygon + b].vertices)
-        {
           if (face.signed_distance(v) < -c_validate_epsilon)
           {
             error = "leaf " + std::to_string(i) + " is not convex (polygon " + std::to_string(leaf.first_polygon + b) +
                     " lies behind polygon " + std::to_string(leaf.first_polygon + a) + ")";
             return false;
           }
-        }
-      }
     }
   }
 
@@ -263,10 +254,9 @@ namespace
 bool has_unused_(const qt::Convex_polys& polygons)
 {
   for (const qt::Convex_poly& polygon : polygons)
-  {
     if (!polygon.used_as_splitter)
       return true;
-  }
+
   return false;
 }
 
@@ -285,10 +275,10 @@ uint32_t build_node_(Build_context& ctx, qt::Convex_polys polygons, uint32_t dep
   // is every polygon on its plane facing the same way: those lie in this node's front list as faces, and a node of
   // their own would only repeat this plane.
   for (qt::Convex_poly& polygon : polygons)
-  {
-    if (qt::classify_polygon(plane, polygon) == qt::Polygon_class::On && glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
+    if (qt::classify_polygon(plane, polygon) == qt::Polygon_class::On &&
+        glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
       polygon.used_as_splitter = true;
-  }
+
   assert(polygons[pick].used_as_splitter);
   qt::Polygon_partition parts = qt::partition_polygons(plane, polygons);
   tree.stats.split_count += parts.split_count;

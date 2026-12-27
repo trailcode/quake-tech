@@ -9,6 +9,10 @@ namespace qt
 namespace view
 {
 
+using qt::c_mesh_highlight_none;
+using qt::c_mesh_highlight_node;
+using qt::c_mesh_highlight_subtree;
+
 template <typename Tree>
 void fill_bsp_node_highlight(const Tree& tree, int32_t node, std::vector<uint8_t>& highlight)
 {

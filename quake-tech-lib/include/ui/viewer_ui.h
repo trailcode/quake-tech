@@ -36,6 +36,18 @@ struct Viewer_ssao_panel
   float* strength = nullptr;
 };
 
+// Per-run ImGui panel and FPV / earth-nav input (not saved in viewer.ini).
+struct Viewer_session
+{
+  bool   camera_open    = true;
+  bool   render_open    = true;
+  bool   show_demo      = false;
+  bool   mouse_captured = false;
+  bool   esc_was_down   = false;
+  double last_cursor_x  = 0.0;
+  double last_cursor_y  = 0.0;
+};
+
 struct Viewer_menu
 {
   bool*                 tree_open         = nullptr;

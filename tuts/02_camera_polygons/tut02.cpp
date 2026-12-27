@@ -8,6 +8,7 @@
 #include <hal/wgpu_app.h>
 #include <ui/earth_nav.h>      // lesson 02
 #include <ui/viewer_ui.h>      // lesson 02
+#include <view/viewer_prefs.h> // Viewer_prefs defaults (lesson 04+ saves these in viewer.ini)
 
 #include "camera.h"
 #include "world_test.h"
@@ -70,18 +71,10 @@ int main(int argc, char** argv)
 
   Camera       camera;
   Draw_options draw_opts;
-  bool         ssao          = true;
-  float        ssao_radius_m = 0.55f;
-  float        ssao_bias_m   = 0.03f;
-  float        ssao_strength = 0.85f;
-  glm::vec4    clear_color(0.12f, 0.14f, 0.18f, 1.0f);
-  bool         camera_open    = true;
-  bool         render_open    = true;
-  bool         show_demo      = false;
-  bool         mouse_captured = false;
-  bool         esc_was_down   = false;
-  double       last_cursor_x  = 0.0;
-  double       last_cursor_y  = 0.0;
+  // SSAO and clear RGB use the same defaults as lesson 04+ (Viewer_prefs). This lesson does not load viewer.ini.
+  qt::view::Viewer_prefs prefs;
+  glm::vec4              clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
+  qt::ui::Viewer_session session;
 
   qt::ui::Earth_nav_state earth;
 
@@ -117,28 +110,28 @@ int main(int argc, char** argv)
     const int height = swapchain.height;
     qt::hal::viewer_sync_renderer_depth(renderer, width, height);
 
-    qt::ui::viewer_release_fpv_on_esc(window, mouse_captured, esc_was_down);
+    qt::ui::viewer_release_fpv_on_esc(window, session.mouse_captured, session.esc_was_down);
 
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
     const Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<Camera_input>(window, *io, mouse_captured, last_cursor_x, last_cursor_y);
+        qt::ui::viewer_read_camera_input<Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
 
     qt::ui::Viewer_menu menu;
-    menu.camera_open = &camera_open;
-    menu.render_open = &render_open;
-    menu.show_demo   = &show_demo;
+    menu.camera_open = &session.camera_open;
+    menu.render_open = &session.render_open;
+    menu.show_demo   = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
-    qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x,
-                                   last_cursor_y, {});
+    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured,
+                                     session.last_cursor_x, session.last_cursor_y, {});
 
     qt::ui::Viewer_ssao_panel ssao_panel;
-    ssao_panel.enabled  = &ssao;
-    ssao_panel.radius_m = &ssao_radius_m;
-    ssao_panel.bias_m   = &ssao_bias_m;
-    ssao_panel.strength = &ssao_strength;
-    qt::ui::viewer_draw_render_panel(render_open, draw_opts, renderer, clear_color, &ssao_panel);
+    ssao_panel.enabled  = &prefs.ssao;
+    ssao_panel.radius_m = &prefs.ssao_radius_m;
+    ssao_panel.bias_m   = &prefs.ssao_bias_m;
+    ssao_panel.strength = &prefs.ssao_strength;
+    qt::ui::viewer_draw_render_panel(session.render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
@@ -146,16 +139,16 @@ int main(int argc, char** argv)
     ImGui::Separator();
     ImGui::End();
 
-    if (show_demo)
-      ImGui::ShowDemoWindow(&show_demo);
+    if (session.show_demo)
+      ImGui::ShowDemoWindow(&session.show_demo);
 
-    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
-                                          last_cursor_y, earth_pick_pivot, *io, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured,
+                                          session.last_cursor_x, session.last_cursor_y, earth_pick_pivot, *io, cam_input);
 
-    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, mouse_captured);
+    qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 
     // Crosshair at the viewport center while the mouse is captured (FPS mode), drawn above all ImGui windows.
-    qt::hal::viewer_draw_fpv_crosshair(mouse_captured);
+    qt::hal::viewer_draw_fpv_crosshair(session.mouse_captured);
     ImGui::Render();
 
     const glm::vec4              cc       = renderer.get_clear_color();
@@ -195,10 +188,10 @@ int main(int argc, char** argv)
     if (renderer.scene_color_view() && renderer.depth_view())
     {
       Ssao_options ssao_opts;
-      ssao_opts.enabled  = ssao;
-      ssao_opts.radius_m = ssao_radius_m;
-      ssao_opts.bias_m   = ssao_bias_m;
-      ssao_opts.strength = ssao_strength;
+      ssao_opts.enabled  = prefs.ssao;
+      ssao_opts.radius_m = prefs.ssao_radius_m;
+      ssao_opts.bias_m   = prefs.ssao_bias_m;
+      ssao_opts.strength = prefs.ssao_strength;
       renderer.resolve_scene(encoder, swapchain.texture_view, view_proj, camera.position, ssao_opts);
     }
 
