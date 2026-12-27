@@ -200,7 +200,7 @@ int main(int argc, char** argv)
 
   // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
   // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the lesson-10 clipped PVS.
-  bool                     color_by_leaf   = true;
+  qt::view::Viewer_prefs prefs;
   bool                     leaf_mesh_dirty = true;
   qt::Mesh                     leaf_mesh;
   std::vector<qt::Index_range> leaf_ranges;             // one range per leaf; the PVS selects a subset each frame
@@ -217,7 +217,6 @@ int main(int argc, char** argv)
   int32_t                  debug_one_way_portal = -1; // index into pvs_portals.portals; -1: none
   bool                     draw_portal_possible = false;
   std::vector<qt::Portal>      initial_portals;
-  bool                     show_clipped_portals  = true;
   bool                     show_initial_portals  = false;
   int32_t                  shown_portal_tree     = -1; // leaf-tree node whose portals are accented (-1: none)
   int32_t                  shown_portal_look     = -1; // portal under the FPV crosshair (-1: none)
@@ -227,7 +226,7 @@ int main(int argc, char** argv)
     shown_portal_tree  = tree_portal_node;
     shown_portal_look  = look_portal;
     shown_portal_hover = hover_face_node;
-    if (!show_clipped_portals && !show_initial_portals)
+    if (!prefs.show_clipped_portals && !show_initial_portals)
     {
       renderer.set_overlay(Overlay_slot::Portals, qt::Mesh{});
       renderer.set_overlay(Overlay_slot::Portal_edges, qt::Mesh{});
@@ -238,7 +237,7 @@ int main(int argc, char** argv)
     qt::Mesh mesh;
     qt::Mesh edges;
     qt::Mesh glow;
-    if (show_clipped_portals)
+    if (prefs.show_clipped_portals)
     {
       // Fill plus a blue edge band so the small openings read against the walls.
       for (size_t i = 0; i < portal_set.portals.size(); ++i)
@@ -303,7 +302,7 @@ int main(int argc, char** argv)
 
   auto rebuild_leaf_mesh = [&](bool calculate = true)
   {
-    leaf_mesh       = qt::build_mesh(leaf_polygons(leaf_tree, color_by_leaf));
+    leaf_mesh       = qt::build_mesh(leaf_polygons(leaf_tree, prefs.color_by_leaf));
     leaf_ranges     = leaf_index_ranges(leaf_tree);
     initial_portals = qt::build_initial_portals(leaf_tree, world_box);
     portal_set      = qt::build_portals(leaf_tree, world_box);
@@ -358,12 +357,8 @@ int main(int argc, char** argv)
 
   rebuild_leaf_mesh();
 
-  bool                  use_leaf_view       = true;  // draw the leaf tree through the PVS
-  bool                  cull_portal_frustum = false; // drop leaves whose portals miss the view cone
   bool                  shown_leaf          = false; // which mesh the GPU holds right now
-  bool                  use_bsp_order       = true;
   bool                  mesh_dirty          = true;
-  bool                  collide             = true;
   std::vector<uint32_t> shown_order;
   std::vector<uint8_t>  highlight_state;
   int32_t               shown_highlight       = -1;
@@ -465,82 +460,27 @@ int main(int argc, char** argv)
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io);
 
+  const qt::view::Viewer_colors pref_colors = qt::view::viewer_colors_walk();
+  auto pref_live =
+      qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, colors_open, ssao, ssao_radius_m,
+                            ssao_bias_m, ssao_strength, pref_colors);
+
 #ifndef __EMSCRIPTEN__
   const std::filesystem::path exe_dir = qt::hal::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
-  {
-    qt::view::Viewer_prefs prefs;
-    if (!viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs))
-    {
-      collide                        = prefs.collide;
-      use_leaf_view                  = prefs.use_leaf_view;
-      color_by_leaf                  = prefs.color_by_leaf;
-      cull_portal_frustum            = prefs.cull_portal_frustum;
-      show_clipped_portals           = prefs.show_clipped_portals;
-      use_bsp_order                  = prefs.use_bsp_order;
-      draw_opts.back_face_cull       = prefs.back_face_cull;
-      draw_opts.edges                = prefs.edges;
-      draw_opts.lighting             = prefs.lighting;
-      draw_opts.depth_test           = prefs.depth_test;
-      draw_opts.grid                 = prefs.grid;
-      draw_opts.light_radius_m       = prefs.light_radius_m;
-      draw_opts.light_intensity      = prefs.light_intensity;
-      draw_opts.ambient              = prefs.ambient;
-      draw_opts.grid_spacing_m       = prefs.grid_spacing_m;
-      camera.move_speed_mps          = prefs.move_speed_mps;
-      clear_color.x                  = prefs.clear_r;
-      clear_color.y                  = prefs.clear_g;
-      clear_color.z                  = prefs.clear_b;
-      tree_view.open                 = prefs.tree_open;
-      aux_view.open()                = prefs.aux_open;
-      aux_view.show_frustum()        = prefs.aux_show_frustum;
-      aux_view.show_frustum_wireframe() = prefs.aux_show_frustum_wireframe;
-      aux_view.show_frustum_fill()      = prefs.aux_show_frustum_fill;
-      aux_view.frustum_alpha()          = prefs.aux_frustum_alpha;
-      aux_view.follow_player()    = prefs.aux_follow_player;
-      aux_view.back_face_cull()   = prefs.aux_back_face_cull;
-      aux_view.show_hidden_leaves()  = prefs.aux_show_hidden_leaves;
-      aux_view.hidden_leaf_alpha()   = prefs.aux_hidden_leaf_alpha;
-      aux_view.hidden_leaf_color()            = prefs.aux_hidden_leaf_color;
-      aux_view.show_hidden_leaf_outlines()    = prefs.aux_show_hidden_leaf_outlines;
-      aux_view.hidden_leaf_outline_color()    = prefs.aux_hidden_leaf_outline_color;
-      aux_view.hidden_leaf_outline_px()       = prefs.aux_hidden_leaf_outline_px;
-      aux_view.show_active_portals() = prefs.aux_show_active_portals;
-      aux_view.portal_edge_px()      = prefs.aux_portal_edge_px;
-      tree_view.annotate_solid_faces = prefs.annotate_solid_faces;
-      tree_view.annotate_solid_cell  = prefs.annotate_solid_cell;
-      colors_open                    = prefs.colors_open;
-      c_plane_color                  = prefs.color_plane;
-      c_face_color                   = prefs.color_face;
-      c_outline_color                = prefs.color_outline;
-      c_solid_cell_color             = prefs.color_solid_cell;
-      c_player_aabb_color            = prefs.color_player_aabb;
-      c_frustum_color                = prefs.color_frustum;
-      qt::view::c_bloom_enabled   = prefs.bloom_enabled;
-      qt::view::c_bloom_intensity = prefs.bloom_intensity;
-      qt::view::c_bloom_radius_px = prefs.bloom_radius_px;
-      ssao                           = prefs.ssao;
-      ssao_radius_m                  = prefs.ssao_radius_m;
-      ssao_bias_m                    = prefs.ssao_bias_m;
-      ssao_strength                  = prefs.ssao_strength;
-      c_camera_line_color            = prefs.color_camera_line;
-      c_active_portal_color          = prefs.color_active_portal;
-      c_portal_color                 = prefs.color_portal;
-      c_portal_tree_color            = prefs.color_portal_tree;
-      c_portal_look_color            = prefs.color_portal_look;
-      c_portal_initial_color         = prefs.color_portal_initial;
-      c_portal_hover_color           = prefs.color_portal_hover;
-      c_portal_outline_color         = prefs.color_portal_outline;
-      c_portal_outline_thickness     = prefs.portal_outline_thickness;
-      c_portal_outline_unit          = prefs.portal_outline_unit;
-      c_active_edge_color            = prefs.color_active_edge;
-      c_active_miss_color            = prefs.color_active_miss;
-      c_active_miss_edge             = prefs.color_active_miss_edge;
-      rebuild_leaf_mesh();
-      upload_portal_overlay(-1, -1, -1);
-    }
-  }
+  const bool prefs_loaded =
+      !viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs);
+#else
+  const bool prefs_loaded = false;
 #endif
+  if (prefs_loaded)
+  {
+    qt::view::apply_viewer_prefs(prefs, pref_live);
+    rebuild_leaf_mesh();
+    upload_portal_overlay(-1, -1, -1);
+  }
+  else
+    qt::view::capture_viewer_prefs(prefs, pref_live);
 
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_BEGIN
@@ -555,6 +495,8 @@ int main(int argc, char** argv)
 
     if (frame_status == qt::hal::Viewer_frame_status::Retry)
       continue;
+
+    qt::view::apply_viewer_prefs(prefs, pref_live);
 
     const int width  = swapchain.width;
     const int height = swapchain.height;
@@ -599,7 +541,7 @@ int main(int argc, char** argv)
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::Viewer_camera_panel camera_panel;
-    camera_panel.collide         = &collide;
+    camera_panel.collide         = &prefs.collide;
     camera_panel.show_aux_help   = true;
     camera_panel.collide_disabled = &lock_render_set;
     camera_panel.collide_tooltip =
@@ -630,25 +572,25 @@ int main(int argc, char** argv)
     if (!csg_timings.sealed)
       ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", csg_timings.validate_message.c_str());
     ImGui::Separator();
-    if (use_leaf_view)
+    if (prefs.use_leaf_view)
       ImGui::Text("Leaf polygons: %zu  Triangles: %zu", leaf_tree.polygons.size(), leaf_mesh.triangle_indices.size() / 3);
     else
     {
-      const size_t polygon_count = use_bsp_order ? tree.polygons.size() : world.size();
+      const size_t polygon_count = prefs.use_bsp_order ? tree.polygons.size() : world.size();
       ImGui::Text("Polygons: %zu  Triangles: %zu", polygon_count, mesh.triangle_indices.size() / 3);
     }
     ImGui::Separator();
 
     // Which tree is drawn. The leaf tree is the default; the node tree stays as the oracle and the painter's order.
-    ImGui::Checkbox("Draw the leaf tree (PVS leaves)", &use_leaf_view);
-    if (ImGui::Checkbox("Color by leaf", &color_by_leaf))
+    ImGui::Checkbox("Draw the leaf tree (PVS leaves)", &prefs.use_leaf_view);
+    if (ImGui::Checkbox("Color by leaf", &prefs.color_by_leaf))
       rebuild_leaf_mesh();
 
-    if (use_leaf_view)
+    if (prefs.use_leaf_view)
     {
       ImGui::TextDisabled("Leaves are convex, so the depth test alone orders them. No sorting is needed.");
       ImGui::Checkbox("Sort leaves back-to-front (translucent)", &sort_leaves_painter);
-      ImGui::Checkbox("Portal frustum cull", &cull_portal_frustum);
+      ImGui::Checkbox("Portal frustum cull", &prefs.cull_portal_frustum);
       if (ImGui::IsItemHovered())
         ImGui::SetTooltip("Keep a leaf only if it is the camera leaf (or the locked PVS leaf) or at least one\n"
                           "of its portals meets the view cone (sides and far; near is ignored so a close\n"
@@ -675,7 +617,7 @@ int main(int argc, char** argv)
     ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
     ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
     ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
-    ImGui::Checkbox("Draw in BSP back-to-front order", &use_bsp_order);
+    ImGui::Checkbox("Draw in BSP back-to-front order", &prefs.use_bsp_order);
     ImGui::Checkbox("Depth test", &draw_opts.depth_test);
     ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
     ImGui::Text("Camera is in %s space (node tree)", qt::classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
@@ -691,7 +633,7 @@ int main(int argc, char** argv)
     ImGui::Text("Polygons %zu -> %zu after splitting", leaf_tree.stats.polygons_in, leaf_tree.stats.polygons_out);
     ImGui::Text("Portals: %zu clipped  (%zu one-way)  (%zu initial oversized)", portal_set.portals.size(),
                 pvs_portals.portals.size(), initial_portals.size());
-    if (ImGui::Checkbox("Show clipped portals", &show_clipped_portals))
+    if (ImGui::Checkbox("Show clipped portals", &prefs.show_clipped_portals))
       upload_portal_overlay(shown_portal_tree, shown_portal_look, shown_portal_hover);
 
     ImGui::SameLine();
@@ -991,7 +933,7 @@ int main(int argc, char** argv)
 
     // FPV: the portal under the crosshair (screen center). Free mouse keeps look accent cleared.
     int32_t look_portal = -1;
-    if (mouse_captured && show_clipped_portals && !portal_set.portals.empty())
+    if (mouse_captured && prefs.show_clipped_portals && !portal_set.portals.empty())
     {
       const qt::Bsp_pick_ray ray = qt::bsp_screen_ray(view_proj, 0.0f, 0.0f);
       look_portal            = qt::pick_portal(portal_set.portals, ray.origin, ray.direction, nullptr);
@@ -1060,7 +1002,7 @@ int main(int argc, char** argv)
 
     // The GPU holds one mesh at a time. The leaf mesh is static: it changes only with the tree or the colors.
     // The node mesh depends on the eye (painter's order) and the highlight, so it is re-uploaded only when they change.
-    if (use_leaf_view)
+    if (prefs.use_leaf_view)
     {
       if (leaf_mesh_dirty || !shown_leaf)
       {
@@ -1073,9 +1015,9 @@ int main(int argc, char** argv)
     {
       // The geom highlight needs the tree's own (split) polygons, so it only applies in BSP order + Node geom mode.
       std::vector<uint32_t> want_order;
-      if (use_bsp_order)
+      if (prefs.use_bsp_order)
         qt::bsp_back_to_front(tree, camera.position, want_order);
-      const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
+      const int32_t want_highlight = (prefs.use_bsp_order && tree_faces) ? highlight : -1;
       if (mesh_dirty || shown_leaf || want_order != shown_order || want_highlight != shown_highlight)
       {
         if (want_highlight >= 0)
@@ -1107,7 +1049,7 @@ int main(int argc, char** argv)
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x,
                                           last_cursor_y, earth_pick_pivot, *io, cam_input);
     // Collision only in FPV: Earth orbit sits on a sphere and should not slide off the pivot.
-    if (mouse_captured && collide && !lock_render_set)
+    if (mouse_captured && prefs.collide && !lock_render_set)
       camera.position = qt::view::slide_move_solid(leaf_tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
 
@@ -1156,7 +1098,7 @@ int main(int argc, char** argv)
     std::vector<qt::Index_range>                 visible_storage;
     const std::vector<qt::Index_range>*          visible_ptr = nullptr;
     std::array<qt::Plane, qt::c_frustum_plane_count> frustum{};
-    if (use_leaf_view)
+    if (prefs.use_leaf_view)
     {
       frustum                = qt::frustum_planes(view_proj);
       const int32_t pvs_leaf = lock_render_set ? locked_leaf : camera_leaf;
@@ -1185,7 +1127,7 @@ int main(int argc, char** argv)
         visible_storage = leaf_ranges_visible_frustum(leaf_ranges, pvs, pvs_leaf, leaf_tree, frustum, &cull_stats);
         visible_ptr     = &visible_storage;
       }
-      if (cull_portal_frustum)
+      if (prefs.cull_portal_frustum)
       {
         visible_storage =
             leaf_ranges_keep_portal_frustum(visible_storage, leaf_ranges, portal_set, camera_leaf, pvs_leaf, frustum);
@@ -1261,7 +1203,7 @@ int main(int argc, char** argv)
         }
         else if (camera_leaf >= 0 && static_cast<size_t>(camera_leaf) < drawn_leaf.size())
           drawn_leaf[static_cast<size_t>(camera_leaf)] = 1;
-        const std::array<qt::Plane, qt::c_frustum_plane_count>* split = (use_leaf_view && cull_portal_frustum) ? &frustum : nullptr;
+        const std::array<qt::Plane, qt::c_frustum_plane_count>* split = (prefs.use_leaf_view && prefs.cull_portal_frustum) ? &frustum : nullptr;
         renderer.set_overlay(Overlay_slot::Active_portals,
                              active_portal_overlay_mesh(portal_set.portals, drawn_leaf, c_active_portal_color, c_face_lift_m,
                                                         split, c_active_miss_color),
@@ -1278,7 +1220,7 @@ int main(int argc, char** argv)
         renderer.set_overlay(Overlay_slot::Active_portal_edges, qt::Mesh{});
       }
       std::vector<qt::Convex_polygon> hidden;
-      if (use_leaf_view && aux_view.show_hidden_leaves())
+      if (prefs.use_leaf_view && aux_view.show_hidden_leaves())
       {
         hidden = hidden_leaf_polygons(leaf_tree, leaf_ranges, visible_ptr, aux_view.hidden_leaf_color());
         if (aux_view.show_hidden_leaf_outlines())
@@ -1292,7 +1234,7 @@ int main(int argc, char** argv)
       else
         renderer.set_overlay(Overlay_slot::Hidden_leaf_edges, qt::Mesh{});
       renderer.set_overlay(Overlay_slot::Frustum_edges, camera_lines, true);
-      if (use_leaf_view && aux_view.show_hidden_leaves())
+      if (prefs.use_leaf_view && aux_view.show_hidden_leaves())
         renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
       else
         renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::Mesh{});
@@ -1320,11 +1262,11 @@ int main(int argc, char** argv)
         // Light from the main camera so the orbiting aux view is not a dark headlamp at distance.
         // Aux back-face cull is this pane's checkbox (default on): outside orbit of
         // inward-facing walls is a dollhouse. Always depth-test: BSP order is for the player.
-        Draw_options aux_opts   = use_leaf_view ? leaf_opts : draw_opts;
+        Draw_options aux_opts   = prefs.use_leaf_view ? leaf_opts : draw_opts;
         aux_opts.ambient        = std::max(aux_opts.ambient, 0.45f);
         aux_opts.back_face_cull = aux_view.back_face_cull();
         aux_opts.depth_test     = true;
-        if (use_leaf_view)
+        if (prefs.use_leaf_view)
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, visible_ptr, Uniform_bank::Aux);
         else
           renderer.draw(aux_pass, aux_vp, camera.position, aux_opts, nullptr, Uniform_bank::Aux);
@@ -1342,7 +1284,7 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Face, overlay_face_scene, false);
 
     // Painter's order does not write depth. Leaf view already forces the depth test on.
-    if (ssao && !use_leaf_view && !draw_opts.depth_test)
+    if (ssao && !prefs.use_leaf_view && !draw_opts.depth_test)
     {
       renderer.write_ssao_depth(encoder, view_proj, camera.position, draw_opts);
       scene_depth.depthLoadOp = WGPULoadOp_Load;
@@ -1352,7 +1294,7 @@ int main(int argc, char** argv)
 
     renderer.draw_sky(scene_pass, view_proj);
 
-    if (use_leaf_view)
+    if (prefs.use_leaf_view)
     {
       // Leaves are convex and their faces point into empty space, so the depth buffer alone is correct. The PVS picks
       // which leaves to draw; an empty list (camera in solid) draws nothing and does not crash.
@@ -1397,6 +1339,7 @@ int main(int argc, char** argv)
     qt::hal::viewer_submit_frame(cmd_buffer);
     qt::hal::viewer_present_frame();
     qt::hal::viewer_release_swapchain(swapchain);
+    qt::view::capture_viewer_prefs(prefs, pref_live);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;
@@ -1405,71 +1348,7 @@ int main(int argc, char** argv)
 #ifndef __EMSCRIPTEN__
   if (!viewer_prefs_path.empty())
   {
-    qt::view::Viewer_prefs prefs;
-    prefs.collide                 = collide;
-    prefs.use_leaf_view           = use_leaf_view;
-    prefs.color_by_leaf           = color_by_leaf;
-    prefs.cull_portal_frustum     = cull_portal_frustum;
-    prefs.show_clipped_portals    = show_clipped_portals;
-    prefs.use_bsp_order           = use_bsp_order;
-    prefs.back_face_cull          = draw_opts.back_face_cull;
-    prefs.edges                   = draw_opts.edges;
-    prefs.lighting                = draw_opts.lighting;
-    prefs.depth_test              = draw_opts.depth_test;
-    prefs.grid                    = draw_opts.grid;
-    prefs.tree_open               = tree_view.open;
-    prefs.aux_open                = aux_view.open();
-    prefs.aux_show_frustum        = aux_view.show_frustum();
-    prefs.aux_show_frustum_wireframe = aux_view.show_frustum_wireframe();
-    prefs.aux_show_frustum_fill      = aux_view.show_frustum_fill();
-    prefs.aux_frustum_alpha         = aux_view.frustum_alpha();
-    prefs.aux_follow_player  = aux_view.follow_player();
-    prefs.aux_back_face_cull = aux_view.back_face_cull();
-    prefs.aux_show_hidden_leaves  = aux_view.show_hidden_leaves();
-    prefs.aux_hidden_leaf_alpha   = aux_view.hidden_leaf_alpha();
-    prefs.aux_hidden_leaf_color           = aux_view.hidden_leaf_color();
-    prefs.aux_show_hidden_leaf_outlines   = aux_view.show_hidden_leaf_outlines();
-    prefs.aux_hidden_leaf_outline_color   = aux_view.hidden_leaf_outline_color();
-    prefs.aux_hidden_leaf_outline_px      = aux_view.hidden_leaf_outline_px();
-    prefs.aux_show_active_portals = aux_view.show_active_portals();
-    prefs.aux_portal_edge_px      = aux_view.portal_edge_px();
-    prefs.annotate_solid_faces    = tree_view.annotate_solid_faces;
-    prefs.annotate_solid_cell     = tree_view.annotate_solid_cell;
-    prefs.light_radius_m          = draw_opts.light_radius_m;
-    prefs.light_intensity         = draw_opts.light_intensity;
-    prefs.ambient                 = draw_opts.ambient;
-    prefs.grid_spacing_m          = draw_opts.grid_spacing_m;
-    prefs.move_speed_mps          = camera.move_speed_mps;
-    prefs.clear_r                 = clear_color.x;
-    prefs.clear_g                 = clear_color.y;
-    prefs.clear_b                 = clear_color.z;
-    prefs.colors_open             = colors_open;
-    prefs.color_plane             = c_plane_color;
-    prefs.color_face              = c_face_color;
-    prefs.color_outline           = c_outline_color;
-    prefs.color_solid_cell        = c_solid_cell_color;
-    prefs.color_player_aabb       = c_player_aabb_color;
-    prefs.color_frustum           = c_frustum_color;
-    prefs.color_camera_line       = c_camera_line_color;
-    prefs.color_active_portal     = c_active_portal_color;
-    prefs.color_portal            = c_portal_color;
-    prefs.color_portal_tree       = c_portal_tree_color;
-    prefs.color_portal_look       = c_portal_look_color;
-    prefs.color_portal_initial    = c_portal_initial_color;
-    prefs.color_portal_hover      = c_portal_hover_color;
-    prefs.color_portal_outline     = c_portal_outline_color;
-    prefs.portal_outline_thickness = c_portal_outline_thickness;
-    prefs.portal_outline_unit      = c_portal_outline_unit;
-    prefs.color_active_edge       = c_active_edge_color;
-    prefs.color_active_miss       = c_active_miss_color;
-    prefs.color_active_miss_edge  = c_active_miss_edge;
-    prefs.bloom_enabled   = qt::view::c_bloom_enabled;
-    prefs.bloom_intensity = qt::view::c_bloom_intensity;
-    prefs.bloom_radius_px = qt::view::c_bloom_radius_px;
-    prefs.ssao                    = ssao;
-    prefs.ssao_radius_m           = ssao_radius_m;
-    prefs.ssao_bias_m             = ssao_bias_m;
-    prefs.ssao_strength           = ssao_strength;
+    qt::view::capture_viewer_prefs(prefs, pref_live);
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif

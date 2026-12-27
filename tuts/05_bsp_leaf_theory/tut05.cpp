@@ -92,12 +92,11 @@ int main(int argc, char** argv)
   qt::Bsp_options                       bsp_options;
   qt::Bsp_tree                          tree  = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
   qt::Mesh                              mesh  = qt::build_mesh(world); // Tutorial 02
+  qt::Aabb                              world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
   renderer.set_mesh(mesh);
-  qt::Aabb world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
 
-  bool                    use_bsp_order = true;
+  qt::view::Viewer_prefs prefs;
   bool                    mesh_dirty    = true;
-  bool                    collide       = true;
   std::vector<uint32_t>   shown_order;
   std::vector<uint8_t>    highlight_state;
   int32_t                 shown_highlight       = -1;
@@ -133,56 +132,26 @@ int main(int argc, char** argv)
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io);
 
+  const qt::view::Viewer_colors pref_colors = qt::view::viewer_colors_bsp(c_frustum_color);
+  auto pref_live =
+      qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, colors_open, ssao, ssao_radius_m,
+                            ssao_bias_m, ssao_strength, pref_colors);
+
 #ifndef __EMSCRIPTEN__
-  const std::filesystem::path exe_dir           = qt::hal::viewer_exe_directory(argc, argv);
+  const std::filesystem::path exe_dir = qt::hal::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
-  {
-    qt::view::Viewer_prefs prefs;
-    if (!viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs))
-    {
-      collide                           = prefs.collide;
-      use_bsp_order                     = prefs.use_bsp_order;
-      draw_opts.back_face_cull          = prefs.back_face_cull;
-      draw_opts.edges                   = prefs.edges;
-      draw_opts.lighting                = prefs.lighting;
-      draw_opts.depth_test              = prefs.depth_test;
-      draw_opts.grid                    = prefs.grid;
-      draw_opts.light_radius_m          = prefs.light_radius_m;
-      draw_opts.light_intensity         = prefs.light_intensity;
-      draw_opts.ambient                 = prefs.ambient;
-      draw_opts.grid_spacing_m          = prefs.grid_spacing_m;
-      camera.move_speed_mps             = prefs.move_speed_mps;
-      clear_color.x                     = prefs.clear_r;
-      clear_color.y                     = prefs.clear_g;
-      clear_color.z                     = prefs.clear_b;
-      tree_view.open                    = prefs.tree_open;
-      aux_view.open()                   = prefs.aux_open;
-      aux_view.show_frustum()           = prefs.aux_show_frustum;
-      aux_view.show_frustum_wireframe() = prefs.aux_show_frustum_wireframe;
-      aux_view.show_frustum_fill()      = prefs.aux_show_frustum_fill;
-      aux_view.frustum_alpha()          = prefs.aux_frustum_alpha;
-      aux_view.follow_player()          = prefs.aux_follow_player;
-      aux_view.back_face_cull()         = prefs.aux_back_face_cull;
-      tree_view.annotate_solid_faces    = prefs.annotate_solid_faces;
-      tree_view.annotate_solid_cell     = prefs.annotate_solid_cell;
-      colors_open                       = prefs.colors_open;
-      c_plane_color                     = prefs.color_plane;
-      c_face_color                      = prefs.color_face;
-      c_outline_color                   = prefs.color_outline;
-      c_solid_cell_color                = prefs.color_solid_cell;
-      c_player_aabb_color               = prefs.color_player_aabb;
-      c_frustum_color                   = prefs.color_frustum;
-      qt::view::c_bloom_enabled         = prefs.bloom_enabled;
-      qt::view::c_bloom_intensity       = prefs.bloom_intensity;
-      qt::view::c_bloom_radius_px       = prefs.bloom_radius_px;
-      ssao                              = prefs.ssao;
-      ssao_radius_m                     = prefs.ssao_radius_m;
-      ssao_bias_m                       = prefs.ssao_bias_m;
-      ssao_strength                     = prefs.ssao_strength;
-      mesh_dirty                        = true;
-    }
-  }
+  const bool prefs_loaded =
+      !viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs);
+#else
+  const bool prefs_loaded = false;
 #endif
+  if (prefs_loaded)
+  {
+    qt::view::apply_viewer_prefs(prefs, pref_live);
+    mesh_dirty = true;
+  }
+  else
+    qt::view::capture_viewer_prefs(prefs, pref_live);
 
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_BEGIN
@@ -197,6 +166,8 @@ int main(int argc, char** argv)
 
     if (frame_status == qt::hal::Viewer_frame_status::Retry)
       continue;
+
+    qt::view::apply_viewer_prefs(prefs, pref_live);
 
     const int width  = swapchain.width;
     const int height = swapchain.height;
@@ -220,7 +191,7 @@ int main(int argc, char** argv)
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::Viewer_camera_panel camera_panel;
-    camera_panel.collide         = &collide;
+    camera_panel.collide         = &prefs.collide;
     camera_panel.show_aux_help   = true;
     camera_panel.collide_tooltip = "Detect walls with the BSP tree and slide along them. Only in FPV (Camera mode).";
     qt::ui::viewer_draw_camera_panel(camera_open, camera, earth, window, mouse_captured, last_cursor_x, last_cursor_y,
@@ -235,7 +206,7 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
-    const size_t polygon_count = use_bsp_order ? tree.polygons.size() : world.size();
+    const size_t polygon_count = prefs.use_bsp_order ? tree.polygons.size() : world.size();
     ImGui::Text("Polygons: %zu  Triangles: %zu", polygon_count, mesh.triangle_indices.size() / 3);
     ImGui::Separator();
 
@@ -253,7 +224,7 @@ int main(int argc, char** argv)
     ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
     ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
     ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
-    ImGui::Checkbox("Draw in BSP back-to-front order", &use_bsp_order);
+    ImGui::Checkbox("Draw in BSP back-to-front order", &prefs.use_bsp_order);
     ImGui::Checkbox("Depth test", &draw_opts.depth_test);
     ImGui::TextDisabled("Turn the depth test off to see painter's order alone");
     ImGui::Text("Camera is in %s space", qt::classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
@@ -433,9 +404,9 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Outline, outlines, false);
     }
     std::vector<uint32_t> want_order;
-    if (use_bsp_order)
+    if (prefs.use_bsp_order)
       qt::bsp_back_to_front(tree, camera.position, want_order);
-    const int32_t want_highlight = (use_bsp_order && tree_faces) ? highlight : -1;
+    const int32_t want_highlight = (prefs.use_bsp_order && tree_faces) ? highlight : -1;
     if (mesh_dirty || want_order != shown_order || want_highlight != shown_highlight)
     {
       if (want_highlight >= 0)
@@ -464,7 +435,7 @@ int main(int argc, char** argv)
     const glm::vec3 position_before = camera.position;
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, mouse_captured, last_cursor_x, last_cursor_y,
                                           earth_pick_pivot, *io, cam_input);
-    if (mouse_captured && collide)
+    if (mouse_captured && prefs.collide)
       camera.position =
           qt::view::slide_move_solid(tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
@@ -611,6 +582,7 @@ int main(int argc, char** argv)
     qt::hal::viewer_submit_frame(cmd_buffer);
     qt::hal::viewer_present_frame();
     qt::hal::viewer_release_swapchain(swapchain);
+    qt::view::capture_viewer_prefs(prefs, pref_live);
   }
 #ifdef __EMSCRIPTEN__
   EMSCRIPTEN_MAINLOOP_END;
@@ -619,46 +591,7 @@ int main(int argc, char** argv)
 #ifndef __EMSCRIPTEN__
   if (!viewer_prefs_path.empty())
   {
-    qt::view::Viewer_prefs prefs;
-    prefs.collide                    = collide;
-    prefs.use_bsp_order              = use_bsp_order;
-    prefs.back_face_cull             = draw_opts.back_face_cull;
-    prefs.edges                      = draw_opts.edges;
-    prefs.lighting                   = draw_opts.lighting;
-    prefs.depth_test                 = draw_opts.depth_test;
-    prefs.grid                       = draw_opts.grid;
-    prefs.tree_open                  = tree_view.open;
-    prefs.aux_open                   = aux_view.open();
-    prefs.aux_show_frustum           = aux_view.show_frustum();
-    prefs.aux_show_frustum_wireframe = aux_view.show_frustum_wireframe();
-    prefs.aux_show_frustum_fill      = aux_view.show_frustum_fill();
-    prefs.aux_frustum_alpha          = aux_view.frustum_alpha();
-    prefs.aux_follow_player          = aux_view.follow_player();
-    prefs.aux_back_face_cull         = aux_view.back_face_cull();
-    prefs.annotate_solid_faces       = tree_view.annotate_solid_faces;
-    prefs.annotate_solid_cell        = tree_view.annotate_solid_cell;
-    prefs.light_radius_m             = draw_opts.light_radius_m;
-    prefs.light_intensity            = draw_opts.light_intensity;
-    prefs.ambient                    = draw_opts.ambient;
-    prefs.grid_spacing_m             = draw_opts.grid_spacing_m;
-    prefs.move_speed_mps             = camera.move_speed_mps;
-    prefs.clear_r                    = clear_color.x;
-    prefs.clear_g                    = clear_color.y;
-    prefs.clear_b                    = clear_color.z;
-    prefs.colors_open                = colors_open;
-    prefs.color_plane                = c_plane_color;
-    prefs.color_face                 = c_face_color;
-    prefs.color_outline              = c_outline_color;
-    prefs.color_solid_cell           = c_solid_cell_color;
-    prefs.color_player_aabb          = c_player_aabb_color;
-    prefs.color_frustum              = c_frustum_color;
-    prefs.bloom_enabled              = qt::view::c_bloom_enabled;
-    prefs.bloom_intensity            = qt::view::c_bloom_intensity;
-    prefs.bloom_radius_px            = qt::view::c_bloom_radius_px;
-    prefs.ssao                       = ssao;
-    prefs.ssao_radius_m              = ssao_radius_m;
-    prefs.ssao_bias_m                = ssao_bias_m;
-    prefs.ssao_strength              = ssao_strength;
+    qt::view::capture_viewer_prefs(prefs, pref_live);
     qt::view::save_viewer_prefs(viewer_prefs_path, prefs);
   }
 #endif
