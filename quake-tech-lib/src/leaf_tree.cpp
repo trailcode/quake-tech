@@ -5,7 +5,7 @@
 namespace qt
 {
 
-void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<Convex_polygon>& polygons)
+void bsp_leaf_set_bounds(Bsp_leaf& leaf, const Convex_polys& polygons)
 {
   assert(static_cast<size_t>(leaf.first_polygon) + leaf.polygon_count <= polygons.size());
 

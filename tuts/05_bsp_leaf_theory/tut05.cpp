@@ -88,15 +88,15 @@ int main(int argc, char** argv)
   if (!qt::hal::viewer_start_aux(aux_view))
     return 1;
 
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
-  qt::Bsp_options                       bsp_options;
-  qt::Bsp_tree                          tree  = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
-  qt::Mesh                              mesh  = qt::build_mesh(world); // Tutorial 02
-  qt::Aabb                              world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
+  qt::Bsp_options  bsp_options;
+  qt::Convex_polys world     = qt::build_test_world();                   // Tutorial 02
+  qt::Bsp_tree     tree      = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
+  qt::Mesh         mesh      = qt::build_mesh(world);                    // Tutorial 02
+  qt::Aabb         world_box = polygon_bounds(world);                    // the hover highlight's plane is clipped to this box
   renderer.set_mesh(mesh);
 
-  qt::view::Viewer_prefs prefs;
-  bool                    mesh_dirty    = true;
+  qt::view::Viewer_prefs  prefs;
+  bool                    mesh_dirty = true;
   std::vector<uint32_t>   shown_order;
   std::vector<uint8_t>    highlight_state;
   int32_t                 shown_highlight       = -1;
@@ -133,15 +133,13 @@ int main(int argc, char** argv)
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io);
 
   const qt::view::Viewer_colors pref_colors = qt::view::viewer_colors_bsp(c_frustum_color);
-  auto pref_live =
-      qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, colors_open, ssao, ssao_radius_m,
-                            ssao_bias_m, ssao_strength, pref_colors);
+  auto pref_live = qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, colors_open, ssao, ssao_radius_m,
+                                         ssao_bias_m, ssao_strength, pref_colors);
 
 #ifndef __EMSCRIPTEN__
-  const std::filesystem::path exe_dir = qt::hal::viewer_exe_directory(argc, argv);
+  const std::filesystem::path exe_dir           = qt::hal::viewer_exe_directory(argc, argv);
   const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
-  const bool prefs_loaded =
-      !viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs);
+  const bool prefs_loaded = !viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs);
 #else
   const bool prefs_loaded = false;
 #endif
@@ -365,13 +363,13 @@ int main(int argc, char** argv)
       qt::Mesh outlines;
       if (tree_faces)
       {
-        const qt::Bsp_node&             node  = tree.nodes[static_cast<size_t>(highlight)];
-        const float                     width = static_cast<float>(face_steps) / 500.0f;
-        std::vector<qt::Convex_polygon> node_faces;
+        const qt::Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
+        const float         width = static_cast<float>(face_steps) / 500.0f;
+        qt::Convex_polys    node_faces;
         node_faces.reserve(node.polygon_count);
         for (uint32_t k = 0; k < node.polygon_count; ++k)
         {
-          const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
           node_faces.push_back(face);
           qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         }
@@ -393,7 +391,7 @@ int main(int argc, char** argv)
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
-        const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
+        const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(pick.polygon)];
         qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         qt::view::append_mesh(outlines,
                               face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));

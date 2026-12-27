@@ -21,10 +21,10 @@
 namespace qt
 {
 
-std::vector<Convex_polygon> build_test_world();
+Convex_polys build_test_world();
 
 // The same two rooms and doorway as build_test_world, without the pillars in room B.
-std::vector<Convex_polygon> build_two_room_doorway_world();
+Convex_polys build_two_room_doorway_world();
 
 // Four peripheral rooms around a central hub. Each room has exactly one doorway into the hub
 // (lessons 09-10 PVS demo: opposite rooms are occluded from each other).
@@ -36,7 +36,7 @@ std::vector<Convex_polygon> build_two_room_doorway_world();
 //   North room:  x 6..10,  y 10.25..16
 //   Doorways: 1 m wide, 2.2 m tall, through the 0.25 m walls into the hub (offsets so opposite
 //   rooms do not share a straight sightline).
-std::vector<Convex_polygon> build_four_room_hub_world();
+Convex_polys build_four_room_hub_world();
 
 // Shared wall thickness (meters).
 constexpr float c_wall_thickness_m = 0.25f;

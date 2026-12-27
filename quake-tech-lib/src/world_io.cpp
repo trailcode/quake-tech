@@ -161,7 +161,7 @@ bool save_world(const Compiled_world& world, std::vector<uint8_t>& bytes, std::s
     put_vec3_(bytes, leaf.bounds.hi);
     put_u32_(bytes, leaf.pvs_row);
   }
-  for (const Convex_polygon& poly : tree.polygons)
+  for (const Convex_poly& poly : tree.polygons)
   {
     put_vec3_(bytes, poly.color);
     put_u32_(bytes, poly.used_as_splitter ? 1u : 0u);
@@ -322,7 +322,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   }
 
   tree.polygons.resize(polygon_count);
-  for (Convex_polygon& poly : tree.polygons)
+  for (Convex_poly& poly : tree.polygons)
   {
     uint32_t used = 0, vertex_count = 0;
     if (!in.vec3(poly.color) || !in.u32(used) || !in.u32(vertex_count))

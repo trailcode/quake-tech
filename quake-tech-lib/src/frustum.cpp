@@ -73,12 +73,12 @@ bool aabb_in_frustum(const Aabb& box, const std::array<Plane, c_frustum_plane_co
   return true;
 }
 
-bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c_frustum_plane_count>& planes)
+bool polygon_in_frustum(const Convex_poly& polygon, const std::array<Plane, c_frustum_plane_count>& planes)
 {
   if (polygon.vertices.size() < 3)
     return false;
 
-  Convex_polygon poly = polygon;
+  Convex_poly poly = polygon;
   for (size_t i = 0; i < planes.size(); ++i)
   {
     if (!(i != static_cast<size_t>(Frustum_plane::Near)))

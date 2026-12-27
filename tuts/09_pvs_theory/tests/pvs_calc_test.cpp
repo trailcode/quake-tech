@@ -24,7 +24,7 @@ glm::vec3 leaf_centroid_(const qt::Bsp_leaf_tree& tree, uint32_t leaf)
   size_t               n = 0;
   for (uint32_t k = 0; k < info.polygon_count; ++k)
   {
-    const qt::Convex_polygon& poly = tree.polygons[info.first_polygon + k];
+    const qt::Convex_poly& poly = tree.polygons[info.first_polygon + k];
     for (const glm::vec3& v : poly.vertices)
     {
       sum += v;
@@ -50,7 +50,7 @@ Portal_vis make_portal_vis_(std::vector<glm::vec3> pts, const glm::vec3& normal,
 
 TEST(Pvs, OneWayPortalsDoubleAndNormalsPointIntoNeighbor)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
+  qt::Convex_polys world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const qt::Portal_set  set  = qt::build_portals(tree, world_box);
@@ -131,7 +131,7 @@ TEST(Pvs, InitialVisRejectsPortalBehindPlane)
 
 TEST(Pvs, FloodActualIsSubsetOfPossibleAndSupersetOfSamples)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
+  qt::Convex_polys world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const qt::Portal_set  set     = qt::build_portals(tree, world_box);

@@ -95,14 +95,15 @@ int main(int argc, char** argv)
   if (!qt::hal::viewer_start_aux(aux_view))
     return 1;
 
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
-  qt::Bsp_options                       bsp_options;
-  qt::Bsp_tree                          tree = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
-  Bsp_leaf_options                  leaf_options;
-  leaf_options.balance_weight           = bsp_options.balance_weight;
-  Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options); // This tutorial
-  qt::Mesh                        mesh      = qt::build_mesh(world); // Tutorial 02
-  qt::Aabb                    world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
+  qt::Bsp_options    bsp_options;
+  Bsp_leaf_options   leaf_options;
+  leaf_options.balance_weight = bsp_options.balance_weight;
+  qt::Convex_polys   world     = qt::build_test_world();                         // Tutorial 02
+  qt::Bsp_tree       tree      = qt::compile_bsp_node(world, bsp_options);       // Tutorial 04
+  Bsp_leaf_tree      leaf_tree = compile_bsp_leaf(world, leaf_options);          // This tutorial
+  qt::Mesh           mesh      = qt::build_mesh(world);                          // Tutorial 02
+  qt::Aabb           world_box = polygon_bounds(world);                          // the hover highlight's plane is clipped to this box
+  renderer.set_mesh(mesh);
 
   // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
   // the tree or the colors change (see rebuild_leaf_mesh).
@@ -484,11 +485,11 @@ int main(int argc, char** argv)
       {
         const qt::Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
         const float     width = static_cast<float>(face_steps) / 500.0f;
-        std::vector<qt::Convex_polygon> node_faces;
+        qt::Convex_polys node_faces;
         node_faces.reserve(node.polygon_count);
         for (uint32_t k = 0; k < node.polygon_count; ++k)
         {
-          const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
           node_faces.push_back(face);
           qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         }
@@ -510,7 +511,7 @@ int main(int argc, char** argv)
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
-        const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
+        const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(pick.polygon)];
         qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         qt::view::append_mesh(outlines,
                      face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));

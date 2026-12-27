@@ -18,7 +18,7 @@ std::string point_msg_(const char* prefix, const glm::vec3& p)
   return out.str();
 }
 
-glm::vec3 centroid_(const qt::Convex_polygon& poly)
+glm::vec3 centroid_(const qt::Convex_poly& poly)
 {
   glm::vec3 sum(0.0f);
   for (const glm::vec3& v : poly.vertices)
@@ -59,7 +59,7 @@ World_check validate_world_faces(const qt::Bsp_leaf_tree& tree)
     const qt::Bsp_leaf& info = tree.leaves[leaf];
     for (uint32_t k = 0; k < info.polygon_count; ++k)
     {
-      const qt::Convex_polygon& face = tree.polygons[info.first_polygon + k];
+      const qt::Convex_poly& face = tree.polygons[info.first_polygon + k];
       if (face.vertices.size() < 3)
         continue;
 

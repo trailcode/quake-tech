@@ -26,7 +26,7 @@ This lesson also makes two decisions that are expensive to change later:
 - Z-up, right-handed world coordinates, documented in `geom/polygon.h`
 - A depth texture plus an offscreen scene color target, recreated on resize
 - SSAO that composites the offscreen scene onto the swapchain, with **Render** pane controls
-- `Convex_polygon`:
+- `Convex_poly`:
   - Ordered vertices, a color, and a normal
   - Fan triangulation into an index list
   - Edge list for wireframe
@@ -87,7 +87,7 @@ With that define, `glm::perspectiveRH_ZO` produces a projection that maps near t
 
 ### Polygons and winding
 
-A `Convex_polygon` holds an ordered list of vertices that bound a convex face, plus a normal.
+A `Convex_poly` holds an ordered list of vertices that bound a convex face, plus a normal.
 
 - **Winding:**
   - Vertices run counterclockwise when you look at the face from the side the normal points to
@@ -99,7 +99,7 @@ A `Convex_polygon` holds an ordered list of vertices that bound a convex face, p
   - Its length is twice the polygon area, so `area()` is half that length
   - Evaluate the sum relative to the centroid so walls far from the origin keep an accurate normal
 - **Name:**
-  - The type is `Convex_polygon`, not `Polygon`
+  - The type is `Convex_poly`, not `Polygon`
   - `windows.h` (included by `tut02.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes
 - **Inward normals:**
   - In this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space
@@ -195,11 +195,11 @@ Write the table from the Concepts section into `geom/polygon.h` as a comment. Ad
 
 Add `GLM_FORCE_DEPTH_ZERO_TO_ONE` to the `DEFS` of the tutorial in `CMakeLists.txt` (lesson 01 has no such define). Re-run `cmake -S . -B build ...` and confirm it appears in the native and WASM builds.
 
-### 3. Write `Convex_polygon` with a test first
+### 3. Write `Convex_poly` with a test first
 
 In `geom/polygon.h` / `.cpp`:
 
-- `Convex_polygon` with `std::vector<glm::vec3> vertices`, a `glm::vec3 normal()` accessor, and `float area() const`. Both use Newell's method. `area()` is not used in this lesson; later tutorials use it to check that a split keeps the original area.
+- `Convex_poly` with `std::vector<glm::vec3> vertices`, a `glm::vec3 normal()` accessor, and `float area() const`. Both use Newell's method. `area()` is not used in this lesson; later tutorials use it to check that a split keeps the original area.
 
 In `geom/mesh.h` / `.cpp`:
 
@@ -226,7 +226,7 @@ Run the native build. The old triangle now sits at z = 0 and should still show, 
 
 ### 5. Build the test world
 
-Add `build_test_world()` returning a `std::vector<Convex_polygon>` built from the room table above. Keep it in its own file (`src/world_test.cpp`); the BSP lessons will later replace it with generated input, and it should not live in `tut02.cpp`.
+Add `build_test_world()` returning a `Convex_polys` built from the room table above. Keep it in its own file (`src/world_test.cpp`); the BSP lessons will later replace it with generated input, and it should not live in `tut02.cpp`.
 
 Build it with a helper per box face: give the helper the four corners in order and the intended normal side, and have it reject a polygon whose computed normal disagrees with the intended one. That catches winding mistakes at build time instead of on screen.
 

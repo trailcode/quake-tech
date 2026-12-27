@@ -14,7 +14,7 @@ namespace
 constexpr float c_probe_m = 0.05f;
 constexpr int   c_grid    = 64;
 
-glm::vec3 centroid_(const qt::Convex_polygon& poly)
+glm::vec3 centroid_(const qt::Convex_poly& poly)
 {
   glm::vec3 c(0.0f);
   for (const glm::vec3& v : poly.vertices)
@@ -223,7 +223,7 @@ TEST(Csg, ShapesEmitClosedOutwardFaces)
   {
     const auto faces = csg_shape_faces(kind, {mn, mx});
     ASSERT_FALSE(faces.empty());
-    for (const qt::Convex_polygon& face : faces)
+    for (const qt::Convex_poly& face : faces)
     {
       ASSERT_GE(face.vertices.size(), 3u);
       const glm::vec3 n   = face.normal();

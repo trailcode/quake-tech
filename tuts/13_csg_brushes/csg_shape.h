@@ -26,4 +26,4 @@ constexpr int c_csg_shape_segments     = 48;
 constexpr int c_csg_sphere_subdivs     = 2; // icosahedron -> 80 * 4^subdivs triangles
 
 // Faces of `shape` fitted inside `bounds` (axis-aligned). Empty if the box has non-positive size.
-std::vector<qt::Convex_polygon> csg_shape_faces(Csg_shape shape, const qt::Aabb& bounds);
+qt::Convex_polys csg_shape_faces(Csg_shape shape, const qt::Aabb& bounds);

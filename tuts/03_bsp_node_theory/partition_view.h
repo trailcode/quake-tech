@@ -22,15 +22,15 @@ struct Split_settings
 
 constexpr int c_split_plane_tilt_35 = 3;
 
-Plane split_plane(const Split_settings& settings, const std::vector<qt::Convex_polygon>& world);
+Plane split_plane(const Split_settings& settings, const qt::Convex_polys& world);
 
-std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& settings,
-                                                 const std::vector<qt::Convex_polygon>& world,
+qt::Convex_polys build_shown_polygons(const Split_settings& settings,
+                                                 const qt::Convex_polys& world,
                                                  Polygon_partition& partition_out);
 
 // Axis-aligned box around every polygon vertex. `polygons` must not be empty.
-Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons);
+Aabb polygon_bounds(const qt::Convex_polys& polygons);
 
 // The split plane as an unfilled wireframe patch, clipped to a box 1.5 times the world AABB. Empty
 // when the plane misses that box. Edges only.
-qt::Mesh split_plane_overlay_mesh(const Plane& plane, const std::vector<qt::Convex_polygon>& world, const glm::vec3& color);
+qt::Mesh split_plane_overlay_mesh(const Plane& plane, const qt::Convex_polys& world, const glm::vec3& color);

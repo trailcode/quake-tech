@@ -39,6 +39,6 @@ struct Bsp_pick
 Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray);
 
 // Nearest front-facing polygon in a list (lessons 02-03, before a compiled tree). `node` is always -1.
-Bsp_pick pick_polygon_list(const std::vector<Convex_polygon>& polygons, const Bsp_pick_ray& ray);
+Bsp_pick pick_polygon_list(const Convex_polys& polygons, const Bsp_pick_ray& ray);
 
 } // namespace qt

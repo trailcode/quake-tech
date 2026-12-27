@@ -15,7 +15,7 @@
 
 namespace
 {
-glm::vec3 centroid_(const qt::Convex_polygon& polygon)
+glm::vec3 centroid_(const qt::Convex_poly& polygon)
 {
   glm::vec3 sum(0.0f);
   for (const glm::vec3& v : polygon.vertices)
@@ -66,7 +66,7 @@ TEST(BspPick, EveryFaceIsPickedFromInFrontOfIt)
 
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const qt::Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_poly& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
     qt::Bsp_pick_ray          ray;
     ray.origin    = centroid_(polygon) + normal * 0.25f; // just in front of the face, in empty space
@@ -84,7 +84,7 @@ TEST(BspPick, AFaceSeenFromBehindIsNotPicked)
   const qt::Bsp_tree tree = qt::compile_bsp_node(qt::build_test_world());
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const qt::Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_poly& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
     qt::Bsp_pick_ray          ray;
     ray.origin    = centroid_(polygon) - normal * 0.25f; // behind the face, in solid space

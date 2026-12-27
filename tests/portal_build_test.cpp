@@ -16,7 +16,7 @@
 namespace
 {
 // Every corner of the axis-aligned box, projected onto the plane, lies inside the square (or on its edge).
-void expect_covers_box_(const qt::Convex_polygon& square, const qt::Plane& plane, const glm::vec3& lo, const glm::vec3& hi)
+void expect_covers_box_(const qt::Convex_poly& square, const qt::Plane& plane, const glm::vec3& lo, const glm::vec3& hi)
 {
   for (int ix = 0; ix < 2; ++ix)
   {
@@ -38,7 +38,7 @@ TEST(Portals, LargeQuadLiesOnItsPlane)
   const qt::Plane     plane = qt::plane_from_point_normal(glm::vec3(3.0f, 3.0f, 1.5f), glm::vec3(0.0f, 1.0f, 0.0f));
   const glm::vec3 lo(0.0f, 0.0f, 0.0f);
   const glm::vec3 hi(12.0f, 6.0f, 3.0f);
-  const qt::Convex_polygon square = qt::portal_large_quad(plane, {lo, hi});
+  const qt::Convex_poly square = qt::portal_large_quad(plane, {lo, hi});
 
   ASSERT_EQ(square.vertices.size(), 4u);
   for (const glm::vec3& v : square.vertices)
@@ -49,7 +49,7 @@ TEST(Portals, LargeQuadNormalMatchesThePlane)
 {
   // Oblique plane: the helper axis must not be parallel to the normal.
   const qt::Plane          plane  = qt::plane_from_point_normal(glm::vec3(6.0f, 3.0f, 1.5f), glm::vec3(0.3f, -0.5f, 0.8f));
-  const qt::Convex_polygon square = qt::portal_large_quad(plane, {glm::vec3(0.0f), glm::vec3(12.0f, 6.0f, 3.0f)});
+  const qt::Convex_poly square = qt::portal_large_quad(plane, {glm::vec3(0.0f), glm::vec3(12.0f, 6.0f, 3.0f)});
   EXPECT_GT(glm::dot(square.normal(), plane.normal), 0.99f);
 }
 
@@ -68,7 +68,7 @@ TEST(Portals, LargeQuadIsAQuarterPastTheWorldBounds)
   const glm::vec3          hi(12.0f, 6.0f, 3.0f);
   const qt::Aabb           world{lo, hi};
   const qt::Aabb           padded = qt::aabb_from_center_half(world.center(), 0.5f * 1.25f * world.extent());
-  const qt::Convex_polygon square = qt::portal_large_quad(plane, world);
+  const qt::Convex_poly square = qt::portal_large_quad(plane, world);
   const float              half   = 0.5f * glm::length(padded.extent());
   EXPECT_NEAR(square.area(), 4.0f * half * half, 1.0e-2f);
   expect_covers_box_(square, plane, padded.lo, padded.hi);
@@ -78,7 +78,7 @@ TEST(Portals, LargeQuadHandlesANormalAlongZ)
 {
   // The helper switches to +X when the normal is nearly +Z, so this must not degenerate.
   const qt::Plane          plane  = qt::plane_from_point_normal(glm::vec3(6.0f, 3.0f, 1.5f), glm::vec3(0.0f, 0.0f, 1.0f));
-  const qt::Convex_polygon square = qt::portal_large_quad(plane, {glm::vec3(0.0f), glm::vec3(12.0f, 6.0f, 3.0f)});
+  const qt::Convex_poly square = qt::portal_large_quad(plane, {glm::vec3(0.0f), glm::vec3(12.0f, 6.0f, 3.0f)});
   ASSERT_EQ(square.vertices.size(), 4u);
   EXPECT_GT(square.area(), 1.0f);
   EXPECT_GT(glm::dot(square.normal(), plane.normal), 0.99f);
@@ -117,7 +117,7 @@ TEST(Portals, LeafFinderMatchesSolidClassificationAndLeafFaces)
 
 TEST(Portals, InitialPortalsOnePerLeafTreeNode)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
@@ -140,7 +140,7 @@ TEST(Portals, InitialPortalsOnePerLeafTreeNode)
 TEST(Portals, PickPortalHitsFromEitherSide)
 {
   const qt::Plane          plane = qt::plane_from_point_normal(glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-  const qt::Convex_polygon quad  = qt::portal_large_quad(plane, {glm::vec3(-1.0f), glm::vec3(1.0f)});
+  const qt::Convex_poly quad  = qt::portal_large_quad(plane, {glm::vec3(-1.0f), glm::vec3(1.0f)});
   qt::Portal               portal;
   portal.polygon = quad;
   portal.plane   = plane;
@@ -162,29 +162,29 @@ TEST(Portals, PickPortalHitsFromEitherSide)
 
 TEST(Portals, ClipPortalToPlaneKeepsTheChosenSide)
 {
-  qt::Convex_polygon square;
+  qt::Convex_poly square;
   square.vertices = {glm::vec3(-1.0f, 0.0f, -1.0f), glm::vec3(1.0f, 0.0f, -1.0f), glm::vec3(1.0f, 0.0f, 1.0f),
                      glm::vec3(-1.0f, 0.0f, 1.0f)};
   const qt::Plane cut = qt::plane_from_point_normal(glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
-  qt::Convex_polygon front = square;
+  qt::Convex_poly front = square;
   ASSERT_TRUE(qt::clip_portal_to_plane(cut, front, true));
   for (const glm::vec3& v : front.vertices)
     EXPECT_GE(cut.signed_distance(v), -1e-4f);
 
-  qt::Convex_polygon back = square;
+  qt::Convex_poly back = square;
   ASSERT_TRUE(qt::clip_portal_to_plane(cut, back, false));
   for (const glm::vec3& v : back.vertices)
     EXPECT_LE(cut.signed_distance(v), 1e-4f);
 
-  qt::Convex_polygon gone = square;
+  qt::Convex_poly gone = square;
   const qt::Plane    miss = qt::plane_from_point_normal(glm::vec3(10.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
   EXPECT_FALSE(qt::clip_portal_to_plane(miss, gone, true));
 }
 
 TEST(Portals, TwoRoomsOneDoorwayYieldsDoorSizedPortals)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_two_room_doorway_world();
+  qt::Convex_polys world = qt::build_two_room_doorway_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
 
@@ -219,7 +219,7 @@ TEST(Portals, TwoRoomsOneDoorwayYieldsDoorSizedPortals)
 
 TEST(Portals, ClippedPortalsJoinTwoEmptyLeavesAndAreUnique)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
 

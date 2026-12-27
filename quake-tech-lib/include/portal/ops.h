@@ -21,14 +21,14 @@
 namespace qt
 {
 
-Convex_polygon portal_large_quad(const Plane& plane, const Aabb& box);
+Convex_poly portal_large_quad(const Plane& plane, const Aabb& box);
 
 // One oversized portal per leaf-tree node, on that node's plane.
 std::vector<Portal> build_initial_portals(const Bsp_leaf_tree& tree, const Aabb& box);
 
 // Keep the part of `polygon` on the front (keep_front) or back (!keep_front) of `plane`. Returns false when nothing
 // is left. Built on classify_polygon / split_polygon (lesson 03).
-bool clip_portal_to_plane(const Plane& plane, Convex_polygon& polygon, bool keep_front);
+bool clip_portal_to_plane(const Plane& plane, Convex_poly& polygon, bool keep_front);
 
 // Clip every initial portal from the root, keep fragments with exactly two empty leaves, drop duplicates (same two
 // leaves: keep the larger area) and degenerates (< 3 vertices), and fill per-leaf portal index lists.

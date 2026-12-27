@@ -10,10 +10,10 @@
 
 namespace
 {
-void add_tri_(std::vector<qt::Convex_polygon>& out, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c,
+void add_tri_(qt::Convex_polys& out, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c,
               const glm::vec3& color)
 {
-  qt::Convex_polygon poly;
+  qt::Convex_poly poly;
   poly.vertices = {a, b, c};
   poly.color    = color;
   const glm::vec3 n = poly.normal();
@@ -23,7 +23,7 @@ void add_tri_(std::vector<qt::Convex_polygon>& out, const glm::vec3& a, const gl
     out.push_back(poly);
 }
 
-void add_fan_(std::vector<qt::Convex_polygon>& out, const glm::vec3& center, const std::vector<glm::vec3>& rim, bool flip,
+void add_fan_(qt::Convex_polys& out, const glm::vec3& center, const std::vector<glm::vec3>& rim, bool flip,
               const glm::vec3& color)
 {
   if (rim.size() < 3)
@@ -42,7 +42,7 @@ void add_fan_(std::vector<qt::Convex_polygon>& out, const glm::vec3& center, con
   }
 }
 
-std::vector<qt::Convex_polygon> box_faces_(const glm::vec3& mn, const glm::vec3& mx)
+qt::Convex_polys box_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   return csg_box_faces({mn, mx});
 }
@@ -60,9 +60,9 @@ std::vector<glm::vec3> icosa_verts_()
   return v;
 }
 
-void fix_outward_(std::vector<qt::Convex_polygon>& faces, const glm::vec3& solid_point)
+void fix_outward_(qt::Convex_polys& faces, const glm::vec3& solid_point)
 {
-  for (qt::Convex_polygon& poly : faces)
+  for (qt::Convex_poly& poly : faces)
   {
     if (poly.vertices.size() < 3)
       continue;
@@ -100,7 +100,7 @@ void subdivide_sphere_(std::vector<glm::ivec3>& faces, std::vector<glm::vec3>& v
   faces.swap(next);
 }
 
-std::vector<qt::Convex_polygon> sphere_faces_(const glm::vec3& mn, const glm::vec3& mx)
+qt::Convex_polys sphere_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 center = 0.5f * (mn + mx);
   const glm::vec3 ext    = mx - mn;
@@ -119,7 +119,7 @@ std::vector<qt::Convex_polygon> sphere_faces_(const glm::vec3& mn, const glm::ve
     subdivide_sphere_(faces, verts);
 
   const glm::vec3 color(0.55f, 0.55f, 0.60f);
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   out.reserve(faces.size());
   for (const glm::ivec3& f : faces)
   {
@@ -144,7 +144,7 @@ std::vector<glm::vec3> ring_(const glm::vec3& center, float radius, float z, int
   return rim;
 }
 
-std::vector<qt::Convex_polygon> cone_faces_(const glm::vec3& mn, const glm::vec3& mx)
+qt::Convex_polys cone_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 center = 0.5f * (mn + mx);
   const glm::vec3 ext    = mx - mn;
@@ -156,7 +156,7 @@ std::vector<qt::Convex_polygon> cone_faces_(const glm::vec3& mn, const glm::vec3
   const glm::vec3 apex(center.x, center.y, mx.z);
   const std::vector<glm::vec3> base = ring_({center.x, center.y, mn.z}, radius, mn.z, c_csg_shape_segments);
 
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   out.reserve(static_cast<size_t>(c_csg_shape_segments) * 2u);
   // Base: normal -Z into empty below the cone.
   add_fan_(out, {center.x, center.y, mn.z}, base, true, color);
@@ -170,7 +170,7 @@ std::vector<qt::Convex_polygon> cone_faces_(const glm::vec3& mn, const glm::vec3
   return out;
 }
 
-std::vector<qt::Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec3& mx)
+qt::Convex_polys tetra_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 c   = 0.5f * (mn + mx);
   const glm::vec3 ext = mx - mn;
@@ -186,7 +186,7 @@ std::vector<qt::Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec
   const glm::vec3 v3 = c + glm::vec3(-1, -1, 1) * k;
   const glm::vec3 color(0.55f, 0.55f, 0.60f);
 
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   out.reserve(4);
   // Winding so each normal points away from the centroid.
   add_tri_(out, v0, v1, v2, color);
@@ -197,7 +197,7 @@ std::vector<qt::Convex_polygon> tetra_faces_(const glm::vec3& mn, const glm::vec
   return out;
 }
 
-std::vector<qt::Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::vec3& mx)
+qt::Convex_polys cylinder_faces_(const glm::vec3& mn, const glm::vec3& mx)
 {
   const glm::vec3 center = 0.5f * (mn + mx);
   const glm::vec3 ext    = mx - mn;
@@ -209,7 +209,7 @@ std::vector<qt::Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::
   const std::vector<glm::vec3> bot = ring_({center.x, center.y, mn.z}, radius, mn.z, c_csg_shape_segments);
   const std::vector<glm::vec3> top = ring_({center.x, center.y, mx.z}, radius, mx.z, c_csg_shape_segments);
 
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   out.reserve(static_cast<size_t>(c_csg_shape_segments) * 3u);
   add_fan_(out, {center.x, center.y, mn.z}, bot, true, color);
   add_fan_(out, {center.x, center.y, mx.z}, top, false, color);
@@ -224,7 +224,7 @@ std::vector<qt::Convex_polygon> cylinder_faces_(const glm::vec3& mn, const glm::
 }
 } // namespace
 
-std::vector<qt::Convex_polygon> csg_shape_faces(Csg_shape shape, const qt::Aabb& bounds)
+qt::Convex_polys csg_shape_faces(Csg_shape shape, const qt::Aabb& bounds)
 {
   const glm::vec3 bounds_min = bounds.lo;
   const glm::vec3 bounds_max = bounds.hi;

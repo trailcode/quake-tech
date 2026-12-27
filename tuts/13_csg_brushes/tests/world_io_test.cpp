@@ -15,7 +15,7 @@ namespace
 {
 qt::Compiled_world compile_hub_()
 {
-  const std::vector<qt::Convex_polygon> world = csg_scripted_rooms_world();
+  qt::Convex_polys world = csg_scripted_rooms_world();
   qt::Compiled_world                    out;
   out.tree = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);

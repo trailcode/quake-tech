@@ -47,6 +47,6 @@ bool aabb_in_frustum(const Aabb& box, const std::array<Plane, c_frustum_plane_co
 // True when the convex polygon meets the view cone: clip against left/right/bottom/top/far and keep the
 // front piece. The near plane is skipped: a portal between the eye and near can still open onto geometry
 // past near. Empty or fewer than three vertices: false. A polygon that only touches a plane stays.
-bool polygon_in_frustum(const Convex_polygon& polygon, const std::array<Plane, c_frustum_plane_count>& planes);
+bool polygon_in_frustum(const Convex_poly& polygon, const std::array<Plane, c_frustum_plane_count>& planes);
 
 } // namespace qt

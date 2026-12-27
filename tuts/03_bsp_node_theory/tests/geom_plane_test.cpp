@@ -13,9 +13,9 @@
 namespace
 {
 // Axis-aligned rectangle in the plane z = z, counterclockwise seen from +Z (normal +Z).
-qt::Convex_polygon rect_xy(float x0, float x1, float y0, float y1, float z = 0.0f)
+qt::Convex_poly rect_xy(float x0, float x1, float y0, float y1, float z = 0.0f)
 {
-  qt::Convex_polygon p;
+  qt::Convex_poly p;
   p.vertices = {{x0, y0, z}, {x1, y0, z}, {x1, y1, z}, {x0, y1, z}};
   return p;
 }
@@ -23,10 +23,10 @@ qt::Convex_polygon rect_xy(float x0, float x1, float y0, float y1, float z = 0.0
 // Plane x = x0, front side toward +X.
 Plane plane_x(float x0) { return plane_from_point_normal(glm::vec3(x0, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f)); }
 
-float total_area(const std::vector<qt::Convex_polygon>& polys)
+float total_area(const qt::Convex_polys& polys)
 {
   float sum = 0.0f;
-  for (const qt::Convex_polygon& p : polys)
+  for (const qt::Convex_poly& p : polys)
     sum += p.area();
   return sum;
 }
@@ -102,7 +102,7 @@ TEST(GeomPlane, ClassifyPolygonNearlyCoplanarIsOn)
 {
   // Every vertex within epsilon of the plane: still coplanar, not "spanning" (which would recurse forever later).
   const Plane plane = plane_from_point_normal(glm::vec3(0, 0, 2), glm::vec3(0, 0, 1));
-  qt::Convex_polygon p  = rect_xy(0, 1, 0, 1, 2.0f);
+  qt::Convex_poly p  = rect_xy(0, 1, 0, 1, 2.0f);
   p.vertices[0].z += 0.4f * c_plane_epsilon;
   p.vertices[2].z -= 0.4f * c_plane_epsilon;
   EXPECT_EQ(classify_polygon(plane, p), Polygon_class::On);
@@ -118,7 +118,7 @@ TEST(GeomPlane, ClassifyPolygonTouchingFromFrontIsFront)
 
 TEST(GeomPlane, SplitQuadPreservesTotalArea)
 {
-  const qt::Convex_polygon quad = rect_xy(0, 2, 0, 1);
+  const qt::Convex_poly quad = rect_xy(0, 2, 0, 1);
   const Polygon_split  s    = split_polygon(plane_x(1.0f), quad);
   EXPECT_NEAR(s.front.area() + s.back.area(), quad.area(), 1e-5f);
   EXPECT_NEAR(s.front.area(), 1.0f, 1e-5f);
@@ -142,7 +142,7 @@ TEST(GeomPlane, SplitPiecesShareTheSplitEdge)
   const Plane         plane = plane_x(1.0f);
   const Polygon_split s     = split_polygon(plane, rect_xy(0, 2, 0, 1));
 
-  auto on_plane_points = [&](const qt::Convex_polygon& p)
+  auto on_plane_points = [&](const qt::Convex_poly& p)
   {
     std::vector<glm::vec3> pts;
     for (const glm::vec3& v : p.vertices)
@@ -162,7 +162,7 @@ TEST(GeomPlane, SplitPiecesShareTheSplitEdge)
 
 TEST(GeomPlane, SplitPreservesWindingAndColor)
 {
-  qt::Convex_polygon quad = rect_xy(0, 2, 0, 1);
+  qt::Convex_poly quad = rect_xy(0, 2, 0, 1);
   quad.color          = glm::vec3(0.2f, 0.4f, 0.6f);
   const Polygon_split s = split_polygon(plane_x(0.7f), quad);
 
@@ -175,7 +175,7 @@ TEST(GeomPlane, SplitPreservesWindingAndColor)
 TEST(GeomPlane, SplitThroughAVertexGivesTwoTriangles)
 {
   // Triangle with apex C on the plane x = 1; the plane cuts the opposite edge AB at (1, 0, 0).
-  qt::Convex_polygon tri;
+  qt::Convex_poly tri;
   tri.vertices = {{0, 0, 0}, {2, 0, 0}, {1, 2, 0}};
   const Polygon_split s = split_polygon(plane_x(1.0f), tri);
 
@@ -189,7 +189,7 @@ TEST(GeomPlane, SplitDiagonalCutOfQuadMakesTriangleAndPentagon)
 {
   // Plane x + y = 1.5 (normal (1,1,0)/sqrt2) clips one corner of the unit-ish square.
   const Plane plane = plane_from_point_normal(glm::vec3(1.5f, 0, 0), glm::vec3(1, 1, 0));
-  const qt::Convex_polygon quad = rect_xy(0, 1, 0, 1);
+  const qt::Convex_poly quad = rect_xy(0, 1, 0, 1);
   // Corner (1,1) is at distance (2 - 1.5)/sqrt2 > 0; the others are behind the plane. Triangle in front.
   const Polygon_split s = split_polygon(plane, quad);
   EXPECT_EQ(s.front.vertices.size(), 3u);
@@ -201,7 +201,7 @@ TEST(GeomPlane, SplitDiagonalCutOfQuadMakesTriangleAndPentagon)
 
 TEST(GeomPlane, PartitionCountsAndAreaForWorldCutAtX3)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_two_room_doorway_world();
+  qt::Convex_polys world = qt::build_two_room_doorway_world();
   const Polygon_partition           part  = partition_polygons(plane_x(3.0f), world);
 
   // Room A floor, ceiling, and two side walls span x = 3; doorway jambs/soffit and room B stay whole.
@@ -214,7 +214,7 @@ TEST(GeomPlane, PartitionCountsAndAreaForWorldCutAtX3)
 TEST(GeomPlane, PartitionOnPlaneBucketHoldsTheSharedWallASide)
 {
   // The plane x = 6 holds room A's three shared-wall strips.
-  const std::vector<qt::Convex_polygon> world = qt::build_two_room_doorway_world();
+  qt::Convex_polys world = qt::build_two_room_doorway_world();
   const Polygon_partition           part  = partition_polygons(plane_x(6.0f), world);
 
   EXPECT_EQ(part.on.size(), 3u);
@@ -223,14 +223,14 @@ TEST(GeomPlane, PartitionOnPlaneBucketHoldsTheSharedWallASide)
 
 TEST(GeomPlane, EveryWorldFaceIsOnItsOwnPlane)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_two_room_doorway_world();
-  for (const qt::Convex_polygon& poly : world)
+  qt::Convex_polys world = qt::build_two_room_doorway_world();
+  for (const qt::Convex_poly& poly : world)
     EXPECT_EQ(classify_polygon(plane_from_polygon(poly), poly), Polygon_class::On);
 }
 
 TEST(GeomPlane, PolygonContainsInteriorAndEdgePoints)
 {
-  const qt::Convex_polygon square = rect_xy(0.0f, 1.0f, 0.0f, 1.0f);
+  const qt::Convex_poly square = rect_xy(0.0f, 1.0f, 0.0f, 1.0f);
   EXPECT_TRUE(polygon_contains_point(square, glm::vec3(0.5f, 0.5f, 0.0f)));
   EXPECT_TRUE(polygon_contains_point(square, glm::vec3(0.0f, 0.5f, 0.0f)));
   EXPECT_FALSE(polygon_contains_point(square, glm::vec3(1.5f, 0.5f, 0.0f)));

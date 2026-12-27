@@ -10,12 +10,12 @@ namespace
 {
 constexpr float c_min_area = 1.0e-6f;
 
-void transform_faces_(std::vector<qt::Convex_polygon>& faces, const glm::mat4& transform)
+void transform_faces_(qt::Convex_polys& faces, const glm::mat4& transform)
 {
   const float det = transform[0][0] * (transform[1][1] * transform[2][2] - transform[2][1] * transform[1][2]) -
                     transform[1][0] * (transform[0][1] * transform[2][2] - transform[2][1] * transform[0][2]) +
                     transform[2][0] * (transform[0][1] * transform[1][2] - transform[1][1] * transform[0][2]);
-  for (qt::Convex_polygon& face : faces)
+  for (qt::Convex_poly& face : faces)
   {
     for (glm::vec3& v : face.vertices)
     {
@@ -31,7 +31,7 @@ void transform_faces_(std::vector<qt::Convex_polygon>& faces, const glm::mat4& t
 void compute_bounds_(Csg_brush& brush)
 {
   bool first = true;
-  for (const qt::Convex_polygon& face : brush.faces)
+  for (const qt::Convex_poly& face : brush.faces)
   {
     for (const glm::vec3& v : face.vertices)
     {
@@ -55,9 +55,9 @@ void compute_bounds_(Csg_brush& brush)
   }
 }
 
-void drop_degenerate_(std::vector<qt::Convex_polygon>& faces, std::vector<Csg_face_attr>& attrs)
+void drop_degenerate_(qt::Convex_polys& faces, std::vector<Csg_face_attr>& attrs)
 {
-  std::vector<qt::Convex_polygon> kept_faces;
+  qt::Convex_polys kept_faces;
   std::vector<Csg_face_attr>  kept_attrs;
   kept_faces.reserve(faces.size());
   kept_attrs.reserve(attrs.size());
@@ -81,7 +81,7 @@ void drop_degenerate_(std::vector<qt::Convex_polygon>& faces, std::vector<Csg_fa
 
 Csg_brush csg_brush_box(const qt::Aabb& bounds, const glm::mat4& transform, int32_t brush_id)
 {
-  std::vector<qt::Convex_polygon> faces = csg_box_faces(bounds);
+  qt::Convex_polys faces = csg_box_faces(bounds);
   std::vector<Csg_face_attr>  attrs;
   attrs.reserve(faces.size());
   for (int32_t i = 0; i < static_cast<int32_t>(faces.size()); ++i)
@@ -95,7 +95,7 @@ Csg_brush csg_brush_box(const qt::Aabb& bounds, const glm::mat4& transform, int3
   return brush;
 }
 
-Csg_brush csg_brush_from_faces(std::vector<qt::Convex_polygon> faces, const glm::mat4& transform, int32_t brush_id)
+Csg_brush csg_brush_from_faces(qt::Convex_polys faces, const glm::mat4& transform, int32_t brush_id)
 {
   std::vector<Csg_face_attr> attrs;
   attrs.reserve(faces.size());

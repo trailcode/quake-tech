@@ -20,7 +20,7 @@
 // (08), then one-way neighbor and visibility bits (09).
 struct Portal
 {
-  qt::Convex_polygon polygon;
+  qt::Convex_poly polygon;
   qt::Plane          plane;
   int32_t        node{-1}; // leaf-tree node whose plane this started on; -1 until assigned
 };
@@ -29,7 +29,7 @@ struct Portal
 // center projected onto the plane, with half-size half the padded diagonal, so it covers the padded world (lesson 08
 // clips it down). Winding is counterclockwise seen from the front of the plane. The helper axis used to build the
 // square is never parallel to the normal.
-qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box);
+qt::Convex_poly portal_large_quad(const qt::Plane& plane, const qt::Aabb& box);
 
 // One oversized portal per leaf-tree node, on that node's plane. `box` is the world AABB the
 // quads must cover. The result is held as a list that lesson 08 can filter and rewrite in place.

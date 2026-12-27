@@ -12,17 +12,17 @@
 namespace
 {
 // Quad from p0 along u then v; its normal is normalize(cross(u, v)).
-qt::Convex_polygon quad_(const glm::vec3& p0, const glm::vec3& u, const glm::vec3& v)
+qt::Convex_poly quad_(const glm::vec3& p0, const glm::vec3& u, const glm::vec3& v)
 {
-  qt::Convex_polygon polygon;
+  qt::Convex_poly polygon;
   polygon.vertices = {p0, p0 + u, p0 + u + v, p0 + v};
   return polygon;
 }
 
-float total_area_(const std::vector<qt::Convex_polygon>& polygons)
+float total_area_(const qt::Convex_polys& polygons)
 {
   float sum = 0.0f;
-  for (const qt::Convex_polygon& polygon : polygons)
+  for (const qt::Convex_poly& polygon : polygons)
     sum += polygon.area();
   return sum;
 }
@@ -70,8 +70,8 @@ TEST(BspCompileNode, CoplanarSameFacingPolygonsShareOneNode)
 TEST(BspCompileNode, CoplanarOppositeFacingPolygonGoesBehind)
 {
   // Same footprint, opposite normals: the way two rooms share a thin wall.
-  const qt::Convex_polygon up   = quad_({0, 0, 0}, {2, 0, 0}, {0, 2, 0}); // +Z
-  const qt::Convex_polygon down = quad_({0, 0, 0}, {0, 2, 0}, {2, 0, 0}); // -Z
+  const qt::Convex_poly up   = quad_({0, 0, 0}, {2, 0, 0}, {0, 2, 0}); // +Z
+  const qt::Convex_poly down = quad_({0, 0, 0}, {0, 2, 0}, {2, 0, 0}); // -Z
   const qt::Bsp_tree       tree = qt::compile_bsp_node({up, down});
 
   ASSERT_EQ(tree.nodes.size(), 2u);
@@ -85,8 +85,8 @@ TEST(BspCompileNode, CoplanarOppositeFacingPolygonGoesBehind)
 TEST(BspCompileNode, SpanningPolygonIsSplitAndCounted)
 {
   // A tall wall crossing the plane of a floor-like quad: one cut.
-  const qt::Convex_polygon floor = quad_({-2, -2, 0}, {4, 0, 0}, {0, 4, 0});   // +Z at z = 0
-  const qt::Convex_polygon wall  = quad_({0, -1, -1}, {0, 2, 0}, {0, 0, 2});   // x = 0, spans z -1..1
+  const qt::Convex_poly floor = quad_({-2, -2, 0}, {4, 0, 0}, {0, 4, 0});   // +Z at z = 0
+  const qt::Convex_poly wall  = quad_({0, -1, -1}, {0, 2, 0}, {0, 0, 2});   // x = 0, spans z -1..1
   qt::Bsp_options          options;
   options.balance_weight = 0.0f;
   const qt::Bsp_tree tree = qt::compile_bsp_node({floor, wall}, options);
@@ -101,7 +101,7 @@ TEST(BspCompileNode, SpanningPolygonIsSplitAndCounted)
 
 TEST(BspCompileNode, TestWorldTreeIsValidForEveryBalanceWeight)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const float                       input_area = total_area_(world);
 
   for (float weight : {0.0f, 0.25f, 0.5f, 1.0f, 4.0f})
@@ -130,7 +130,7 @@ TEST(BspCompileNode, TestWorldTreeIsValidForEveryBalanceWeight)
 TEST(BspCompileNode, TestWorldStatsTrendWithBalanceWeight)
 {
   // More balance weight -> shallower or equal depth and at least as many splits.
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   size_t                            prev_depth  = 100000;
   size_t                            prev_splits = 0;
   for (float weight : {0.0f, 0.5f, 1.0f, 4.0f})
@@ -159,10 +159,10 @@ TEST(BspCompileNode, RandomPolygonSoupBuildsAndValidates)
   std::uniform_real_distribution<float> coord(0.0f, 10.0f);
   auto                                  point = [&]() { return glm::vec3(coord(rng), coord(rng), coord(rng)); };
 
-  std::vector<qt::Convex_polygon> soup;
+  qt::Convex_polys soup;
   while (soup.size() < 40)
   {
-    qt::Convex_polygon triangle;
+    qt::Convex_poly triangle;
     triangle.vertices = {point(), point(), point()};
     // A random triangle can be nearly degenerate; keep only ones with a safe area and a sane shape.
     const glm::vec3 cross = glm::cross(triangle.vertices[1] - triangle.vertices[0], triangle.vertices[2] - triangle.vertices[0]);

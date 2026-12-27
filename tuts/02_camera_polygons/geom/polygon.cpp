@@ -9,15 +9,15 @@ namespace
 glm::vec3 newell_sum_(const std::vector<glm::vec3>& verts);
 } // namespace
 
-glm::vec3 Convex_polygon::normal() const
+glm::vec3 Convex_poly::normal() const
 {
-  assert(vertices.size() >= 3 && "Convex_polygon needs at least three vertices");
+  assert(vertices.size() >= 3 && "Convex_poly needs at least three vertices");
   const glm::vec3 n = newell_sum_(vertices);
-  assert(glm::dot(n, n) > 0.0f && "Convex_polygon has zero area");
+  assert(glm::dot(n, n) > 0.0f && "Convex_poly has zero area");
   return glm::normalize(n);
 }
 
-float Convex_polygon::area() const
+float Convex_poly::area() const
 {
   if (vertices.size() < 3)
     return 0.0f;

@@ -53,9 +53,9 @@
 namespace
 {
 
-qt::Convex_polygon flat_floor_()
+qt::Convex_poly flat_floor_()
 {
-  qt::Convex_polygon  poly;
+  qt::Convex_poly  poly;
   constexpr float s = 12.0f;
   poly.vertices     = {{-s, -s, 0.0f}, {s, -s, 0.0f}, {s, s, 0.0f}, {-s, s, 0.0f}};
   poly.color        = glm::vec3(0.42f, 0.44f, 0.40f);
@@ -112,8 +112,8 @@ qt::Mesh csg_scene_mesh_(int shape_a, int shape_b, int pair, int op, bool show, 
   Csg_box b_box;
   placement_bounds_(pair, a_box, b_box);
 
-  const std::vector<qt::Convex_polygon> faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box);
-  const std::vector<qt::Convex_polygon> faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box);
+  qt::Convex_polys faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box);
+  qt::Convex_polys faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box);
   const std::vector<Csg_fragment>   frags   = csg_clip_convex(op_from_ui_(op), faces_a, faces_b);
   frag_count                                = frags.size();
   volume                                    = csg_fragments_volume(frags);
@@ -128,13 +128,13 @@ qt::Mesh csg_scene_mesh_(int shape_a, int shape_b, int pair, int op, bool show, 
     clip_m = csg_seg2_length(inside[0]);
   (void)csg_clip_segment_outside(square, probe);
 
-  std::vector<qt::Convex_polygon> polys;
+  qt::Convex_polys polys;
   polys.push_back(flat_floor_());
   if (show)
   {
     for (const Csg_fragment& frag : frags)
     {
-      qt::Convex_polygon poly = frag.polygon;
+      qt::Convex_poly poly = frag.polygon;
       if (frag.flipped)
         poly.color = glm::vec3(1.0f, 0.30f, 0.70f);
       else if (frag.source == Csg_brush_id::B)

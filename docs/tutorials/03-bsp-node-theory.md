@@ -83,7 +83,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
   - This project's choice (recorded in `geom/plane.h` and [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)): `float` math, one `c_plane_epsilon` of 1e-4 m, used by `classify_point`, `classify_polygon`, and `split_polygon` alike
   - If lesson 04 or later produces sliver polygons, revisit with `double`
 - **Polygon normals and area:**
-  - `Convex_polygon` comes from `quake-tech-lib` (`#include <geom/polygon.h> // lesson 02`)
+  - `Convex_poly` comes from `quake-tech-lib` (`#include <geom/polygon.h> // lesson 02`)
   - Its Newell normal stays valid when a split piece starts with collinear vertices
   - `area()` is how you test that a split keeps the original area
 

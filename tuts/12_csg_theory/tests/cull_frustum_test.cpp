@@ -80,7 +80,7 @@ TEST(Cull, PolygonInFrontOfCameraMeetsFrustum)
 {
   const glm::vec3 eye(0.0f, 0.0f, 1.5f);
   const auto      planes = qt::frustum_planes(look_down_x_(eye));
-  qt::Convex_polygon  poly;
+  qt::Convex_poly  poly;
   poly.vertices = {glm::vec3(3.0f, -0.5f, 1.0f), glm::vec3(3.0f, 0.5f, 1.0f), glm::vec3(3.0f, 0.5f, 2.0f),
                    glm::vec3(3.0f, -0.5f, 2.0f)};
   EXPECT_TRUE(qt::polygon_in_frustum(poly, planes));
@@ -91,7 +91,7 @@ TEST(Cull, PolygonCloserThanNearStillMeetsViewCone)
   const glm::vec3 eye(0.0f, 0.0f, 1.5f);
   const auto      planes = qt::frustum_planes(look_down_x_(eye));
   // look_down_x_ uses near 0.5 m. A quad at x = 0.2 is in front of the eye and behind the near plane.
-  qt::Convex_polygon poly;
+  qt::Convex_poly poly;
   poly.vertices = {glm::vec3(0.2f, -0.05f, 1.45f), glm::vec3(0.2f, 0.05f, 1.45f), glm::vec3(0.2f, 0.05f, 1.55f),
                    glm::vec3(0.2f, -0.05f, 1.55f)};
   EXPECT_TRUE(qt::aabb_behind_plane({poly.vertices[0], poly.vertices[0]}, planes[static_cast<size_t>(qt::Frustum_plane::Near)]));
@@ -102,7 +102,7 @@ TEST(Cull, PolygonBehindCameraMissesFrustum)
 {
   const glm::vec3 eye(0.0f, 0.0f, 1.5f);
   const auto      planes = qt::frustum_planes(look_down_x_(eye));
-  qt::Convex_polygon  poly;
+  qt::Convex_poly  poly;
   poly.vertices = {glm::vec3(-3.0f, -0.5f, 1.0f), glm::vec3(-3.0f, 0.5f, 1.0f), glm::vec3(-3.0f, 0.5f, 2.0f),
                    glm::vec3(-3.0f, -0.5f, 2.0f)};
   EXPECT_FALSE(qt::polygon_in_frustum(poly, planes));
@@ -114,7 +114,7 @@ TEST(Cull, PolygonStraddlingSidePlaneIsKept)
   const auto      planes = qt::frustum_planes(look_down_x_(eye));
   // Looking +X, 90 deg FOV, aspect 1: the side planes are y = +/- (x - near) roughly. A wide quad at x = 3
   // that sticks far past the right plane still meets the frustum.
-  qt::Convex_polygon poly;
+  qt::Convex_poly poly;
   poly.vertices = {glm::vec3(3.0f, -8.0f, 1.0f), glm::vec3(3.0f, 8.0f, 1.0f), glm::vec3(3.0f, 8.0f, 2.0f),
                    glm::vec3(3.0f, -8.0f, 2.0f)};
   EXPECT_TRUE(qt::polygon_in_frustum(poly, planes));

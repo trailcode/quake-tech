@@ -21,7 +21,7 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
   - Leaf compiler
   - Splitter choice that skips used polygons
   - `validate_bsp_leaf`
-- `used_as_splitter` on `Convex_polygon`, from the library polygon. The library `split_polygon` already copies it to both pieces.
+- `used_as_splitter` on `Convex_poly`, from the library polygon. The library `split_polygon` already copies it to both pieces.
 - `bsp_query_leaf.h/.cpp`:
   - `bsp_find_leaf`
   - `classify_point_solid`

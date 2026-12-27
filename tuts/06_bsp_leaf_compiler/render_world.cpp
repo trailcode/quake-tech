@@ -26,9 +26,9 @@ std::vector<qt::Index_range> leaf_index_ranges(const Bsp_leaf_tree& tree)
   return ranges;
 }
 
-std::vector<qt::Convex_polygon> leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf)
+qt::Convex_polys leaf_polygons(const Bsp_leaf_tree& tree, bool color_by_leaf)
 {
-  std::vector<qt::Convex_polygon> polygons = tree.polygons;
+  qt::Convex_polys polygons = tree.polygons;
   if (!color_by_leaf)
     return polygons;
 

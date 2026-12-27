@@ -8,21 +8,21 @@ namespace
 // Quad from origin p0 along edges a then b: corners p0, p0+a, p0+a+b, p0+b.
 // Its normal is normalize(cross(a, b)). The intended normal is checked against it, so a
 // winding mistake fails here instead of as a missing wall on screen.
-void add_quad_(std::vector<Convex_polygon>& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b,
+void add_quad_(Convex_polys& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b,
                const glm::vec3& intended_normal, const glm::vec3& color)
 {
-  Convex_polygon poly;
+  Convex_poly poly;
   poly.vertices = {p0, p0 + a, p0 + a + b, p0 + b};
   poly.color    = color;
 
   const glm::vec3 n = poly.normal();
-  assert(glm::dot(n, glm::normalize(intended_normal)) > 0.999f && "Convex_polygon winding disagrees with intended normal");
+  assert(glm::dot(n, glm::normalize(intended_normal)) > 0.999f && "Convex_poly winding disagrees with intended normal");
   out.push_back(poly);
 }
 
 // Floor, ceiling, and the three outer walls of an axis-aligned room cavity. The open side (shared
 // wall) is omitted; the caller adds the shared-wall strips and doorway frame. Normals face empty.
-void add_room_shell_(std::vector<Convex_polygon>& out, float x0, float x1, float y0, float y1, float z0, float z1,
+void add_room_shell_(Convex_polys& out, float x0, float x1, float y0, float y1, float z0, float z1,
                      float x_full_wall, const glm::vec3& c_floor, const glm::vec3& c_ceil, const glm::vec3& c_wall)
 {
   const float dx = x1 - x0;
@@ -48,7 +48,7 @@ void add_room_shell_(std::vector<Convex_polygon>& out, float x0, float x1, float
 
 // Three strips on the room side of the shared wall (left, right, lintel). `x` is the face plane,
 // `into_room` is the inward unit normal (+/- X).
-void add_shared_wall_strips_(std::vector<Convex_polygon>& out, float x, const glm::vec3& into_room, float y0, float y1,
+void add_shared_wall_strips_(Convex_polys& out, float x, const glm::vec3& into_room, float y0, float y1,
                              float z0, float z1, float door_y0, float door_y1, float door_z1, const glm::vec3& color)
 {
   const float dy_left  = door_y0 - y0;
@@ -74,7 +74,7 @@ void add_shared_wall_strips_(std::vector<Convex_polygon>& out, float x, const gl
 
 // Doorway tunnel through the shared wall: floor, two jambs, and a soffit. The floor seals the tunnel
 // so empty space cannot leak below z = 0 through the opening.
-void add_doorway_frame_(std::vector<Convex_polygon>& out, float x0, float x1, float door_y0, float door_y1, float z0,
+void add_doorway_frame_(Convex_polys& out, float x0, float x1, float door_y0, float door_y1, float z0,
                         float door_z1, const glm::vec3& color)
 {
   const float dx = x1 - x0;
@@ -92,7 +92,7 @@ void add_doorway_frame_(std::vector<Convex_polygon>& out, float x0, float x1, fl
 }
 
 // Closed solid box yawed about Z. Normals point into empty (out of the solid).
-void add_solid_oriented_box_(std::vector<Convex_polygon>& out, const Test_pillar& pillar, const glm::vec3& color)
+void add_solid_oriented_box_(Convex_polys& out, const Test_pillar& pillar, const glm::vec3& color)
 {
   const float     c  = std::cos(pillar.yaw_rad);
   const float     s  = std::sin(pillar.yaw_rad);
@@ -119,7 +119,7 @@ void add_solid_oriented_box_(std::vector<Convex_polygon>& out, const Test_pillar
 }
 } // namespace
 
-std::vector<Convex_polygon> build_two_room_doorway_world()
+Convex_polys build_two_room_doorway_world()
 {
   const glm::vec3 c_floor_a(0.55f, 0.50f, 0.42f);
   const glm::vec3 c_ceil_a(0.80f, 0.80f, 0.85f);
@@ -137,7 +137,7 @@ std::vector<Convex_polygon> build_two_room_doorway_world()
   const float z0 = 0.0f, z1 = 3.0f;
   const float door_y0 = 2.5f, door_y1 = 3.5f, door_z1 = 2.2f;
 
-  std::vector<Convex_polygon> polys;
+  Convex_polys polys;
   polys.reserve(20);
 
   // Room A cavity: open on +X toward the shared wall at x = 6.
@@ -155,9 +155,9 @@ std::vector<Convex_polygon> build_two_room_doorway_world()
   return polys;
 }
 
-std::vector<Convex_polygon> build_test_world()
+Convex_polys build_test_world()
 {
-  std::vector<Convex_polygon> polys = build_two_room_doorway_world();
+  Convex_polys polys = build_two_room_doorway_world();
   polys.reserve(32);
 
   // Two yawed solid pillars in room B. Angled faces cut the axis-aligned room shell, so the BSP

@@ -9,11 +9,11 @@ namespace
 {
 constexpr float c_min_area = 1.0e-6f;
 
-std::vector<qt::Plane> outward_planes_(const std::vector<qt::Convex_polygon>& faces)
+std::vector<qt::Plane> outward_planes_(const qt::Convex_polys& faces)
 {
   std::vector<qt::Plane> planes;
   planes.reserve(faces.size());
-  for (const qt::Convex_polygon& face : faces)
+  for (const qt::Convex_poly& face : faces)
   {
     if (face.vertices.size() < 3)
       continue;
@@ -23,13 +23,13 @@ std::vector<qt::Plane> outward_planes_(const std::vector<qt::Convex_polygon>& fa
   return planes;
 }
 
-qt::Convex_polygon flip_poly_(qt::Convex_polygon poly)
+qt::Convex_poly flip_poly_(qt::Convex_poly poly)
 {
   std::reverse(poly.vertices.begin(), poly.vertices.end());
   return poly;
 }
 
-bool keep_on_plane_(Csg_op op, bool from_a, const qt::Convex_polygon& poly, const qt::Plane& brush_plane)
+bool keep_on_plane_(Csg_op op, bool from_a, const qt::Convex_poly& poly, const qt::Plane& brush_plane)
 {
   const glm::vec3 n = poly.normal();
   if (glm::dot(n, brush_plane.normal) > 0.0f)
@@ -39,15 +39,15 @@ bool keep_on_plane_(Csg_op op, bool from_a, const qt::Convex_polygon& poly, cons
 }
 
 // Inside a convex brush = behind every outward plane.
-std::vector<qt::Convex_polygon> clip_inside_(const qt::Convex_polygon& poly, const std::vector<qt::Plane>& planes)
+qt::Convex_polys clip_inside_(const qt::Convex_poly& poly, const std::vector<qt::Plane>& planes)
 {
-  std::vector<qt::Convex_polygon> cur;
+  qt::Convex_polys cur;
   cur.push_back(poly);
   for (const qt::Plane& plane : planes)
   {
-    std::vector<qt::Convex_polygon> next;
+    qt::Convex_polys next;
     next.reserve(cur.size() * 2);
-    for (const qt::Convex_polygon& piece : cur)
+    for (const qt::Convex_poly& piece : cur)
     {
       if (piece.vertices.size() < 3 || piece.area() < c_min_area)
         continue;
@@ -68,8 +68,8 @@ std::vector<qt::Convex_polygon> clip_inside_(const qt::Convex_polygon& poly, con
 }
 
 // Outside = in front of at least one outward plane. Walk planes; emit the front piece, recurse on the back.
-void clip_outside_rec_(const qt::Convex_polygon& poly, const std::vector<qt::Plane>& planes, size_t index,
-                       std::vector<qt::Convex_polygon>& out)
+void clip_outside_rec_(const qt::Convex_poly& poly, const std::vector<qt::Plane>& planes, size_t index,
+                       qt::Convex_polys& out)
 {
   if (poly.vertices.size() < 3 || poly.area() < c_min_area)
     return;
@@ -95,19 +95,19 @@ void clip_outside_rec_(const qt::Convex_polygon& poly, const std::vector<qt::Pla
   }
 }
 
-std::vector<qt::Convex_polygon> clip_outside_(const qt::Convex_polygon& poly, const std::vector<qt::Plane>& planes)
+qt::Convex_polys clip_outside_(const qt::Convex_poly& poly, const std::vector<qt::Plane>& planes)
 {
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   clip_outside_rec_(poly, planes, 0, out);
   return out;
 }
 
-std::vector<qt::Convex_polygon> filter_coplanar_(Csg_op op, bool from_a, const std::vector<qt::Convex_polygon>& pieces,
+qt::Convex_polys filter_coplanar_(Csg_op op, bool from_a, const qt::Convex_polys& pieces,
                                              const std::vector<qt::Plane>& other_planes)
 {
-  std::vector<qt::Convex_polygon> kept;
+  qt::Convex_polys kept;
   kept.reserve(pieces.size());
-  for (const qt::Convex_polygon& poly : pieces)
+  for (const qt::Convex_poly& poly : pieces)
   {
     bool drop = false;
     for (const qt::Plane& plane : other_planes)
@@ -126,9 +126,9 @@ std::vector<qt::Convex_polygon> filter_coplanar_(Csg_op op, bool from_a, const s
   return kept;
 }
 
-void push_frags_(std::vector<Csg_fragment>& out, Csg_brush_id source, bool flipped, const std::vector<qt::Convex_polygon>& polys)
+void push_frags_(std::vector<Csg_fragment>& out, Csg_brush_id source, bool flipped, const qt::Convex_polys& polys)
 {
-  for (const qt::Convex_polygon& poly : polys)
+  for (const qt::Convex_poly& poly : polys)
   {
     if (poly.vertices.size() < 3 || poly.area() < c_min_area)
       continue;
@@ -145,12 +145,12 @@ void push_frags_(std::vector<Csg_fragment>& out, Csg_brush_id source, bool flipp
 }
 
 void clip_brush_(std::vector<Csg_fragment>& out, Csg_op op, Csg_brush_id source, bool keep_outside, bool flip,
-                 const std::vector<qt::Convex_polygon>& faces, const std::vector<qt::Plane>& other_planes)
+                 const qt::Convex_polys& faces, const std::vector<qt::Plane>& other_planes)
 {
   const bool from_a = source == Csg_brush_id::A;
-  for (const qt::Convex_polygon& face : faces)
+  for (const qt::Convex_poly& face : faces)
   {
-    std::vector<qt::Convex_polygon> pieces;
+    qt::Convex_polys pieces;
     if (keep_outside)
       pieces = clip_outside_(face, other_planes);
     else
@@ -161,8 +161,8 @@ void clip_brush_(std::vector<Csg_fragment>& out, Csg_op op, Csg_brush_id source,
 }
 } // namespace
 
-std::vector<Csg_fragment> csg_clip_convex(Csg_op op, const std::vector<qt::Convex_polygon>& faces_a,
-                                          const std::vector<qt::Convex_polygon>& faces_b)
+std::vector<Csg_fragment> csg_clip_convex(Csg_op op, const qt::Convex_polys& faces_a,
+                                          const qt::Convex_polys& faces_b)
 {
   const std::vector<qt::Plane>  planes_a = outward_planes_(faces_a);
   const std::vector<qt::Plane>  planes_b = outward_planes_(faces_b);

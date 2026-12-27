@@ -94,7 +94,7 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
 {
   const qt::Bsp_leaf_tree tree = compile_bsp_leaf(qt::build_test_world());
 
-  const std::vector<qt::Convex_polygon> colored = leaf_polygons(tree, true);
+  qt::Convex_polys colored = leaf_polygons(tree, true);
   ASSERT_EQ(colored.size(), tree.polygons.size());
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
@@ -107,7 +107,7 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
   for (size_t i = 0; i < colored.size(); ++i)
     EXPECT_EQ(colored[i].vertices.size(), tree.polygons[i].vertices.size());
 
-  const std::vector<qt::Convex_polygon> plain = leaf_polygons(tree, false);
+  qt::Convex_polys plain = leaf_polygons(tree, false);
   ASSERT_EQ(plain.size(), tree.polygons.size());
   for (size_t i = 0; i < plain.size(); ++i)
     EXPECT_EQ(plain[i].color, tree.polygons[i].color);
@@ -144,7 +144,7 @@ TEST(RenderWorld, FrustumDropsLeavesBehindTheCamera)
 
 TEST(RenderWorld, PortalFrustumKeepsCameraLeafAndNeverAddsLeaves)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
+  qt::Convex_polys world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const qt::Portal_set portals = qt::build_portals(tree, world_box);
@@ -179,7 +179,7 @@ TEST(RenderWorld, PortalFrustumKeepsCameraLeafAndNeverAddsLeaves)
 
 TEST(RenderWorld, PortalFrustumDropsALeafWhoseOpeningsMissTheView)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
+  qt::Convex_polys world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const qt::Portal_set portals = qt::build_portals(tree, world_box);

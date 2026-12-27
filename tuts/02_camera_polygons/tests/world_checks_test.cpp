@@ -24,7 +24,7 @@ const Box c_room_a{{0.0f, 0.0f, 0.0f}, {6.0f, 6.0f, 3.0f}};
 const Box c_room_b{{6.0f + c_wall_thickness_m, 0.0f, 0.0f}, {12.0f + c_wall_thickness_m, 6.0f, 3.0f}};
 const Box c_door{{6.0f, 2.5f, 0.0f}, {6.0f + c_wall_thickness_m, 3.5f, 2.2f}};
 
-glm::vec3 centroid(const Convex_polygon& p)
+glm::vec3 centroid(const Convex_poly& p)
 {
   glm::vec3 c(0.0f);
   for (const glm::vec3& v : p.vertices)
@@ -35,10 +35,10 @@ glm::vec3 centroid(const Convex_polygon& p)
 
 TEST(WorldTest, PolygonAndTriangleCounts)
 {
-  const std::vector<Convex_polygon> rooms = build_two_room_doorway_world();
+  Convex_polys rooms = build_two_room_doorway_world();
   EXPECT_EQ(rooms.size(), 20u);
 
-  const std::vector<Convex_polygon> world = build_test_world();
+  Convex_polys world = build_test_world();
   EXPECT_EQ(world.size(), 32u); // 20 room/door faces + 2 pillars * 6 faces
 
   const Mesh mesh = build_mesh(world);
@@ -47,15 +47,15 @@ TEST(WorldTest, PolygonAndTriangleCounts)
 
 TEST(WorldTest, PillarsAreClosedYawedSolidBoxes)
 {
-  const std::vector<Convex_polygon> world = build_test_world();
+  Convex_polys world = build_test_world();
   ASSERT_EQ(world.size(), 32u);
 
   // Last 12 polygons are two boxes of 6 faces each. Opposite faces of a box have opposite normals.
   for (size_t box = 0; box < 2; ++box)
   {
     const size_t          base   = 20 + box * 6;
-    const Convex_polygon& bottom = world[base + 0];
-    const Convex_polygon& top    = world[base + 1];
+    const Convex_poly& bottom = world[base + 0];
+    const Convex_poly& top    = world[base + 1];
     EXPECT_NEAR(glm::dot(bottom.normal(), top.normal()), -1.0f, 1e-5f) << "box " << box << " top/bottom";
     EXPECT_NEAR(glm::dot(world[base + 2].normal(), world[base + 3].normal()), -1.0f, 1e-5f) << "box " << box << " Y";
     EXPECT_NEAR(glm::dot(world[base + 4].normal(), world[base + 5].normal()), -1.0f, 1e-5f) << "box " << box << " X";
@@ -69,7 +69,7 @@ TEST(WorldTest, EveryNormalPointsIntoEmptySpace)
 {
   // Step a small distance along each normal from the face centroid. The point must land in empty
   // space (a room cavity, the doorway, or outside a pillar but still in room B).
-  for (const Convex_polygon& poly : build_test_world())
+  for (const Convex_poly& poly : build_test_world())
   {
     const glm::vec3 probe   = centroid(poly) + 0.05f * poly.normal();
     const bool      in_empty = c_room_a.contains(probe) || c_room_b.contains(probe) || c_door.contains(probe);
@@ -82,7 +82,7 @@ TEST(WorldTest, SharedWallHasThickness)
   // Room A strips at x = 6 (normal -X) and room B strips at x = 6.25 (normal +X).
   int facing_a = 0;
   int facing_b = 0;
-  for (const Convex_polygon& poly : build_two_room_doorway_world())
+  for (const Convex_poly& poly : build_two_room_doorway_world())
   {
     const glm::vec3 n = poly.normal();
     const glm::vec3 c = centroid(poly);

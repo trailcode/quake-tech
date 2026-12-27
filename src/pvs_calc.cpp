@@ -294,7 +294,7 @@ bool clip_portal_points(std::vector<glm::vec3>& points, const qt::Plane& plane, 
   if (points.size() < 3)
     return false;
 
-  qt::Convex_polygon poly;
+  qt::Convex_poly poly;
   poly.vertices             = points;
   const qt::Polygon_class where = qt::classify_polygon(plane, poly);
   if (keep_front)

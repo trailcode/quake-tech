@@ -7,7 +7,7 @@ Goal: give assistants **only what they need** for the task at hand. Full style g
 1. Root [agents.md](../../agents.md) — pointers only.
 2. [ascii-source.md](ascii-source.md) — when touching `src/`, `tests/`, `tuts/`, or `quake-tech-lib/` C/C++ (not required for `src/doc/*.md`).
 3. [docs/code_style.md](../../docs/code_style.md) — when writing C++ (do not duplicate in chat).
-4. After creating or editing C++ or Markdown tables: `python scripts/agent_check.py --style <touched paths>` (ASCII; MD tables if `.md`; C++ style). Do not run `check-nonascii-src` / `align_md_tables --check` separately. Fix style findings on lines you wrote or touched.
+4. After creating or editing C++: `python scripts/format_cpp.py <touched paths>` then `python scripts/agent_check.py --style <touched paths>` ([cpp-format.md](cpp-format.md)). Markdown tables only: `agent_check.py --style`. Do not run `check-nonascii-src` / `align_md_tables --check` separately. Fix style findings on lines you wrote or touched.
 
 **Do not** auto-load: `drafts/archive/`, full draft bodies, or large vendored trees under `third_party/`.
 

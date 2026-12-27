@@ -21,19 +21,18 @@ struct Csg_face_attr
 
 struct Csg_brush
 {
-  glm::mat4                   transform{1.0f}; // applied once when rebuilding; faces store world space
-  qt::Aabb                    bounds{};
-  std::vector<qt::Convex_polygon> faces; // world-space after bake; outward / into empty
-  std::vector<Csg_face_attr>  face_attr;
-  qt::Bsp_tree                    tree;
+  glm::mat4                  transform{1.0f}; // applied once when rebuilding; faces store world space
+  qt::Aabb                   bounds{};
+  qt::Convex_polys           faces; // world-space after bake; outward / into empty
+  std::vector<Csg_face_attr> face_attr;
+  qt::Bsp_tree               tree;
 };
 
 // Axis-aligned box brush. `transform` is baked into faces before the tree is built.
 Csg_brush csg_brush_box(const qt::Aabb& bounds, const glm::mat4& transform = glm::mat4(1.0f), int32_t brush_id = -1);
 
 // Convex brush from an already-authored face list (e.g. csg_shape faces). Transform is baked first.
-Csg_brush csg_brush_from_faces(std::vector<qt::Convex_polygon> faces, const glm::mat4& transform = glm::mat4(1.0f),
-                               int32_t brush_id = -1);
+Csg_brush csg_brush_from_faces(qt::Convex_polys faces, const glm::mat4& transform = glm::mat4(1.0f), int32_t brush_id = -1);
 
 // Bake `brush.transform` into faces, recompute bounds, compile `brush.tree`. Clears the transform to identity.
 void csg_brush_rebuild(Csg_brush& brush);

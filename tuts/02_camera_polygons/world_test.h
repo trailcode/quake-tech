@@ -17,10 +17,10 @@
 // so compiling must split room faces for real.
 //
 // Normals always point into empty space.
-std::vector<Convex_polygon> build_test_world();
+Convex_polys build_test_world();
 
 // The same two rooms and doorway as build_test_world, without the pillars in room B.
-std::vector<Convex_polygon> build_two_room_doorway_world();
+Convex_polys build_two_room_doorway_world();
 
 // Shared wall thickness (meters).
 constexpr float c_wall_thickness_m = 0.25f;

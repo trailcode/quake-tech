@@ -13,7 +13,7 @@ qt::Aabb padded_portal_box_(const qt::Aabb& box)
 
 } // namespace
 
-qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box)
+qt::Convex_poly portal_large_quad(const qt::Plane& plane, const qt::Aabb& box)
 {
   // A basis (u, v) in the plane with u x v = normal, so the square is counterclockwise seen from the front. The
   // helper is the axis farthest from the normal, so it is never parallel to it.
@@ -29,7 +29,7 @@ qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
   const float     half   = 0.5f * glm::length(padded.extent());
 
-  qt::Convex_polygon square;
+  qt::Convex_poly square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
   return square;

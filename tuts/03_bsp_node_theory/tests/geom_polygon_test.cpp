@@ -10,15 +10,15 @@
 
 namespace
 {
-qt::Convex_polygon make_polygon(std::vector<glm::vec3> verts)
+qt::Convex_poly make_polygon(std::vector<glm::vec3> verts)
 {
-  qt::Convex_polygon p;
+  qt::Convex_poly p;
   p.vertices = std::move(verts);
   return p;
 }
 
 // Unit square in the XY plane, counterclockwise seen from +Z, so the normal is +Z.
-qt::Convex_polygon ccw_quad()
+qt::Convex_poly ccw_quad()
 {
   return make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0, 1, 0}});
 }
@@ -56,14 +56,14 @@ TEST(GeomPolygon, CcwQuadNormalIsPlusZ)
 
 TEST(GeomPolygon, ReversedWindingFlipsNormal)
 {
-  qt::Convex_polygon reversed = make_polygon({{0, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, 0, 0}});
+  qt::Convex_poly reversed = make_polygon({{0, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, 0, 0}});
   EXPECT_LT(reversed.normal().z, 0.0f);
 }
 
 TEST(GeomPolygon, TriangleNormalsAgreeWithPolygonNormal)
 {
   // Convex pentagon on the tilted plane z = 0.3 x + 0.2 y, so the normal is not axis-aligned.
-  qt::Convex_polygon p = make_polygon({{0, 0, 0}, {2, 0, 0.6f}, {2.5f, 1, 0.95f}, {1, 2, 0.7f}, {-0.5f, 1, 0.05f}});
+  qt::Convex_poly p = make_polygon({{0, 0, 0}, {2, 0, 0.6f}, {2.5f, 1, 0.95f}, {1, 2, 0.7f}, {-0.5f, 1, 0.05f}});
   const glm::vec3 n = p.normal();
 
   const std::vector<uint32_t> idx = qt::triangulate_fan(p.vertices.size());
@@ -80,7 +80,7 @@ TEST(GeomPolygon, TriangleNormalsAgreeWithPolygonNormal)
 
 TEST(GeomPolygon, BuildMeshCountsAndIndexRanges)
 {
-  std::vector<qt::Convex_polygon> polys = {ccw_quad(), make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0.5f, 1.5f, 0}, {0, 1, 0}})};
+  qt::Convex_polys polys = {ccw_quad(), make_polygon({{0, 0, 0}, {1, 0, 0}, {1, 1, 0}, {0.5f, 1.5f, 0}, {0, 1, 0}})};
   polys[1].color = glm::vec3(1, 0, 0);
 
   const qt::Mesh mesh = qt::build_mesh(polys);
@@ -108,7 +108,7 @@ TEST(GeomPolygon, VertexLayoutIs36Bytes)
 TEST(GeomPolygon, NormalSurvivesCollinearLeadingVertices)
 {
   // First three vertices are collinear, which a three-point cross product cannot handle. Split pieces can look like this.
-  qt::Convex_polygon p = make_polygon({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {2, 1, 0}, {0, 1, 0}});
+  qt::Convex_poly p = make_polygon({{0, 0, 0}, {1, 0, 0}, {2, 0, 0}, {2, 1, 0}, {0, 1, 0}});
   const glm::vec3 n = p.normal();
   EXPECT_NEAR(n.z, 1.0f, 1e-6f);
   EXPECT_NEAR(p.area(), 2.0f, 1e-6f);
@@ -121,7 +121,7 @@ TEST(GeomPolygon, AreaOfUnitQuadIsOne)
 
 TEST(GeomPolygon, NormalIgnoresWhichVertexComesFirst)
 {
-  qt::Convex_polygon p = make_polygon({{0, 0, 0}, {2, 0, 1}, {2, 3, 1}, {0, 3, 0}}); // tilted plane
+  qt::Convex_poly p = make_polygon({{0, 0, 0}, {2, 0, 1}, {2, 3, 1}, {0, 3, 0}}); // tilted plane
   const glm::vec3 n0 = p.normal();
   std::rotate(p.vertices.begin(), p.vertices.begin() + 2, p.vertices.end());
   const glm::vec3 n1 = p.normal();

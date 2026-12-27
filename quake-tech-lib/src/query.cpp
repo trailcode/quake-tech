@@ -14,7 +14,7 @@ namespace
 constexpr float c_aabb_touch_m = 0.001f;
 
 bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, const glm::vec3& b);
-bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const Convex_polys& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs);
 void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3& eye, std::vector<uint32_t>& order);
 } // namespace
@@ -169,7 +169,7 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
     for (uint32_t k = 0; k < node.polygon_count && !visible[n]; ++k)
     {
       uint32_t outside[6] = {0, 0, 0, 0, 0, 0};
-      const Convex_polygon& poly = tree.polygons[node.first_polygon + k];
+      const Convex_poly& poly = tree.polygons[node.first_polygon + k];
       for (const glm::vec3& v : poly.vertices)
       {
         const glm::vec4 c = view_proj * glm::vec4(v, 1.0f);
@@ -191,7 +191,7 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
 
 namespace
 {
-bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
+bool axis_separates_(const Convex_poly& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
 {
   const float len2 = glm::dot(axis, axis);
   if (len2 < 1.0e-12f)
@@ -214,7 +214,7 @@ bool axis_separates_(const Convex_polygon& poly, const glm::vec3& mins, const gl
   return p1 <= (c - radius) + gap || (c + radius) <= p0 + gap;
 }
 
-bool polygon_overlaps_aabb_(const Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs)
+bool polygon_overlaps_aabb_(const Convex_poly& poly, const glm::vec3& mins, const glm::vec3& maxs)
 {
   if (poly.vertices.size() < 3)
     return false;
@@ -251,13 +251,13 @@ bool polygon_overlaps_aabb_(const Convex_polygon& poly, const glm::vec3& mins, c
   return true;
 }
 
-bool aabb_overlaps_solid_(const std::vector<Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const Convex_polys& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs)
 {
   if (center_solid)
     return true;
 
-  for (const Convex_polygon& poly : polygons)
+  for (const Convex_poly& poly : polygons)
   {
     if (polygon_overlaps_aabb_(poly, mins, maxs))
       return true;

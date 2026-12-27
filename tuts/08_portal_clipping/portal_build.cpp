@@ -12,14 +12,14 @@ constexpr uint32_t c_max_clip_depth = 256;
 // A portal fragment while it walks the tree: polygon on `plane`, plus up to two leaf owners found so far.
 struct Fragment_
 {
-  qt::Convex_polygon polygon;
+  qt::Convex_poly polygon;
   qt::Plane          plane;
   int32_t        node{-1};
   int32_t        leaves[2]{-1, -1};
   int            leaf_count{0};
 };
 
-bool clip_polygon_keep_(const qt::Plane& plane, qt::Convex_polygon& polygon, bool keep_front);
+bool clip_polygon_keep_(const qt::Plane& plane, qt::Convex_poly& polygon, bool keep_front);
 std::vector<Fragment_> clip_fragment_(const qt::Bsp_leaf_tree& tree, qt::Bsp_child at, Fragment_ frag, uint32_t depth);
 void                   add_leaf_owner_(Fragment_& frag, int32_t leaf);
 bool                   same_leaf_pair_(int32_t a0, int32_t b0, int32_t a1, int32_t b1);
@@ -34,7 +34,7 @@ qt::Aabb padded_portal_box_(const qt::Aabb& box)
 
 } // namespace
 
-qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box)
+qt::Convex_poly portal_large_quad(const qt::Plane& plane, const qt::Aabb& box)
 {
   // A basis (u, v) in the plane with u x v = normal, so the square is counterclockwise seen from the front. The
   // helper is the axis farthest from the normal, so it is never parallel to it.
@@ -50,7 +50,7 @@ qt::Convex_polygon portal_large_quad(const qt::Plane& plane, const qt::Aabb& box
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
   const float     half   = 0.5f * glm::length(padded.extent());
 
-  qt::Convex_polygon square;
+  qt::Convex_poly square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
   return square;
@@ -71,7 +71,7 @@ std::vector<Portal> build_initial_portals(const qt::Bsp_leaf_tree& tree, const q
   return portals;
 }
 
-bool clip_portal_to_plane(const qt::Plane& plane, qt::Convex_polygon& polygon, bool keep_front)
+bool clip_portal_to_plane(const qt::Plane& plane, qt::Convex_poly& polygon, bool keep_front)
 {
   return clip_polygon_keep_(plane, polygon, keep_front);
 }
@@ -170,7 +170,7 @@ int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin,
 
 namespace
 {
-bool clip_polygon_keep_(const qt::Plane& plane, qt::Convex_polygon& polygon, bool keep_front)
+bool clip_polygon_keep_(const qt::Plane& plane, qt::Convex_poly& polygon, bool keep_front)
 {
   const qt::Polygon_class where = qt::classify_polygon(plane, polygon);
   if (keep_front)

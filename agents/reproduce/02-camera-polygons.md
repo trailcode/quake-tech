@@ -34,7 +34,7 @@ Goal:
   - Viewport center while the mouse is captured (ImGui foreground draw list, dark outline + white arms, hidden when released)
   - Every later tutorial with a fly camera keeps it
 - geom/polygon:
-  - Convex_polygon (vertices, color, Newell normal() and area(); later tutorials use area() to check splits)
+  - Convex_poly (vertices, color, Newell normal() and area(); later tutorials use area() to check splits)
 - geom/mesh:
   - triangulate_fan
   - build_mesh (vertex, triangle, and edge lists)
@@ -86,7 +86,7 @@ Native and WASM commands: see [01-scaffold.md](01-scaffold.md), with `tut02_came
 ## Freeze
 
 - Coordinate system, handedness, and depth range
-- `Convex_polygon` shape (vertices, normal) used by every later phase
+- `Convex_poly` shape (vertices, normal) used by every later phase
 - Camera never lives in `tut02.cpp`
 
 ## Handoff

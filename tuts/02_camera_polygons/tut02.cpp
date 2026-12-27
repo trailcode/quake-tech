@@ -51,7 +51,7 @@ struct Pick_ray
 };
 
 Pick_ray screen_ray_(const glm::mat4& view_proj, float ndc_x, float ndc_y);
-int      pick_polygon_list_(const std::vector<Convex_polygon>& polygons, const Pick_ray& ray, float& distance_m);
+int      pick_polygon_list_(const Convex_polys& polygons, const Pick_ray& ray, float& distance_m);
 
 } // namespace
 
@@ -63,7 +63,7 @@ int main(int argc, char** argv)
   if (!qt::hal::viewer_start_depth(argc, argv, "Quake Tech Tutorial 02", renderer, window, io))
     return 1;
 
-  const std::vector<Convex_polygon> world          = build_test_world(); // This tutorial
+  Convex_polys world          = build_test_world(); // This tutorial
   const Mesh                        mesh           = build_mesh(world); // This tutorial
   const uint32_t                    triangle_count = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
   renderer.set_mesh(mesh);
@@ -254,7 +254,7 @@ Pick_ray screen_ray_(const glm::mat4& view_proj, float ndc_x, float ndc_y)
   return ray;
 }
 
-bool polygon_contains_point_(const Convex_polygon& polygon, const glm::vec3& point)
+bool polygon_contains_point_(const Convex_poly& polygon, const glm::vec3& point)
 {
   const glm::vec3 n = polygon.normal();
   for (size_t i = 0; i < polygon.vertices.size(); ++i)
@@ -268,13 +268,13 @@ bool polygon_contains_point_(const Convex_polygon& polygon, const glm::vec3& poi
 }
 
 // Nearest front-facing polygon the ray hits. Returns -1 when nothing is hit.
-int pick_polygon_list_(const std::vector<Convex_polygon>& polygons, const Pick_ray& ray, float& distance_m)
+int pick_polygon_list_(const Convex_polys& polygons, const Pick_ray& ray, float& distance_m)
 {
   int   best   = -1;
   float best_t = std::numeric_limits<float>::max();
   for (size_t i = 0; i < polygons.size(); ++i)
   {
-    const Convex_polygon& polygon = polygons[i];
+    const Convex_poly& polygon = polygons[i];
     const glm::vec3       normal  = polygon.normal();
     const float           facing  = glm::dot(normal, ray.direction);
     if (facing >= -1.0e-6f)

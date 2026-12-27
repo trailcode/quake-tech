@@ -26,9 +26,9 @@ std::vector<qt::Index_range> leaf_index_ranges(const qt::Bsp_leaf_tree& tree)
   return ranges;
 }
 
-std::vector<qt::Convex_polygon> leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf)
+qt::Convex_polys leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf)
 {
-  std::vector<qt::Convex_polygon> polygons = tree.polygons;
+  qt::Convex_polys polygons = tree.polygons;
   if (!color_by_leaf)
     return polygons;
 
@@ -168,7 +168,7 @@ std::vector<qt::Index_range> leaf_ranges_keep_portal_frustum(const std::vector<q
   return out;
 }
 
-std::vector<qt::Convex_polygon> hidden_leaf_polygons(const qt::Bsp_leaf_tree& tree, const std::vector<qt::Index_range>& all_ranges,
+qt::Convex_polys hidden_leaf_polygons(const qt::Bsp_leaf_tree& tree, const std::vector<qt::Index_range>& all_ranges,
                                                  const std::vector<qt::Index_range>* visible, const glm::vec3& color)
 {
   std::vector<uint8_t> drawn(tree.leaves.size(), 0);
@@ -188,7 +188,7 @@ std::vector<qt::Convex_polygon> hidden_leaf_polygons(const qt::Bsp_leaf_tree& tr
     }
   }
 
-  std::vector<qt::Convex_polygon> polygons;
+  qt::Convex_polys polygons;
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
     if (drawn[leaf] != 0)
@@ -201,7 +201,7 @@ std::vector<qt::Convex_polygon> hidden_leaf_polygons(const qt::Bsp_leaf_tree& tr
       if (!(pi < tree.polygons.size()))
         continue;
 
-      qt::Convex_polygon poly = tree.polygons[pi];
+      qt::Convex_poly poly = tree.polygons[pi];
       poly.color          = color;
       polygons.push_back(std::move(poly));
     }

@@ -85,10 +85,10 @@ struct Bsp_leaf_tree
   std::vector<Bsp_leaf_node>  nodes;
   std::vector<qt::Plane>          planes;
   std::vector<Bsp_leaf>       leaves;
-  std::vector<qt::Convex_polygon> polygons; // grouped per leaf
+  qt::Convex_polys polygons; // grouped per leaf
   Bsp_child                   root{bsp_child_solid()};
   Bsp_leaf_stats              stats;
 };
 
 // Sets leaf.bounds from the leaf's polygon range in `polygons`. A leaf with no polygons gets a zero box.
-void bsp_leaf_set_bounds(Bsp_leaf& leaf, const std::vector<qt::Convex_polygon>& polygons);
+void bsp_leaf_set_bounds(Bsp_leaf& leaf, const qt::Convex_polys& polygons);

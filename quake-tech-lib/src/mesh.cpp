@@ -21,7 +21,7 @@ std::vector<uint32_t> triangulate_fan(size_t vertex_count)
 
 namespace
 {
-glm::vec3 highlight_color_(const Convex_polygon& polygon, uint8_t highlight)
+glm::vec3 highlight_color_(const Convex_poly& polygon, uint8_t highlight)
 {
   if (highlight == c_mesh_highlight_node)
     return glm::mix(polygon.color, glm::vec3(1.0f, 0.9f, 0.1f), 0.85f);
@@ -40,7 +40,7 @@ uint8_t highlight_at_(const std::vector<uint8_t>& highlight, uint32_t index)
   return highlight[index];
 }
 
-void append_polygon_(Mesh& mesh, const Convex_polygon& polygon, const glm::vec3& color)
+void append_polygon_(Mesh& mesh, const Convex_poly& polygon, const glm::vec3& color)
 {
   const size_t n = polygon.vertices.size();
   if (n < 3)
@@ -70,21 +70,21 @@ void append_polygon_(Mesh& mesh, const Convex_polygon& polygon, const glm::vec3&
 }
 } // namespace
 
-Mesh build_mesh(const std::vector<Convex_polygon>& polygons)
+Mesh build_mesh(const Convex_polys& polygons)
 {
   Mesh mesh;
-  for (const Convex_polygon& polygon : polygons)
+  for (const Convex_poly& polygon : polygons)
     append_polygon_(mesh, polygon, polygon.color);
 
   return mesh;
 }
 
-Mesh build_mesh(const std::vector<Convex_polygon>& polygons, const std::vector<uint32_t>& order)
+Mesh build_mesh(const Convex_polys& polygons, const std::vector<uint32_t>& order)
 {
   return build_mesh(polygons, order, {});
 }
 
-Mesh build_mesh(const std::vector<Convex_polygon>& polygons, const std::vector<uint32_t>& order,
+Mesh build_mesh(const Convex_polys& polygons, const std::vector<uint32_t>& order,
                 const std::vector<uint8_t>& highlight)
 {
   if (order.empty())

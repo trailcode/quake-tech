@@ -34,7 +34,7 @@ Bsp_pick bsp_pick_polygon(const Bsp_tree& tree, const Bsp_pick_ray& ray)
 
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const qt::Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_poly& polygon = tree.polygons[i];
     const glm::vec3       normal  = polygon.normal();
     const float           facing  = glm::dot(normal, ray.direction);
     if (facing < -c_min_facing)

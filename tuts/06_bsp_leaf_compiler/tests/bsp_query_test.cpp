@@ -167,7 +167,7 @@ TEST(BspQuery, EmptyTreeIsAllEmptySpace)
 
 TEST(BspQuery, SinglePolygonSeparatesFrontFromBack)
 {
-  qt::Convex_polygon floor;
+  qt::Convex_poly floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}}; // normal +Z
   const qt::Bsp_tree tree = qt::compile_bsp_node({floor});
 
@@ -284,9 +284,9 @@ TEST(BspQuery, BackToFrontListsEveryPolygonExactlyOnce)
 
 TEST(BspQuery, BackToFrontReversesWhenTheEyeCrossesTheOnlyPlane)
 {
-  qt::Convex_polygon floor;
+  qt::Convex_poly floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}};
-  qt::Convex_polygon second = floor;
+  qt::Convex_poly second = floor;
   for (glm::vec3& v : second.vertices)
     v.z = 1.0f; // parallel, same facing: lands in the front subtree of the first
   const qt::Bsp_tree tree = qt::compile_bsp_node({floor, second});
@@ -305,7 +305,7 @@ TEST(BspQuery, BackToFrontReversesWhenTheEyeCrossesTheOnlyPlane)
 namespace
 {
 // Where a ray from `origin` along `dir` meets a polygon, or a negative value for a miss.
-float ray_hit_(const qt::Convex_polygon& polygon, const glm::vec3& origin, const glm::vec3& dir)
+float ray_hit_(const qt::Convex_poly& polygon, const glm::vec3& origin, const glm::vec3& dir)
 {
   const glm::vec3 n     = polygon.normal();
   const float     denom = glm::dot(n, dir);

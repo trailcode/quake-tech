@@ -25,7 +25,7 @@ namespace
 constexpr float c_probe_m = 0.05f;
 constexpr int   c_grid    = 64;
 
-glm::vec3 centroid_(const qt::Convex_polygon& poly)
+glm::vec3 centroid_(const qt::Convex_poly& poly)
 {
   glm::vec3 c(0.0f);
   for (const glm::vec3& v : poly.vertices)
@@ -233,7 +233,7 @@ TEST(Csg, ShapesEmitClosedOutwardFaces)
   {
     const auto faces = csg_shape_faces(kind, {mn, mx});
     ASSERT_FALSE(faces.empty());
-    for (const qt::Convex_polygon& face : faces)
+    for (const qt::Convex_poly& face : faces)
     {
       ASSERT_GE(face.vertices.size(), 3u);
       const glm::vec3 n   = face.normal();
@@ -300,7 +300,7 @@ TEST(Csg, BrushReuseAfterCopyTreeAndDeletedFlags)
   EXPECT_EQ(copy.nodes.size(), a.tree.nodes.size());
   EXPECT_TRUE(qt::classify_point_solid(copy, glm::vec3(1.0f, 1.0f, 1.0f)));
 
-  std::vector<qt::Convex_polygon> polys = a.faces;
+  qt::Convex_polys polys = a.faces;
   std::vector<uint8_t>        deleted(polys.size(), 0);
   csg_clip_polys_to_tree(polys, deleted, b.tree, false, qt::Csg_op::Union, true);
   size_t survivors = 0;
@@ -317,7 +317,7 @@ TEST(Csg, BrushReuseAfterCopyTreeAndDeletedFlags)
 TEST(Csg, InvertPolysFlipsFacing)
 {
   const Csg_brush                   brush   = csg_brush_box({{0, 0, 0}, {1, 1, 1}});
-  const std::vector<qt::Convex_polygon> flipped = csg_invert_polys(brush.faces);
+  qt::Convex_polys flipped = csg_invert_polys(brush.faces);
   ASSERT_EQ(flipped.size(), brush.faces.size());
   for (size_t i = 0; i < flipped.size(); ++i)
     EXPECT_LT(glm::dot(flipped[i].normal(), brush.faces[i].normal()), 0.0f);
@@ -326,7 +326,7 @@ TEST(Csg, InvertPolysFlipsFacing)
 TEST(Csg, ScriptedRoomsWorldIsSealedAndRoundTrips)
 {
   Csg_world_timings                 timings;
-  const std::vector<qt::Convex_polygon> polys = csg_scripted_rooms_world(timings);
+  qt::Convex_polys polys = csg_scripted_rooms_world(timings);
   EXPECT_FALSE(polys.empty()) << "frag=" << timings.fragment_count;
   EXPECT_TRUE(timings.sealed) << timings.validate_message;
   EXPECT_GT(timings.leaf_count, 1u) << "need multiple leaves for a doorway; got " << timings.leaf_count;
@@ -363,7 +363,7 @@ TEST(Csg, GeneratedRoomsWorldIsSealed)
   for (int n : {1, 2, 4})
   {
     Csg_world_timings                 timings;
-    const std::vector<qt::Convex_polygon> polys = csg_generate_rooms_world(n, timings);
+    qt::Convex_polys polys = csg_generate_rooms_world(n, timings);
     EXPECT_FALSE(polys.empty()) << "rooms=" << n << " frag=" << timings.fragment_count;
     EXPECT_TRUE(timings.sealed) << "rooms=" << n << " " << timings.validate_message;
     if (n == 1)
@@ -625,7 +625,7 @@ TEST(Csg, ParallelStairsShareRiserPlanes)
   for (const Box& b : boxes)
   {
     const Csg_brush             cavity = csg_brush_box({{b.x0, b.y0, b.z0}, {b.x1, b.y1, b.z1}}, glm::mat4(1.0f), id);
-    std::vector<qt::Convex_polygon> faces;
+    qt::Convex_polys faces;
     for (const Csg_fragment& f : csg_clip(qt::Csg_op::Difference, solid, cavity))
       faces.push_back(f.polygon);
     solid = csg_brush_from_faces(faces, glm::mat4(1.0f), 100 + id);
@@ -635,7 +635,7 @@ TEST(Csg, ParallelStairsShareRiserPlanes)
   // On the x = 20.75 plane between the two steps only the floor riser (z 1.5..1.75) and the ceiling riser
   // (z 3.45..3.7) remain. Nothing may span the open overlap z 1.75..3.45.
   int risers = 0;
-  for (const qt::Convex_polygon& poly : solid.faces)
+  for (const qt::Convex_poly& poly : solid.faces)
   {
     if (std::abs(poly.vertices[0].x - 20.75f) < 1.0e-3f && std::abs(poly.normal().x) > 0.9f)
     {
@@ -661,7 +661,7 @@ TEST(Csg, StairCeilingModesSlopeOrStayFlat)
   const auto tilted_faces = [](const Csg_generated_world& world)
   {
     size_t tilted = 0;
-    for (const qt::Convex_polygon& poly : world.polygons)
+    for (const qt::Convex_poly& poly : world.polygons)
       if (const glm::vec3 n = poly.normal(); std::abs(n.z) > 0.01f && std::abs(n.z) < 0.99f)
         ++tilted;
     return tilted;
@@ -722,7 +722,7 @@ TEST(Csg, StairRiserOverlapsTheStandingBox)
       continue;
 
     const qt::Bsp_leaf_tree tree = compile_bsp_leaf(world.polygons);
-    for (const qt::Convex_polygon& poly : world.polygons)
+    for (const qt::Convex_poly& poly : world.polygons)
     {
       const glm::vec3 n = poly.normal();
       if (std::abs(n.z) > 0.1f || std::abs(n.x) + std::abs(n.y) < 0.9f)

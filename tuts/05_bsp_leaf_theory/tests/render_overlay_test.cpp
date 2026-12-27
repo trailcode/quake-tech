@@ -28,11 +28,11 @@ void expect_on_plane_inside_box(const qt::Mesh& mesh, const qt::Plane& plane, co
 
 TEST(RenderOverlay, PolygonBoundsContainEveryVertex)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
   const glm::vec3 hi = world_box.hi;
-  for (const qt::Convex_polygon& polygon : world)
+  for (const qt::Convex_poly& polygon : world)
   {
     for (const glm::vec3& v : polygon.vertices)
       EXPECT_TRUE(glm::all(glm::lessThanEqual(lo, v)) && glm::all(glm::lessThanEqual(v, hi)));
@@ -41,7 +41,7 @@ TEST(RenderOverlay, PolygonBoundsContainEveryVertex)
 
 TEST(RenderOverlay, PlaneOverlayLiesOnPlaneInsideBox)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
   const glm::vec3 hi = world_box.hi;
@@ -56,7 +56,7 @@ TEST(RenderOverlay, PlaneOverlayLiesOnPlaneInsideBox)
 
 TEST(RenderOverlay, PlaneOverlayIsEmptyWhenPlaneMissesBox)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
   const glm::vec3 hi = world_box.hi;
@@ -67,7 +67,7 @@ TEST(RenderOverlay, PlaneOverlayIsEmptyWhenPlaneMissesBox)
 
 TEST(RenderOverlay, PlaneOverlayTrianglesFaceTheirPlaneNormal)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
   const glm::vec3 hi = world_box.hi;
@@ -87,7 +87,7 @@ TEST(RenderOverlay, PlaneOverlayTrianglesFaceTheirPlaneNormal)
 
 TEST(RenderOverlay, EveryNodePlaneOverlayIsNonEmpty)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Bsp_tree                    tree  = qt::compile_bsp_node(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
@@ -105,7 +105,7 @@ TEST(RenderOverlay, EveryNodePlaneOverlayIsNonEmpty)
 
 TEST(RenderOverlay, PlaneOverlayLiftClearsBothSidesOfThePlane)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
   const glm::vec3 hi = world_box.hi;
@@ -130,18 +130,18 @@ TEST(RenderOverlay, PlaneOverlayLiftClearsBothSidesOfThePlane)
 
 TEST(RenderOverlay, OverlayLiftedPolygonsZeroIsIdentityAndNonZeroIsBothSides)
 {
-  qt::Convex_polygon square;
+  qt::Convex_poly square;
   square.vertices = {glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 1.0f, 0.0f),
                      glm::vec3(0.0f, 1.0f, 0.0f)};
   square.color    = glm::vec3(0.2f, 0.8f, 1.0f);
   const glm::vec3 n(0.0f, 0.0f, 1.0f);
 
-  const std::vector<qt::Convex_polygon> flat = overlay_lifted_polygons(square, n, 0.0f);
+  qt::Convex_polys flat = overlay_lifted_polygons(square, n, 0.0f);
   ASSERT_EQ(flat.size(), 1u);
   EXPECT_EQ(flat[0].vertices, square.vertices);
 
   const float                       lift_m = 0.01f;
-  const std::vector<qt::Convex_polygon> both   = overlay_lifted_polygons(square, n, lift_m);
+  qt::Convex_polys both   = overlay_lifted_polygons(square, n, lift_m);
   ASSERT_EQ(both.size(), 2u);
   for (size_t i = 0; i < square.vertices.size(); ++i)
   {
@@ -154,9 +154,9 @@ namespace
 {
 // A 4 m x 2 m wall in the plane x = 1. Seen from the -X side (+Y to the right) the corners run counterclockwise, so
 // the normal points to -X.
-qt::Convex_polygon wall_()
+qt::Convex_poly wall_()
 {
-  qt::Convex_polygon polygon;
+  qt::Convex_poly polygon;
   polygon.vertices = {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 2.0f), glm::vec3(1.0f, 4.0f, 2.0f),
                       glm::vec3(1.0f, 4.0f, 0.0f)};
   return polygon;
@@ -165,7 +165,7 @@ qt::Convex_polygon wall_()
 
 TEST(RenderOverlay, FaceOverlayIsThePolygonLiftedAlongItsNormal)
 {
-  const qt::Convex_polygon wall = wall_();
+  const qt::Convex_poly wall = wall_();
   ASSERT_NEAR(wall.normal().x, -1.0f, 1e-6f);
 
   const qt::Mesh mesh = face_overlay_mesh(wall, 0.01f, glm::vec3(1.0f, 0.0f, 1.0f));
@@ -180,7 +180,7 @@ TEST(RenderOverlay, FaceOverlayIsThePolygonLiftedAlongItsNormal)
 
 TEST(RenderOverlay, FaceOverlayIsEmptyForADegeneratePolygon)
 {
-  qt::Convex_polygon line;
+  qt::Convex_poly line;
   line.vertices = {glm::vec3(0.0f), glm::vec3(1.0f, 0.0f, 0.0f)};
   EXPECT_TRUE(face_overlay_mesh(line, 0.01f, glm::vec3(1.0f)).triangle_indices.empty());
   EXPECT_TRUE(face_outline_mesh(line, 0.1f, 0.01f, glm::vec3(1.0f)).triangle_indices.empty());
@@ -213,7 +213,7 @@ TEST(RenderOverlay, FaceOutlineEncodesEachEdgeAsAScreenQuad)
 
 TEST(RenderOverlay, FaceOutlineKeepsASmallFaceOnItsBoundary)
 {
-  qt::Convex_polygon small;
+  qt::Convex_poly small;
   small.vertices = {glm::vec3(1.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.2f), glm::vec3(1.0f, 0.2f, 0.2f),
                     glm::vec3(1.0f, 0.2f, 0.0f)};
   const qt::Mesh mesh = face_outline_mesh(small, 1.0f, 0.0f, glm::vec3(1.0f));
@@ -229,7 +229,7 @@ TEST(RenderOverlay, FaceOutlineKeepsASmallFaceOnItsBoundary)
 
 TEST(RenderOverlay, FaceOutlineIgnoresARepeatedVertex)
 {
-  qt::Convex_polygon doubled = wall_();
+  qt::Convex_poly doubled = wall_();
   doubled.vertices.insert(doubled.vertices.begin() + 2, doubled.vertices[1]);
   const qt::Mesh clean = face_outline_mesh(wall_(), 0.1f, 0.01f, glm::vec3(1.0f));
   const qt::Mesh mesh  = face_outline_mesh(doubled, 0.1f, 0.01f, glm::vec3(1.0f));
@@ -250,7 +250,7 @@ TEST(RenderOverlay, EveryTreePolygonHasAnOutlineOnItsOwnPlane)
   const qt::Bsp_tree tree = qt::compile_bsp_node(qt::build_test_world());
   for (size_t i = 0; i < tree.polygons.size(); ++i)
   {
-    const qt::Convex_polygon& polygon = tree.polygons[i];
+    const qt::Convex_poly& polygon = tree.polygons[i];
     const qt::Plane           plane   = qt::plane_from_point_normal(polygon.vertices[0], polygon.normal());
     const qt::Mesh            mesh    = face_outline_mesh(polygon, 0.05f, 0.01f, glm::vec3(1.0f));
     ASSERT_FALSE(mesh.triangle_indices.empty()) << "polygon " << i;
@@ -261,7 +261,7 @@ TEST(RenderOverlay, EveryTreePolygonHasAnOutlineOnItsOwnPlane)
 
 TEST(RenderOverlay, SolidCellOverlayHasFacesInsideWorldBox)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Aabb world_box = polygon_bounds(world);
   const glm::vec3 lo = world_box.lo;
   const glm::vec3 hi = world_box.hi;

@@ -12,21 +12,21 @@
 
 namespace
 {
-void add_quad_(std::vector<qt::Convex_polygon>& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
+void add_quad_(qt::Convex_polys& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
 {
-  qt::Convex_polygon poly;
+  qt::Convex_poly poly;
   poly.vertices = {p0, p0 + a, p0 + a + b, p0 + b};
   poly.color    = glm::vec3(0.7f);
   out.push_back(poly);
 }
 
 // Hollow axis-aligned room: six inward faces, empty inside, solid outside.
-std::vector<qt::Convex_polygon> sealed_room_(float x0, float x1, float y0, float y1, float z0, float z1)
+qt::Convex_polys sealed_room_(float x0, float x1, float y0, float y1, float z0, float z1)
 {
   const float dx = x1 - x0;
   const float dy = y1 - y0;
   const float dz = z1 - z0;
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   add_quad_(out, {x0, y0, z0}, {dx, 0, 0}, {0, dy, 0}); // floor +Z
   add_quad_(out, {x0, y0, z1}, {0, dy, 0}, {dx, 0, 0}); // ceil -Z
   add_quad_(out, {x0, y0, z0}, {0, 0, dz}, {dx, 0, 0}); // y0 +Y
@@ -39,7 +39,7 @@ std::vector<qt::Convex_polygon> sealed_room_(float x0, float x1, float y0, float
 
 TEST(Validate, FourRoomHubIsSealedAndLegal)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_four_room_hub_world();
+  qt::Convex_polys world = qt::build_four_room_hub_world();
   const qt::Bsp_leaf_tree               tree  = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
   const World_check check = validate_compiled_world(tree, world_box);
@@ -48,7 +48,7 @@ TEST(Validate, FourRoomHubIsSealedAndLegal)
 
 TEST(Validate, OpenBoxIsUnsealedAndNamesAPoint)
 {
-  std::vector<qt::Convex_polygon> world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
+  qt::Convex_polys world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
   world.pop_back(); // drop the +X outer wall
   const qt::Bsp_leaf_tree tree = compile_bsp_leaf(world);
   const qt::Aabb world_box = polygon_bounds(world);
@@ -60,7 +60,7 @@ TEST(Validate, OpenBoxIsUnsealedAndNamesAPoint)
 
 TEST(Validate, ZeroThicknessWallIsIllegal)
 {
-  std::vector<qt::Convex_polygon> world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
+  qt::Convex_polys world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
   // Two opposite faces on the same plane: empty on both sides (no solid thickness).
   add_quad_(world, {2.0f, 0.5f, 0.5f}, {0, 3.0f, 0}, {0, 0, 2.0f}); // +X
   add_quad_(world, {2.0f, 0.5f, 0.5f}, {0, 0, 2.0f}, {0, 3.0f, 0}); // -X

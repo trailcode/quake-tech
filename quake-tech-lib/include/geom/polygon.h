@@ -25,7 +25,7 @@
 namespace qt
 {
 
-struct Convex_polygon
+struct Convex_poly
 {
   std::vector<glm::vec3> vertices;
   glm::vec3              color{1.0f};
@@ -41,5 +41,7 @@ struct Convex_polygon
   // Area in square meters (half the length of the Newell sum).
   float area() const;
 };
+
+using Convex_polys = std::vector<Convex_poly>;
 
 } // namespace qt

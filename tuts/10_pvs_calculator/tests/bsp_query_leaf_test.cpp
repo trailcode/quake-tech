@@ -20,9 +20,9 @@ const std::vector<float> c_weights = {0.0f, 0.5f, 2.0f};
 constexpr uint32_t       c_seed    = 6u;
 
 // Closed box with outward faces (same construction as bsp_compile_leaf_test).
-std::vector<qt::Convex_polygon> make_box_(const glm::vec3& lo, const glm::vec3& hi)
+qt::Convex_polys make_box_(const glm::vec3& lo, const glm::vec3& hi)
 {
-  std::vector<qt::Convex_polygon> faces;
+  qt::Convex_polys faces;
   for (int axis = 0; axis < 3; ++axis)
   {
     const int u = (axis + 1) % 3;
@@ -32,7 +32,7 @@ std::vector<qt::Convex_polygon> make_box_(const glm::vec3& lo, const glm::vec3& 
       const float c      = (side == 1) ? hi[axis] : lo[axis];
       const float us[4] = {lo[u], hi[u], hi[u], lo[u]};
       const float vs[4] = {lo[v], lo[v], hi[v], hi[v]};
-      qt::Convex_polygon face;
+      qt::Convex_poly face;
       for (int k = 0; k < 4; ++k)
       {
         glm::vec3 p{0.0f};
@@ -58,10 +58,10 @@ glm::vec3 random_in_(std::mt19937& rng, const glm::vec3& lo, const glm::vec3& hi
 }
 
 // One plane per polygon of the world (its wall or face).
-std::vector<qt::Plane> face_planes_(const std::vector<qt::Convex_polygon>& polygons)
+std::vector<qt::Plane> face_planes_(const qt::Convex_polys& polygons)
 {
   std::vector<qt::Plane> planes;
-  for (const qt::Convex_polygon& polygon : polygons)
+  for (const qt::Convex_poly& polygon : polygons)
     planes.push_back(qt::plane_from_polygon(polygon));
   return planes;
 }
@@ -77,7 +77,7 @@ bool near_any_plane_(const std::vector<qt::Plane>& planes, const glm::vec3& p)
   return false;
 }
 
-qt::Bsp_leaf_tree leaf_tree_(const std::vector<qt::Convex_polygon>& polygons, float weight)
+qt::Bsp_leaf_tree leaf_tree_(const qt::Convex_polys& polygons, float weight)
 {
   Bsp_leaf_options options;
   options.balance_weight = weight;
@@ -87,7 +87,7 @@ qt::Bsp_leaf_tree leaf_tree_(const std::vector<qt::Convex_polygon>& polygons, fl
 
 TEST(BspLeafQuery, SolidAgreesWithNodeTreeOnRandomPoints)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const qt::Bsp_tree                    nodes = qt::compile_bsp_node(world);
   std::mt19937                      rng(c_seed);
   for (float weight : c_weights)
@@ -112,7 +112,7 @@ TEST(BspLeafQuery, SolidAgreesWithNodeTreeOnRandomPoints)
 TEST(BspLeafQuery, FoundLeafContainsThePoint)
 {
   // The leaf a point lands in must have it in front of (or on) every one of its polygons. -1 means solid.
-  const std::vector<qt::Convex_polygon> world  = qt::build_test_world();
+  qt::Convex_polys world  = qt::build_test_world();
   const qt::Bsp_leaf_tree               leaves = leaf_tree_(world, 0.5f);
   std::mt19937                      rng(c_seed + 1);
   int                               empty_hits = 0;
@@ -139,7 +139,7 @@ TEST(BspLeafQuery, FoundLeafContainsThePoint)
 
 TEST(BspLeafQuery, LineOfSightAgreesWithNodeTreeOnRandomSegments)
 {
-  const std::vector<qt::Convex_polygon> world       = qt::build_test_world();
+  qt::Convex_polys world       = qt::build_test_world();
   const qt::Bsp_tree                    nodes       = qt::compile_bsp_node(world);
   const std::vector<qt::Plane>          wall_planes = face_planes_(world);
   std::mt19937                      rng(c_seed + 2);
@@ -185,7 +185,7 @@ TEST(BspLeafQuery, LineOfSightAgreesWithNodeTreeOnRandomSegments)
 
 TEST(BspLeafQuery, WallsDoorwayAndXWallsBlockSightAsExpected)
 {
-  const std::vector<qt::Convex_polygon> world  = qt::build_test_world();
+  qt::Convex_polys world  = qt::build_test_world();
   const qt::Bsp_leaf_tree               leaves = leaf_tree_(world, 0.5f);
 
   // Through the solid part of the shared wall (y = 1 is below the doorway): blocked.
@@ -204,7 +204,7 @@ TEST(BspLeafQuery, WallsDoorwayAndXWallsBlockSightAsExpected)
 
 TEST(BspLeafQuery, ClosedBoxInteriorIsSolidAndOutsideIsEmpty)
 {
-  const std::vector<qt::Convex_polygon> box    = make_box_(glm::vec3(0.0f), glm::vec3(2.0f, 3.0f, 4.0f));
+  qt::Convex_polys box    = make_box_(glm::vec3(0.0f), glm::vec3(2.0f, 3.0f, 4.0f));
   const qt::Bsp_leaf_tree               leaves = leaf_tree_(box, 0.5f);
 
   EXPECT_TRUE(qt::classify_point_solid(leaves, glm::vec3(1.0f, 1.5f, 2.0f)));

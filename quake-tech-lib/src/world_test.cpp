@@ -11,21 +11,21 @@ namespace
 // Quad from origin p0 along edges a then b: corners p0, p0+a, p0+a+b, p0+b.
 // Its normal is normalize(cross(a, b)). The intended normal is checked against it, so a
 // winding mistake fails here instead of as a missing wall on screen.
-void add_quad_(std::vector<Convex_polygon>& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b,
+void add_quad_(Convex_polys& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b,
                const glm::vec3& intended_normal, const glm::vec3& color)
 {
-  Convex_polygon poly;
+  Convex_poly poly;
   poly.vertices = {p0, p0 + a, p0 + a + b, p0 + b};
   poly.color    = color;
 
   const glm::vec3 n = poly.normal();
-  assert(glm::dot(n, glm::normalize(intended_normal)) > 0.999f && "Convex_polygon winding disagrees with intended normal");
+  assert(glm::dot(n, glm::normalize(intended_normal)) > 0.999f && "Convex_poly winding disagrees with intended normal");
   out.push_back(poly);
 }
 
 // Floor, ceiling, and the three outer walls of an axis-aligned room cavity. The open side (shared
 // wall) is omitted; the caller adds the shared-wall strips and doorway frame. Normals face empty.
-void add_room_shell_(std::vector<Convex_polygon>& out, float x0, float x1, float y0, float y1, float z0, float z1,
+void add_room_shell_(Convex_polys& out, float x0, float x1, float y0, float y1, float z0, float z1,
                      float x_full_wall, const glm::vec3& c_floor, const glm::vec3& c_ceil, const glm::vec3& c_wall)
 {
   const float dx = x1 - x0;
@@ -50,7 +50,7 @@ void add_room_shell_(std::vector<Convex_polygon>& out, float x0, float x1, float
 }
 
 // Like add_room_shell_, but the open side is on Y (north/south rooms into a hub).
-void add_room_shell_open_y_(std::vector<Convex_polygon>& out, float x0, float x1, float y0, float y1, float z0,
+void add_room_shell_open_y_(Convex_polys& out, float x0, float x1, float y0, float y1, float z0,
                             float z1, float y_full_wall, const glm::vec3& c_floor, const glm::vec3& c_ceil,
                             const glm::vec3& c_wall)
 {
@@ -73,7 +73,7 @@ void add_room_shell_open_y_(std::vector<Convex_polygon>& out, float x0, float x1
 }
 
 // Three strips on the room side of a shared wall in X (left, right, lintel).
-void add_shared_wall_strips_(std::vector<Convex_polygon>& out, float x, const glm::vec3& into_room, float y0, float y1,
+void add_shared_wall_strips_(Convex_polys& out, float x, const glm::vec3& into_room, float y0, float y1,
                              float z0, float z1, float door_y0, float door_y1, float door_z1, const glm::vec3& color)
 {
   const float dy_left  = door_y0 - y0;
@@ -97,7 +97,7 @@ void add_shared_wall_strips_(std::vector<Convex_polygon>& out, float x, const gl
 }
 
 // Three strips on a shared wall in Y (below, above, lintel along X).
-void add_shared_wall_strips_y_(std::vector<Convex_polygon>& out, float y, const glm::vec3& into_room, float x0,
+void add_shared_wall_strips_y_(Convex_polys& out, float y, const glm::vec3& into_room, float x0,
                                float x1, float z0, float z1, float door_x0, float door_x1, float door_z1,
                                const glm::vec3& color)
 {
@@ -124,7 +124,7 @@ void add_shared_wall_strips_y_(std::vector<Convex_polygon>& out, float y, const 
 }
 
 // Doorway tunnel through a wall along X (jambs in Y).
-void add_doorway_frame_(std::vector<Convex_polygon>& out, float x0, float x1, float door_y0, float door_y1, float z0,
+void add_doorway_frame_(Convex_polys& out, float x0, float x1, float door_y0, float door_y1, float z0,
                         float door_z1, const glm::vec3& color)
 {
   const float dx = x1 - x0;
@@ -138,7 +138,7 @@ void add_doorway_frame_(std::vector<Convex_polygon>& out, float x0, float x1, fl
 }
 
 // Doorway tunnel through a wall along Y (jambs in X).
-void add_doorway_frame_y_(std::vector<Convex_polygon>& out, float y0, float y1, float door_x0, float door_x1, float z0,
+void add_doorway_frame_y_(Convex_polys& out, float y0, float y1, float door_x0, float door_x1, float z0,
                           float door_z1, const glm::vec3& color)
 {
   const float dx = door_x1 - door_x0;
@@ -152,7 +152,7 @@ void add_doorway_frame_y_(std::vector<Convex_polygon>& out, float y0, float y1, 
 }
 
 // Closed solid box yawed about Z. Normals point into empty (out of the solid).
-void add_solid_oriented_box_(std::vector<Convex_polygon>& out, const Test_pillar& pillar, const glm::vec3& color)
+void add_solid_oriented_box_(Convex_polys& out, const Test_pillar& pillar, const glm::vec3& color)
 {
   const float     c  = std::cos(pillar.yaw_rad);
   const float     s  = std::sin(pillar.yaw_rad);
@@ -173,7 +173,7 @@ void add_solid_oriented_box_(std::vector<Convex_polygon>& out, const Test_pillar
 }
 } // namespace
 
-std::vector<Convex_polygon> build_two_room_doorway_world()
+Convex_polys build_two_room_doorway_world()
 {
   const glm::vec3 c_floor_a(0.55f, 0.50f, 0.42f);
   const glm::vec3 c_ceil_a(0.80f, 0.80f, 0.85f);
@@ -191,7 +191,7 @@ std::vector<Convex_polygon> build_two_room_doorway_world()
   const float z0 = 0.0f, z1 = 3.0f;
   const float door_y0 = 2.5f, door_y1 = 3.5f, door_z1 = 2.2f;
 
-  std::vector<Convex_polygon> polys;
+  Convex_polys polys;
   polys.reserve(20);
 
   add_room_shell_(polys, 0.0f, x_wall0, y0, y1, z0, z1, 0.0f, c_floor_a, c_ceil_a, c_wall_a);
@@ -206,9 +206,9 @@ std::vector<Convex_polygon> build_two_room_doorway_world()
   return polys;
 }
 
-std::vector<Convex_polygon> build_test_world()
+Convex_polys build_test_world()
 {
-  std::vector<Convex_polygon> polys = build_two_room_doorway_world();
+  Convex_polys polys = build_two_room_doorway_world();
   polys.reserve(32);
 
   const glm::vec3 c_pillar(0.75f, 0.65f, 0.30f);
@@ -219,7 +219,7 @@ std::vector<Convex_polygon> build_test_world()
   return polys;
 }
 
-std::vector<Convex_polygon> build_four_room_hub_world()
+Convex_polys build_four_room_hub_world()
 {
   const glm::vec3 c_hub_floor(0.45f, 0.45f, 0.40f);
   const glm::vec3 c_hub_ceil(0.78f, 0.78f, 0.82f);
@@ -252,7 +252,7 @@ std::vector<Convex_polygon> build_four_room_hub_world()
   const float door_s_x0 = 6.5f, door_s_x1 = 7.5f; // south doorway
   const float door_n_x0 = 8.5f, door_n_x1 = 9.5f; // north doorway
 
-  std::vector<Convex_polygon> polys;
+  Convex_polys polys;
   polys.reserve(80);
 
   // Hub floor / ceiling.

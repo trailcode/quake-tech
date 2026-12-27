@@ -43,12 +43,19 @@ Root **`.clang-format`** is the style source of truth; the settings below match 
 **Bulk format (discouraged for multi-person or mature projects):**
 
 ```powershell
-.\scripts\format-src.ps1
+python scripts/format_cpp.py
 # or
+.\scripts\format-src.ps1
 .\scripts\format-src.cmd
 ```
 
-That rewrites every `*.cpp` / `*.h` / `*.hpp` / `*.inl` under `src/` and `tests/`. Use it only early (solo / young project) or on an agreed cleanup branch. On a shared or mature tree, prefer formatting **only files you touch** (`clang-format -i path`) or matching the surrounding file by hand - mass runs create noisy diffs and merge pain. See the header comment in `scripts/format-src.ps1`.
+With no arguments, that rewrites every `*.cpp` / `*.h` / `*.hpp` / `*.inl` under `src/`, `tests/`, `tuts/`, and `quake-tech-lib/`. Pass paths to format only what you changed:
+
+```powershell
+python scripts/format_cpp.py src/main.cpp quake-tech-lib/include/geom/mesh.h
+```
+
+Agents use `format_cpp.py` on touched paths before `agent_check.py --style` ([agents/conventions/cpp-format.md](../agents/conventions/cpp-format.md)). Reserve a full-tree run for an agreed cleanup branch; mass formatting creates noisy diffs on active branches.
 
 Settings:
 
@@ -143,7 +150,7 @@ case Action::Toggle_aux: m_aux = !m_aux; break;
 
 Do not sprinkle blank lines inside a tight expression, a one-line `if` body, or a run of one-line `case` bodies; the goal is readable beats, not sparse files.
 
-Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tuts/`, `quake-tech-lib/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. Sorted `<>` includes are reported by the `angle-include-sort` rule. After C++ edits, run `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
+Local check: `python scripts/code_style_check.py` (scans `src/`, `tests/`, `tuts/`, `quake-tech-lib/`, lambda bodies included). `--fix` inserts missing blank lines and folds simple decl-then-if loop bodies; re-run without it to see what needs a manual edit. Sorted `<>` includes are reported by the `angle-include-sort` rule. After C++ edits, run `python scripts/format_cpp.py <touched paths>` then `python scripts/agent_check.py --style <touched paths>` (ASCII plus style) and fix findings on lines you wrote or touched.
 
 ### Control flow polarity
 
@@ -198,7 +205,7 @@ An `else continue;` as the last statement of a loop body is redundant; omit it.
 - When a `for` or `while` body is only a declaration and an `if` that tests that name, fold it into an if-with-initializer and drop the loop braces:
 
 ```cpp
-for (Convex_polygon& poly : polygons)
+for (Convex_poly& poly : polygons)
   if (Leaf_info* leaf = find_leaf_(poly.leaf_id); leaf != nullptr)
   {
     leaf->area += poly.area();
@@ -247,7 +254,7 @@ User-facing Markdown (`README.md`, `docs/`, tutorials, `src/doc/`, plus the styl
 
   ```cpp
   // lesson 04 tut04.cpp (startup block)
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
+  qt::Convex_polys world = qt::build_test_world(); // Tutorial 02
   Bsp_tree                              tree  = compile_bsp_node(world, bsp_options); // This tutorial
   qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   ```
@@ -310,7 +317,7 @@ Use explicit error paths (`std::string& error`, `bool` returns, status types) fo
   - Ranges: `0-255`, `1-9` (hyphen), not en dash.
   - Punctuation in prose: `-` for dash; `...` for ellipsis; `->` for "maps to" / arrows in comments; plain `'` for apostrophes.
   - Math in comments: spell out (`sqrt(2)`, `theta`) or use ASCII operators (`x` for cross-product context, `*` for multiply).
-- After editing `src/`, `tests/`, or `tuts/`, run `python scripts/agent_check.py --style <touched paths>` (ASCII and style). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
+- After editing `src/`, `tests/`, `tuts/`, or `quake-tech-lib/`, run `python scripts/format_cpp.py <touched paths>` then `python scripts/agent_check.py --style <touched paths>` (ASCII and style). Standalone ASCII: `scripts/check-nonascii-src.ps1` (or `check-nonascii-src.cmd`).
 - For AI tools: the same rule is summarized in `agents/conventions/ascii-source.md`.
 
 ## C++ usage

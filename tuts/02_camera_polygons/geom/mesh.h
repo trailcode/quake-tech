@@ -32,4 +32,4 @@ std::vector<uint32_t> triangulate_fan(size_t vertex_count);
 
 // Build one mesh from polygons. Vertices are not shared between polygons (each polygon
 // keeps its own normal and color), so the vertex buffer is the concatenation of all polygons.
-Mesh build_mesh(const std::vector<Convex_polygon>& polygons);
+Mesh build_mesh(const Convex_polys& polygons);

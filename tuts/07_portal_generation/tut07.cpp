@@ -175,14 +175,15 @@ int main(int argc, char** argv)
   if (!qt::hal::viewer_start_aux(aux_view))
     return 1;
 
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
-  qt::Bsp_options                       bsp_options;
-  qt::Bsp_tree                          tree = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
-  Bsp_leaf_options                  leaf_options;
-  leaf_options.balance_weight           = bsp_options.balance_weight;
-  qt::Bsp_leaf_tree               leaf_tree = compile_bsp_leaf(world, leaf_options); // Tutorial 06
-  qt::Mesh                        mesh      = qt::build_mesh(world); // Tutorial 02
-  qt::Aabb                    world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
+  qt::Bsp_options    bsp_options;
+  Bsp_leaf_options   leaf_options;
+  leaf_options.balance_weight = bsp_options.balance_weight;
+  qt::Convex_polys   world     = qt::build_test_world();                         // Tutorial 02
+  qt::Bsp_tree       tree      = qt::compile_bsp_node(world, bsp_options);       // Tutorial 04
+  qt::Bsp_leaf_tree  leaf_tree = compile_bsp_leaf(world, leaf_options);          // Tutorial 06
+  qt::Mesh           mesh      = qt::build_mesh(world);                          // Tutorial 02
+  qt::Aabb           world_box = polygon_bounds(world);                          // the hover highlight's plane is clipped to this box
+  renderer.set_mesh(mesh);
 
   // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
   // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the camera leaf's PVS (placeholder: all leaves).
@@ -230,7 +231,7 @@ int main(int argc, char** argv)
     qt::Mesh glow;
     for (size_t i = 0; i < portals.size(); ++i)
     {
-      qt::Convex_polygon poly    = portals[i].polygon;
+      qt::Convex_poly poly    = portals[i].polygon;
       const bool         look     = static_cast<int32_t>(i) == look_portal;
       const bool         tree_hl  = static_cast<int32_t>(i) == tree_portal;
       const bool         accent   = look || tree_hl;
@@ -244,7 +245,7 @@ int main(int argc, char** argv)
 
       if (fill_all_initial_portals || accent)
       {
-        const std::vector<qt::Convex_polygon> lifted = overlay_lifted_polygons(poly, portals[i].plane.normal, c_face_lift_m);
+        qt::Convex_polys lifted = overlay_lifted_polygons(poly, portals[i].plane.normal, c_face_lift_m);
         qt::view::append_mesh(mesh, qt::build_mesh(lifted));
       }
       glm::vec3 edge_color = c_portal_edge_color;
@@ -735,11 +736,11 @@ int main(int argc, char** argv)
       {
         const qt::Bsp_node& node  = tree.nodes[static_cast<size_t>(highlight)];
         const float     width = static_cast<float>(face_steps) / 500.0f;
-        std::vector<qt::Convex_polygon> node_faces;
+        qt::Convex_polys node_faces;
         node_faces.reserve(node.polygon_count);
         for (uint32_t k = 0; k < node.polygon_count; ++k)
         {
-          const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
+          const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(node.first_polygon) + k];
           node_faces.push_back(face);
           qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         }
@@ -761,7 +762,7 @@ int main(int argc, char** argv)
       }
       else if (pick.polygon >= 0 && !tree_faces)
       {
-        const qt::Convex_polygon& face = tree.polygons[static_cast<size_t>(pick.polygon)];
+        const qt::Convex_poly& face = tree.polygons[static_cast<size_t>(pick.polygon)];
         qt::view::append_mesh(faces, face_overlay_mesh(face, c_face_lift_m, c_face_color));
         qt::view::append_mesh(outlines,
                      face_outline_mesh(face, static_cast<float>(face_steps) / 500.0f, c_face_lift_m, c_outline_color));
@@ -879,13 +880,13 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Frustum_edges, qt::Mesh{});
     if (aux_view.open() && prefs.use_leaf_view && aux_view.show_hidden_leaves())
     {
-      const std::vector<qt::Convex_polygon> hidden =
+      qt::Convex_polys hidden =
           hidden_leaf_polygons(leaf_tree, leaf_ranges, &visible, aux_view.hidden_leaf_color());
       renderer.set_overlay(Overlay_slot::Hidden_leaves, qt::build_mesh(hidden), true, aux_view.hidden_leaf_alpha());
       qt::Mesh hidden_edges;
       if (aux_view.show_hidden_leaf_outlines())
       {
-        for (const qt::Convex_polygon& poly : hidden)
+        for (const qt::Convex_poly& poly : hidden)
         {
           if (poly.vertices.size() < 3)
             continue;

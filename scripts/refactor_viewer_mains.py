@@ -36,7 +36,7 @@ FORWARD_DROP = re.compile(
     r"|^bool\s+init_wgpu_\("
     r"|^WGPUSurface\s+create_wgpu_surface_\("
     r"|^std::filesystem::path\s+exe_directory_\("
-    r"|^std::vector<Convex_polygon>\s+polygons_in_order_\("
+    r"|^Convex_polys\s+polygons_in_order_\("
     r"|^glm::vec3\s+slide_move_\("
     r"|^void\s+player_aabb_\("
     r"|^void\s+tint_highlight_\("

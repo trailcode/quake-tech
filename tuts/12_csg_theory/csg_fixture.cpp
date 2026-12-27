@@ -18,7 +18,7 @@ struct Face_rect
   float        v1;
 };
 
-qt::Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped);
+qt::Convex_poly quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped);
 void           add_rect_(std::vector<Face_rect>& out, Csg_brush_id source, int face, bool flipped, float u0, float u1, float v0,
                          float v1);
 void           add_full_(std::vector<Face_rect>& out, const Csg_box& box, Csg_brush_id source, int face, bool flipped);
@@ -35,9 +35,9 @@ bool           same_box_(const Csg_box& a, const Csg_box& b);
 const Csg_box& source_box_(const Csg_box& a, const Csg_box& b, Csg_brush_id source);
 } // namespace
 
-std::vector<qt::Convex_polygon> csg_box_faces(const Csg_box& box)
+qt::Convex_polys csg_box_faces(const Csg_box& box)
 {
-  std::vector<qt::Convex_polygon> faces;
+  qt::Convex_polys faces;
   faces.reserve(6);
   for (int face = 0; face < 6; ++face)
   {
@@ -218,9 +218,9 @@ float csg_fragments_volume(const std::vector<Csg_fragment>& fragments)
 
 namespace
 {
-qt::Convex_polygon quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped)
+qt::Convex_poly quad_on_box_(const Csg_box& box, int face, float u0, float u1, float v0, float v1, bool flipped)
 {
-  qt::Convex_polygon poly;
+  qt::Convex_poly poly;
   if (face == 0)
   {
     const float x = box.lo.x;

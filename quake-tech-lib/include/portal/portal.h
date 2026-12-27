@@ -15,7 +15,7 @@ namespace qt
 
 struct Portal
 {
-  Convex_polygon polygon;
+  Convex_poly polygon;
   Plane          plane;
   int32_t        node{-1};    // leaf-tree node whose plane this started on; -1 until assigned
   int32_t        leaf_a{-1};  // empty leaf on the front of `plane` (when both leaves are known)

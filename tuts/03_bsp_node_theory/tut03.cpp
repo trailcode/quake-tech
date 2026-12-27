@@ -54,8 +54,8 @@ int main(int argc, char** argv)
 
   Split_settings                        split;
   Polygon_partition                     partition;
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world(); // Tutorial 02
-  std::vector<qt::Convex_polygon>       shown = build_shown_polygons(split, world, partition); // This tutorial
+  qt::Convex_polys world = qt::build_test_world(); // Tutorial 02
+  qt::Convex_polys       shown = build_shown_polygons(split, world, partition); // This tutorial
   qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
   renderer.set_mesh(mesh);
 

@@ -20,7 +20,7 @@ Helpers: `bsp_child_node(i)`, `bsp_child_leaf(i)`, `bsp_child_solid()`, and `bsp
 - **Kind first.** A node index and a leaf index can be the same number. Check `kind` before you follow an index.
 - **Leaves on the front.** A node's `front` is a node or a leaf; its `back` is a node or solid. `validate_bsp_leaf` (lesson 06) rejects a leaf on a back.
 - **Plane only in the node.** Polygons live in leaves, so the node stores no polygon range.
-- **Used flag.** The compiler marks every leaf polygon used (`Convex_polygon::used_as_splitter`). `validate_bsp_leaf` checks it.
+- **Used flag.** The compiler marks every leaf polygon used (`Convex_poly::used_as_splitter`). `validate_bsp_leaf` checks it.
 - **PVS row.** `pvs_row` is `c_no_pvs_row` (`UINT32_MAX`) until a PVS exists (lessons 07-10 assign it).
 - **Bounds.** `bsp_leaf_set_bounds` takes the axis-aligned box of the leaf's own polygon range. A leaf with no polygons gets zero bounds.
 

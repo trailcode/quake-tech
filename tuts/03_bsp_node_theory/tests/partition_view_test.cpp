@@ -13,7 +13,7 @@
 
 TEST(PartitionView, SplitPlaneOverlayLiesOnPlaneAndOvershootsTheWorldBox)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const Aabb world_box = polygon_bounds(world);
 
   Split_settings settings;
@@ -46,7 +46,7 @@ TEST(PartitionView, SplitPlaneOverlayLiesOnPlaneAndOvershootsTheWorldBox)
 
 TEST(PartitionView, SplitPlaneOverlayIsEmptyWhenThePlaneMissesTheExpandedBox)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   const Aabb world_box = polygon_bounds(world);
 
   const Plane plane = plane_from_point_normal(world_box.hi + glm::vec3(20.0f, 0.0f, 0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
@@ -55,7 +55,7 @@ TEST(PartitionView, SplitPlaneOverlayIsEmptyWhenThePlaneMissesTheExpandedBox)
 
 TEST(PartitionView, Tilt35MovesTheNormalOffEveryAxis)
 {
-  const std::vector<qt::Convex_polygon> world = qt::build_test_world();
+  qt::Convex_polys world = qt::build_test_world();
   Split_settings                        settings;
   settings.plane       = c_split_plane_tilt_35;
   const Plane plane    = split_plane(settings, world);

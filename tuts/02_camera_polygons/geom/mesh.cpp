@@ -16,11 +16,11 @@ std::vector<uint32_t> triangulate_fan(size_t vertex_count)
   return indices;
 }
 
-Mesh build_mesh(const std::vector<Convex_polygon>& polygons)
+Mesh build_mesh(const Convex_polys& polygons)
 {
   Mesh mesh;
 
-  for (const Convex_polygon& polygon : polygons)
+  for (const Convex_poly& polygon : polygons)
   {
     const size_t n = polygon.vertices.size();
     if (n < 3)

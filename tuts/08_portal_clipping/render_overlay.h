@@ -15,7 +15,7 @@
 #include <vector>
 
 // Axis-aligned box around every polygon vertex. `polygons` must not be empty.
-qt::Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons);
+qt::Aabb polygon_bounds(const qt::Convex_polys& polygons);
 
 // A node's splitting plane as one convex polygon, clipped to `box` (the hover highlight draws
 // it). When lift_m is non-zero, the mesh is two copies moved +/- lift_m along the plane normal so either side clears
@@ -24,27 +24,27 @@ qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const qt::Aabb& box, const g
 
 // Copies of `polygon` for a translucent overlay: one unmoved copy when lift_m is 0, otherwise two copies moved
 // +/- lift_m along unit_normal so either side clears coplanar geometry. Color is taken from `polygon.color`.
-std::vector<qt::Convex_polygon> overlay_lifted_polygons(const qt::Convex_polygon& polygon, const glm::vec3& unit_normal,
+qt::Convex_polys overlay_lifted_polygons(const qt::Convex_poly& polygon, const glm::vec3& unit_normal,
                                                     float lift_m);
 
 // The polygon as a fill, moved `lift_m` along its normal so it does not fight the wall for depth. Triangles only.
 // An empty mesh for a polygon with fewer than three vertices.
-qt::Mesh face_overlay_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color);
+qt::Mesh face_overlay_mesh(const qt::Convex_poly& polygon, float lift_m, const glm::vec3& color);
 
 // The polygon's edges as screen-space wire quads, moved `lift_m` along the normal. Each edge is four
 // vertices: position is that end and normal is the other end. `width_m` is unused by the mesh; the
 // wire shader expands the stroke. Empty when `width_m` is not positive or the polygon has fewer
 // than three vertices.
-qt::Mesh face_outline_mesh(const qt::Convex_polygon& polygon, float width_m, float lift_m, const glm::vec3& color);
+qt::Mesh face_outline_mesh(const qt::Convex_poly& polygon, float width_m, float lift_m, const glm::vec3& color);
 
 // Portal edges for the screen-space wire shader. Each edge is four vertices, in order:
 // end A side -1, end A side +1, end B side -1, end B side +1. `position` is that end, `normal` is
 // the other end, and `color` is the wire RGB. The shader reads the side from the vertex index.
-qt::Mesh portal_wire_mesh(const qt::Convex_polygon& polygon, float lift_m, const glm::vec3& color);
+qt::Mesh portal_wire_mesh(const qt::Convex_poly& polygon, float lift_m, const glm::vec3& color);
 
 // Screen-space wire outline of the outer boundary of several coplanar polygons (shared internal
 // edges are skipped). Used when a BSP node owns more than one face on its splitting plane.
-qt::Mesh region_outline_mesh(const std::vector<qt::Convex_polygon>& polygons, float width_m, float lift_m, const glm::vec3& color);
+qt::Mesh region_outline_mesh(const qt::Convex_polys& polygons, float width_m, float lift_m, const glm::vec3& color);
 
 
 // An outline width that looks about the same on screen at any distance: proportional to `distance_m`, within limits.

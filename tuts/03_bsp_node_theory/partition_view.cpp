@@ -21,12 +21,12 @@ namespace
 constexpr float c_split_plane_box_scale = 1.5f;
 constexpr float c_tilt_35_rad           = glm::radians(35.0f);
 
-bool      clip_to_front_(const Plane& plane, qt::Convex_polygon& polygon);
+bool      clip_to_front_(const Plane& plane, qt::Convex_poly& polygon);
 glm::vec3 rotate_about_axis_(const glm::vec3& v, const glm::vec3& axis, float radians);
 glm::vec3 tilt_normal_35_(int axis);
 } // namespace
 
-Plane split_plane(const Split_settings& settings, const std::vector<qt::Convex_polygon>& world)
+Plane split_plane(const Split_settings& settings, const qt::Convex_polys& world)
 {
   Plane plane;
   if (settings.use_polygon_plane)
@@ -43,7 +43,7 @@ Plane split_plane(const Split_settings& settings, const std::vector<qt::Convex_p
   return settings.flip ? flip_plane(plane) : plane;
 }
 
-std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& settings, const std::vector<qt::Convex_polygon>& world,
+qt::Convex_polys build_shown_polygons(const Split_settings& settings, const qt::Convex_polys& world,
                                                  Polygon_partition& partition_out)
 {
   if (!settings.enabled)
@@ -59,12 +59,12 @@ std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& setti
   const glm::vec3 c_back_tint(1.00f, 0.55f, 0.15f);
   const glm::vec3 c_on_tint(1.00f, 1.00f, 1.00f);
 
-  std::vector<qt::Convex_polygon> shown;
+  qt::Convex_polys shown;
   shown.reserve(partition_out.front.size() + partition_out.back.size() + partition_out.on.size());
 
-  auto append_tinted = [&](const std::vector<qt::Convex_polygon>& polys, const glm::vec3& tint)
+  auto append_tinted = [&](const qt::Convex_polys& polys, const glm::vec3& tint)
   {
-    for (qt::Convex_polygon poly : polys)
+    for (qt::Convex_poly poly : polys)
     {
       poly.color = glm::mix(poly.color, tint, c_tint_strength);
       shown.push_back(std::move(poly));
@@ -77,13 +77,13 @@ std::vector<qt::Convex_polygon> build_shown_polygons(const Split_settings& setti
   return shown;
 }
 
-Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons)
+Aabb polygon_bounds(const qt::Convex_polys& polygons)
 {
   assert(!polygons.empty() && !polygons[0].vertices.empty() && "polygon_bounds needs at least one vertex");
   Aabb box;
   box.lo = polygons[0].vertices[0];
   box.hi = box.lo;
-  for (const qt::Convex_polygon& polygon : polygons)
+  for (const qt::Convex_poly& polygon : polygons)
   {
     for (const glm::vec3& v : polygon.vertices)
     {
@@ -94,7 +94,7 @@ Aabb polygon_bounds(const std::vector<qt::Convex_polygon>& polygons)
   return box;
 }
 
-qt::Mesh split_plane_overlay_mesh(const Plane& plane, const std::vector<qt::Convex_polygon>& world, const glm::vec3& color)
+qt::Mesh split_plane_overlay_mesh(const Plane& plane, const qt::Convex_polys& world, const glm::vec3& color)
 {
   const Aabb world_box = polygon_bounds(world);
   const Aabb box       = aabb_from_center_half(world_box.center(), 0.5f * c_split_plane_box_scale * world_box.extent());
@@ -109,7 +109,7 @@ qt::Mesh split_plane_overlay_mesh(const Plane& plane, const std::vector<qt::Conv
   // from the center, so a half-size equal to the box diagonal covers the box.
   const glm::vec3    foot = box.center() - n * plane.signed_distance(box.center());
   const float        diag = glm::length(box.extent());
-  qt::Convex_polygon square;
+  qt::Convex_poly square;
   square.vertices = {foot - diag * u - diag * v, foot + diag * u - diag * v, foot + diag * u + diag * v,
                      foot - diag * u + diag * v};
   square.color    = color;
@@ -132,7 +132,7 @@ qt::Mesh split_plane_overlay_mesh(const Plane& plane, const std::vector<qt::Conv
 
 namespace
 {
-bool clip_to_front_(const Plane& plane, qt::Convex_polygon& polygon)
+bool clip_to_front_(const Plane& plane, qt::Convex_poly& polygon)
 {
   const Polygon_class cls = classify_polygon(plane, polygon);
   if (cls == Polygon_class::Front || cls == Polygon_class::On)

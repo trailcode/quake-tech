@@ -33,14 +33,14 @@ Bsp_pick_ray bsp_screen_ray(const glm::mat4& view_proj, float ndc_x, float ndc_y
 namespace
 {
 
-Bsp_pick pick_polygon_range_(const Convex_polygon* polygons, size_t count, const Bsp_pick_ray& ray)
+Bsp_pick pick_polygon_range_(const Convex_poly* polygons, size_t count, const Bsp_pick_ray& ray)
 {
   Bsp_pick best;
   float    best_t = std::numeric_limits<float>::max();
 
   for (size_t i = 0; i < count; ++i)
   {
-    const Convex_polygon& polygon = polygons[i];
+    const Convex_poly& polygon = polygons[i];
     const glm::vec3       normal  = polygon.normal();
     const float           facing  = glm::dot(normal, ray.direction);
     if (facing < -c_min_facing)
@@ -61,7 +61,7 @@ Bsp_pick pick_polygon_range_(const Convex_polygon* polygons, size_t count, const
 
 } // namespace
 
-Bsp_pick pick_polygon_list(const std::vector<Convex_polygon>& polygons, const Bsp_pick_ray& ray)
+Bsp_pick pick_polygon_list(const Convex_polys& polygons, const Bsp_pick_ray& ray)
 {
   if (polygons.empty())
     return {};

@@ -33,7 +33,7 @@ TEST(BspLayout, NoGeometryIsOneLoneTerminator)
 
 TEST(BspLayout, OnePolygonIsARootOverTwoTerminators)
 {
-  qt::Convex_polygon floor;
+  qt::Convex_poly floor;
   floor.vertices = {{0, 0, 0}, {4, 0, 0}, {4, 4, 0}, {0, 4, 0}};
   const Bsp_tree   tree   = compile_bsp_node({floor});
   const Bsp_layout layout = compute_bsp_layout(tree);

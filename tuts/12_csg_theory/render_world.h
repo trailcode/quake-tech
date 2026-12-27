@@ -30,7 +30,7 @@ std::vector<qt::Index_range> leaf_index_ranges(const qt::Bsp_leaf_tree& tree);
 
 // tree.polygons, optionally recolored so each leaf has one flat color (the "color by leaf" view). The tree itself
 // is not changed. With color_by_leaf false this is a plain copy.
-std::vector<qt::Convex_polygon> leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf);
+qt::Convex_polys leaf_polygons(const qt::Bsp_leaf_tree& tree, bool color_by_leaf);
 
 // A color per leaf number. Neighbouring numbers get far-apart hues (golden-ratio steps), so neighbours differ.
 glm::vec3 leaf_debug_color(uint32_t leaf_index);

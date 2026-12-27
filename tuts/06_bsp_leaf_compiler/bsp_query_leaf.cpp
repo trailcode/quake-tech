@@ -10,7 +10,7 @@ namespace
 {
 constexpr float c_aabb_touch_m = 0.001f;
 
-bool aabb_overlaps_solid_(const std::vector<qt::Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const qt::Convex_polys& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs);
 void collect_leaves_back_to_front_(const Bsp_leaf_tree& tree, const Bsp_child& child, const glm::vec3& eye,
                                    std::vector<uint32_t>& order);
@@ -47,7 +47,7 @@ void bsp_leaves_back_to_front(const Bsp_leaf_tree& tree, const glm::vec3& eye, s
 
 namespace
 {
-bool axis_separates_(const qt::Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
+bool axis_separates_(const qt::Convex_poly& poly, const glm::vec3& mins, const glm::vec3& maxs, const glm::vec3& axis)
 {
   const float len2 = glm::dot(axis, axis);
   if (len2 < 1.0e-12f)
@@ -70,7 +70,7 @@ bool axis_separates_(const qt::Convex_polygon& poly, const glm::vec3& mins, cons
   return p1 <= (c - radius) + gap || (c + radius) <= p0 + gap;
 }
 
-bool polygon_overlaps_aabb_(const qt::Convex_polygon& poly, const glm::vec3& mins, const glm::vec3& maxs)
+bool polygon_overlaps_aabb_(const qt::Convex_poly& poly, const glm::vec3& mins, const glm::vec3& maxs)
 {
   if (poly.vertices.size() < 3)
     return false;
@@ -107,13 +107,13 @@ bool polygon_overlaps_aabb_(const qt::Convex_polygon& poly, const glm::vec3& min
   return true;
 }
 
-bool aabb_overlaps_solid_(const std::vector<qt::Convex_polygon>& polygons, bool center_solid, const glm::vec3& mins,
+bool aabb_overlaps_solid_(const qt::Convex_polys& polygons, bool center_solid, const glm::vec3& mins,
                           const glm::vec3& maxs)
 {
   if (center_solid)
     return true;
 
-  for (const qt::Convex_polygon& poly : polygons)
+  for (const qt::Convex_poly& poly : polygons)
   {
     if (polygon_overlaps_aabb_(poly, mins, maxs))
       return true;
@@ -154,7 +154,7 @@ Bsp_child find_leaf_child_(const Bsp_leaf_tree& tree, const glm::vec3& point)
   return child;
 }
 
-bool segment_hits_face_(const qt::Convex_polygon& face, const glm::vec3& a, const glm::vec3& b)
+bool segment_hits_face_(const qt::Convex_poly& face, const glm::vec3& a, const glm::vec3& b)
 {
   const qt::Plane plane        = qt::plane_from_polygon(face);
   const float da           = plane.signed_distance(a);

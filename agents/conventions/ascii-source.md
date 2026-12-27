@@ -11,8 +11,11 @@ Project style: [docs/code_style.md](../../docs/code_style.md) (sections **Format
 After editing or creating C++ under those trees, run from repo root:
 
 ```powershell
-python scripts/agent_check.py <touched paths>
+python scripts/format_cpp.py <touched paths>
+python scripts/agent_check.py --style <touched paths>
 ```
+
+See [cpp-format.md](cpp-format.md) for formatting the whole tree.
 
 `agent_check.py` checks ASCII for C/C++ and, for `.md` paths, Markdown table alignment (`--check`). With no paths it scans `src/`, `tests/`, `tuts/`, and `quake-tech-lib/`. Exits `0` if clean, `1` otherwise (prints `path:line:col` for each ASCII hit). Do not run the individual scripts unless that one failed.
 

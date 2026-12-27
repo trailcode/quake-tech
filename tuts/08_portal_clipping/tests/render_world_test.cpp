@@ -88,7 +88,7 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
 {
   const qt::Bsp_leaf_tree tree = compile_bsp_leaf(qt::build_test_world());
 
-  const std::vector<qt::Convex_polygon> colored = leaf_polygons(tree, true);
+  qt::Convex_polys colored = leaf_polygons(tree, true);
   ASSERT_EQ(colored.size(), tree.polygons.size());
   for (size_t leaf = 0; leaf < tree.leaves.size(); ++leaf)
   {
@@ -101,7 +101,7 @@ TEST(RenderWorld, ColorByLeafPaintsEachLeafOneColor)
   for (size_t i = 0; i < colored.size(); ++i)
     EXPECT_EQ(colored[i].vertices.size(), tree.polygons[i].vertices.size());
 
-  const std::vector<qt::Convex_polygon> plain = leaf_polygons(tree, false);
+  qt::Convex_polys plain = leaf_polygons(tree, false);
   ASSERT_EQ(plain.size(), tree.polygons.size());
   for (size_t i = 0; i < plain.size(); ++i)
     EXPECT_EQ(plain[i].color, tree.polygons[i].color);
@@ -122,7 +122,7 @@ TEST(RenderWorld, HiddenLeafPolygonsExcludeVisible)
   for (size_t leaf = 1; leaf < tree.leaves.size(); ++leaf)
     expected += tree.leaves[leaf].polygon_count;
   ASSERT_EQ(hidden.size(), expected);
-  for (const qt::Convex_polygon& poly : hidden)
+  for (const qt::Convex_poly& poly : hidden)
     EXPECT_EQ(poly.color, color);
 
   const auto all_hidden = hidden_leaf_polygons(tree, ranges, nullptr, color);

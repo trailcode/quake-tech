@@ -21,7 +21,7 @@
 #include <vector>
 
 // Convex polygon: ordered vertices bounding a face, plus a flat color.
-struct Convex_polygon
+struct Convex_poly
 {
   std::vector<glm::vec3> vertices;
   glm::vec3              color{1.0f};
@@ -34,3 +34,5 @@ struct Convex_polygon
   // keeps the original area.
   float area() const;
 };
+
+using Convex_polys = std::vector<Convex_poly>;

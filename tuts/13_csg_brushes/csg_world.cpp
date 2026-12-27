@@ -24,9 +24,9 @@ Csg_brush box_brush_(const qt::Aabb& box, int32_t id)
   return csg_brush_box(box, glm::mat4(1.0f), id);
 }
 
-std::vector<qt::Convex_polygon> faces_from_frags_(const std::vector<Csg_fragment>& frags)
+qt::Convex_polys faces_from_frags_(const std::vector<Csg_fragment>& frags)
 {
-  std::vector<qt::Convex_polygon> faces;
+  qt::Convex_polys faces;
   faces.reserve(frags.size());
   for (const Csg_fragment& frag : frags)
   {
@@ -44,7 +44,7 @@ Csg_brush subtract_(const Csg_brush& solid, const Csg_brush& cavity, int32_t id)
 }
 
 // Outer hull faces sit on the AABB; cavity walls have centroids strictly inside the hull.
-bool interior_centroid_(const qt::Convex_polygon& poly, const qt::Aabb& hull)
+bool interior_centroid_(const qt::Convex_poly& poly, const qt::Aabb& hull)
 {
   if (poly.vertices.empty())
     return false;
@@ -58,7 +58,7 @@ bool interior_centroid_(const qt::Convex_polygon& poly, const qt::Aabb& hull)
          c.z < hull.hi.z - e;
 }
 
-std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings)
+qt::Convex_polys build_scripted_polys_(Csg_world_timings* timings)
 {
   // Outer solid hull. Rooms as unions of cavities; doorway as an extra difference through the shared wall.
   //   Room A empty:  x 0.25..5.75,  y 0.25..5.75,  z 0.25..2.75
@@ -83,9 +83,9 @@ std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings
   Csg_brush carved = subtract_(hull, rooms, 5);
   carved           = subtract_(carved, door, 6);
 
-  std::vector<qt::Convex_polygon> polys;
+  qt::Convex_polys polys;
   polys.reserve(carved.faces.size());
-  for (const qt::Convex_polygon& face : carved.faces)
+  for (const qt::Convex_poly& face : carved.faces)
   {
     if (interior_centroid_(face, hull_box))
       polys.push_back(face);
@@ -99,15 +99,15 @@ std::vector<qt::Convex_polygon> build_scripted_polys_(Csg_world_timings* timings
 }
 } // namespace
 
-std::vector<qt::Convex_polygon> csg_scripted_rooms_world()
+qt::Convex_polys csg_scripted_rooms_world()
 {
   return build_scripted_polys_(nullptr);
 }
 
-std::vector<qt::Convex_polygon> csg_scripted_rooms_world(Csg_world_timings& timings)
+qt::Convex_polys csg_scripted_rooms_world(Csg_world_timings& timings)
 {
   timings                           = Csg_world_timings{};
-  std::vector<qt::Convex_polygon> polys = build_scripted_polys_(&timings);
+  qt::Convex_polys polys = build_scripted_polys_(&timings);
 
   const auto    t_leaf = clock::now();
   qt::Bsp_leaf_tree tree   = compile_bsp_leaf(polys);

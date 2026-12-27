@@ -190,7 +190,7 @@ agents/           AI/contributor conventions, phased rebuild playbook (reproduce
 cmake/modules/    FindGLFW3 (native)
 data/             Runtime data (`test_world.pvsb` compiled rooms world)
 docs/             C++ and Markdown style guides; docs/tutorials/ BSP/PVS lessons
-scripts/          format-src.* (clang-format); check-nonascii-src.* (ASCII check; see docs/code_style.md)
+scripts/          format_cpp.py (clang-format); format-src.*; check-nonascii-src.* (see docs/code_style.md)
 quake-tech-lib/   Shared static library: `#include <geom/polygon.h>`, `#include <ui/nav_cursor.h>`, and the other shared headers
 src/              Application sources (`quake-tech` / `quake-tech.html`)
 src/doc/          Developer module notes (overview `architecture.md` / `arch`)

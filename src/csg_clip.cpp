@@ -9,9 +9,9 @@ namespace
 {
 constexpr float c_min_area = 1.0e-6f;
 
-bool usable_(const qt::Convex_polygon& poly) { return poly.vertices.size() >= 3 && poly.area() >= c_min_area; }
+bool usable_(const qt::Convex_poly& poly) { return poly.vertices.size() >= 3 && poly.area() >= c_min_area; }
 
-bool keep_on_plane_(qt::Csg_op op, bool from_a, const qt::Convex_polygon& poly, const qt::Plane& brush_plane)
+bool keep_on_plane_(qt::Csg_op op, bool from_a, const qt::Convex_poly& poly, const qt::Plane& brush_plane)
 {
   const glm::vec3 n = poly.normal();
   if (glm::dot(n, brush_plane.normal) > 0.0f)
@@ -20,7 +20,7 @@ bool keep_on_plane_(qt::Csg_op op, bool from_a, const qt::Convex_polygon& poly, 
     return qt::csg_keep_coplanar_opposite_facing(op, from_a);
 }
 
-void emit_leaf_(bool solid_leaf, bool keep_inside, const qt::Convex_polygon& poly, std::vector<qt::Convex_polygon>& out)
+void emit_leaf_(bool solid_leaf, bool keep_inside, const qt::Convex_poly& poly, qt::Convex_polys& out)
 {
   if (!usable_(poly))
     return;
@@ -29,7 +29,7 @@ void emit_leaf_(bool solid_leaf, bool keep_inside, const qt::Convex_polygon& pol
 }
 
 // Inward edge planes of a convex face (CCW from the front): cross(face_normal, edge).
-std::vector<qt::Plane> face_edge_planes_(const qt::Convex_polygon& face)
+std::vector<qt::Plane> face_edge_planes_(const qt::Convex_poly& face)
 {
   std::vector<qt::Plane> planes;
   if (face.vertices.size() < 3)
@@ -60,15 +60,15 @@ std::vector<qt::Plane> face_edge_planes_(const qt::Convex_polygon& face)
   return planes;
 }
 
-std::vector<qt::Convex_polygon> clip_inside_planes_(const qt::Convex_polygon& poly, const std::vector<qt::Plane>& planes)
+qt::Convex_polys clip_inside_planes_(const qt::Convex_poly& poly, const std::vector<qt::Plane>& planes)
 {
-  std::vector<qt::Convex_polygon> cur;
+  qt::Convex_polys cur;
   cur.push_back(poly);
   for (const qt::Plane& plane : planes)
   {
-    std::vector<qt::Convex_polygon> next;
+    qt::Convex_polys next;
     next.reserve(cur.size() * 2);
-    for (const qt::Convex_polygon& piece : cur)
+    for (const qt::Convex_poly& piece : cur)
     {
       if (!usable_(piece))
         continue;
@@ -88,8 +88,8 @@ std::vector<qt::Convex_polygon> clip_inside_planes_(const qt::Convex_polygon& po
   return cur;
 }
 
-void clip_outside_planes_rec_(const qt::Convex_polygon& poly, const std::vector<qt::Plane>& planes, size_t index,
-                              std::vector<qt::Convex_polygon>& out)
+void clip_outside_planes_rec_(const qt::Convex_poly& poly, const std::vector<qt::Plane>& planes, size_t index,
+                              qt::Convex_polys& out)
 {
   if (!usable_(poly))
     return;
@@ -116,20 +116,20 @@ void clip_outside_planes_rec_(const qt::Convex_polygon& poly, const std::vector<
   }
 }
 
-std::vector<qt::Convex_polygon> clip_outside_planes_(const qt::Convex_polygon& poly, const std::vector<qt::Plane>& planes)
+qt::Convex_polys clip_outside_planes_(const qt::Convex_poly& poly, const std::vector<qt::Plane>& planes)
 {
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   clip_outside_planes_rec_(poly, planes, 0, out);
   return out;
 }
 
-void clip_rec_(const qt::Convex_polygon& poly, const qt::Bsp_tree& tree, int32_t node, bool keep_inside, qt::Csg_op op, bool from_a,
-               std::vector<qt::Convex_polygon>& out);
+void clip_rec_(const qt::Convex_poly& poly, const qt::Bsp_tree& tree, int32_t node, bool keep_inside, qt::Csg_op op, bool from_a,
+               qt::Convex_polys& out);
 
 // Gather the faces stored in nodes below `node` whose plane `poly` lies on. Follows only the branches `poly`
 // reaches, so the walk stays short.
-void collect_coplanar_faces_(const qt::Bsp_tree& tree, int32_t node, const qt::Convex_polygon& poly,
-                             std::vector<const qt::Convex_polygon*>& out)
+void collect_coplanar_faces_(const qt::Bsp_tree& tree, int32_t node, const qt::Convex_poly& poly,
+                             std::vector<const qt::Convex_poly*>& out)
 {
   if (node < 0)
     return;
@@ -158,40 +158,40 @@ void collect_coplanar_faces_(const qt::Bsp_tree& tree, int32_t node, const qt::C
 // Coplanar with a node: only the overlap with that node's face polygons uses coplanar policy.
 // The rest of the polygon (on the plane but outside those faces) is not on this boundary; the plane is not a
 // surface there, so the front and back subtrees agree and the front subtree classifies it.
-void handle_coplanar_(const qt::Convex_polygon& poly, const qt::Bsp_tree& tree, const qt::Bsp_node& bsp_node, const qt::Plane& plane,
-                      bool keep_inside, qt::Csg_op op, bool from_a, std::vector<qt::Convex_polygon>& out)
+void handle_coplanar_(const qt::Convex_poly& poly, const qt::Bsp_tree& tree, const qt::Bsp_node& bsp_node, const qt::Plane& plane,
+                      bool keep_inside, qt::Csg_op op, bool from_a, qt::Convex_polys& out)
 {
-  std::vector<qt::Convex_polygon> remainder;
+  qt::Convex_polys remainder;
   remainder.push_back(poly);
 
   // Faces on this plane that face the other way were pushed behind the node at compile time. A polygon
   // outside this node's own faces can still lie on one of them, so test those too.
-  std::vector<const qt::Convex_polygon*> faces;
+  std::vector<const qt::Convex_poly*> faces;
   for (uint32_t i = 0; i < bsp_node.polygon_count; ++i)
     faces.push_back(&tree.polygons[bsp_node.first_polygon + i]);
   collect_coplanar_faces_(tree, bsp_node.back, poly, faces);
 
-  for (const qt::Convex_polygon* face_ptr : faces)
+  for (const qt::Convex_poly* face_ptr : faces)
   {
-    const qt::Convex_polygon&       face  = *face_ptr;
+    const qt::Convex_poly&       face  = *face_ptr;
     const qt::Plane                 face_plane{face.normal(), 0.0f};
     const std::vector<qt::Plane>    edges = face_edge_planes_(face);
-    std::vector<qt::Convex_polygon> next_remainder;
+    qt::Convex_polys next_remainder;
     next_remainder.reserve(remainder.size());
-    for (const qt::Convex_polygon& piece : remainder)
+    for (const qt::Convex_poly& piece : remainder)
     {
       if (!usable_(piece))
         continue;
       else
       {
-        const std::vector<qt::Convex_polygon> overlap = clip_inside_planes_(piece, edges);
-        for (const qt::Convex_polygon& bit : overlap)
+        qt::Convex_polys overlap = clip_inside_planes_(piece, edges);
+        for (const qt::Convex_poly& bit : overlap)
         {
           if (usable_(bit) && keep_on_plane_(op, from_a, bit, face_plane))
             out.push_back(bit);
         }
-        const std::vector<qt::Convex_polygon> outside = clip_outside_planes_(piece, edges);
-        for (const qt::Convex_polygon& bit : outside)
+        qt::Convex_polys outside = clip_outside_planes_(piece, edges);
+        for (const qt::Convex_poly& bit : outside)
         {
           if (usable_(bit))
             next_remainder.push_back(bit);
@@ -202,15 +202,15 @@ void handle_coplanar_(const qt::Convex_polygon& poly, const qt::Bsp_tree& tree, 
   }
 
   // On the plane but outside every node face: classify in the front subtree.
-  for (const qt::Convex_polygon& bit : remainder)
+  for (const qt::Convex_poly& bit : remainder)
   {
     if (usable_(bit))
       clip_rec_(bit, tree, bsp_node.front, keep_inside, op, from_a, out);
   }
 }
 
-void clip_rec_(const qt::Convex_polygon& poly, const qt::Bsp_tree& tree, int32_t node, bool keep_inside, qt::Csg_op op, bool from_a,
-               std::vector<qt::Convex_polygon>& out)
+void clip_rec_(const qt::Convex_poly& poly, const qt::Bsp_tree& tree, int32_t node, bool keep_inside, qt::Csg_op op, bool from_a,
+               qt::Convex_polys& out)
 {
   if (!usable_(poly))
     return;
@@ -240,16 +240,16 @@ void clip_rec_(const qt::Convex_polygon& poly, const qt::Bsp_tree& tree, int32_t
   }
 }
 
-qt::Convex_polygon flip_poly_(qt::Convex_polygon poly)
+qt::Convex_poly flip_poly_(qt::Convex_poly poly)
 {
   std::reverse(poly.vertices.begin(), poly.vertices.end());
   return poly;
 }
 
-void push_frags_(std::vector<Csg_fragment>& out, Csg_brush_id source, bool flipped, const std::vector<qt::Convex_polygon>& polys,
+void push_frags_(std::vector<Csg_fragment>& out, Csg_brush_id source, bool flipped, const qt::Convex_polys& polys,
                  const std::vector<Csg_face_attr>* attrs, size_t face_index)
 {
-  for (const qt::Convex_polygon& poly : polys)
+  for (const qt::Convex_poly& poly : polys)
   {
     if (!usable_(poly))
       continue;
@@ -280,7 +280,7 @@ void clip_brush_faces_(std::vector<Csg_fragment>& out, qt::Csg_op op, Csg_brush_
     {
       for (size_t i = 0; i < faces_brush.faces.size(); ++i)
       {
-        std::vector<qt::Convex_polygon> one;
+        qt::Convex_polys one;
         if (usable_(faces_brush.faces[i]))
           one.push_back(faces_brush.faces[i]);
         push_frags_(out, source, flip, one, &faces_brush.face_attr, i);
@@ -291,29 +291,29 @@ void clip_brush_faces_(std::vector<Csg_fragment>& out, qt::Csg_op op, Csg_brush_
 
   for (size_t i = 0; i < faces_brush.faces.size(); ++i)
   {
-    std::vector<qt::Convex_polygon> pieces;
+    qt::Convex_polys pieces;
     csg_clip_poly_to_tree(faces_brush.faces[i], other.tree, other.tree.root, keep_inside, op, from_a, pieces);
     push_frags_(out, source, flip, pieces, &faces_brush.face_attr, i);
   }
 }
 } // namespace
 
-std::vector<qt::Convex_polygon> csg_invert_polys(const std::vector<qt::Convex_polygon>& polys)
+qt::Convex_polys csg_invert_polys(const qt::Convex_polys& polys)
 {
-  std::vector<qt::Convex_polygon> out;
+  qt::Convex_polys out;
   out.reserve(polys.size());
-  for (const qt::Convex_polygon& poly : polys)
+  for (const qt::Convex_poly& poly : polys)
     out.push_back(flip_poly_(poly));
   return out;
 }
 
-void csg_clip_poly_to_tree(const qt::Convex_polygon& poly, const qt::Bsp_tree& tree, int32_t node, bool keep_inside, qt::Csg_op op,
-                           bool from_a, std::vector<qt::Convex_polygon>& out)
+void csg_clip_poly_to_tree(const qt::Convex_poly& poly, const qt::Bsp_tree& tree, int32_t node, bool keep_inside, qt::Csg_op op,
+                           bool from_a, qt::Convex_polys& out)
 {
   clip_rec_(poly, tree, node, keep_inside, op, from_a, out);
 }
 
-void csg_clip_polys_to_tree(std::vector<qt::Convex_polygon>& polys, std::vector<uint8_t>& deleted, const qt::Bsp_tree& tree,
+void csg_clip_polys_to_tree(qt::Convex_polys& polys, std::vector<uint8_t>& deleted, const qt::Bsp_tree& tree,
                             bool keep_inside, qt::Csg_op op, bool from_a)
 {
   if (deleted.size() < polys.size())
@@ -327,9 +327,9 @@ void csg_clip_polys_to_tree(std::vector<qt::Convex_polygon>& polys, std::vector<
     else
     {
       deleted[i] = 1;
-      std::vector<qt::Convex_polygon> pieces;
+      qt::Convex_polys pieces;
       csg_clip_poly_to_tree(polys[i], tree, tree.root, keep_inside, op, from_a, pieces);
-      for (qt::Convex_polygon& piece : pieces)
+      for (qt::Convex_poly& piece : pieces)
       {
         if (!usable_(piece))
           continue;
