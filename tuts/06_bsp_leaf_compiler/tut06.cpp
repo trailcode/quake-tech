@@ -280,7 +280,7 @@ int main(int argc, char** argv)
     ImGui::Text("Leaves %zu  nodes %zu  depth %u", leaf_tree.stats.leaf_count, leaf_tree.stats.node_count,
                 leaf_tree.stats.max_depth);
     ImGui::Text("Polygons %zu -> %zu after splitting", leaf_tree.stats.polygons_in, leaf_tree.stats.polygons_out);
-    const int32_t camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
+    int32_t       camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
     if (camera_leaf >= 0)
       ImGui::Text("Camera is in leaf %d (empty space)", camera_leaf);
     else
@@ -389,7 +389,7 @@ int main(int argc, char** argv)
 
     // The tree window: the camera's path, what faces the camera, and a hover / pin that picks the node to light up.
     const float                    aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
-    const glm::mat4                view_proj = camera.projection(aspect) * camera.view();
+    glm::mat4                      view_proj = camera.projection(aspect) * camera.view();
     std::vector<qt::Bsp_path_step> camera_path;
     const int32_t                  camera_terminator = qt::bsp_find_path(tree, camera.position, camera_path);
     std::vector<uint8_t>           in_view;
@@ -435,7 +435,6 @@ int main(int argc, char** argv)
       ImGui::ShowDemoWindow(&session.show_demo);
 
     // Second pane: same mesh / overlays as the main view; Earth navigation only.
-    aux_view.follow(camera.position);
     const bool aux_nav = !session.mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree));
 
@@ -445,6 +444,17 @@ int main(int argc, char** argv)
     if (session.mouse_captured && prefs.collide && !lock_render_set)
       camera.position =
           qt::view::slide_move_solid(leaf_tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
+
+    // Draw uses the pose after this frame's Earth zoom or FPV move, not the tree-window pose.
+    view_proj = camera.projection(aspect) * camera.view();
+    camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
+    qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, tree, layout, world_box, camera.position, highlight, pick,
+                                     tree_view, true, tree_faces, c_plane_color, c_face_color, c_outline_color,
+                                     c_solid_cell_color, c_face_lift_m);
+    if (!prefs.use_leaf_view)
+      qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree,
+                                   camera.position, world, &mesh_cache.shown_leaf);
+    aux_view.follow(camera.position);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 

@@ -279,7 +279,7 @@ int main(int argc, char** argv)
 
     // The tree window: the camera's path, what faces the camera, and a hover / pin that picks the node to light up.
     const float                aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
-    const glm::mat4            view_proj = camera.projection(aspect) * camera.view();
+    glm::mat4                  view_proj = camera.projection(aspect) * camera.view();
     std::vector<Bsp_path_step> camera_path;
     const int32_t              camera_terminator = bsp_find_path(tree, camera.position, camera_path);
     std::vector<uint8_t>       in_view;
@@ -316,7 +316,6 @@ int main(int argc, char** argv)
       ImGui::ShowDemoWindow(&session.show_demo);
 
     // Second pane: same mesh / overlays as the main view; Earth navigation only (not in FPV).
-    aux_view.follow(camera.position);
     const bool aux_nav = !session.mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree));
 
@@ -326,6 +325,15 @@ int main(int argc, char** argv)
     if (session.mouse_captured && prefs.collide)
       camera.position =
           qt::view::slide_move_solid(tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
+
+    // Draw uses the pose after this frame's Earth zoom or FPV move, not the tree-window pose.
+    view_proj = camera.projection(aspect) * camera.view();
+    qt::view::sync_bsp_node_overlays<Bsp_tree, Bsp_layout, Renderer, Bsp_pick, Bsp_tree_view_state, Bsp_path_step>(
+        renderer, overlay_cache, tree, tree, layout, world_box, camera.position, highlight, pick, tree_view, true,
+        tree_faces, c_plane_color, c_face_color, c_outline_color, c_solid_cell_color, c_face_lift_m);
+    qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree,
+                                camera.position, world);
+    aux_view.follow(camera.position);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 
