@@ -93,6 +93,7 @@ int main(int argc, char** argv)
   qt::Bsp_tree     tree      = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
   qt::Mesh         mesh      = qt::build_mesh(world);                    // Tutorial 02
   qt::Aabb         world_box = polygon_bounds(world);                    // the hover highlight's plane is clipped to this box
+  
   renderer.set_mesh(mesh);
 
   qt::view::Viewer_prefs  prefs;

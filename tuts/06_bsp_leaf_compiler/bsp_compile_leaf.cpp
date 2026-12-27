@@ -294,12 +294,10 @@ uint32_t build_node_(Build_context& ctx, qt::Convex_polys polygons, uint32_t dep
 
   // Coplanar polygons: same facing as the splitter goes in front, opposite facing goes behind.
   for (qt::Convex_poly& polygon : parts.on)
-  {
     if (glm::dot(polygon.normal(), plane.normal) > c_same_facing_dot)
       parts.front.push_back(std::move(polygon));
     else
       parts.back.push_back(std::move(polygon));
-  }
 
   // Nothing unused in front: the front is a leaf. Nothing unused behind: the back is solid. Otherwise recurse.
   if (has_unused_(parts.front))

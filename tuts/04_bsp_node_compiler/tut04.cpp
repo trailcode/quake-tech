@@ -91,9 +91,11 @@ int main(int argc, char** argv)
 
   Bsp_options      bsp_options;
   qt::Convex_polys world     = qt::build_test_world();               // Tutorial 02
-  Bsp_tree         tree      = compile_bsp_node(world, bsp_options); // This tutorial
   qt::Mesh         mesh      = qt::build_mesh(world);                // Tutorial 02
   qt::Aabb         world_box = polygon_bounds(world);                // the hover highlight's plane is clipped to this box
+  Bsp_tree         tree      = compile_bsp_node(world, bsp_options); // This tutorial
+  Bsp_layout       layout    = compute_bsp_layout(tree);             // This tutorial
+  
   renderer.set_mesh(mesh);
 
   qt::view::Viewer_prefs prefs;
@@ -107,8 +109,6 @@ int main(int argc, char** argv)
   int32_t                shown_solid_cell_term = -1; // solid S terminator whose cell is in the Face overlay (-1: none)
   glm::vec3              shown_player_aabb     = glm::vec3(1.0e9f); // last camera.position baked into Face overlay
   qt::Mesh               overlay_face_scene;                        // Face slot without the player AABB (AABB is Aux only)
-  Bsp_layout             layout = compute_bsp_layout(tree);         // This tutorial
-  Bsp_tree_view_state    tree_view;
   glm::vec3              los_target(9.0f, 3.0f, 1.5f); // the middle of room B, seen through the doorway from the start
 
   qt::Camera camera;
@@ -122,6 +122,7 @@ int main(int argc, char** argv)
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io);
 
   const qt::view::Viewer_colors pref_colors = qt::view::viewer_colors_bsp(c_frustum_color);
+  Bsp_tree_view_state           tree_view;
   auto pref_live = qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, prefs.colors_open, prefs.ssao, prefs.ssao_radius_m, prefs.ssao_bias_m, prefs.ssao_strength, pref_colors);
 
 #ifndef __EMSCRIPTEN__
