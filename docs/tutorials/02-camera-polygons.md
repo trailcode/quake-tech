@@ -46,7 +46,7 @@ This lesson also makes two decisions that are expensive to change later:
 - Panes:
   - **Camera**
   - **Render**
-  - **World**
+  - **World** (frame time, polygon and triangle counts)
   - Separate windows (View menu)
 - A hardcoded test world:
   - Two rooms joined by a doorway

@@ -17,6 +17,7 @@
 #include <ui/earth_nav.h>     // lesson 02
 #include <ui/earth_pick.h>    // lesson 02
 #include <ui/viewer_ui.h>     // lesson 02
+#include <ui/viewer_world.h>
 #include <view/annotation_colors.h>
 #include <view/viewer_glue.h>
 #include <world/test.h> // lesson 02
@@ -92,21 +93,21 @@ int main(int argc, char** argv)
   qt::Bsp_options  bsp_options;
   qt::Convex_polys world     = qt::build_test_world();                   // Tutorial 02
   qt::Bsp_tree     tree      = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
+  qt::Bsp_layout   layout    = qt::compute_bsp_layout(tree);             // Tutorial 04
   qt::Mesh         mesh      = qt::build_mesh(world);                    // Tutorial 02
   qt::Aabb         world_box = polygon_bounds(world);                    // the hover highlight's plane is clipped to this box
-  
+
   renderer.set_mesh(mesh);
 
-  qt::view::Viewer_prefs  prefs;
+  qt::view::Viewer_prefs             prefs;
   qt::view::Viewer_bsp_mesh_cache    mesh_cache;
   qt::view::Viewer_bsp_overlay_cache overlay_cache;
-  qt::Bsp_layout          layout = qt::compute_bsp_layout(tree);     // Tutorial 04
-  qt::Bsp_tree_view_state tree_view;
+  qt::Bsp_tree_view_state            tree_view;
 
   qt::Camera camera;
   aux_view.reset_camera(world_box);
-  Draw_options draw_opts;
-  glm::vec4    clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
+  Draw_options           draw_opts;
+  glm::vec4              clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
   qt::ui::Viewer_session session;
 
   // Free-mouse Google Earth style: orbit/pan around a depth-picked pivot; double-click enters FPV.
@@ -115,7 +116,8 @@ int main(int argc, char** argv)
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_tree_fn(tree, earth, *io);
 
   const qt::view::Viewer_colors pref_colors = qt::view::viewer_colors_bsp(c_frustum_color);
-  auto pref_live = qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, prefs.colors_open, prefs.ssao, prefs.ssao_radius_m, prefs.ssao_bias_m, prefs.ssao_strength, pref_colors);
+  auto pref_live = qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, prefs.colors_open, prefs.ssao,
+                                         prefs.ssao_radius_m, prefs.ssao_bias_m, prefs.ssao_strength, pref_colors);
 
 #ifndef __EMSCRIPTEN__
   const std::filesystem::path viewer_prefs_path = qt::view::viewer_prefs_ini_path(argc, argv);
@@ -155,8 +157,8 @@ int main(int argc, char** argv)
 
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-    const qt::Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
+    const qt::Camera_input cam_input = qt::ui::viewer_read_camera_input<qt::Camera_input>(
+        window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
 
     qt::ui::Viewer_menu menu;
     menu.tree_open         = &tree_view.open;
@@ -165,6 +167,7 @@ int main(int argc, char** argv)
     menu.colors_open       = &prefs.colors_open;
     menu.camera_open       = &session.camera_open;
     menu.render_open       = &session.render_open;
+    menu.node_bsp_open     = &prefs.node_bsp_open;
     menu.show_demo         = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
@@ -172,8 +175,8 @@ int main(int argc, char** argv)
     camera_panel.collide         = &prefs.collide;
     camera_panel.show_aux_help   = true;
     camera_panel.collide_tooltip = "Detect walls with the BSP tree and slide along them. Only in FPV (Camera mode).";
-    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x, session.last_cursor_y,
-                                     camera_panel);
+    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x,
+                                     session.last_cursor_y, camera_panel);
 
     qt::ui::Viewer_ssao_panel ssao_panel;
     ssao_panel.enabled  = &prefs.ssao;
@@ -185,29 +188,29 @@ int main(int argc, char** argv)
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
     const size_t polygon_count = prefs.use_bsp_order ? tree.polygons.size() : world.size();
-    ImGui::Text("Polygons: %zu  Triangles: %zu", polygon_count, mesh.triangle_indices.size() / 3);
-    ImGui::Separator();
-
-    // Solid node BSP tree: compile stats, painter's order, collision, and line of sight.
-    ImGui::Text("Solid node BSP tree");
-    if (ImGui::SliderFloat("Balance weight", &bsp_options.balance_weight, 0.0f, 4.0f))
-    {
-      tree                  = qt::compile_bsp_node(world, bsp_options);
-      layout                = qt::compute_bsp_layout(tree);
-      tree_view.pinned_node = -1; // node numbers belong to the old tree
-      overlay_cache.invalidate_picks();
-      mesh_cache.invalidate_mesh();
-    }
-    ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
-    ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
-    ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
-    ImGui::Checkbox("Draw in BSP back-to-front order", &prefs.use_bsp_order);
-    ImGui::Checkbox("Depth test", &draw_opts.depth_test);
-    ImGui::TextDisabled("Turn the depth test off to see painter's order alone");
-    ImGui::Text("Camera is in %s space", qt::classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
-
+    qt::ui::viewer_world_mesh_counts(polygon_count, mesh.triangle_indices.size() / 3);
     ImGui::Separator();
     ImGui::End();
+
+    if (prefs.node_bsp_open)
+    {
+      qt::ui::Viewer_node_bsp_frame node_bsp;
+      node_bsp.balance_weight     = &bsp_options.balance_weight;
+      node_bsp.on_balance_changed = [&]()
+      {
+        tree                  = qt::compile_bsp_node(world, bsp_options);
+        layout                = qt::compute_bsp_layout(tree);
+        tree_view.pinned_node = -1; // node numbers belong to the old tree
+        overlay_cache.invalidate_picks();
+        mesh_cache.invalidate_mesh();
+      };
+
+      qt::ui::viewer_node_bsp_stats(node_bsp, tree.stats);
+      node_bsp.use_bsp_order   = &prefs.use_bsp_order;
+      node_bsp.depth_test      = &draw_opts.depth_test;
+      node_bsp.camera_in_solid = qt::classify_point_solid(tree, camera.position);
+      qt::ui::viewer_node_bsp_window(prefs.node_bsp_open, node_bsp);
+    }
 
     if (prefs.colors_open)
     {
@@ -302,12 +305,12 @@ int main(int argc, char** argv)
     const bool over_solid_term =
         tree_view.hovered_terminator >= 0 && layout.terminators[static_cast<size_t>(tree_view.hovered_terminator)].solid;
     const bool annotate_faces = !over_solid_term || tree_view.annotate_solid_faces;
-    const bool tree_faces = highlight >= 0 && annotate_faces;
-    qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, tree, layout, world_box, camera.position,
-                                    highlight, pick, tree_view, true, tree_faces, c_plane_color, c_face_color,
-                                    c_outline_color, c_solid_cell_color, c_face_lift_m);
-    qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree,
-                                camera.position, world);
+    const bool tree_faces     = highlight >= 0 && annotate_faces;
+    qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, tree, layout, world_box, camera.position, highlight, pick,
+                                     tree_view, true, tree_faces, c_plane_color, c_face_color, c_outline_color,
+                                     c_solid_cell_color, c_face_lift_m);
+    qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree, camera.position,
+                                 world);
 
     if (session.show_demo)
       ImGui::ShowDemoWindow(&session.show_demo);
@@ -317,19 +320,19 @@ int main(int argc, char** argv)
     aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree));
 
     const glm::vec3 position_before = camera.position;
-    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x, session.last_cursor_y,
-                                          earth_pick_pivot, *io, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x,
+                                          session.last_cursor_y, earth_pick_pivot, *io, cam_input);
     if (session.mouse_captured && prefs.collide)
       camera.position =
           qt::view::slide_move_solid(tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
     // Draw uses the pose after this frame's Earth zoom or FPV move, not the tree-window pose.
     view_proj = camera.projection(aspect) * camera.view();
-    qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, tree, layout, world_box, camera.position,
-                                    highlight, pick, tree_view, true, tree_faces, c_plane_color, c_face_color,
-                                    c_outline_color, c_solid_cell_color, c_face_lift_m);
-    qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree,
-                                camera.position, world);
+    qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, tree, layout, world_box, camera.position, highlight, pick,
+                                     tree_view, true, tree_faces, c_plane_color, c_face_color, c_outline_color,
+                                     c_solid_cell_color, c_face_lift_m);
+    qt::view::sync_bsp_node_mesh(mesh_cache, renderer, mesh, prefs.use_bsp_order, tree_faces, highlight, tree, camera.position,
+                                 world);
     aux_view.follow(camera.position);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);

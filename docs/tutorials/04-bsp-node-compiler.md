@@ -51,7 +51,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
 - A thicker test world: two yawed (non-axis-aligned) solid pillars in room B, so the compiler has to cut polygons for real
 - Viewer:
   - Painter's-order draw (depth test switchable off); SSAO still fills nearest depth when that path is active
-  - Tree stats
+  - **Node BSP** pane (View menu): tree stats, balance weight, painter's order, depth test
   - Slide the camera along walls
   - Line of sight to a draggable target
   - Native `tut04_bsp_node_compiler.imgui.ini` / `tut04_bsp_node_compiler.ini` next to the exe

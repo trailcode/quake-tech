@@ -4,13 +4,14 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include <geom/mesh.h>         // lesson 02
-#include <geom/plane.h>        // lesson 03
+#include <geom/mesh.h>  // lesson 02
+#include <geom/plane.h> // lesson 03
 #include <hal/wgpu_app.h>
-#include <render/camera.h>     // lesson 02
-#include <ui/earth_nav.h>      // lesson 02
-#include <ui/nav_cursor.h>     // lesson 02
-#include <ui/viewer_ui.h>      // lesson 02
+#include <render/camera.h> // lesson 02
+#include <ui/earth_nav.h>  // lesson 02
+#include <ui/nav_cursor.h> // lesson 02
+#include <ui/viewer_ui.h>  // lesson 02
+#include <ui/viewer_world.h>
 #include <view/viewer_glue.h>
 
 #include "csg_bool.h"
@@ -55,7 +56,7 @@ namespace
 
 qt::Convex_poly flat_floor_()
 {
-  qt::Convex_poly  poly;
+  qt::Convex_poly poly;
   constexpr float s = 12.0f;
   poly.vertices     = {{-s, -s, 0.0f}, {s, -s, 0.0f}, {s, s, 0.0f}, {-s, s, 0.0f}};
   poly.color        = glm::vec3(0.42f, 0.44f, 0.40f);
@@ -106,22 +107,22 @@ Csg_op op_from_ui_(int value)
 }
 
 qt::Mesh csg_scene_mesh_(int shape_a, int shape_b, int pair, int op, bool show, size_t& frag_count, float& volume, float& area,
-                     float& clip_m)
+                         float& clip_m)
 {
   Csg_box a_box;
   Csg_box b_box;
   placement_bounds_(pair, a_box, b_box);
 
-  qt::Convex_polys faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box);
-  qt::Convex_polys faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box);
-  const std::vector<Csg_fragment>   frags   = csg_clip_convex(op_from_ui_(op), faces_a, faces_b);
-  frag_count                                = frags.size();
-  volume                                    = csg_fragments_volume(frags);
-  area                                      = csg_fragments_area(frags);
+  qt::Convex_polys                faces_a = csg_shape_faces(shape_from_ui_(shape_a), a_box);
+  qt::Convex_polys                faces_b = csg_shape_faces(shape_from_ui_(shape_b), b_box);
+  const std::vector<Csg_fragment> frags   = csg_clip_convex(op_from_ui_(op), faces_a, faces_b);
+  frag_count                              = frags.size();
+  volume                                  = csg_fragments_volume(frags);
+  area                                    = csg_fragments_area(frags);
 
-  const std::vector<qt::Plane>    square = csg_square2d_planes(glm::vec2(0.0f, 0.0f), glm::vec2(2.0f, 2.0f));
-  const Csg_seg2              probe{{-1.0f, 1.0f}, {3.0f, 1.0f}};
-  const std::vector<Csg_seg2> inside = csg_clip_segment_inside(square, probe);
+  const std::vector<qt::Plane> square = csg_square2d_planes(glm::vec2(0.0f, 0.0f), glm::vec2(2.0f, 2.0f));
+  const Csg_seg2               probe{{-1.0f, 1.0f}, {3.0f, 1.0f}};
+  const std::vector<Csg_seg2>  inside = csg_clip_segment_inside(square, probe);
   if (inside.empty())
     clip_m = 0.0f;
   else
@@ -184,7 +185,6 @@ int main(int argc, char** argv)
   // Free-mouse Google Earth style: orbit/pan around a floor-plane pick; double-click enters FPV.
   qt::ui::Earth_nav_state earth;
 
-
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = qt::ui::earth_pick_pivot_z_plane_fn(earth, *io);
 
 #ifdef __EMSCRIPTEN__
@@ -193,7 +193,7 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    qt::hal::Viewer_swapchain swapchain;
+    qt::hal::Viewer_swapchain          swapchain;
     const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
     if (frame_status == qt::hal::Viewer_frame_status::Quit)
       break;
@@ -207,20 +207,20 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_release_fpv_on_esc(window, session.mouse_captured, session.esc_was_down);
 
-
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-    const qt::Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
+    const qt::Camera_input cam_input = qt::ui::viewer_read_camera_input<qt::Camera_input>(
+        window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
 
     qt::ui::Viewer_menu menu;
     menu.camera_open = &session.camera_open;
     menu.render_open = &session.render_open;
+    menu.csg_open    = &prefs.csg_open;
     menu.show_demo   = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
-    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured,
-                                     session.last_cursor_x, session.last_cursor_y, {});
+    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x,
+                                     session.last_cursor_y, {});
 
     qt::ui::Viewer_ssao_panel ssao_panel;
     ssao_panel.enabled  = &prefs.ssao;
@@ -231,35 +231,43 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
-    ImGui::SeparatorText("CSG");
-    if (ImGui::Checkbox("Show CSG result", &csg_show))
-      csg_dirty = true;
-
-    if (ImGui::Combo("Object A", &csg_shape_a, "Box\0Sphere\0Cone\0Tetrahedron\0Cylinder\0"))
-      csg_dirty = true;
-
-    if (ImGui::Combo("Object B", &csg_shape_b, "Box\0Sphere\0Cone\0Tetrahedron\0Cylinder\0"))
-      csg_dirty = true;
-
-    if (ImGui::Combo("Placement", &csg_pair, "Corner overlap\0Aligned overlap\0Touching\0"))
-      csg_dirty = true;
-
-    if (ImGui::Combo("CSG operation", &csg_op, "Union\0Intersection\0Difference\0"))
-      csg_dirty = true;
-
-    ImGui::Text("Fragments %zu  volume %.2f  area %.2f", csg_frag_count, csg_volume, csg_area);
-    ImGui::TextDisabled("Flat floor. A blue, B orange, flipped difference walls magenta.");
-    ImGui::TextDisabled("2D clip inside length %.2f m. Lesson 13 replaces the convex clipper with the tree clipper.",
-                        csg_clip2d_m);
     ImGui::Text("Triangles: %u", triangle_count);
     ImGui::Separator();
     ImGui::End();
 
+    if (prefs.csg_open)
+    {
+      const bool csg_shown = qt::ui::viewer_begin_csg_window(prefs.csg_open);
+      if (csg_shown)
+      {
+        if (ImGui::Checkbox("Show CSG result", &csg_show))
+          csg_dirty = true;
+
+        if (ImGui::Combo("Object A", &csg_shape_a, "Box\0Sphere\0Cone\0Tetrahedron\0Cylinder\0"))
+          csg_dirty = true;
+
+        if (ImGui::Combo("Object B", &csg_shape_b, "Box\0Sphere\0Cone\0Tetrahedron\0Cylinder\0"))
+          csg_dirty = true;
+
+        if (ImGui::Combo("Placement", &csg_pair, "Corner overlap\0Aligned overlap\0Touching\0"))
+          csg_dirty = true;
+
+        if (ImGui::Combo("CSG operation", &csg_op, "Union\0Intersection\0Difference\0"))
+          csg_dirty = true;
+
+        ImGui::Text("Fragments %zu  volume %.2f  area %.2f", csg_frag_count, csg_volume, csg_area);
+        ImGui::TextDisabled("Flat floor. A blue, B orange, flipped difference walls magenta.");
+        ImGui::TextDisabled("2D clip inside length %.2f m. Lesson 13 replaces the convex clipper with the tree clipper.",
+                            csg_clip2d_m);
+      }
+      qt::ui::viewer_end_csg_window();
+    }
+
     if (session.show_demo)
       ImGui::ShowDemoWindow(&session.show_demo);
 
-    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured,
-                                          session.last_cursor_x, session.last_cursor_y, earth_pick_pivot, *io, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x,
+                                          session.last_cursor_y, earth_pick_pivot, *io, cam_input);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 
@@ -269,8 +277,8 @@ int main(int argc, char** argv)
     if (csg_dirty)
     {
       const qt::Mesh mesh = csg_scene_mesh_(csg_shape_a, csg_shape_b, csg_pair, csg_op, csg_show, csg_frag_count, csg_volume,
-                                        csg_area, csg_clip2d_m);
-      triangle_count  = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
+                                            csg_area, csg_clip2d_m);
+      triangle_count      = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
       renderer.set_mesh(mesh);
       csg_dirty = false;
     }

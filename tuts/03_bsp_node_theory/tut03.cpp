@@ -5,14 +5,15 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include <geom/mesh.h>         // lesson 02
+#include <geom/mesh.h> // lesson 02
 #include <hal/wgpu_app.h>
-#include <render/camera.h>     // lesson 02
-#include <ui/earth_nav.h>      // lesson 02
-#include <ui/earth_pick.h>     // lesson 02
-#include <ui/viewer_ui.h>      // lesson 02
+#include <render/camera.h> // lesson 02
+#include <ui/earth_nav.h>  // lesson 02
+#include <ui/earth_pick.h> // lesson 02
+#include <ui/viewer_ui.h>  // lesson 02
+#include <ui/viewer_world.h>
 #include <view/viewer_glue.h>
-#include <world/test.h>        // lesson 02
+#include <world/test.h> // lesson 02
 
 #include "geom/plane.h"
 #include "partition_view.h"
@@ -52,15 +53,15 @@ int main(int argc, char** argv)
   if (!qt::hal::viewer_start_depth(argc, argv, "Quake Tech Tutorial 03", renderer, window, io))
     return 1;
 
-  Split_settings                        split;
-  Polygon_partition                     partition;
-  qt::Convex_polys world = qt::build_test_world(); // Tutorial 02
-  qt::Convex_polys       shown = build_shown_polygons(split, world, partition); // This tutorial
-  qt::Mesh                              mesh  = qt::build_mesh(shown); // Tutorial 02
+  Split_settings    split;
+  Polygon_partition partition;
+  qt::Convex_polys  world = qt::build_test_world();                        // Tutorial 02
+  qt::Convex_polys  shown = build_shown_polygons(split, world, partition); // This tutorial
+  qt::Mesh          mesh  = qt::build_mesh(shown);                         // Tutorial 02
   renderer.set_mesh(mesh);
 
   const glm::vec3 c_split_plane_color(0.20f, 0.95f, 0.28f);
-  auto upload_split_plane = [&]()
+  auto            upload_split_plane = [&]()
   {
     if (split.enabled)
       renderer.set_overlay_mesh(split_plane_overlay_mesh(split_plane(split, world), world, c_split_plane_color));
@@ -70,10 +71,10 @@ int main(int argc, char** argv)
 
   upload_split_plane();
 
-  const Aabb world_box = polygon_bounds(world);
+  const Aabb      world_box    = polygon_bounds(world);
   const glm::vec3 world_center = world_box.center();
 
-  qt::Camera       camera;
+  qt::Camera camera;
   camera.position = world_center + glm::vec3(-14.0f, -16.0f, 12.0f);
   camera.look_at(world_center);
   Draw_options draw_opts;
@@ -95,7 +96,7 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    qt::hal::Viewer_swapchain swapchain;
+    qt::hal::Viewer_swapchain          swapchain;
     const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
     if (frame_status == qt::hal::Viewer_frame_status::Quit)
       break;
@@ -111,8 +112,8 @@ int main(int argc, char** argv)
 
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-    const qt::Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
+    const qt::Camera_input cam_input = qt::ui::viewer_read_camera_input<qt::Camera_input>(
+        window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
 
     qt::ui::Viewer_menu menu;
     menu.camera_open      = &session.camera_open;
@@ -121,8 +122,8 @@ int main(int argc, char** argv)
     menu.show_demo        = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
-    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured,
-                                     session.last_cursor_x, session.last_cursor_y, {});
+    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x,
+                                     session.last_cursor_y, {});
 
     qt::ui::Viewer_ssao_panel ssao_panel;
     ssao_panel.enabled  = &prefs.ssao;
@@ -133,7 +134,7 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
-    ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
+    qt::ui::viewer_world_mesh_counts(shown.size(), mesh.triangle_indices.size() / 3);
     ImGui::Separator();
     ImGui::End();
 
@@ -153,7 +154,9 @@ int main(int argc, char** argv)
             split_changed |= ImGui::SliderInt("Polygon N", &split.polygon_index, 0, static_cast<int>(world.size()) - 1);
           else
           {
-            split_changed |= ImGui::Combo("Plane", &split.plane, "X\0Y\0Z\0" "35 deg on all axes\0");
+            split_changed |= ImGui::Combo("Plane", &split.plane,
+                                          "X\0Y\0Z\0"
+                                          "35 deg on all axes\0");
             split_changed |= ImGui::SliderFloat("Offset (m)", &split.offset, 0.0f, 12.0f);
           }
           split_changed |= ImGui::Checkbox("Flip plane", &split.flip);
@@ -176,8 +179,8 @@ int main(int argc, char** argv)
     if (session.show_demo)
       ImGui::ShowDemoWindow(&session.show_demo);
 
-    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured,
-                                          session.last_cursor_x, session.last_cursor_y, earth_pick_pivot, *io, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x,
+                                          session.last_cursor_y, earth_pick_pivot, *io, cam_input);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 
@@ -211,7 +214,6 @@ int main(int argc, char** argv)
     scene_desc.depthStencilAttachment   = &scene_depth;
 
     WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
-
 
     const float     aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj = camera.projection(aspect) * camera.view();

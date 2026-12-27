@@ -53,9 +53,12 @@ Each pane is its own window; the **View** menu shows or hides it.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Camera            | Position, yaw/pitch, Earth/FPV mode, fly speed, field of view, look sensitivity, collide with walls, orbit pivot, key help                                  |
 | Render            | Back-face culling, wireframe, headlamp, grid, SSAO, space sky controls; clear color only when space sky is off                                              |
-| World             | Frame time, draw toggles, node and leaf tree compile stats, save/load (07+); earlier lessons add only the sections they need                                |
+| World             | Frame time and mesh counts; save/load and sealed/legal status (lesson 11+)                                                                                  |
+| Node BSP          | Balance weight, node stats, painter's order, depth test, camera solid/empty (lessons 04+)                                                                   |
+| Leaf BSP          | Draw the leaf tree, Color by leaf, leaf stats, camera leaf; lesson 06 lock (L)                                                                              |
+| CSG               | Fixture controls (lesson 12); brush rebuild and compile timings (lesson 13); generator (app)                                                                |
 | Split plane       | Plane-cut debug view: splitter, offset, flip, front / back / on counts (lesson 03)                                                                          |
-| Portals & PVS     | Portal overlays and counts, PVS visibility and lock (L), debug portal, compile/cull stats (lessons 07+, full app)                                           |
+| Portals & PVS     | Portal overlays and counts, PVS visibility and lock (L), debug portal, compile/cull stats, portal frustum cull (lessons 07+, full app)                      |
 | Aux view          | Outside orbit of the same draw set; back-face culling (default on), camera frustum, hidden leaves, active portals (04+)                                     |
 | BSP tree          | Tree diagram with the camera path and hover/pin highlights (lessons 04+)                                                                                    |
 | BSP tree options  | Zoom, Compact (default 0.75), Rotate CCW (default on), Unpin, Solid S annotate (lessons 04+)                                                                |

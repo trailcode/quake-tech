@@ -4,10 +4,11 @@
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
 
-#include <geom/mesh.h>         // lesson 02
+#include <geom/mesh.h> // lesson 02
 #include <hal/wgpu_app.h>
-#include <ui/earth_nav.h>      // lesson 02
-#include <ui/viewer_ui.h>      // lesson 02
+#include <ui/earth_nav.h> // lesson 02
+#include <ui/viewer_ui.h> // lesson 02
+#include <ui/viewer_world.h>
 #include <view/viewer_prefs.h> // Viewer_prefs defaults (lesson 04+ saves these in <exe>.ini)
 
 #include "camera.h"
@@ -64,9 +65,9 @@ int main(int argc, char** argv)
   if (!qt::hal::viewer_start_depth(argc, argv, "Quake Tech Tutorial 02", renderer, window, io))
     return 1;
 
-  Convex_polys world          = build_test_world(); // This tutorial
-  const Mesh                        mesh           = build_mesh(world); // This tutorial
-  const uint32_t                    triangle_count = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
+  Convex_polys   world          = build_test_world(); // This tutorial
+  const Mesh     mesh           = build_mesh(world);  // This tutorial
+  const uint32_t triangle_count = static_cast<uint32_t>(mesh.triangle_indices.size() / 3);
   renderer.set_mesh(mesh);
 
   Camera       camera;
@@ -79,7 +80,7 @@ int main(int argc, char** argv)
   qt::ui::Earth_nav_state earth;
 
   const qt::ui::Earth_pivot_pick_fn earth_pick_pivot = [&](const glm::mat4& view_proj, float mouse_x, float mouse_y,
-                                                       glm::vec3& out) -> bool
+                                                           glm::vec3& out) -> bool
   {
     float ndc_x = 0.0f;
     float ndc_y = 0.0f;
@@ -98,7 +99,7 @@ int main(int argc, char** argv)
   while (!glfwWindowShouldClose(window))
 #endif
   {
-    qt::hal::Viewer_swapchain swapchain;
+    qt::hal::Viewer_swapchain          swapchain;
     const qt::hal::Viewer_frame_status frame_status = qt::hal::viewer_frame_begin(swapchain);
     if (frame_status == qt::hal::Viewer_frame_status::Quit)
       break;
@@ -114,8 +115,8 @@ int main(int argc, char** argv)
 
     const float aspect_input = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
 
-    const Camera_input cam_input =
-        qt::ui::viewer_read_camera_input<Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
+    const Camera_input cam_input = qt::ui::viewer_read_camera_input<Camera_input>(window, *io, session.mouse_captured,
+                                                                                  session.last_cursor_x, session.last_cursor_y);
 
     qt::ui::Viewer_menu menu;
     menu.camera_open = &session.camera_open;
@@ -123,8 +124,8 @@ int main(int argc, char** argv)
     menu.show_demo   = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
-    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured,
-                                     session.last_cursor_x, session.last_cursor_y, {});
+    qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x,
+                                     session.last_cursor_y, {});
 
     qt::ui::Viewer_ssao_panel ssao_panel;
     ssao_panel.enabled  = &prefs.ssao;
@@ -135,15 +136,15 @@ int main(int argc, char** argv)
 
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
-    ImGui::Text("Polygons: %zu  Triangles: %u", world.size(), triangle_count);
+    qt::ui::viewer_world_mesh_counts(world.size(), triangle_count);
     ImGui::Separator();
     ImGui::End();
 
     if (session.show_demo)
       ImGui::ShowDemoWindow(&session.show_demo);
 
-    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured,
-                                          session.last_cursor_x, session.last_cursor_y, earth_pick_pivot, *io, cam_input);
+    qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x,
+                                          session.last_cursor_y, earth_pick_pivot, *io, cam_input);
 
     qt::ui::earth_nav_draw_feedback(earth, camera, aspect_input, session.mouse_captured);
 
@@ -177,7 +178,6 @@ int main(int argc, char** argv)
     scene_desc.depthStencilAttachment   = &scene_depth;
 
     WGPURenderPassEncoder scene_pass = wgpuCommandEncoderBeginRenderPass(encoder, &scene_desc);
-
 
     const float     aspect    = height > 0 ? static_cast<float>(width) / static_cast<float>(height) : 1.0f;
     const glm::mat4 view_proj = camera.projection(aspect) * camera.view();
@@ -268,8 +268,8 @@ int pick_polygon_list_(const Convex_polys& polygons, const Pick_ray& ray, float&
   for (size_t i = 0; i < polygons.size(); ++i)
   {
     const Convex_poly& polygon = polygons[i];
-    const glm::vec3       normal  = polygon.normal();
-    const float           facing  = glm::dot(normal, ray.direction);
+    const glm::vec3    normal  = polygon.normal();
+    const float        facing  = glm::dot(normal, ray.direction);
     if (facing >= -1.0e-6f)
       continue;
 

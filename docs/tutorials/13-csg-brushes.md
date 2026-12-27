@@ -31,6 +31,8 @@ This closes the loop the way Quake does: brushes in, QBSP-style compile to polyg
   - Rooms and corridors as unions
   - Doors as differences
   - Compile it with lessons 06-11
+- Viewer:
+  - **CSG** pane (View menu): **Rebuild CSG world**, brush/clip timings, sealed status
 - Tests:
   - Area/volume of results
   - No illegal geometry

@@ -10,10 +10,7 @@ namespace qt
 namespace ui
 {
 
-bool viewer_key_down(GLFWwindow* window, int key)
-{
-  return glfwGetKey(window, key) == GLFW_PRESS;
-}
+bool viewer_key_down(GLFWwindow* window, int key) { return glfwGetKey(window, key) == GLFW_PRESS; }
 
 void viewer_release_fpv_on_esc(GLFWwindow* window, bool& mouse_captured, bool& esc_was_down)
 {
@@ -68,6 +65,15 @@ void viewer_draw_main_menu(const Viewer_menu& menu)
     if (menu.split_plane_open)
       ImGui::MenuItem("Split plane", nullptr, menu.split_plane_open);
 
+    if (menu.node_bsp_open)
+      ImGui::MenuItem("Node BSP", nullptr, menu.node_bsp_open);
+
+    if (menu.leaf_bsp_open)
+      ImGui::MenuItem("Leaf BSP", nullptr, menu.leaf_bsp_open);
+
+    if (menu.csg_open)
+      ImGui::MenuItem("CSG", nullptr, menu.csg_open);
+
     if (menu.portals_pvs_open)
       ImGui::MenuItem("Portals & PVS", nullptr, menu.portals_pvs_open);
 
@@ -78,10 +84,10 @@ void viewer_draw_main_menu(const Viewer_menu& menu)
   ImGui::EndMainMenuBar();
 }
 
-void viewer_begin_world_window(const ImGuiIO& io)
+void viewer_begin_world_window(const ImGuiIO& io, float height)
 {
   ImGui::SetNextWindowPos(ImVec2(406.0f, 34.0f), ImGuiCond_FirstUseEver);
-  ImGui::SetNextWindowSize(ImVec2(460.0f, 520.0f), ImGuiCond_FirstUseEver);
+  ImGui::SetNextWindowSize(ImVec2(460.0f, height), ImGuiCond_FirstUseEver);
   ImGui::Begin("World");
   ImGui::Text("BSP / PVS worlds: CMake + ImGui + WebGPU + GLM");
   ImGui::Text("Average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);

@@ -28,7 +28,7 @@ World editors use CSG because the result is always legal: you start with solid a
   - Optional 2D segment clip against a convex square
 - Viewer:
   - Flat floor
-  - **Object A** / **Object B** shapes (box, sphere, cone, tetrahedron, cylinder)
+  - **CSG** pane (View menu): **Object A** / **Object B** shapes (box, sphere, cone, tetrahedron, cylinder)
   - Placement, operation, and the result solid
 - Tests (`Csg.*`) that check volumes and areas against an independent computation
 - Design note: [src/doc/plans/csg-clipper.md](../../src/doc/plans/csg-clipper.md)

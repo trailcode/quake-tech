@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared viewer input and ImGui panels (lesson 02+). Lesson World bodies stay in each tutNN.cpp.
+// Shared viewer input and ImGui panels (lesson 02+). Node BSP, Leaf BSP, and CSG widgets live in viewer_world.
 
 #include <ui/earth_nav.h> // lesson 02
 
@@ -20,12 +20,12 @@ namespace ui
 
 struct Viewer_camera_panel
 {
-  float       fly_speed_max     = 30.0f;
-  bool*       collide           = nullptr; // null: lesson has no wall collision UI
-  bool*       collide_disabled  = nullptr; // non-null: disable the checkbox while *collide_disabled
-  const char* collide_tooltip   = nullptr;
-  bool        show_aux_help     = false;
-  const char* lock_help         = nullptr;
+  float       fly_speed_max    = 30.0f;
+  bool*       collide          = nullptr; // null: lesson has no wall collision UI
+  bool*       collide_disabled = nullptr; // non-null: disable the checkbox while *collide_disabled
+  const char* collide_tooltip  = nullptr;
+  bool        show_aux_help    = false;
+  const char* lock_help        = nullptr;
 };
 
 struct Viewer_ssao_panel
@@ -57,6 +57,9 @@ struct Viewer_menu
   bool*                 camera_open       = nullptr;
   bool*                 render_open       = nullptr;
   bool*                 split_plane_open  = nullptr;
+  bool*                 node_bsp_open     = nullptr;
+  bool*                 leaf_bsp_open     = nullptr;
+  bool*                 csg_open          = nullptr;
   bool*                 portals_pvs_open  = nullptr;
   bool*                 show_demo         = nullptr;
   std::function<void()> save_world;
@@ -70,7 +73,7 @@ void viewer_release_fpv_on_esc(GLFWwindow* window, bool& mouse_captured, bool& e
 
 void viewer_draw_main_menu(const Viewer_menu& menu);
 
-void viewer_begin_world_window(const ImGuiIO& io);
+void viewer_begin_world_window(const ImGuiIO& io, float height = 200.0f);
 
 template <typename Camera_input>
 Camera_input viewer_read_camera_input(GLFWwindow* window, const ImGuiIO& io, bool mouse_captured, double& last_cursor_x,
@@ -88,8 +91,7 @@ void viewer_draw_render_panel(bool& render_open, Draw_options& draw_opts, Render
 template <typename Camera, typename Camera_input>
 void viewer_apply_earth_and_camera(Earth_nav_state& earth, Camera& camera, GLFWwindow* window, float aspect,
                                    bool& mouse_captured, double& last_cursor_x, double& last_cursor_y,
-                                   const Earth_pivot_pick_fn& pick_pivot, const ImGuiIO& io,
-                                   const Camera_input& cam_input);
+                                   const Earth_pivot_pick_fn& pick_pivot, const ImGuiIO& io, const Camera_input& cam_input);
 
 } // namespace ui
 

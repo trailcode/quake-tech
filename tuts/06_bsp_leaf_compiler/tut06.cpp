@@ -19,6 +19,7 @@
 #include <ui/earth_pick.h>    // lesson 02
 #include <ui/nav_cursor.h>    // lesson 02
 #include <ui/viewer_ui.h>     // lesson 02
+#include <ui/viewer_world.h>
 #include <view/annotation_colors.h>
 #include <view/viewer_glue.h>
 #include <world/test.h> // lesson 02
@@ -100,6 +101,7 @@ int main(int argc, char** argv)
   leaf_options.balance_weight = bsp_options.balance_weight;
   qt::Convex_polys world      = qt::build_test_world();                   // Tutorial 02
   qt::Bsp_tree     tree       = qt::compile_bsp_node(world, bsp_options); // Tutorial 04
+  qt::Bsp_layout   layout     = qt::compute_bsp_layout(tree);             // Tutorial 04
   Bsp_leaf_tree    leaf_tree  = compile_bsp_leaf(world, leaf_options);    // This tutorial
   qt::Mesh         mesh       = qt::build_mesh(world);                    // Tutorial 02
   qt::Aabb         world_box  = polygon_bounds(world);                    // the hover highlight's plane is clipped to this box
@@ -129,7 +131,6 @@ int main(int argc, char** argv)
 
   qt::view::Viewer_bsp_mesh_cache    mesh_cache;
   qt::view::Viewer_bsp_overlay_cache overlay_cache;
-  qt::Bsp_layout                     layout = qt::compute_bsp_layout(tree); // Tutorial 04
   qt::Bsp_tree_view_state            tree_view;
 
   qt::Camera camera;
@@ -212,6 +213,8 @@ int main(int argc, char** argv)
     menu.colors_open       = &prefs.colors_open;
     menu.camera_open       = &session.camera_open;
     menu.render_open       = &session.render_open;
+    menu.node_bsp_open     = &prefs.node_bsp_open;
+    menu.leaf_bsp_open     = &prefs.leaf_bsp_open;
     menu.show_demo         = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
@@ -232,92 +235,76 @@ int main(int argc, char** argv)
     ssao_panel.strength = &prefs.ssao_strength;
     qt::ui::viewer_draw_render_panel(session.render_open, draw_opts, renderer, clear_color, &ssao_panel);
 
+    int32_t camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
+
     qt::ui::viewer_begin_world_window(*io);
     ImGui::Separator();
-    if (prefs.use_leaf_view)
-      ImGui::Text("Leaf polygons: %zu  Triangles: %zu", leaf_tree.polygons.size(), leaf_mesh.triangle_indices.size() / 3);
-    else
-    {
-      const size_t polygon_count = prefs.use_bsp_order ? tree.polygons.size() : world.size();
-      ImGui::Text("Polygons: %zu  Triangles: %zu", polygon_count, mesh.triangle_indices.size() / 3);
-    }
+    const size_t node_polygon_count = prefs.use_bsp_order ? tree.polygons.size() : world.size();
+    qt::ui::viewer_world_leaf_or_node_counts(prefs.use_leaf_view, leaf_tree.polygons.size(),
+                                             leaf_mesh.triangle_indices.size() / 3, node_polygon_count,
+                                             mesh.triangle_indices.size() / 3);
     ImGui::Separator();
+    ImGui::End();
 
-    // Which tree is drawn. The leaf tree is the default; the node tree stays as the oracle and the painter's order.
-    ImGui::Checkbox("Draw the leaf tree (one draw per leaf)", &prefs.use_leaf_view);
-    if (ImGui::Checkbox("Color by leaf", &prefs.color_by_leaf))
-      rebuild_leaf_mesh();
-
-    if (prefs.use_leaf_view)
-      ImGui::TextDisabled("Leaves are convex, so the depth test alone orders them. No sorting is needed.");
-
-    // Solid node BSP tree (lesson 04): compile stats, painter's order, and the oracle line of sight.
-    ImGui::Separator();
-    ImGui::Text("Solid node BSP tree");
-    if (ImGui::SliderFloat("Balance weight (both trees)", &bsp_options.balance_weight, 0.0f, 4.0f))
+    if (prefs.node_bsp_open)
     {
-      tree                  = qt::compile_bsp_node(world, bsp_options);
-      layout                = qt::compute_bsp_layout(tree);
-      tree_view.pinned_node = -1; // node numbers belong to the old tree
-      overlay_cache.invalidate_picks();
-      mesh_cache.invalidate_mesh();
-      leaf_options.balance_weight = bsp_options.balance_weight;
-      leaf_tree                   = compile_bsp_leaf(world, leaf_options);
-      rebuild_leaf_mesh();
-    }
-    ImGui::Text("Nodes %zu  depth %u  splits %zu", tree.stats.node_count, tree.stats.max_depth, tree.stats.split_count);
-    ImGui::Text("Polygons %zu -> %zu after splitting", tree.stats.polygons_in, tree.stats.polygons_out);
-    ImGui::Text("Terminators: %zu empty, %zu solid", tree.stats.empty_terminators, tree.stats.solid_terminators);
-    ImGui::Checkbox("Draw in BSP back-to-front order", &prefs.use_bsp_order);
-    ImGui::Checkbox("Depth test", &draw_opts.depth_test);
-    ImGui::TextDisabled("Turn the depth test off to see painter's order alone (node view only)");
-    ImGui::Text("Camera is in %s space (node tree)", classify_point_solid(tree, camera.position) ? "SOLID" : "empty");
-
-    // Solid leaf tree (lesson 06): the leaves hold the polygons, so collision uses this tree.
-    ImGui::Separator();
-    ImGui::Text("Solid leaf tree");
-    ImGui::Text("Leaves %zu  nodes %zu  depth %u", leaf_tree.stats.leaf_count, leaf_tree.stats.node_count,
-                leaf_tree.stats.max_depth);
-    ImGui::Text("Polygons %zu -> %zu after splitting", leaf_tree.stats.polygons_in, leaf_tree.stats.polygons_out);
-    int32_t       camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
-    if (camera_leaf >= 0)
-      ImGui::Text("Camera is in leaf %d (empty space)", camera_leaf);
-    else
-      ImGui::Text("Camera is in SOLID space");
-    if (lock_render_set)
-    {
-      ImGui::Text("Leaf draw locked: %zu ranges (from leaf %d)", locked_visible.size(), locked_leaf);
-      ImGui::TextDisabled("Lock freezes the current per-leaf index ranges; fly freely");
-    }
-    else
-      ImGui::Text("Leaf draw: all %zu per-leaf ranges", leaf_ranges.size());
-    {
-      const bool was_locked = lock_render_set;
-      if (ImGui::Checkbox("Lock render set (L)", &lock_render_set))
+      namespace Node_style = qt::ui::Viewer_node_bsp_style;
+      qt::ui::Viewer_node_bsp_frame node_bsp;
+      node_bsp.style              = Node_style::balance_both_trees | Node_style::node_view_hint | Node_style::space_node_tree;
+      node_bsp.balance_weight     = &bsp_options.balance_weight;
+      node_bsp.on_balance_changed = [&]()
       {
-        if (lock_render_set && !was_locked)
+        tree                  = qt::compile_bsp_node(world, bsp_options);
+        layout                = qt::compute_bsp_layout(tree);
+        tree_view.pinned_node = -1; // node numbers belong to the old tree
+        overlay_cache.invalidate_picks();
+        mesh_cache.invalidate_mesh();
+        leaf_options.balance_weight = bsp_options.balance_weight;
+        leaf_tree                   = compile_bsp_leaf(world, leaf_options);
+        rebuild_leaf_mesh();
+      };
+
+      qt::ui::viewer_node_bsp_stats(node_bsp, tree.stats);
+      node_bsp.use_bsp_order   = &prefs.use_bsp_order;
+      node_bsp.depth_test      = &draw_opts.depth_test;
+      node_bsp.camera_in_solid = classify_point_solid(tree, camera.position);
+      qt::ui::viewer_node_bsp_window(prefs.node_bsp_open, node_bsp);
+    }
+
+    if (prefs.leaf_bsp_open)
+    {
+      namespace Leaf_style = qt::ui::Viewer_leaf_bsp_style;
+      qt::ui::Viewer_leaf_bsp_frame leaf_bsp;
+      leaf_bsp.style            = Leaf_style::draw_one_per_leaf | Leaf_style::camera_solid_line | Leaf_style::lock_render_set;
+      leaf_bsp.use_leaf_view    = &prefs.use_leaf_view;
+      leaf_bsp.color_by_leaf    = &prefs.color_by_leaf;
+      leaf_bsp.on_color_by_leaf = [&]()
+      {
+        rebuild_leaf_mesh();
+      };
+
+      qt::ui::viewer_leaf_bsp_stats(leaf_bsp, leaf_tree.stats);
+      leaf_bsp.camera_leaf                = camera_leaf;
+      leaf_bsp.lock_render_set            = &lock_render_set;
+      leaf_bsp.locked_leaf                = locked_leaf;
+      leaf_bsp.locked_range_count         = locked_visible.size();
+      leaf_bsp.unlocked_range_count       = leaf_ranges.size();
+      leaf_bsp.on_lock_render_set_changed = [&](bool locked)
+      {
+        if (locked)
         {
           locked_leaf    = bsp_find_leaf(leaf_tree, camera.position);
           locked_visible = leaf_ranges;
         }
-        else if (!lock_render_set && was_locked)
+        else
         {
           locked_leaf = -1;
           locked_visible.clear();
         }
-      }
+      };
 
-      if (lock_render_set)
-      {
-        if (locked_leaf >= 0)
-          ImGui::TextDisabled("Frozen draw from leaf %d (%zu ranges); fly freely", locked_leaf, locked_visible.size());
-        else
-          ImGui::TextDisabled("Locked with full set (camera was in solid)");
-      }
+      qt::ui::viewer_leaf_bsp_window(prefs.leaf_bsp_open, leaf_bsp);
     }
-
-    ImGui::Separator();
-    ImGui::End();
 
     if (prefs.colors_open)
     {
@@ -445,7 +432,7 @@ int main(int argc, char** argv)
           qt::view::slide_move_solid(leaf_tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
     // Draw uses the pose after this frame's Earth zoom or FPV move, not the tree-window pose.
-    view_proj = camera.projection(aspect) * camera.view();
+    view_proj   = camera.projection(aspect) * camera.view();
     camera_leaf = bsp_find_leaf(leaf_tree, camera.position);
     qt::view::sync_bsp_node_overlays(renderer, overlay_cache, tree, tree, layout, world_box, camera.position, highlight, pick,
                                      tree_view, true, tree_faces, c_plane_color, c_face_color, c_outline_color,

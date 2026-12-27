@@ -21,7 +21,7 @@ The PVS decides what *could* be seen from a leaf; the frustum decides what is *o
 - Per-leaf AABBs:
   - Computed at compile time
   - Draw only leaves that are in the PVS **and** in the frustum
-- Optional **Portal frustum cull**:
+- Optional **Portal frustum cull** (checkbox in **Portals & PVS**):
   - After PVS + AABB, drop a leaf unless it is the camera leaf (or the locked PVS leaf) or at least one of its portals meets the view cone (left/right/bottom/top/far; near skipped so a close doorway still counts)
   - Default off
   - Not recursive portal-clipped frustum walking: a portal can still meet the view behind a wall

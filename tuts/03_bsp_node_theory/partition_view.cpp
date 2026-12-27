@@ -44,7 +44,7 @@ Plane split_plane(const Split_settings& settings, const qt::Convex_polys& world)
 }
 
 qt::Convex_polys build_shown_polygons(const Split_settings& settings, const qt::Convex_polys& world,
-                                                 Polygon_partition& partition_out)
+                                      Polygon_partition& partition_out)
 {
   if (!settings.enabled)
   {
@@ -84,13 +84,12 @@ Aabb polygon_bounds(const qt::Convex_polys& polygons)
   box.lo = polygons[0].vertices[0];
   box.hi = box.lo;
   for (const qt::Convex_poly& polygon : polygons)
-  {
     for (const glm::vec3& v : polygon.vertices)
     {
       box.lo = glm::min(box.lo, v);
       box.hi = glm::max(box.hi, v);
     }
-  }
+  
   return box;
 }
 
@@ -107,8 +106,8 @@ qt::Mesh split_plane_overlay_mesh(const Plane& plane, const qt::Convex_polys& wo
 
   // The square is centered on the box's center projected onto the plane. Projection never moves a point farther
   // from the center, so a half-size equal to the box diagonal covers the box.
-  const glm::vec3    foot = box.center() - n * plane.signed_distance(box.center());
-  const float        diag = glm::length(box.extent());
+  const glm::vec3 foot = box.center() - n * plane.signed_distance(box.center());
+  const float     diag = glm::length(box.extent());
   qt::Convex_poly square;
   square.vertices = {foot - diag * u - diag * v, foot + diag * u - diag * v, foot + diag * u + diag * v,
                      foot - diag * u + diag * v};
@@ -122,6 +121,7 @@ qt::Mesh split_plane_overlay_mesh(const Plane& plane, const qt::Convex_polys& wo
     if (!clip_to_front_(Plane{e, box.lo[axis]}, square) || !clip_to_front_(Plane{-e, -box.hi[axis]}, square))
       return qt::Mesh{};
   }
+
   if (square.vertices.size() < 3 || square.area() < 1e-6f)
     return qt::Mesh{};
 

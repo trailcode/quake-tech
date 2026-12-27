@@ -43,8 +43,7 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
     }
     else
     {
-      ImGui::Text("Portals: %zu clipped  (%zu initial oversized)", frame.clipped_portal_count,
-                  frame.initial_oversized_count);
+      ImGui::Text("Portals: %zu clipped  (%zu initial oversized)", frame.clipped_portal_count, frame.initial_oversized_count);
     }
   }
 
@@ -69,8 +68,7 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
 
   if (frame.lock_render_set && *frame.lock_render_set && frame.locked_leaf >= 0)
   {
-    ImGui::Text("PVS locked: %zu of %zu leaves (from leaf %d)", frame.pvs_visible_count, frame.leaf_count,
-                frame.locked_leaf);
+    ImGui::Text("PVS locked: %zu of %zu leaves (from leaf %d)", frame.pvs_visible_count, frame.leaf_count, frame.locked_leaf);
   }
   else if ((style & pvs_lesson09_flood) != 0)
   {
@@ -89,6 +87,15 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
   {
     ImGui::Text("Cull: PVS %zu  frustum %zu  portal %zu  drawn %zu", frame.cull_pvs_count, frame.cull_frustum_count,
                 frame.cull_portal_count, frame.cull_portal_count);
+  }
+
+  if ((style & portal_frustum_cull) != 0 && frame.use_leaf_view && frame.cull_portal_frustum != nullptr)
+  {
+    ImGui::Checkbox("Portal frustum cull", frame.cull_portal_frustum);
+    if (ImGui::IsItemHovered())
+      ImGui::SetTooltip("Keep a leaf only if it is the camera leaf (or the locked PVS leaf) or at least one\n"
+                        "of its portals meets the view cone (sides and far; near is ignored so a close\n"
+                        "doorway still counts). Off by default. Not a portal-chain clip.");
   }
 
   if ((style & pvs_compile_stats) != 0)
@@ -122,8 +129,7 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
     {
       if (frame.locked_leaf >= 0)
       {
-        ImGui::TextDisabled("Frozen PVS from leaf %d (%zu ranges); fly freely", frame.locked_leaf,
-                            frame.locked_range_count);
+        ImGui::TextDisabled("Frozen PVS from leaf %d (%zu ranges); fly freely", frame.locked_leaf, frame.locked_range_count);
       }
       else
         ImGui::TextDisabled("Locked with empty set (camera was in solid)");

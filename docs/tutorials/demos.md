@@ -17,7 +17,7 @@ WASM: serve `build-em` and open the matching `tutNN_*.html` on localhost. Counts
 From lesson 02 onward:
 
 - Free mouse: LMB orbit, RMB pan, wheel or W/S zoom. Double-click or **Camera mode** for FPV. Esc frees the mouse.
-- **View** menu: **Aux view**, **BSP tree**, **BSP tree options**, and **Annotation colors** in lessons 04-11 and 13. Lesson 12 is the flat CSG view and does not have those panes.
+- **View** menu: **Aux view**, **BSP tree**, **BSP tree options**, **Annotation colors**, and **Node BSP** in lessons 04-11 and 13. Lessons 06+ also have **Leaf BSP**. Lessons 12-13 and the app have **CSG**. Lesson 12 is the flat CSG view and does not have the BSP panes.
 - From lesson 04, native `<exe>.ini` next to the exe remembers checkboxes, including tut11+ **Portal frustum cull**. Each of those viewers and the app keep their own file.
 
 Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux view** when the point is what the main camera is drawing, seen from outside.
@@ -51,7 +51,7 @@ Active portals are not "portals that intersect the frustum." A portal is active 
 
 ## Tut11: Portal frustum cull
 
-The checkbox is in the main **pvs** panel, under **Draw the leaf tree** and **Sort leaves back-to-front**. It appears only while the leaf view is on. Default off.
+The checkbox is in **Portals & PVS**. It appears only while the leaf view is on. Default off. **Draw the leaf tree** and **Sort leaves back-to-front** live in **Leaf BSP**.
 
 A neighbor leaf is visible only through one of its portals. After PVS and leaf AABB, the checkbox drops a leaf whose portals all miss the view cone. The camera leaf stays even when every doorway is off-screen.
 
@@ -78,7 +78,7 @@ The filter is not a portal-chain clip. A portal can meet the view cone while sit
 
 ## Tut12: CSG fixtures
 
-The window is a flat floor and the CSG solid. The **CSG** section is in the **pvs** panel. Default: box A, box B, corner placement, union. There is no hub, BSP tree, portal overlay, or PVS readout.
+The window is a flat floor and the CSG solid. Fixture controls are in the **CSG** pane. Default: box A, box B, corner placement, union. There is no hub, BSP tree, portal overlay, or PVS readout.
 
 1. Start the tut12 exe. Fragment, volume, and area counts appear. The solid sits on the floor (A blue, B orange, flipped walls magenta).
 2. Change **Object A** / **Object B** among Box, Sphere, Cone, Tetrahedron, and Cylinder.
@@ -87,7 +87,7 @@ The window is a flat floor and the CSG solid. The **CSG** section is in the **pv
 
 ## Tut13: Brushes and tree clipper
 
-The window is the compiled CSG rooms world on the lesson 11 walk path. Start in room A looking through the doorway. The **CSG world** section shows brush/clip timings and sealed status. **Rebuild CSG world** regenerates the level.
+The window is the compiled CSG rooms world on the lesson 11 walk path. Start in room A looking through the doorway. The **CSG** pane shows brush/clip timings and sealed status. **Rebuild CSG world** regenerates the level.
 
 1. Start the tut13 exe. Walk through the doorway into room B. PVS / frustum counts should change as you turn.
 2. Click **Rebuild CSG world**. Timings and sealed status refresh; the view stays walkable.

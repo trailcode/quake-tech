@@ -33,7 +33,7 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
   - A debug color per leaf (`leaf_debug_color`, `leaf_polygons`)
 - `Renderer::draw` takes optional index ranges, so a leaf draws with one call.
 - Viewer:
-  - Leaf view on by default, with a "Color by leaf" toggle
+  - **Leaf BSP** pane (View menu): leaf view on by default, with a "Color by leaf" toggle
   - Collision and the leaf line-of-sight readout use the leaf tree
   - The node tree stays as the oracle
   - In the finished application (`src/main.cpp`), **Generate** skips the node compile until you need the oracle (BSP tree geom mode, painter's-order draw, or **Build node oracle**); this lesson's snapshot still compiles both trees like lesson 04
