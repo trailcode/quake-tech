@@ -41,7 +41,7 @@ Tutorials 01-12 have code under [tuts/](tuts/), one project each (see [Tutorial 
 - **Earth** (free mouse): LMB orbits around the point under the cursor (an orbit icon and a pivot marker show while dragging), RMB pans, wheel or W/S zooms toward the pivot. In **Aux view**, RMB keeps the grabbed world point under the cursor.
 - **FPV**: double-click the view or set **Camera mode**; mouse look and WASD, Shift to go faster, Esc to leave. A crosshair marks the center.
 - Arrow keys work like Doom or Quake: Up/Down move, Left/Right turn, Alt strafes, Page Up / Page Down look, End levels the view.
-- **Collide with walls** (lessons 04+) slides the camera along walls; it applies in FPV only.
+- **Collide with walls** (lessons 04+) slides the camera along walls in FPV. Entering FPV moves the standing body out if Earth left it overlapping a floor, ceiling, or wall.
 - **L** locks the current PVS render set (lessons 05+); collision is off while locked.
 
 ### Panes

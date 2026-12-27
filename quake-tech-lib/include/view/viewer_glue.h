@@ -38,6 +38,8 @@ template <typename Tree> void fill_bsp_node_highlight(const Tree& tree, int32_t 
 
 void append_mesh(Mesh& dst, const Mesh& src);
 
+// Slide `from` toward `wanted` without entering solid. If the standing box already overlaps
+// (Earth can leave the camera there), move it to a nearby free pose first, preferring a lift.
 template <typename Tree>
 glm::vec3 slide_move_solid(const Tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
 
