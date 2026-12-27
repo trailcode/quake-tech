@@ -52,14 +52,14 @@ Vocabulary for the compile path and the viewer (short index; detail in later les
   - Walls, floors, and scenery
   - Concave shapes are several brushes side by side
   - Editors ship compiled faces, not brushes: a QBSP-style compiler emits BSP polygons and collision
-  - Lessons 02-11 use a hand-listed polygon soup (empty in front of every face, solid behind)
-  - Lessons 12-13 make brushes the input
+  - Lessons 02-10 use a hand-listed polygon soup (empty in front of every face, solid behind)
+  - Lessons 11-12 make brushes the input
 - **CSG:**
   - Combine brushes to seal a world (for example difference to carve a doorway)
   - Liquids, clip, triggers, and hints are out of scope in this ladder
 - **Pipeline order:**
   - Tree, then portals, then PVS offline
-  - At runtime find the camera leaf and draw that leaf's PVS (then frustum cull in lesson 11)
+  - At runtime find the camera leaf and draw that leaf's PVS (then frustum cull in lesson 10)
   - Skim [architecture.md](../../src/doc/architecture.md), [_dual-target.md](../../agents/reproduce/_dual-target.md), and [README.md](../../README.md)
 
 ## Steps

@@ -7,7 +7,7 @@
 // the BACK of a node is solid space unless a child node says otherwise. So a child index is either a node
 // index (>= 0) or one of two sentinels: c_child_solid or c_child_empty.
 //
-// Flat arrays, indices instead of pointers: the tree serializes trivially (lesson 11) and a traversal
+// Flat arrays, indices instead of pointers: the tree serializes trivially (lesson 10) and a traversal
 // touches contiguous memory. Nodes are stored in pre-order (a node always comes before its children).
 //
 // Polygon facing matters. A polygon on the splitter plane that faces the same way as the plane stays in the
@@ -29,32 +29,32 @@ constexpr int32_t c_child_empty = -2; // the region in front of a polygon with n
 
 struct Bsp_node
 {
-  int32_t  plane{0};                  // index into Bsp_tree::planes
-  int32_t  front{c_child_empty};      // node index or sentinel
-  int32_t  back{c_child_solid};       // node index or sentinel
-  uint32_t first_polygon{0};          // range in Bsp_tree::polygons: the polygons lying on this node's plane
+  int32_t  plane{0};             // index into Bsp_tree::planes
+  int32_t  front{c_child_empty}; // node index or sentinel
+  int32_t  back{c_child_solid};  // node index or sentinel
+  uint32_t first_polygon{0};     // range in Bsp_tree::polygons: the polygons lying on this node's plane
   uint32_t polygon_count{0};
-  uint32_t depth{1};                  // root is 1
+  uint32_t depth{1}; // root is 1
 };
 
 struct Bsp_stats
 {
   size_t   node_count{0};
-  uint32_t max_depth{0};              // nodes on the longest root-to-terminator path
-  size_t   polygons_in{0};            // polygons handed to the compiler
-  size_t   polygons_out{0};           // polygons stored in the tree (grows when polygons are split)
-  size_t   split_count{0};            // how many times a polygon was cut
-  size_t   empty_terminators{0};      // child links that are c_child_empty
-  size_t   solid_terminators{0};      // child links that are c_child_solid
+  uint32_t max_depth{0};         // nodes on the longest root-to-terminator path
+  size_t   polygons_in{0};       // polygons handed to the compiler
+  size_t   polygons_out{0};      // polygons stored in the tree (grows when polygons are split)
+  size_t   split_count{0};       // how many times a polygon was cut
+  size_t   empty_terminators{0}; // child links that are c_child_empty
+  size_t   solid_terminators{0}; // child links that are c_child_solid
 };
 
 struct Bsp_tree
 {
-  std::vector<Bsp_node>       nodes;
-  std::vector<Plane>          planes;
-  Convex_polys polygons; // after splitting; grouped per node
-  int32_t                     root{c_child_empty}; // no geometry at all: everything is empty
-  Bsp_stats                   stats;
+  std::vector<Bsp_node> nodes;
+  std::vector<Plane>    planes;
+  Convex_polys          polygons;            // after splitting; grouped per node
+  int32_t               root{c_child_empty}; // no geometry at all: everything is empty
+  Bsp_stats             stats;
 };
 
 struct Bsp_options

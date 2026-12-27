@@ -8,7 +8,7 @@ Native run (from the repo root, after a Release build):
 .\build\Release\quake-tech.exe
 ```
 
-The application generates a seeded random rooms world (**Rooms**, **Seed**, **Generate CSG world**, **New seed**) and walks it with the lesson 11 cull path. Generate compiles the leaf tree, portals, and PVS; the lesson 04 node oracle waits until **Build node oracle**, BSP tree Node geom, or painter's-order draw. Lesson 13 is the scripted two-room snapshot (`tut13_csg_brushes`). Lesson 12 is the flat CSG fixture view.
+The application generates a seeded random rooms world (**Rooms**, **Seed**, **Generate CSG world**, **New seed**) and walks it with the lesson 10 cull path. Generate compiles the leaf tree, portals, and PVS; the lesson 04 node oracle waits until **Build node oracle**, BSP tree Node geom, or painter's-order draw. Lesson 12 is the scripted two-room snapshot (`tut12_csg_brushes`). Lesson 11 is the flat CSG fixture view.
 
 WASM: serve `build-em` and open the matching `tutNN_*.html` on localhost. Counts and toggles should match native for the same camera pose.
 
@@ -17,8 +17,8 @@ WASM: serve `build-em` and open the matching `tutNN_*.html` on localhost. Counts
 From lesson 02 onward:
 
 - Free mouse: LMB orbit, RMB pan, wheel or W/S zoom. Double-click or **Camera mode** for FPV. Esc frees the mouse.
-- **View** menu: **Aux view**, **BSP tree**, **BSP tree options**, **Annotation colors**, and **Node BSP** in lessons 04-11 and 13. Lessons 06+ also have **Leaf BSP**. Lessons 12-13 and the app have **CSG**. Lesson 12 is the flat CSG view and does not have the BSP panes.
-- From lesson 04, native `<exe>.ini` next to the exe remembers checkboxes, including tut11+ **Portal frustum cull**. Each of those viewers and the app keep their own file.
+- **View** menu: **Aux view**, **BSP tree**, **BSP tree options**, **Annotation colors**, and **Node BSP** in lessons 04-10 and 12. Lessons 05+ also have **Leaf BSP**. Lessons 11-12 and the app have **CSG**. Lesson 11 is the flat CSG view and does not have the BSP panes.
+- From lesson 04, native `<exe>.ini` next to the exe remembers checkboxes, including tut10+ **Portal frustum cull**. Each of those viewers and the app keep their own file.
 
 Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux view** when the point is what the main camera is drawing, seen from outside.
 
@@ -29,15 +29,14 @@ Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux vie
 | 02     | Depth, back-face cull, headlamp, grid; FPV through the two-room world   | BSP order or visibility                              |
 | 03     | Plane cut debug view; pieces tinted by side                             | A compiled tree                                      |
 | 04     | Painter order with depth off; BSP tree hover/pin; Aux camera frustum    | Leaf PVS                                             |
-| 05     | Same viewer as 04; theory and RLE tests are the lesson                  | New draw behavior                                    |
-| 06     | Leaf view, Color by leaf, L lock render set                             | Portal clipping                                      |
-| 07     | Camera leaf id; initial portal sheets; placeholder PVS draws every leaf | Real visibility                                      |
-| 08     | Clipped doorway-sized portals; per-leaf portal counts                   | PVS flood                                            |
-| 09-10  | Four-room hub; PVS leaf count drops versus all-ones; Aux shows that set | Frustum culling (that is lesson 11)                  |
-| 11     | PVS then frustum counts; save/load; Aux frustum and Active portals      | That portal frustum cull is a full portal-chain clip |
-| 12     | Flat floor; Object A/B shapes and CSG ops                               | A hub, PVS, or the lesson-13 tree clipper            |
+| 05     | Leaf view, Color by leaf, L lock render set; RLE tests                  | Portal clipping                                      |
+| 06     | Camera leaf id; initial portal sheets; placeholder PVS draws every leaf | Real visibility                                      |
+| 07     | Clipped doorway-sized portals; per-leaf portal counts                   | PVS flood                                            |
+| 08-09  | Four-room hub; PVS leaf count drops versus all-ones; Aux shows that set | Frustum culling (that is lesson 10)                  |
+| 10     | PVS then frustum counts; save/load; Aux frustum and Active portals      | That portal frustum cull is a full portal-chain clip |
+| 11     | Flat floor; Object A/B shapes and CSG ops                               | A hub, PVS, or the lesson-12 tree clipper            |
 
-## Tut11: PVS and leaf AABB frustum
+## Tut10: PVS and leaf AABB frustum
 
 1. Start in the west room of the four-room hub, looking toward the hub doorway.
 2. Read **Cull: PVS / frustum / portal / drawn**. With **Portal frustum cull** off, portal equals frustum, and drawn equals that count.
@@ -49,7 +48,7 @@ Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux vie
 
 Active portals are not "portals that intersect the frustum." A portal is active when at least one connecting leaf is drawn. A doorway of the camera leaf can stay highlighted even when that doorway is off-screen.
 
-## Tut11: Portal frustum cull
+## Tut10: Portal frustum cull
 
 The checkbox is in **Portals & PVS**. It appears only while the leaf view is on. Default off. **Draw the leaf tree** and **Sort leaves back-to-front** live in **Leaf BSP**.
 
@@ -61,7 +60,7 @@ The filter is not a portal-chain clip. A portal can meet the view cone while sit
 
 ### How to demonstrate
 
-1. Tut11, leaf view on, **Color by leaf** on, **Aux view** on, **Active portals** on.
+1. Tut10, leaf view on, **Color by leaf** on, **Aux view** on, **Active portals** on.
 2. Leave **Portal frustum cull** off. Note frustum and drawn counts while looking along a side wall so a neighbor AABB still clips the frustum but the connecting doorway is off-screen. Active portals stay one color (blue fill, white edges), including that off-screen doorway if its leaf is still drawn.
 3. Turn the checkbox on. The neighbor color should drop if every portal of that leaf misses the view cone. Portal and drawn counts fall below frustum. Aux **Active portals** loses openings that belonged only to the dropped leaf.
 4. Face a blank wall. The camera leaf must still draw. Its off-screen doorways stay active and turn orange/amber because they miss the view cone. A doorway that still meets the cone stays blue/white.
@@ -76,19 +75,19 @@ The filter is not a portal-chain clip. A portal can meet the view cone while sit
 - On: in-cone active portals stay blue/white; active portals that miss the cone (often camera-leaf doorways behind you) are orange/amber.
 - On, nose against a portal: the neighbor room stays visible, and that close opening stays in-cone colors.
 
-## Tut12: CSG fixtures
+## Tut11: CSG fixtures
 
 The window is a flat floor and the CSG solid. Fixture controls are in the **CSG** pane. Default: box A, box B, corner placement, union. There is no hub, BSP tree, portal overlay, or PVS readout.
 
-1. Start the tut12 exe. Fragment, volume, and area counts appear. The solid sits on the floor (A blue, B orange, flipped walls magenta).
+1. Start the tut11 exe. Fragment, volume, and area counts appear. The solid sits on the floor (A blue, B orange, flipped walls magenta).
 2. Change **Object A** / **Object B** among Box, Sphere, Cone, Tetrahedron, and Cylinder.
 3. Switch **CSG operation** to Intersection, then Difference.
 4. Switch **Placement** among Corner overlap, Aligned overlap, and Touching.
 
-## Tut13: Brushes and tree clipper
+## Tut12: Brushes and tree clipper
 
-The window is the compiled CSG rooms world on the lesson 11 walk path. Start in room A looking through the doorway. The **CSG** pane shows brush/clip timings and sealed status. **Rebuild CSG world** regenerates the level.
+The window is the compiled CSG rooms world on the lesson 10 walk path. Start in room A looking through the doorway. The **CSG** pane shows brush/clip timings and sealed status. **Rebuild CSG world** regenerates the level.
 
-1. Start the tut13 exe. Walk through the doorway into room B. PVS / frustum counts should change as you turn.
+1. Start the tut12 exe. Walk through the doorway into room B. PVS / frustum counts should change as you turn.
 2. Click **Rebuild CSG world**. Timings and sealed status refresh; the view stays walkable.
-3. Use File save/load and **Portal frustum cull** as in tut11.
+3. Use File save/load and **Portal frustum cull** as in tut10.

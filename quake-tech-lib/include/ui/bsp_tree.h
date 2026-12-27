@@ -15,7 +15,7 @@
 //     an S or E square.
 //   - Magenta ring (lesson 04): the node that owns the face the mouse points at in the 3D view (frame.picked_node).
 //     It is a separate annotation: it never changes the highlight, the pin, or the hover.
-//   - after_legend: optional widgets in BSP tree options (lesson 07 highlight radios). Null: none.
+//   - after_legend: optional widgets in BSP tree options (lesson 06 highlight radios). Null: none.
 //     hover_help points at the hint line in the tree window. Null: the lesson 04 node-geom line.
 //     after_legend may update *hover_help in the same frame as a radio click.
 
@@ -36,8 +36,8 @@ struct Bsp_tree_view_state
   bool    open{true};
   bool    options_open{true};
   float   zoom{1.0f};
-  float   compact{0.75f};              // 0.75: default edge spacing; lower packs slots and rows
-  bool    rotate_ccw{true};            // true: root on the left, growth to the right
+  float   compact{0.75f};             // 0.75: default edge spacing; lower packs slots and rows
+  bool    rotate_ccw{true};           // true: root on the left, growth to the right
   int32_t pinned_node{-1};            // -1: nothing pinned
   bool    annotate_solid_faces{true}; // hover S: light the parent node's faces
   bool    annotate_solid_cell{true};  // hover S: draw the solid half-space cell

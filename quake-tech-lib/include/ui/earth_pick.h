@@ -1,7 +1,7 @@
 #pragma once
 
 // Earth orbit pivot pick against a compiled tree or a polygon list.
-// Lesson 02 keeps its local polygon pick; lesson 12 uses earth_pick_pivot_z_plane.
+// Lesson 02 keeps its local polygon pick; lesson 11 uses earth_pick_pivot_z_plane.
 // The templates below name Bsp_pick_ray at parse time, so this header includes the pick API.
 // Lesson 04 keeps a local bsp_pick.h; later lessons use the library copy.
 
@@ -126,8 +126,7 @@ template <typename Tree>
 Earth_pivot_pick_fn earth_pick_pivot_tree_fn(const Tree& tree, const Earth_nav_state& state, const ImGuiIO& io,
                                              const bool* geometry_ready = nullptr)
 {
-  return [&tree, &state, &io, geometry_ready](const glm::mat4& view_proj, float mouse_x, float mouse_y,
-                                              glm::vec3& out) -> bool
+  return [&tree, &state, &io, geometry_ready](const glm::mat4& view_proj, float mouse_x, float mouse_y, glm::vec3& out) -> bool
   {
     const bool ready = geometry_ready == nullptr || *geometry_ready;
     return earth_pick_pivot_tree(tree, state, io, view_proj, mouse_x, mouse_y, out, ready);
@@ -145,8 +144,8 @@ Earth_pivot_pick_fn earth_pick_pivot_polygons_fn(const std::vector<Polygon>& pol
 }
 
 template <typename Aux, typename Tree>
-std::function<bool(float screen_x, float screen_y, glm::vec3& out)> earth_pick_pivot_aux_fn(
-    Aux& aux, const Tree& tree, const bool* geometry_ready = nullptr)
+std::function<bool(float screen_x, float screen_y, glm::vec3& out)>
+earth_pick_pivot_aux_fn(Aux& aux, const Tree& tree, const bool* geometry_ready = nullptr)
 {
   return [&aux, &tree, geometry_ready](float screen_x, float screen_y, glm::vec3& out) -> bool
   {
@@ -156,8 +155,8 @@ std::function<bool(float screen_x, float screen_y, glm::vec3& out)> earth_pick_p
 }
 
 template <typename Aux, typename Polygon>
-std::function<bool(float screen_x, float screen_y, glm::vec3& out)> earth_pick_pivot_aux_polygons_fn(
-    Aux& aux, const std::vector<Polygon>& polygons)
+std::function<bool(float screen_x, float screen_y, glm::vec3& out)>
+earth_pick_pivot_aux_polygons_fn(Aux& aux, const std::vector<Polygon>& polygons)
 {
   return [&aux, &polygons](float screen_x, float screen_y, glm::vec3& out) -> bool
   {

@@ -19,7 +19,7 @@ Human lessons for building a **BSP / PVS world pipeline** phase by phase: compil
 
 ## Where the code lives
 
-Each lesson with code has a self-contained snapshot in `tuts/NN_name/` (a copy of the previous lesson plus the new work) and a Visual Studio project `tutNN_name`, plus `tutNN_name_tests`. The tests link the tutorial executable's `.obj` files. A later snapshot keeps a test file only when that file is new or changed. One root `CMakeLists.txt` builds them all; a new lesson adds one `pvs_add_tutorial(...)` line. Lessons 01-13 exist today.
+Each lesson with code has a self-contained snapshot in `tuts/NN_name/` (a copy of the previous lesson plus the new work) and a Visual Studio project `tutNN_name`, plus `tutNN_name_tests`. The tests link the tutorial executable's `.obj` files. A later snapshot keeps a test file only when that file is new or changed. One root `CMakeLists.txt` builds them all; a new lesson adds one `pvs_add_tutorial(...)` line. Lessons 01-12 exist today.
 
 ## Lesson index
 
@@ -30,17 +30,16 @@ Each lesson with code has a self-contained snapshot in `tuts/NN_name/` (a copy o
 | 02     | [02-camera-polygons.md](02-camera-polygons.md)             | Depth buffer, fly camera, polygon-soup viewer              |
 | 03     | [03-bsp-node-theory.md](03-bsp-node-theory.md)             | Planes, classification, polygon splitting, solid node idea |
 | 04     | [04-bsp-node-compiler.md](04-bsp-node-compiler.md)         | Node tree compiler, splitter choice, back-to-front draw    |
-| 05     | [05-bsp-leaf-theory.md](05-bsp-leaf-theory.md)             | Leaf and solid-leaf trees, PVS idea, RLE                   |
-| 06     | [06-bsp-leaf-compiler.md](06-bsp-leaf-compiler.md)         | Solid-leaf compiler, per-leaf GPU draw                     |
-| 07     | [07-portal-generation.md](07-portal-generation.md)         | Find the leaf, draw its set, initial portals               |
-| 08     | [08-portal-clipping.md](08-portal-clipping.md)             | Clip portals to the tree, remove duplicates                |
-| 09     | [09-pvs-theory.md](09-pvs-theory.md)                       | Portal flow, anti-penumbra, initial visibility, flood      |
-| 10     | [10-pvs-calculator.md](10-pvs-calculator.md)               | Recursive portal visibility, per-leaf PVS output           |
-| 11     | [11-culling-io-validation.md](11-culling-io-validation.md) | Frustum culling, save/load, sealed + legal geometry        |
-| 12     | [12-csg-theory.md](12-csg-theory.md)                       | Brush idea; union, intersection, difference on solid space |
-| 13     | [13-csg-brushes.md](13-csg-brushes.md)                     | Quake-style brushes, tree clipper, scripted brush worlds   |
+| 05     | [05-bsp-leaf-compiler.md](05-bsp-leaf-compiler.md)         | Leaf types, RLE, solid-leaf compiler, per-leaf GPU draw    |
+| 06     | [06-portal-generation.md](06-portal-generation.md)         | Find the leaf, draw its set, initial portals               |
+| 07     | [07-portal-clipping.md](07-portal-clipping.md)             | Clip portals to the tree, remove duplicates                |
+| 08     | [08-pvs-theory.md](08-pvs-theory.md)                       | Portal flow, anti-penumbra, initial visibility, flood      |
+| 09     | [09-pvs-calculator.md](09-pvs-calculator.md)               | Recursive portal visibility, per-leaf PVS output           |
+| 10     | [10-culling-io-validation.md](10-culling-io-validation.md) | Frustum culling, save/load, sealed + legal geometry        |
+| 11     | [11-csg-theory.md](11-csg-theory.md)                       | Brush idea; union, intersection, difference on solid space |
+| 12     | [12-csg-brushes.md](12-csg-brushes.md)                     | Quake-style brushes, tree clipper, scripted brush worlds   |
 
-The ladder stops at lesson 13. The application that consumes this pipeline is the `quake-tech` target in `src/`.
+The ladder stops at lesson 12. The application that consumes this pipeline is the `quake-tech` target in `src/`.
 
 Author note: sections marked *Stub* are placeholders; see [_lesson-template.md](_lesson-template.md).
 

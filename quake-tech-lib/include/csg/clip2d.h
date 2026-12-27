@@ -1,6 +1,6 @@
 #pragma once
 
-// Optional 2D prototype (lesson 12): clip a segment against a convex brush made of inward
+// Optional 2D prototype (lesson 11): clip a segment against a convex brush made of inward
 // half-planes. Inside is the front of every plane. Not the 3D tree clipper.
 
 #include <geom/plane.h> // lesson 03

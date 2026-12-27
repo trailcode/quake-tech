@@ -10,12 +10,11 @@
 
 namespace
 {
-void add_tri_(qt::Convex_polys& out, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c,
-              const glm::vec3& color)
+void add_tri_(qt::Convex_polys& out, const glm::vec3& a, const glm::vec3& b, const glm::vec3& c, const glm::vec3& color)
 {
   qt::Convex_poly poly;
-  poly.vertices = {a, b, c};
-  poly.color    = color;
+  poly.vertices     = {a, b, c};
+  poly.color        = color;
   const glm::vec3 n = poly.normal();
   if (glm::length(n) < 1.0e-6f)
     return;
@@ -42,17 +41,14 @@ void add_fan_(qt::Convex_polys& out, const glm::vec3& center, const std::vector<
   }
 }
 
-qt::Convex_polys box_faces_(const glm::vec3& mn, const glm::vec3& mx)
-{
-  return csg_box_faces({mn, mx});
-}
+qt::Convex_polys box_faces_(const glm::vec3& mn, const glm::vec3& mx) { return csg_box_faces({mn, mx}); }
 
 std::vector<glm::vec3> icosa_verts_()
 {
-  const float t = (1.0f + std::sqrt(5.0f)) * 0.5f;
+  const float            t = (1.0f + std::sqrt(5.0f)) * 0.5f;
   std::vector<glm::vec3> v = {
-      {-1, t, 0}, {1, t, 0}, {-1, -t, 0}, {1, -t, 0}, {0, -1, t}, {0, 1, t}, {0, -1, -t}, {0, 1, -t},
-      {t, 0, -1}, {t, 0, 1}, {-t, 0, -1}, {-t, 0, 1},
+      {-1, t, 0},  {1, t, 0},  {-1, -t, 0}, {1, -t, 0}, {0, -1, t},  {0, 1, t},
+      {0, -1, -t}, {0, 1, -t}, {t, 0, -1},  {t, 0, 1},  {-t, 0, -1}, {-t, 0, 1},
   };
 
   for (glm::vec3& p : v)
@@ -108,17 +104,16 @@ qt::Convex_polys sphere_faces_(const glm::vec3& mn, const glm::vec3& mx)
   if (radius <= qt::c_plane_epsilon)
     return {};
 
-  std::vector<glm::vec3> verts = icosa_verts_();
+  std::vector<glm::vec3>  verts = icosa_verts_();
   std::vector<glm::ivec3> faces = {
-      {0, 11, 5}, {0, 5, 1},  {0, 1, 7},  {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4},
-      {11, 10, 2}, {10, 7, 6}, {7, 1, 8},  {3, 9, 4},  {3, 4, 2},  {3, 2, 6}, {3, 6, 8},
-      {3, 8, 9},  {4, 9, 5},  {2, 4, 11}, {6, 2, 10}, {8, 6, 7},  {9, 8, 1},
+      {0, 11, 5}, {0, 5, 1}, {0, 1, 7}, {0, 7, 10}, {0, 10, 11}, {1, 5, 9}, {5, 11, 4}, {11, 10, 2}, {10, 7, 6}, {7, 1, 8},
+      {3, 9, 4},  {3, 4, 2}, {3, 2, 6}, {3, 6, 8},  {3, 8, 9},   {4, 9, 5}, {2, 4, 11}, {6, 2, 10},  {8, 6, 7},  {9, 8, 1},
   };
 
   for (int i = 0; i < c_csg_sphere_subdivs; ++i)
     subdivide_sphere_(faces, verts);
 
-  const glm::vec3 color(0.55f, 0.55f, 0.60f);
+  const glm::vec3  color(0.55f, 0.55f, 0.60f);
   qt::Convex_polys out;
   out.reserve(faces.size());
   for (const glm::ivec3& f : faces)
@@ -152,8 +147,8 @@ qt::Convex_polys cone_faces_(const glm::vec3& mn, const glm::vec3& mx)
   if (radius <= qt::c_plane_epsilon || ext.z <= qt::c_plane_epsilon)
     return {};
 
-  const glm::vec3 color(0.55f, 0.55f, 0.60f);
-  const glm::vec3 apex(center.x, center.y, mx.z);
+  const glm::vec3              color(0.55f, 0.55f, 0.60f);
+  const glm::vec3              apex(center.x, center.y, mx.z);
   const std::vector<glm::vec3> base = ring_({center.x, center.y, mn.z}, radius, mn.z, c_csg_shape_segments);
 
   qt::Convex_polys out;
@@ -179,7 +174,7 @@ qt::Convex_polys tetra_faces_(const glm::vec3& mn, const glm::vec3& mx)
     return {};
 
   // Regular tetrahedron, scaled so it sits inside the AABB.
-  const float k = s * 0.9f;
+  const float     k  = s * 0.9f;
   const glm::vec3 v0 = c + glm::vec3(1, 1, 1) * k;
   const glm::vec3 v1 = c + glm::vec3(1, -1, -1) * k;
   const glm::vec3 v2 = c + glm::vec3(-1, 1, -1) * k;
@@ -205,7 +200,7 @@ qt::Convex_polys cylinder_faces_(const glm::vec3& mn, const glm::vec3& mx)
   if (radius <= qt::c_plane_epsilon || ext.z <= qt::c_plane_epsilon)
     return {};
 
-  const glm::vec3 color(0.55f, 0.55f, 0.60f);
+  const glm::vec3              color(0.55f, 0.55f, 0.60f);
   const std::vector<glm::vec3> bot = ring_({center.x, center.y, mn.z}, radius, mn.z, c_csg_shape_segments);
   const std::vector<glm::vec3> top = ring_({center.x, center.y, mx.z}, radius, mx.z, c_csg_shape_segments);
 

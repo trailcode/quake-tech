@@ -6,7 +6,7 @@ Same tech stack and agent rules as [flightsim](https://github.com/trailcode/flig
 
 ## Status
 
-Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial projects](#tutorial-projects)). The application `quake-tech` in `src/` is the newest build. Tutorials stay frozen snapshots of their lesson; viewer improvements are copied into every snapshot that has the feature.
+Tutorials 01-12 have code under [tuts/](tuts/), one project each (see [Tutorial projects](#tutorial-projects)). The application `quake-tech` in `src/` is the newest build. Tutorials stay frozen snapshots of their lesson; viewer improvements are copied into every snapshot that has the feature.
 
 ### Lessons
 
@@ -16,21 +16,20 @@ Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial 
 | [02 camera_polygons](docs/tutorials/02-camera-polygons.md)             | <img src="docs/images/02-camera-polygons.png" alt="02 camera_polygons screenshot" width="230">             | Fly camera, two-room test world, depth buffer, back-face culling, headlamp, grid                                          |
 | [03 bsp_node_theory](docs/tutorials/03-bsp-node-theory.md)             | <img src="docs/images/03-bsp-node-theory.png" alt="03 bsp_node_theory screenshot" width="233">             | Planes, polygon classification and splitting, a plane-cut debug view                                                      |
 | [04 bsp_node_compiler](docs/tutorials/04-bsp-node-compiler.md)         | <img src="docs/images/04-bsp-node-compiler.png" alt="04 bsp_node_compiler screenshot" width="230">         | Solid node BSP tree in painter's order, stats, wall collision, face picking, Aux view, BSP tree window, Annotation colors |
-| [05 bsp_leaf_theory](docs/tutorials/05-bsp-leaf-theory.md)             | <img src="docs/images/05-bsp-leaf-theory.png" alt="05 bsp_leaf_theory screenshot" width="230">             | Leaf tree types and the PVS run-length codec (viewer matches 04)                                                          |
-| [06 bsp_leaf_compiler](docs/tutorials/06-bsp-leaf-compiler.md)         | <img src="docs/images/06-bsp-leaf-compiler.png" alt="06 bsp_leaf_compiler screenshot" width="230">         | Solid leaf compiler; leaf view (one draw per leaf), Color by leaf, lock render set (L)                                    |
-| [07 portal_generation](docs/tutorials/07-portal-generation.md)         | <img src="docs/images/07-portal-generation.png" alt="07 portal_generation screenshot" width="230">         | Placeholder PVS, camera leaf id, oversized portal quads                                                                   |
-| [08 portal_clipping](docs/tutorials/08-portal-clipping.md)             | <img src="docs/images/08-portal-clipping.png" alt="08 portal_clipping screenshot" width="230">             | Portals clipped to the real openings, per-leaf connectivity                                                               |
-| [09 pvs_theory](docs/tutorials/09-pvs-theory.md)                       | <img src="docs/images/09-pvs-theory.png" alt="09 pvs_theory screenshot" width="230">                       | One-way portals, anti-penumbra planes, initial visibility, conservative PVS                                               |
-| [10 pvs_calculator](docs/tutorials/10-pvs-calculator.md)               | <img src="docs/images/10-pvs-calculator.png" alt="10 pvs_calculator screenshot" width="230">               | Clipped per-leaf PVS                                                                                                      |
-| [11 culling_io_validation](docs/tutorials/11-culling-io-validation.md) | <img src="docs/images/11-culling-io-validation.png" alt="11 culling_io_validation screenshot" width="230"> | Frustum and portal-frustum culling, save/load of `.pvsb` worlds, sealed/legal validation                                  |
-| [12 csg_theory](docs/tutorials/12-csg-theory.md)                       | <img src="docs/images/12-csg-theory.png" alt="12 csg_theory screenshot" width="230">                       | CSG union / intersection / difference rules and box fixtures (flat-floor viewer)                                          |
-| [13 csg_brushes](docs/tutorials/13-csg-brushes.md)                     | <img src="docs/images/13-csg-brushes.png" alt="13 csg_brushes screenshot" width="230">                     | Brushes and the BSP tree clipper; the lesson 11 walk path on a scripted rooms-and-corridors world                         |
+| [05 bsp_leaf_compiler](docs/tutorials/05-bsp-leaf-compiler.md)         | <img src="docs/images/05-bsp-leaf-compiler.png" alt="05 bsp_leaf_compiler screenshot" width="230">         | Leaf types, RLE codec, solid leaf compiler; leaf view, Color by leaf, lock render set (L)                                 |
+| [06 portal_generation](docs/tutorials/06-portal-generation.md)         | <img src="docs/images/06-portal-generation.png" alt="06 portal_generation screenshot" width="230">         | Placeholder PVS, camera leaf id, oversized portal quads                                                                   |
+| [07 portal_clipping](docs/tutorials/07-portal-clipping.md)             | <img src="docs/images/07-portal-clipping.png" alt="07 portal_clipping screenshot" width="230">             | Portals clipped to the real openings, per-leaf connectivity                                                               |
+| [08 pvs_theory](docs/tutorials/08-pvs-theory.md)                       | <img src="docs/images/08-pvs-theory.png" alt="08 pvs_theory screenshot" width="230">                       | One-way portals, anti-penumbra planes, initial visibility, conservative PVS                                               |
+| [09 pvs_calculator](docs/tutorials/09-pvs-calculator.md)               | <img src="docs/images/09-pvs-calculator.png" alt="09 pvs_calculator screenshot" width="230">               | Clipped per-leaf PVS                                                                                                      |
+| [10 culling_io_validation](docs/tutorials/10-culling-io-validation.md) | <img src="docs/images/10-culling-io-validation.png" alt="10 culling_io_validation screenshot" width="230"> | Frustum and portal-frustum culling, save/load of `.pvsb` worlds, sealed/legal validation                                  |
+| [11 csg_theory](docs/tutorials/11-csg-theory.md)                       | <img src="docs/images/11-csg-theory.png" alt="11 csg_theory screenshot" width="230">                       | CSG union / intersection / difference rules and box fixtures (flat-floor viewer)                                          |
+| [12 csg_brushes](docs/tutorials/12-csg-brushes.md)                     | <img src="docs/images/12-csg-brushes.png" alt="12 csg_brushes screenshot" width="230">                     | Brushes and the BSP tree clipper; the lesson 10 walk path on a scripted rooms-and-corridors world                         |
 
 ### Application (`quake-tech`)
 
 [<img src="docs/images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/quake-tech.html)
 
-- Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 11 cull path. **Build node oracle** compiles the lesson 04 node tree when you need it (BSP tree Node geom, painter's-order draw, or that button).
+- Generates a seeded random rooms world from CSG brushes (**Rooms**, **Seed**, **Generate CSG world**, **New seed**), compiles the solid-leaf tree, portals, and PVS, then walks it with the lesson 10 cull path. **Build node oracle** compiles the lesson 04 node tree when you need it (BSP tree Node geom, painter's-order draw, or that button).
 - **SSAO** (default on) darkens contacts from the depth buffer in the main view and the Aux view; radius, bias, and strength are adjustable. Lessons 04+ and the app also treat the standing player AABB as an occluder.
 - **Aux view** uses the same SSAO as the main view. It can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**. RMB pans by grabbing the point under the cursor (leaf mesh in the application; a miss uses the world AABB floor plane).
 - Portals draw as a screen door (dithered opaque pixels, no sorting); opacity, cell size, and pattern are in **Annotation colors**.
@@ -43,7 +42,7 @@ Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial 
 - **FPV**: double-click the view or set **Camera mode**; mouse look and WASD, Shift to go faster, Esc to leave. A crosshair marks the center.
 - Arrow keys work like Doom or Quake: Up/Down move, Left/Right turn, Alt strafes, Page Up / Page Down look, End levels the view.
 - **Collide with walls** (lessons 04+) slides the camera along walls; it applies in FPV only.
-- **L** locks the current PVS render set (lessons 06+); collision is off while locked.
+- **L** locks the current PVS render set (lessons 05+); collision is off while locked.
 
 ### Panes
 
@@ -53,16 +52,16 @@ Each pane is its own window; the **View** menu shows or hides it.
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Camera            | Position, yaw/pitch, Earth/FPV mode, fly speed, field of view, look sensitivity, collide with walls, orbit pivot, key help                                  |
 | Render            | Back-face culling, wireframe, headlamp, grid, SSAO, space sky controls; clear color only when space sky is off                                              |
-| World             | Frame time and mesh counts; save/load and sealed/legal status (lesson 11+)                                                                                  |
+| World             | Frame time and mesh counts; save/load and sealed/legal status (lesson 10+)                                                                                  |
 | Node BSP          | Balance weight, node stats, painter's order, depth test, camera solid/empty (lessons 04+)                                                                   |
-| Leaf BSP          | Draw the leaf tree, Color by leaf, leaf stats, camera leaf; lesson 06 lock (L)                                                                              |
-| CSG               | Fixture controls (lesson 12); brush rebuild and compile timings (lesson 13); generator (app)                                                                |
+| Leaf BSP          | Draw the leaf tree, Color by leaf, leaf stats, camera leaf; lesson 05 lock (L)                                                                              |
+| CSG               | Fixture controls (lesson 11); brush rebuild and compile timings (lesson 12); generator (app)                                                                |
 | Split plane       | Plane-cut debug view: splitter, offset, flip, front / back / on counts (lesson 03)                                                                          |
-| Portals & PVS     | Portal overlays and counts, PVS visibility and lock (L), debug portal, compile/cull stats, portal frustum cull (lessons 07+, full app)                      |
+| Portals & PVS     | Portal overlays and counts, PVS visibility and lock (L), debug portal, compile/cull stats, portal frustum cull (lessons 06+, full app)                      |
 | Aux view          | Outside orbit of the same draw set; back-face culling (default on), camera frustum, hidden leaves, active portals (04+)                                     |
 | BSP tree          | Tree diagram with the camera path and hover/pin highlights (lessons 04+)                                                                                    |
 | BSP tree options  | Zoom, Compact (default 0.75), Rotate CCW (default on), Unpin, Solid S annotate (lessons 04+)                                                                |
-| Annotation colors | Overlay colors; frustum fill, wireframe, and alpha; highlight glow; portal edge thickness; portal screen door opacity, cell size, and pattern (lessons 07+) |
+| Annotation colors | Overlay colors; frustum fill, wireframe, and alpha; highlight glow; portal edge thickness; portal screen door opacity, cell size, and pattern (lessons 06+) |
 
 ## Tutorials
 
@@ -71,9 +70,9 @@ Each pane is its own window; the **View** menu shows or hides it.
 | Stage        | Lessons | You build                                                            |
 | ------------ | ------- | -------------------------------------------------------------------- |
 | Foundations  | 00-02   | Toolchain, window + WebGPU + ImGui, fly camera, polygon viewer       |
-| BSP trees    | 03-06   | Node trees, then solid leaf trees (the form PVS needs)               |
-| Portals, PVS | 07-11   | Portals, PVS calculator, frustum culling, save/load, sealed geometry |
-| CSG          | 12-13   | Constructive solid geometry for building worlds from brushes         |
+| BSP trees    | 03-05   | Node trees, then solid leaf trees (the form PVS needs)               |
+| Portals, PVS | 06-10   | Portals, PVS calculator, frustum culling, save/load, sealed geometry |
+| CSG          | 11-12   | Constructive solid geometry for building worlds from brushes         |
 
 Agents rebuilding a lesson use the matching phase in [agents/reproduce/](agents/reproduce/).
 
@@ -112,25 +111,23 @@ cmake --build build --config Release
 .\build\Release\tut02_camera_polygons.exe
 .\build\Release\tut03_bsp_node_theory.exe
 .\build\Release\tut04_bsp_node_compiler.exe
-.\build\Release\tut05_bsp_leaf_theory.exe
-.\build\Release\tut06_bsp_leaf_compiler.exe
-.\build\Release\tut07_portal_generation.exe
-.\build\Release\tut09_pvs_theory.exe
-.\build\Release\tut10_pvs_calculator.exe
+.\build\Release\tut05_bsp_leaf_compiler.exe
+.\build\Release\tut06_portal_generation.exe
+.\build\Release\tut08_pvs_theory.exe
+.\build\Release\tut09_pvs_calculator.exe
 
 # Tests (all tutorials; test names are prefixed with the tutorial target)
 ctest --test-dir build -C Release --output-on-failure
 # or one tutorial's tests directly
 .\build\Release\tut04_bsp_node_compiler_tests.exe
-.\build\Release\tut05_bsp_leaf_theory_tests.exe
-.\build\Release\tut06_bsp_leaf_compiler_tests.exe
-.\build\Release\tut07_portal_generation_tests.exe
-.\build\Release\tut09_pvs_theory_tests.exe
-.\build\Release\tut10_pvs_calculator_tests.exe
+.\build\Release\tut05_bsp_leaf_compiler_tests.exe
+.\build\Release\tut06_portal_generation_tests.exe
+.\build\Release\tut08_pvs_theory_tests.exe
+.\build\Release\tut09_pvs_calculator_tests.exe
 .\build\Release\quake-tech_tests.exe
 
 # Build just one tutorial
-cmake --build build --config Release --target tut10_pvs_calculator
+cmake --build build --config Release --target tut09_pvs_calculator
 ```
 
 Optional Dawn backend (better validation messages; slower first configure/build):
@@ -166,7 +163,7 @@ cmake --build build-em
 python -m http.server 8000 --directory build-em
 ```
 
-Open **http://localhost:8000/quake-tech.html** (or `tut01_scaffold.html` ... `tut13_csg_brushes.html`; the generated pages, `emcc` fills in the shell). Use a browser with WebGPU enabled (recent Chrome/Edge). The Wasm link uses **ASYNCIFY** so emdawn `WaitAny` can resolve `requestAdapter` / `requestDevice`.
+Open **http://localhost:8000/quake-tech.html** (or `tut01_scaffold.html` ... `tut12_csg_brushes.html`; the generated pages, `emcc` fills in the shell). Use a browser with WebGPU enabled (recent Chrome/Edge). The Wasm link uses **ASYNCIFY** so emdawn `WaitAny` can resolve `requestAdapter` / `requestDevice`.
 
 ### Remote / LAN access (WebGPU secure context)
 
@@ -212,7 +209,7 @@ web/shell.html    Emscripten HTML shell template (used via --shell-file)
 
 ### Tutorial projects
 
-Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `tutNN.cpp` entry (`tut01.cpp` ... `tut13.cpp`), its sources, and a `tests/` subfolder. Modules stay in the lesson that introduces or changes them. Later lessons include the matching `quake-tech-lib` header (`<geom/polygon.h>`, `<ui/nav_cursor.h>`, `<world/test.h>`, and the rest under `quake-tech-lib/include`) and link `quake-tech-lib`; those includes name the lesson that introduced the header. Tests follow the same rule: a later lesson keeps a test file only when that file is new or changed. An unchanged copy of an earlier lesson's test is omitted. `view_aux` last changed in lesson 13, so lessons 04-13 keep a local copy and the application includes `<view/view_aux.h>`. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build). The tutorial executable compiles the lesson `.cpp` files. The `_tests` project links those `.obj` files and does not recompile the lesson sources.
+Each tutorial is a snapshot of the code at the end of that lesson. A tutorial folder has its own `tutNN.cpp` entry (`tut01.cpp` ... `tut12.cpp`), its sources, and a `tests/` subfolder. Modules stay in the lesson that introduces or changes them. Later lessons include the matching `quake-tech-lib` header (`<geom/polygon.h>`, `<ui/nav_cursor.h>`, `<world/test.h>`, and the rest under `quake-tech-lib/include`) and link `quake-tech-lib`; those includes name the lesson that introduced the header. Tests follow the same rule: a later lesson keeps a test file only when that file is new or changed. An unchanged copy of an earlier lesson's test is omitted. `view_aux` last changed in lesson 12, so lessons 04-12 keep a local copy and the application includes `<view/view_aux.h>`. `CMakeLists.txt` globs each folder, so adding a file needs no CMake edit (re-run the build). The tutorial executable compiles the lesson `.cpp` files. The `_tests` project links those `.obj` files and does not recompile the lesson sources.
 
 | Folder                           | Executable                    | Tests                               | Lesson                                           |
 | -------------------------------- | ----------------------------- | ----------------------------------- | ------------------------------------------------ |
@@ -220,15 +217,14 @@ Each tutorial is a snapshot of the code at the end of that lesson. A tutorial fo
 | `tuts/02_camera_polygons/`       | `tut02_camera_polygons`       | `tut02_camera_polygons_tests`       | [02](docs/tutorials/02-camera-polygons.md)       |
 | `tuts/03_bsp_node_theory/`       | `tut03_bsp_node_theory`       | `tut03_bsp_node_theory_tests`       | [03](docs/tutorials/03-bsp-node-theory.md)       |
 | `tuts/04_bsp_node_compiler/`     | `tut04_bsp_node_compiler`     | `tut04_bsp_node_compiler_tests`     | [04](docs/tutorials/04-bsp-node-compiler.md)     |
-| `tuts/05_bsp_leaf_theory/`       | `tut05_bsp_leaf_theory`       | `tut05_bsp_leaf_theory_tests`       | [05](docs/tutorials/05-bsp-leaf-theory.md)       |
-| `tuts/06_bsp_leaf_compiler/`     | `tut06_bsp_leaf_compiler`     | `tut06_bsp_leaf_compiler_tests`     | [06](docs/tutorials/06-bsp-leaf-compiler.md)     |
-| `tuts/07_portal_generation/`     | `tut07_portal_generation`     | `tut07_portal_generation_tests`     | [07](docs/tutorials/07-portal-generation.md)     |
-| `tuts/08_portal_clipping/`       | `tut08_portal_clipping`       | `tut08_portal_clipping_tests`       | [08](docs/tutorials/08-portal-clipping.md)       |
-| `tuts/09_pvs_theory/`            | `tut09_pvs_theory`            | `tut09_pvs_theory_tests`            | [09](docs/tutorials/09-pvs-theory.md)            |
-| `tuts/10_pvs_calculator/`        | `tut10_pvs_calculator`        | `tut10_pvs_calculator_tests`        | [10](docs/tutorials/10-pvs-calculator.md)        |
-| `tuts/11_culling_io_validation/` | `tut11_culling_io_validation` | `tut11_culling_io_validation_tests` | [11](docs/tutorials/11-culling-io-validation.md) |
-| `tuts/12_csg_theory/`            | `tut12_csg_theory`            | `tut12_csg_theory_tests`            | [12](docs/tutorials/12-csg-theory.md)            |
-| `tuts/13_csg_brushes/`           | `tut13_csg_brushes`           | `tut13_csg_brushes_tests`           | [13](docs/tutorials/13-csg-brushes.md)           |
+| `tuts/05_bsp_leaf_compiler/`     | `tut05_bsp_leaf_compiler`     | `tut05_bsp_leaf_compiler_tests`     | [05](docs/tutorials/05-bsp-leaf-compiler.md)     |
+| `tuts/06_portal_generation/`     | `tut06_portal_generation`     | `tut06_portal_generation_tests`     | [06](docs/tutorials/06-portal-generation.md)     |
+| `tuts/07_portal_clipping/`       | `tut07_portal_clipping`       | `tut07_portal_clipping_tests`       | [07](docs/tutorials/07-portal-clipping.md)       |
+| `tuts/08_pvs_theory/`            | `tut08_pvs_theory`            | `tut08_pvs_theory_tests`            | [08](docs/tutorials/08-pvs-theory.md)            |
+| `tuts/09_pvs_calculator/`        | `tut09_pvs_calculator`        | `tut09_pvs_calculator_tests`        | [09](docs/tutorials/09-pvs-calculator.md)        |
+| `tuts/10_culling_io_validation/` | `tut10_culling_io_validation` | `tut10_culling_io_validation_tests` | [10](docs/tutorials/10-culling-io-validation.md) |
+| `tuts/11_csg_theory/`            | `tut11_csg_theory`            | `tut11_csg_theory_tests`            | [11](docs/tutorials/11-csg-theory.md)            |
+| `tuts/12_csg_brushes/`           | `tut12_csg_brushes`           | `tut12_csg_brushes_tests`           | [12](docs/tutorials/12-csg-brushes.md)           |
 
 Shared pieces: `quake-tech-imgui` (Dear ImGui plus GLFW, WebGPU, and GLM include paths and defines, built once) and `quake-tech_docs` (the `agents/`, `docs/` except each lesson `.md`, `src/doc/`, and `scripts/` files, for Solution Explorer). In Visual Studio the tutorial exe projects sit in a `tuts` folder and the `_tests` projects sit in a `tests` folder. Lesson `.cpp` files compile on the tutorial exe and show under `src` (and `geom` when that lesson owns them). The `_tests` project links the matching `.obj` files. The lesson `.md` sits at the project root.
 

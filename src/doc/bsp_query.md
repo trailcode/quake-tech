@@ -23,4 +23,4 @@ This page is the **solid node tree** oracle and BSP tree viewer helpers. Lesson 
 - `ui/bsp_tree`: path and in-view flags (`leaf_skeleton` in Portal mode without node compile).
 - Lesson 04 keeps the node-only local header. Lessons 05+ include `<bsp/query.h>`.
 
-Leaf runtime: [query_leaf.md](query_leaf.md). Lessons: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md), [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md).
+Leaf runtime: [query_leaf.md](query_leaf.md). Lessons: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md), [05-bsp-leaf-compiler.md](../../docs/tutorials/05-bsp-leaf-compiler.md).

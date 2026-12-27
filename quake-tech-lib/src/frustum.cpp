@@ -1,5 +1,5 @@
-#include <cull/frustum.h> // lesson 11
-#include <geom/aabb.h> // lesson 03
+#include <cull/frustum.h> // lesson 10
+#include <geom/aabb.h>    // lesson 03
 
 #include <cmath>
 
@@ -9,10 +9,7 @@ namespace qt
 namespace
 {
 // Row `r` of a column-major GLM matrix as (a, b, c, d) for a*x + b*y + c*z + d.
-glm::vec4 row_(const glm::mat4& m, int r)
-{
-  return glm::vec4(m[0][r], m[1][r], m[2][r], m[3][r]);
-}
+glm::vec4 row_(const glm::mat4& m, int r) { return glm::vec4(m[0][r], m[1][r], m[2][r], m[3][r]); }
 
 // Clip plane (a,b,c,d) with a*x+b*y+c*z+d >= 0 inside, as a unit-normal Plane (front = inside).
 Plane from_clip_(const glm::vec4& c)

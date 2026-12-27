@@ -73,7 +73,7 @@ qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const qt::Aabb& box, const g
   const glm::vec3 center = box.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
   const float     half   = glm::length(box.extent());
-  qt::Convex_poly  square;
+  qt::Convex_poly square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
   square.color    = color;
@@ -107,7 +107,6 @@ qt::Mesh face_overlay_mesh(const qt::Convex_poly& polygon, float lift_m, const g
     p += normal * lift_m;
   return qt::build_mesh({lifted});
 }
-
 
 namespace
 {
@@ -206,7 +205,6 @@ struct Boundary_edge
 };
 } // namespace
 
-
 qt::Mesh portal_wire_mesh(const qt::Convex_poly& polygon, float lift_m, const glm::vec3& color)
 {
   const std::vector<glm::vec3> p = distinct_vertices_(polygon);
@@ -258,8 +256,8 @@ qt::Mesh region_outline_mesh(const qt::Convex_polys& polygons, float width_m, fl
     const glm::vec3 normal = shape.normal();
     for (size_t i = 0; i < p.size(); ++i)
     {
-      const glm::vec3 a      = p[i];
-      const glm::vec3 b      = p[(i + 1) % p.size()];
+      const glm::vec3 a = p[i];
+      const glm::vec3 b = p[(i + 1) % p.size()];
       counts[edge_key_(a, b)] += 1;
       const glm::vec3 inward = glm::normalize(glm::cross(normal, b - a));
       directed.push_back({a, b, inward, normal});
@@ -326,7 +324,7 @@ qt::Convex_poly plane_quad_(const qt::Plane& plane, const qt::Aabb& box)
   const glm::vec3 center = box.center();
   const glm::vec3 foot   = center - n * plane.signed_distance(center);
   const float     half   = glm::length(box.extent());
-  qt::Convex_poly  square;
+  qt::Convex_poly square;
   square.vertices = {foot - half * u - half * v, foot + half * u - half * v, foot + half * u + half * v,
                      foot - half * u + half * v};
   return square;
@@ -346,7 +344,7 @@ qt::Mesh aabb_overlay_mesh(const qt::Aabb& box, const glm::vec3& color)
   const float     dz = hi.z - lo.z;
 
   qt::Mesh out;
-  auto add_face = [&](const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
+  auto     add_face = [&](const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
   {
     qt::Convex_poly face;
     face.color    = color;
@@ -370,8 +368,8 @@ qt::Mesh aabb_outline_mesh(const qt::Aabb& box, const glm::vec3& color, float wi
   if (half.x <= 0.0f || half.y <= 0.0f || half.z <= 0.0f || width_m <= 0.0f)
     return qt::Mesh{};
 
-  const glm::vec3 lo = box.lo;
-  const glm::vec3 hi = box.hi;
+  const glm::vec3 lo         = box.lo;
+  const glm::vec3 hi         = box.hi;
   const glm::vec3 corners[8] = {
       {lo.x, lo.y, lo.z}, {hi.x, lo.y, lo.z}, {hi.x, hi.y, lo.z}, {lo.x, hi.y, lo.z},
       {lo.x, lo.y, hi.z}, {hi.x, lo.y, hi.z}, {hi.x, hi.y, hi.z}, {lo.x, hi.y, hi.z},
@@ -493,8 +491,9 @@ glm::vec3 portal_split_color_(const qt::Portal& portal, const glm::vec3& color,
 } // namespace
 
 qt::Mesh active_portal_overlay_mesh(const std::vector<qt::Portal>& portals, const std::vector<uint8_t>& drawn_leaf,
-                                const glm::vec3& color, float lift_m, const std::array<qt::Plane, qt::c_frustum_plane_count>* frustum,
-                                const glm::vec3& miss_color)
+                                    const glm::vec3& color, float lift_m,
+                                    const std::array<qt::Plane, qt::c_frustum_plane_count>* frustum,
+                                    const glm::vec3&                                        miss_color)
 {
   qt::Mesh out;
   for (const qt::Portal& portal : portals)
@@ -503,15 +502,16 @@ qt::Mesh active_portal_overlay_mesh(const std::vector<qt::Portal>& portals, cons
       continue;
 
     qt::Convex_poly poly = portal.polygon;
-    poly.color          = portal_split_color_(portal, color, frustum, miss_color);
+    poly.color           = portal_split_color_(portal, color, frustum, miss_color);
     overlay_detail::append_mesh_(out, qt::build_mesh(overlay_lifted_polygons(poly, portal.plane.normal, lift_m)));
   }
   return out;
 }
 
 qt::Mesh active_portal_outline_mesh(const std::vector<qt::Portal>& portals, const std::vector<uint8_t>& drawn_leaf,
-                                const glm::vec3& color, float lift_m, const glm::vec3& viewer_pos, float edge_pixels,
-                                const std::array<qt::Plane, qt::c_frustum_plane_count>* frustum, const glm::vec3& miss_color)
+                                    const glm::vec3& color, float lift_m, const glm::vec3& viewer_pos, float edge_pixels,
+                                    const std::array<qt::Plane, qt::c_frustum_plane_count>* frustum,
+                                    const glm::vec3&                                        miss_color)
 {
   (void)viewer_pos;
   qt::Mesh out;
@@ -530,7 +530,7 @@ qt::Mesh active_portal_outline_mesh(const std::vector<qt::Portal>& portals, cons
 }
 
 qt::Mesh hidden_leaf_outline_mesh(const qt::Convex_polys& polygons, const glm::vec3& viewer_pos, float edge_pixels,
-                              const glm::vec3& color, float lift_m)
+                                  const glm::vec3& color, float lift_m)
 {
   (void)viewer_pos;
   qt::Mesh out;

@@ -1,6 +1,6 @@
 #pragma once
 
-// Solid leaf BSP compiler (lesson 06): polygons in, solid leaf tree out (bsp_leaf_tree.h).
+// Solid leaf BSP compiler (lesson 05): polygons in, solid leaf tree out (bsp_leaf_tree.h).
 //
 // It follows the node compiler (lesson 04) with one change. A splitter is chosen only among polygons that
 // are not yet used, and the chosen polygon is marked used. Recursion stops at a region's front or back list:

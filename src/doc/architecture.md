@@ -4,7 +4,7 @@ Developer overview. Current behavior lives in the module pages next to this file
 
 ## Status
 
-The application lives in `src/` (`quake-tech` / `quake-tech_tests`). Tutorial snapshots sit under `tuts/NN_name/` (`tut01_scaffold` ... `tut13_csg_brushes`), each with its own `_tests` target. Lesson 03 adds plane classification and polygon splitting on top of the lesson 02 viewer (window, WebGPU, depth buffer, ImGui, fly camera, two-room test world). Lesson 04 adds the solid node BSP compiler and its queries ([bsp_compile_node.md](bsp_compile_node.md), [bsp_query.md](bsp_query.md)), mouse picking of a face ([bsp_pick.md](bsp_pick.md)), and the highlight overlays drawn over the scene ([render_overlay.md](render_overlay.md)). Lesson 05 adds the solid leaf-tree types ([bsp_leaf_tree.md](bsp_leaf_tree.md)) and the PVS run-length codec ([pvs_encode_rle.md](pvs_encode_rle.md)). Lesson 06 adds the solid leaf compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), leaf-tree queries ([query_leaf.md](query_leaf.md)), and per-leaf draw data ([render_world.md](render_world.md)); the leaf view is the default viewer. Lesson 07 adds a placeholder PVS ([pvs_set.md](pvs_set.md)), PVS-driven leaf draw, and initial oversized portals ([portal_build.md](portal_build.md)). Lesson 08 clips those portals to openings between empty leaves, removes duplicates, and attaches each survivor to its two leaves. Lesson 12 records CSG boolean rules, coplanar policy, and box fixtures ([csg_bool.md](csg_bool.md), [plans/csg-clipper.md](plans/csg-clipper.md)); its viewer is a flat floor and that solid, not the lesson 11 hub. Lesson 13 adds brushes and the tree clipper ([csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), [csg_world.md](csg_world.md)) and walks the compiled CSG rooms world on the lesson 11 path. The application lives in `src/` as the `quake-tech` target: it generates a seeded random rooms world from brushes, compiles the leaf tree, portals, and PVS on **Generate CSG world**, and walks it with the lesson 11 path. The solid node tree from lesson 04 is optional debug in `src/` (lazy build: **Build node oracle**, BSP tree Node geom, or painter's-order draw); tutorial snapshots 04-11 and 13 still compile it eagerly. Tutorial folders stay frozen snapshots. The module map below is the shape the tutorial ladder ([docs/tutorials/](../../docs/tutorials/)) builds toward. *exists* means the module is in `src/` and in the newest tutorial folder. *lib* means the shared copy lives in `quake-tech-lib` under `namespace qt`; the lesson that introduces or last changes the module keeps a local copy with the same names, so later lessons call `qt::build_test_world()` while the introducing lesson still calls `build_test_world()`.
+The application lives in `src/` (`quake-tech` / `quake-tech_tests`). Tutorial snapshots sit under `tuts/NN_name/` (`tut01_scaffold` ... `tut12_csg_brushes`), each with its own `_tests` target. Lesson 03 adds plane classification and polygon splitting on top of the lesson 02 viewer (window, WebGPU, depth buffer, ImGui, fly camera, two-room test world). Lesson 04 adds the solid node BSP compiler and its queries ([bsp_compile_node.md](bsp_compile_node.md), [bsp_query.md](bsp_query.md)), mouse picking of a face ([bsp_pick.md](bsp_pick.md)), and the highlight overlays drawn over the scene ([render_overlay.md](render_overlay.md)). Lesson 05 adds the solid leaf-tree types ([bsp_leaf_tree.md](bsp_leaf_tree.md)), the PVS run-length codec ([pvs_encode_rle.md](pvs_encode_rle.md)), the solid leaf compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), leaf-tree queries ([query_leaf.md](query_leaf.md)), and per-leaf draw data ([render_world.md](render_world.md)); the leaf view is the default viewer. Lesson 06 adds a placeholder PVS ([pvs_set.md](pvs_set.md)), PVS-driven leaf draw, and initial oversized portals ([portal_build.md](portal_build.md)). Lesson 07 clips those portals to openings between empty leaves, removes duplicates, and attaches each survivor to its two leaves. Lesson 11 records CSG boolean rules, coplanar policy, and box fixtures ([csg_bool.md](csg_bool.md), [plans/csg-clipper.md](plans/csg-clipper.md)); its viewer is a flat floor and that solid, not the lesson 10 hub. Lesson 12 adds brushes and the tree clipper ([csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), [csg_world.md](csg_world.md)) and walks the compiled CSG rooms world on the lesson 10 path. The application lives in `src/` as the `quake-tech` target: it generates a seeded random rooms world from brushes, compiles the leaf tree, portals, and PVS on **Generate CSG world**, and walks it with the lesson 10 path. The solid node tree from lesson 04 is optional debug in `src/` (lazy build: **Build node oracle**, BSP tree Node geom, or painter's-order draw); tutorial snapshots 04-10 and 12 still compile it eagerly. Tutorial folders stay frozen snapshots. The module map below is the shape the tutorial ladder ([docs/tutorials/](../../docs/tutorials/)) builds toward. *exists* means the module is in `src/` and in the newest tutorial folder. *lib* means the shared copy lives in `quake-tech-lib` under `namespace qt`; the lesson that introduces or last changes the module keeps a local copy with the same names, so later lessons call `qt::build_test_world()` while the introducing lesson still calls `build_test_world()`.
 
 ## Pipeline (planned)
 
@@ -18,7 +18,7 @@ brushes (CSG) or hand-listed polygons
   -> PVS compression + save      zero-run-length encoded bit sets in the compiled world file
 ```
 
-Quake authors **brushes** (convex polyhedra / half-space intersections); the compiler emits only visible faces and collision. Tutorials feed polygon soup that already obeys the solid-leaf rule (empty in front of every face, solid behind): thick walls, doorway tunnels, closed pillars. Lessons 12-13 replace hand-authored faces with `csg_brush` operations.
+Quake authors **brushes** (convex polyhedra / half-space intersections); the compiler emits only visible faces and collision. Tutorials feed polygon soup that already obeys the solid-leaf rule (empty in front of every face, solid behind): thick walls, doorway tunnels, closed pillars. Lessons 11-12 replace hand-authored faces with `csg_brush` operations.
 
 Runtime (render) stage, every frame:
 
@@ -47,23 +47,23 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 | `geom/plane`             | Plane, classify point / polygon, split, partition polygons          | 03     | lib    |
 | `geom/aabb`              | Axis-aligned box (`lo` / `hi`), center, extent                      | 03     | lib    |
 | `bsp/compile_node`       | Solid node-tree compiler, splitter choice, balance                  | 04     | lib    |
-| `bsp/query_leaf`         | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 06     | lib    |
+| `bsp/query_leaf`         | Leaf find, solid/LOS/AABB, leaf painter order (runtime)             | 05     | lib    |
 | `bsp/query`              | Node-tree oracle queries and BSP tree viewer helpers                | 04     | lib    |
 | `ui/bsp_layout_2d`       | Tidy 2D diagram layout of the node tree (pure math, tested)         | 04     | lib    |
 | `ui/bsp_tree`            | "BSP tree" diagram and "BSP tree options" (zoom, compact, rotate)   | 04     | lib    |
-| `bsp_compile_leaf`       | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05-06  | exists |
-| `portal/build`           | Initial portal per node, clip to tree, duplicates                   | 07-08  | lib    |
-| `pvs/set`                | Per-leaf visibility bit matrix (placeholder all-ones in 07)         | 07, 10 | lib    |
-| `pvs_calc`               | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 09-10  | exists |
-| `pvs/encode_rle`         | Zero-run-length (de)compression of leaf PVS sets                    | 05, 10 | lib    |
+| `bsp_compile_leaf`       | Solid leaf-tree compiler (planes in nodes, polygons in leaves)      | 05     | exists |
+| `portal/build`           | Initial portal per node, clip to tree, duplicates                   | 06-07  | lib    |
+| `pvs/set`                | Per-leaf visibility bit matrix (placeholder all-ones in 06)         | 06, 09 | lib    |
+| `pvs_calc`               | One-way portals, anti-penumbra, clipped recursive vis, RLE PVS      | 08-09  | exists |
+| `pvs/encode_rle`         | Zero-run-length (de)compression of leaf PVS sets                    | 05, 09 | lib    |
 | `bsp/leaf_tree`          | Solid leaf-tree types: plane-only nodes, child links, leaves        | 05     | lib    |
-| `cull/frustum`           | Frustum planes, AABB vs frustum                                     | 11     | lib    |
-| `world/io`               | Save / load the compiled world                                      | 11     | lib    |
-| `world_validate`         | Sealed-geometry and illegal-geometry checks                         | 11     | exists |
-| `csg_brush`              | Convex brush volumes (faces, bounds, transform, own tree)           | 13     | exists |
-| `csg_clip`               | Tree clipper: union / intersection / difference                     | 13     | exists |
-| `csg_world`              | Scripted rooms/corridors from brush CSG                             | 13     | exists |
-| `render_world`           | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 06-07  | exists |
+| `cull/frustum`           | Frustum planes, AABB vs frustum                                     | 10     | lib    |
+| `world/io`               | Save / load the compiled world                                      | 10     | lib    |
+| `world_validate`         | Sealed-geometry and illegal-geometry checks                         | 10     | exists |
+| `csg_brush`              | Convex brush volumes (faces, bounds, transform, own tree)           | 12     | exists |
+| `csg_clip`               | Tree clipper: union / intersection / difference                     | 12     | exists |
+| `csg_world`              | Scripted rooms/corridors from brush CSG                             | 12     | exists |
+| `render_world`           | Per-leaf draw ranges and colors; draw PVS-visible leaves            | 05-06  | exists |
 | `bsp/pick`               | Mouse ray, nearest front face, owning node (tree window annotation) | 04     | lib    |
 | `render_overlay`         | Highlight meshes: plane, face, region outline, AABB, frustum        | 04     | exists |
 | `view/view_aux`          | Dockable Earth-only second view of the main draw set                | 04     | lib    |

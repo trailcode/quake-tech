@@ -1,14 +1,11 @@
-#include <pvs/set.h> // lesson 07
+#include <pvs/set.h> // lesson 06
 
 #include <cassert>
 
 namespace qt
 {
 
-size_t pvs_row_stride(const Pvs_set& pvs)
-{
-  return pvs_row_bytes(pvs.leaf_count);
-}
+size_t pvs_row_stride(const Pvs_set& pvs) { return pvs_row_bytes(pvs.leaf_count); }
 
 Pvs_set pvs_placeholder_all_visible(size_t leaf_count)
 {

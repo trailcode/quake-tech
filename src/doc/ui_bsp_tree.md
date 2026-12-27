@@ -21,7 +21,7 @@ The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the came
 - Sizes follow the font size (HiDPI) and the zoom slider. Node numbers and E/S marks use the loaded DroidSans face, scaled with zoom, so the labels stay inside the glyphs across the 0.4-2.0 slider.
 - **Compact** (0.45-1.0, default 0.75) scales slot and row spacing, so edges get shorter. Node radius, terminator size, and labels still follow zoom.
 - **Rotate CCW** (default on) turns the laid-out diagram 90 degrees counterclockwise: the root sits on the left, growth goes right, front children go down, and back children go up. Hit testing uses the same mapping. Layout stays abstract `(slot, row)`. Uncheck it to put front children on the left and back children on the right.
-- `after_legend` draws extra widgets in **BSP tree options**. Lesson 07+ `tutNN.cpp` / `src/main.cpp` uses it for the **Node geom** / **Portal** radios. `hover_help` points at the hint in the tree window; the radio callback updates it in the same frame.
+- `after_legend` draws extra widgets in **BSP tree options**. Lesson 06+ `tutNN.cpp` / `src/main.cpp` uses it for the **Node geom** / **Portal** radios. `hover_help` points at the hint in the tree window; the radio callback updates it in the same frame.
 
 ## Used by
 
@@ -29,6 +29,6 @@ The "BSP tree" ImGui window: the compiled tree drawn as a diagram, with the came
 
 Lesson 04 (`tut04.cpp`) also fills `Bsp_tree_view_frame::picked_node`: the node that owns the face under the mouse in the 3D view ([bsp_pick.md](bsp_pick.md)). The window draws it as a magenta ring and a line of text. It is separate from the highlight: it never changes the hover, the pin, or the returned highlight node, and `src/main.cpp` / `tutNN.cpp` fills it only when the mouse is free and ImGui does not want it, so hovering the tree always wins.
 
-`src/main.cpp` / `tutNN.cpp` also draws the highlight node's splitting plane as a translucent yellow quad (`plane_overlay_mesh`, [render_overlay.md](render_overlay.md)), so the highlight works when the tint does not apply (lesson 06's leaf view, or BSP order off). The picked face gets a pink fill and a white outline in the 3D view from the same pick.
+`src/main.cpp` / `tutNN.cpp` also draws the highlight node's splitting plane as a translucent yellow quad (`plane_overlay_mesh`, [render_overlay.md](render_overlay.md)), so the highlight works when the tint does not apply (lesson 05's leaf view, or BSP order off). The picked face gets a pink fill and a white outline in the 3D view from the same pick.
 
-Lesson 07 `tut07.cpp` owns `highlight_kind`: **Node geom** keeps the plane + polygon tint on the solid node tree; **Portal** swaps the diagram to a leaf-tree skeleton (leaf children as empty terminators, no polygons) so hovered node indices match `Portal::node`, and accents that portal in the cyan overlay instead of drawing the yellow plane. Switching the radio clears the pin, because node numbers belong to the other tree.
+Lesson 06 `tut06.cpp` owns `highlight_kind`: **Node geom** keeps the plane + polygon tint on the solid node tree; **Portal** swaps the diagram to a leaf-tree skeleton (leaf children as empty terminators, no polygons) so hovered node indices match `Portal::node`, and accents that portal in the cyan overlay instead of drawing the yellow plane. Switching the radio clears the pin, because node numbers belong to the other tree.

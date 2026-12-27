@@ -100,7 +100,7 @@ Polygon_split split_polygon(const Plane& plane, const Convex_poly& polygon, floa
   Polygon_split result;
   result.front.color = polygon.color;
   result.back.color  = polygon.color;
-  // Both pieces lie in the same polygon's region, so both inherit "used" (lesson 06).
+  // Both pieces lie in the same polygon's region, so both inherit "used" (lesson 05).
   result.front.used_as_splitter = polygon.used_as_splitter;
   result.back.used_as_splitter  = polygon.used_as_splitter;
 
@@ -147,26 +147,26 @@ Polygon_partition partition_polygons(const Plane& plane, const Convex_polys& pol
   {
     switch (classify_polygon(plane, polygon, epsilon))
     {
-      case Polygon_class::Front:
-        out.front.push_back(polygon);
-        break;
+    case Polygon_class::Front:
+      out.front.push_back(polygon);
+      break;
 
-      case Polygon_class::Back:
-        out.back.push_back(polygon);
-        break;
+    case Polygon_class::Back:
+      out.back.push_back(polygon);
+      break;
 
-      case Polygon_class::On:
-        out.on.push_back(polygon);
-        break;
+    case Polygon_class::On:
+      out.on.push_back(polygon);
+      break;
 
-      case Polygon_class::Spanning:
-      {
-        Polygon_split split = split_polygon(plane, polygon, epsilon);
-        out.front.push_back(std::move(split.front));
-        out.back.push_back(std::move(split.back));
-        ++out.split_count;
-        break;
-      }
+    case Polygon_class::Spanning:
+    {
+      Polygon_split split = split_polygon(plane, polygon, epsilon);
+      out.front.push_back(std::move(split.front));
+      out.back.push_back(std::move(split.back));
+      ++out.split_count;
+      break;
+    }
     }
   }
   return out;

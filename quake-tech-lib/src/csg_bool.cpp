@@ -1,4 +1,4 @@
-#include <csg/bool.h> // lesson 12
+#include <csg/bool.h> // lesson 11
 
 namespace qt
 {

@@ -1,4 +1,4 @@
-#include <portal/ops.h> // lesson 07
+#include <portal/ops.h> // lesson 06
 
 #include <algorithm>
 #include <cassert>
@@ -16,13 +16,13 @@ constexpr uint32_t c_max_clip_depth = 256;
 struct Fragment_
 {
   Convex_poly polygon;
-  Plane          plane;
-  int32_t        node{-1};
-  int32_t        leaves[2]{-1, -1};
-  int            leaf_count{0};
+  Plane       plane;
+  int32_t     node{-1};
+  int32_t     leaves[2]{-1, -1};
+  int         leaf_count{0};
 };
 
-bool clip_polygon_keep_(const Plane& plane, Convex_poly& polygon, bool keep_front);
+bool                   clip_polygon_keep_(const Plane& plane, Convex_poly& polygon, bool keep_front);
 std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, Fragment_ frag, uint32_t depth);
 void                   add_leaf_owner_(Fragment_& frag, int32_t leaf);
 bool                   same_leaf_pair_(int32_t a0, int32_t b0, int32_t a1, int32_t b1);
@@ -30,10 +30,7 @@ void                   order_leaves_by_plane_(const Bsp_leaf_tree& tree, Portal&
 glm::vec3              leaf_center_(const Bsp_leaf_tree& tree, int32_t leaf);
 
 // Grow the world AABB by 25% on each axis so the initial portal square has a margin past the walls.
-Aabb padded_portal_box_(const Aabb& box)
-{
-  return aabb_from_center_half(box.center(), 0.5f * 1.25f * box.extent());
-}
+Aabb padded_portal_box_(const Aabb& box) { return aabb_from_center_half(box.center(), 0.5f * 1.25f * box.extent()); }
 
 } // namespace
 
@@ -141,8 +138,7 @@ Portal_set build_portals(const Bsp_leaf_tree& tree, const Aabb& box)
   return out;
 }
 
-int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin, const glm::vec3& direction,
-                    float* distance_m)
+int32_t pick_portal(const std::vector<Portal>& portals, const glm::vec3& origin, const glm::vec3& direction, float* distance_m)
 {
   int32_t     best    = -1;
   float       best_t  = std::numeric_limits<float>::max();
@@ -251,7 +247,7 @@ std::vector<Fragment_> clip_fragment_(const Bsp_leaf_tree& tree, Bsp_child at, F
 
   if (where == Polygon_class::Spanning)
   {
-    const Polygon_split split = split_polygon(plane, frag.polygon);
+    const Polygon_split    split = split_polygon(plane, frag.polygon);
     std::vector<Fragment_> out;
 
     Fragment_ front_frag = frag;

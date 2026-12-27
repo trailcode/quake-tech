@@ -1,6 +1,6 @@
 #pragma once
 
-// Portals and PVS ImGui panel (lesson 07+, full app). World keeps leaf-tree compile stats only.
+// Portals and PVS ImGui panel (lesson 06+, full app). World keeps leaf-tree compile stats only.
 
 #include "imgui.h"
 
@@ -17,7 +17,7 @@ namespace ui
 namespace Viewer_portals_pvs_style
 {
 
-constexpr uint32_t tut07_initial_tools     = 1u << 0;
+constexpr uint32_t tut06_initial_tools     = 1u << 0;
 constexpr uint32_t clipped_portal_ui       = 1u << 1;
 constexpr uint32_t clipped_count_line      = 1u << 2;
 constexpr uint32_t one_way_count           = 1u << 3;
@@ -25,7 +25,7 @@ constexpr uint32_t initial_oversized_count = 1u << 4;
 constexpr uint32_t debug_one_way_slot      = 1u << 5;
 constexpr uint32_t camera_leaf_portals     = 1u << 6;
 constexpr uint32_t pvs_placeholder_all     = 1u << 7;
-constexpr uint32_t pvs_lesson09_flood      = 1u << 8;
+constexpr uint32_t pvs_lesson08_flood      = 1u << 8;
 constexpr uint32_t pvs_compile_stats       = 1u << 9;
 constexpr uint32_t cull_stats              = 1u << 10;
 constexpr uint32_t lock_render_set         = 1u << 11;

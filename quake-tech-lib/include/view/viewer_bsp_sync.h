@@ -25,11 +25,11 @@ struct Viewer_bsp_mesh_cache
   std::vector<uint32_t> shown_order;
   std::vector<uint8_t>  highlight_state;
   int32_t               shown_highlight{-1};
-  bool                  shown_leaf{false}; // leaf mesh on GPU (lesson 06+)
+  bool                  shown_leaf{false}; // leaf mesh on GPU (lesson 05+)
 
   void invalidate_mesh()
   {
-    mesh_dirty      = true;
+    mesh_dirty = true;
     shown_order.clear();
     shown_highlight = -1;
   }
@@ -53,7 +53,7 @@ struct Viewer_bsp_overlay_cache
   }
 };
 
-// Portal accent wires (lesson 07+).
+// Portal accent wires (lesson 06+).
 struct Viewer_portal_overlay_cache
 {
   int32_t shown_portal_tree{-1};
@@ -62,8 +62,7 @@ struct Viewer_portal_overlay_cache
 
   bool keys_changed(int32_t tree_portal, int32_t look_portal, int32_t hover_face_node) const
   {
-    return tree_portal != shown_portal_tree || look_portal != shown_portal_look ||
-           hover_face_node != shown_portal_hover;
+    return tree_portal != shown_portal_tree || look_portal != shown_portal_look || hover_face_node != shown_portal_hover;
   }
 
   void mark_shown(int32_t tree_portal, int32_t look_portal, int32_t hover_face_node)
@@ -78,15 +77,14 @@ template <typename Tree, typename Layout, typename Renderer, typename Pick, type
           typename PathStep = qt::Bsp_path_step>
 void sync_bsp_node_overlays(Renderer& renderer, Viewer_bsp_overlay_cache& cache, const Tree& node_tree,
                             const Tree& diagram_tree, const Layout& diagram_layout, const Aabb& world_box,
-                            const glm::vec3& camera_position, int32_t highlight, const Pick& pick,
-                            const Tree_view& tree_view, bool show_node_plane, bool tree_faces,
-                            const glm::vec3& plane_color, const glm::vec3& face_color,
+                            const glm::vec3& camera_position, int32_t highlight, const Pick& pick, const Tree_view& tree_view,
+                            bool show_node_plane, bool tree_faces, const glm::vec3& plane_color, const glm::vec3& face_color,
                             const glm::vec3& outline_color, const glm::vec3& solid_cell_color, float face_lift_m);
 
 template <typename Tree, typename Renderer>
-void sync_bsp_node_mesh(Viewer_bsp_mesh_cache& cache, Renderer& renderer, Mesh& mesh, bool use_bsp_order,
-                        bool tree_faces, int32_t highlight, const Tree& tree, const glm::vec3& eye,
-                        const Convex_polys& world, bool* shown_leaf = nullptr);
+void sync_bsp_node_mesh(Viewer_bsp_mesh_cache& cache, Renderer& renderer, Mesh& mesh, bool use_bsp_order, bool tree_faces,
+                        int32_t highlight, const Tree& tree, const glm::vec3& eye, const Convex_polys& world,
+                        bool* shown_leaf = nullptr);
 
 } // namespace view
 

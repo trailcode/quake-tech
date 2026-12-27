@@ -11,15 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 MAINS = [
     ROOT / "tuts/04_bsp_node_compiler/tut04.cpp",
-    ROOT / "tuts/05_bsp_leaf_theory/tut05.cpp",
-    ROOT / "tuts/06_bsp_leaf_compiler/tut06.cpp",
-    ROOT / "tuts/07_portal_generation/tut07.cpp",
-    ROOT / "tuts/08_portal_clipping/tut08.cpp",
-    ROOT / "tuts/09_pvs_theory/tut09.cpp",
-    ROOT / "tuts/10_pvs_calculator/tut10.cpp",
-    ROOT / "tuts/11_culling_io_validation/tut11.cpp",
-    ROOT / "tuts/12_csg_theory/tut12.cpp",
-    ROOT / "tuts/13_csg_brushes/tut13.cpp",
+    ROOT / "tuts/05_bsp_leaf_compiler/tut05.cpp",
+    ROOT / "tuts/06_portal_generation/tut06.cpp",
+    ROOT / "tuts/07_portal_clipping/tut07.cpp",
+    ROOT / "tuts/08_pvs_theory/tut08.cpp",
+    ROOT / "tuts/09_pvs_calculator/tut09.cpp",
+    ROOT / "tuts/10_culling_io_validation/tut10.cpp",
+    ROOT / "tuts/11_csg_theory/tut11.cpp",
+    ROOT / "tuts/12_csg_brushes/tut12.cpp",
     ROOT / "src/main.cpp",
 ]
 

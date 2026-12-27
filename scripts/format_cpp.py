@@ -6,7 +6,7 @@ Style comes from the repo-root .clang-format (clang-format walks up to find it).
 Usage (from repo root):
   python scripts/format_cpp.py
   python scripts/format_cpp.py src/main.cpp quake-tech-lib/include/geom/polygon.h
-  python scripts/format_cpp.py tuts/05_bsp_leaf_theory/tut05.cpp
+  python scripts/format_cpp.py tuts/05_bsp_leaf_compiler/tut05.cpp
 
 With no paths, formats every *.cpp, *.h, *.hpp, and *.inl in those trees.
 Pass paths to format only the files you touched.

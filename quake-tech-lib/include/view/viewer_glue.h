@@ -34,8 +34,7 @@ Aabb player_standing_aabb(const glm::vec3& eye);
 // Tree is the lesson-local or library BSP type: same fields, possibly a different C++ type. Query
 // helpers are found by ADL on Tree.
 // One highlight byte per tree polygon: node faces, subtree faces, or none. `build_mesh` reads it by polygon index.
-template <typename Tree>
-void fill_bsp_node_highlight(const Tree& tree, int32_t node, std::vector<uint8_t>& highlight);
+template <typename Tree> void fill_bsp_node_highlight(const Tree& tree, int32_t node, std::vector<uint8_t>& highlight);
 
 void append_mesh(Mesh& dst, const Mesh& src);
 
@@ -45,32 +44,31 @@ glm::vec3 slide_move_solid(const Tree& tree, const glm::vec3& from, const glm::v
 // Live objects the panels and renderer already use. Null color pointers are left alone.
 struct Viewer_colors
 {
-  glm::vec3* plane                     = nullptr;
-  glm::vec3* face                      = nullptr;
-  glm::vec3* outline                   = nullptr;
-  glm::vec3* solid_cell                = nullptr;
-  glm::vec3* player_aabb               = nullptr;
-  glm::vec3* frustum                   = nullptr;
-  glm::vec3* camera_line               = nullptr;
-  glm::vec3* active_portal             = nullptr;
-  glm::vec3* portal                    = nullptr;
-  glm::vec3* portal_tree               = nullptr;
-  glm::vec3* portal_look               = nullptr;
-  glm::vec3* portal_initial            = nullptr;
-  glm::vec3* portal_hover              = nullptr;
-  glm::vec3* portal_outline            = nullptr;
-  float*     portal_outline_thickness  = nullptr;
-  int*       portal_outline_unit       = nullptr;
-  glm::vec3* active_edge               = nullptr;
-  glm::vec3* active_miss               = nullptr;
-  glm::vec3* active_miss_edge          = nullptr;
-  bool*      bloom_enabled             = nullptr;
-  float*     bloom_intensity           = nullptr;
-  float*     bloom_radius_px           = nullptr;
+  glm::vec3* plane                    = nullptr;
+  glm::vec3* face                     = nullptr;
+  glm::vec3* outline                  = nullptr;
+  glm::vec3* solid_cell               = nullptr;
+  glm::vec3* player_aabb              = nullptr;
+  glm::vec3* frustum                  = nullptr;
+  glm::vec3* camera_line              = nullptr;
+  glm::vec3* active_portal            = nullptr;
+  glm::vec3* portal                   = nullptr;
+  glm::vec3* portal_tree              = nullptr;
+  glm::vec3* portal_look              = nullptr;
+  glm::vec3* portal_initial           = nullptr;
+  glm::vec3* portal_hover             = nullptr;
+  glm::vec3* portal_outline           = nullptr;
+  float*     portal_outline_thickness = nullptr;
+  int*       portal_outline_unit      = nullptr;
+  glm::vec3* active_edge              = nullptr;
+  glm::vec3* active_miss              = nullptr;
+  glm::vec3* active_miss_edge         = nullptr;
+  bool*      bloom_enabled            = nullptr;
+  float*     bloom_intensity          = nullptr;
+  float*     bloom_radius_px          = nullptr;
 };
 
-template <typename Draw_options, typename Camera, typename Tree_view, typename Aux>
-struct Viewer_live
+template <typename Draw_options, typename Camera, typename Tree_view, typename Aux> struct Viewer_live
 {
   Draw_options& draw_opts;
   Camera&       camera;
@@ -85,24 +83,23 @@ struct Viewer_live
   Viewer_colors colors;
 };
 
-// Lessons 04-06: geom colors, local frustum color, highlight glow.
+// Lessons 04-05: geom colors, local frustum color, highlight glow.
 Viewer_colors viewer_colors_bsp(glm::vec3& frustum);
 
-// Lesson 07: portal wires use a local edge color.
+// Lesson 06: portal wires use a local edge color.
 Viewer_colors viewer_colors_portal_gen(glm::vec3& frustum, glm::vec3& portal_outline);
 
-// Lessons 08-10: clipped portal colors and a local frustum color.
+// Lessons 07-09: clipped portal colors and a local frustum color.
 Viewer_colors viewer_colors_portal_clip(glm::vec3& frustum);
 
-// Lesson 11+ and the application: walk colors, including the library frustum color.
+// Lesson 10+ and the application: walk colors, including the library frustum color.
 Viewer_colors viewer_colors_walk();
 
 template <typename Draw_options, typename Camera, typename Tree_view, typename Aux>
-Viewer_live<Draw_options, Camera, Tree_view, Aux> viewer_live(Draw_options& draw_opts, Camera& camera,
-                                                             glm::vec4& clear_color, Tree_view& tree_view, Aux& aux_view,
-                                                             bool& colors_open, bool& ssao, float& ssao_radius_m,
-                                                             float& ssao_bias_m, float& ssao_strength,
-                                                             Viewer_colors colors);
+Viewer_live<Draw_options, Camera, Tree_view, Aux> viewer_live(Draw_options& draw_opts, Camera& camera, glm::vec4& clear_color,
+                                                              Tree_view& tree_view, Aux& aux_view, bool& colors_open,
+                                                              bool& ssao, float& ssao_radius_m, float& ssao_bias_m,
+                                                              float& ssao_strength, Viewer_colors colors);
 
 template <typename Draw_options, typename Camera, typename Tree_view, typename Aux>
 void apply_viewer_prefs(const Viewer_prefs& prefs, Viewer_live<Draw_options, Camera, Tree_view, Aux>& live);

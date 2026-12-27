@@ -1,10 +1,10 @@
 #pragma once
 
 // Highlight colors, and how far overlays sit off coplanar geometry so they do not fight it for depth.
-// Shared by the application and tutorials from lesson 04. Lessons 04-10 still use a green frustum
+// Shared by the application and tutorials from lesson 04. Lessons 04-09 still use a green frustum
 // default and alpha 0.12 in tutNN.cpp. Portal wires default to blue and stay editable in Annotation colors.
 // Hovering a wall face tints that plane's initial portal wire green; Annotation colors Portal (hover) edits it.
-// Highlight glow blooms those wires, the face outline, and from lesson 11 the Aux active portal edges.
+// Highlight glow blooms those wires, the face outline, and from lesson 10 the Aux active portal edges.
 // Thickness is in pixels or points; points scale with the window content scale at 96 dpi.
 
 #include <glm/glm.hpp>

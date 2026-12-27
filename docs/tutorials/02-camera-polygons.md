@@ -103,7 +103,7 @@ A `Convex_poly` holds an ordered list of vertices that bound a convex face, plus
   - `windows.h` (included by `tut02.cpp` on Windows) declares a GDI function named `Polygon`, and the name clashes
 - **Inward normals:**
   - In this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space
-  - This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 11)
+  - This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 10)
 
 Fan triangulation of an n-vertex convex polygon gives `n - 2` triangles: `(0, i, i+1)` for `i` from 1 to `n-2`. Winding is preserved because the fan uses the original vertex order.
 

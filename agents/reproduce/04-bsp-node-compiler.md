@@ -141,4 +141,4 @@ Stop when native AND WASM Verify pass. Do not start phase 05. Do not git commit/
 
 ## Handoff
 
-Phase 05 documents leaf types and builds the PVS RLE codec.
+Phase 05 defines leaf types and the PVS RLE codec, compiles the solid leaf tree, and draws it leaf by leaf.

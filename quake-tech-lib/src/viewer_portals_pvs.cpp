@@ -18,7 +18,7 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
 {
   const uint32_t style = frame.style;
 
-  if ((style & tut07_initial_tools) != 0)
+  if ((style & tut06_initial_tools) != 0)
   {
     if (frame.show_initial_portals && ImGui::Checkbox("Show initial portals", frame.show_initial_portals))
       overlay_refresh(frame);
@@ -27,7 +27,7 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
     {
       if (frame.fill_all_initial && ImGui::Checkbox("Fill all portal sheets", frame.fill_all_initial))
         overlay_refresh(frame);
-      ImGui::TextDisabled("Initial portals are oversized node planes (lesson 08 clips them). Edges by default;");
+      ImGui::TextDisabled("Initial portals are oversized node planes (lesson 07 clips them). Edges by default;");
       ImGui::TextDisabled("tree/FPV highlight fills one portal. Fill-all shows the stacked cyan sheets.");
     }
   }
@@ -70,9 +70,9 @@ void viewer_draw_portals_pvs_content(const Viewer_portals_pvs_frame& frame)
   {
     ImGui::Text("PVS locked: %zu of %zu leaves (from leaf %d)", frame.pvs_visible_count, frame.leaf_count, frame.locked_leaf);
   }
-  else if ((style & pvs_lesson09_flood) != 0)
+  else if ((style & pvs_lesson08_flood) != 0)
   {
-    ImGui::Text("PVS draws %zu of %zu leaves (lesson 09 flood)", frame.pvs_visible_count, frame.leaf_count);
+    ImGui::Text("PVS draws %zu of %zu leaves (lesson 08 flood)", frame.pvs_visible_count, frame.leaf_count);
   }
   else if ((style & pvs_placeholder_all) != 0)
   {

@@ -6,11 +6,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LESSONS = [
     "03_bsp_node_theory",
     "04_bsp_node_compiler",
-    "05_bsp_leaf_theory",
-    "06_bsp_leaf_compiler",
-    "07_portal_generation",
-    "08_portal_clipping",
-    "09_pvs_theory",
+    "05_bsp_leaf_compiler",
+    "06_portal_generation",
+    "07_portal_clipping",
+    "08_pvs_theory",
 ]
 
 

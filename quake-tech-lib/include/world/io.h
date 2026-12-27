@@ -1,6 +1,6 @@
 #pragma once
 
-// Versioned little-endian compiled-world file (lesson 11). Pure CPU: no WebGPU.
+// Versioned little-endian compiled-world file (lesson 10). Pure CPU: no WebGPU.
 //
 // Layout (all integers little-endian):
 //   magic u32 = 'PVSW' (bytes P V S W), version u32 = 1
@@ -16,7 +16,7 @@
 // Load never asserts on file bytes: it returns false and an error string for truncated, huge, or inconsistent data.
 
 #include <bsp/leaf_tree.h> // lesson 05
-#include <pvs/set.h> // lesson 07
+#include <pvs/set.h>       // lesson 06
 
 #include <cstddef>
 #include <cstdint>

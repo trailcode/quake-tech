@@ -1,13 +1,13 @@
 #pragma once
 
-// Portal generation for the solid leaf tree (lessons 07-08). Pure CPU: no WebGPU, so the tests run natively.
+// Portal generation for the solid leaf tree (lessons 06-07). Pure CPU: no WebGPU, so the tests run natively.
 //
-// Lesson 07: one oversized portal per node plane. Lesson 08: clip those against the tree, keep fragments that sit
+// Lesson 06: one oversized portal per node plane. Lesson 07: clip those against the tree, keep fragments that sit
 // between two empty leaves, drop duplicates and degenerates, and attach each survivor to its two leaves.
 
 #include <bsp/leaf_tree.h> // lesson 05
-#include <geom/aabb.h> // lesson 03
-#include <portal/portal.h> // lesson 07
+#include <geom/aabb.h>     // lesson 03
+#include <portal/portal.h> // lesson 06
 
 #include <glm/glm.hpp>
 

@@ -78,7 +78,7 @@
 
 namespace
 {
-// What the BSP tree hover / pin highlight drives in the 3D view (lesson 07).
+// What the BSP tree hover / pin highlight drives in the 3D view (lesson 06).
 enum class Bsp_tree_highlight_kind : uint8_t
 {
   Node_geom, // yellow plane + polygon tint (node tree)
@@ -220,7 +220,7 @@ int main(int argc, char** argv)
   qt::Aabb          world_box = polygon_bounds(world); // the hover highlight's plane is clipped to this box
 
   // The leaf mesh: the leaf tree's polygons, grouped per leaf, so each leaf is one range of indices. Rebuilt only when
-  // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the lesson-10 clipped PVS.
+  // the tree or the colors change (see rebuild_leaf_mesh). Drawing uses the lesson-09 clipped PVS.
   qt::view::Viewer_prefs prefs;
   prefs.show_clipped_portals                              = false; // app starts with this off each run
   bool                                    leaf_mesh_dirty = true;

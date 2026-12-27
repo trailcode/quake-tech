@@ -30,7 +30,7 @@ struct Convex_poly
   std::vector<glm::vec3> vertices;
   glm::vec3              color{1.0f};
 
-  // Lesson 06: set once this polygon has been chosen as a splitter (or is a split piece of one). A used polygon
+  // Lesson 05: set once this polygon has been chosen as a splitter (or is a split piece of one). A used polygon
   // is never chosen as a splitter again; it still lives in the front list and can be split by other planes.
   bool used_as_splitter{false};
 

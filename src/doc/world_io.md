@@ -1,6 +1,6 @@
-# `world/io` (`quake-tech-lib/include/world/io.h`, `quake-tech-lib/src/world_io.cpp`; lesson 11 keeps `world_io.*`)
+# `world/io` (`quake-tech-lib/include/world/io.h`, `quake-tech-lib/src/world_io.cpp`; lesson 10 keeps `world_io.*`)
 
-Little-endian versioned binary for a compiled leaf tree plus RLE PVS. Lesson: [11-culling-io-validation.md](../../docs/tutorials/11-culling-io-validation.md). CPU-only; tests in `tests/world_io_test.cpp` (suite `WorldIo`).
+Little-endian versioned binary for a compiled leaf tree plus RLE PVS. Lesson: [10-culling-io-validation.md](../../docs/tutorials/10-culling-io-validation.md). CPU-only; tests in `tests/world_io_test.cpp` (suite `WorldIo`).
 
 ## File layout (version 1)
 

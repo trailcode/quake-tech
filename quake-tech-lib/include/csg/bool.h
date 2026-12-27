@@ -1,12 +1,12 @@
 #pragma once
 
-// CSG boolean rules on solid / empty (lesson 12). Pure CPU. The 3D tree clipper is lesson 13.
+// CSG boolean rules on solid / empty (lesson 11). Pure CPU. The 3D tree clipper is lesson 12.
 //
 // Facing: a brush face normal points into empty space (out of the solid). Winding is counterclockwise
 // seen from that front side. Difference flips both winding and the implied plane of B fragments that
 // become cavity walls.
 //
-// Coplanar policy (frozen for lesson 13):
+// Coplanar policy (frozen for lesson 12):
 // - Same-facing overlap: union and intersection keep A's fragment and drop B's duplicate.
 // - Same-facing overlap on difference: drop both copies. B's same-facing face on A's surface is not a
 //   carved wall.

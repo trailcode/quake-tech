@@ -32,18 +32,18 @@ struct Draw_options
 // Where an overlay mesh goes (see Renderer::set_overlay). The enum order is the draw order.
 enum class Overlay_slot
 {
-  Hidden_leaves,  // translucent fill of leaves the main camera is not drawing; Aux pass only; drawn first
-  Portals,        // translucent: all initial portals (lesson 07)
-  Active_portals, // translucent fill of portals of currently drawn leaves; Aux pass only
-  Plane,          // translucent: the hovered node's splitting plane
-  Face,           // translucent: the face under the mouse
-  Outline,        // screen-space edges of that face
-  Portal_edges,   // screen-space portal wires, drawn in the main and Aux passes
-  Frustum,        // translucent fill of the main camera clip volume; Aux pass only
-  Frustum_edges,        // screen-space edges of that volume and the camera AABB; Aux pass only
-  Active_portal_edges,  // screen-space active-portal edges; Aux pass only
-  Hidden_leaf_edges,    // screen-space hidden-leaf outlines; Aux pass only
-  Csg,            // lesson 12: translucent fixture result of union / intersection / difference
+  Hidden_leaves,       // translucent fill of leaves the main camera is not drawing; Aux pass only; drawn first
+  Portals,             // translucent: all initial portals (lesson 06)
+  Active_portals,      // translucent fill of portals of currently drawn leaves; Aux pass only
+  Plane,               // translucent: the hovered node's splitting plane
+  Face,                // translucent: the face under the mouse
+  Outline,             // screen-space edges of that face
+  Portal_edges,        // screen-space portal wires, drawn in the main and Aux passes
+  Frustum,             // translucent fill of the main camera clip volume; Aux pass only
+  Frustum_edges,       // screen-space edges of that volume and the camera AABB; Aux pass only
+  Active_portal_edges, // screen-space active-portal edges; Aux pass only
+  Hidden_leaf_edges,   // screen-space hidden-leaf outlines; Aux pass only
+  Csg,                 // lesson 11: translucent fixture result of union / intersection / difference
 };
 
 // Separate uniform buffers so the main surface pass and the aux-view pass can share one submit
@@ -87,7 +87,6 @@ struct Door_options
   int   pattern      = 0;     // 0 Bayer 4x4, 1 checker, 2 bars
 };
 
-
 // Highlight glow: draw the source wires, blur, then add the bloom onto the scene.
 struct Bloom_options
 {
@@ -99,7 +98,7 @@ struct Bloom_options
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
 class Renderer
 {
- public:
+public:
   bool init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error);
   void shutdown();
 
@@ -129,7 +128,7 @@ class Renderer
 
   // Space sky backdrop. Call first in a pass, before draw(). bank 0 is the main pass, 1 the aux pass.
   qt::Sky_options& sky_options() { return m_sky.options; }
-  void         draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
+  void             draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
 
   // Screen-door look for portal overlays.
   Door_options& door_options() { return m_door; }
@@ -141,7 +140,7 @@ class Renderer
   // Draw the current mesh into an already-begun render pass that has a Depth32Float attachment.
   // view_proj is the full camera transform; GLM is column-major, matching WGSL mat4x4f.
   // camera_pos (world, meters) is where the headlamp sits.
-  // fill_ranges (optional, filled triangles only): one draw call per range, in index order (lesson 06 draws one
+  // fill_ranges (optional, filled triangles only): one draw call per range, in index order (lesson 05 draws one
   // range per leaf). Null or empty draws the whole triangle list in one call.
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
             const std::vector<qt::Index_range>* fill_ranges = nullptr, Uniform_bank bank = Uniform_bank::Scene);
@@ -154,7 +153,7 @@ class Renderer
 
   // Overlays (lesson 04): small meshes drawn over the scene, triangles only. Each slot holds one mesh; an empty mesh
   // clears the slot. Plane and Face are alpha blended (no depth write); Frustum is additive so overlapping faces
-  // stack; Outline and Frustum_edges are opaque and unlit. Lesson 12 Csg is translucent fixture fill, drawn last.
+  // stack; Outline and Frustum_edges are opaque and unlit. Lesson 11 Csg is translucent fixture fill, drawn last.
   // depth_test false draws with Always (BSP-tree hover faces/planes show through walls). Call draw_overlays after
   // draw in the same pass, with the same view_proj,
   // camera_pos, options, and Uniform_bank: overlays use per-slot uniform buffers so each slot
@@ -166,18 +165,17 @@ class Renderer
                      uint32_t view_h = 0);
 
   // Highlighted portal wires for the bloom source. Face outlines bloom from the Outline slot.
-  void          set_glow(const qt::Mesh& mesh, bool depth_test = true);
+  void           set_glow(const qt::Mesh& mesh, bool depth_test = true);
   Bloom_options& bloom_options() { return m_bloom; }
   // After the scene or Aux pass: blur the highlight wires and add the glow onto `dest`.
   void apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGPUTextureView depth, const glm::mat4& view_proj,
                    const glm::vec3& camera_pos, const Draw_options& options, Uniform_bank bank, uint32_t view_w,
                    uint32_t view_h);
 
- private:
+private:
   // overlay_alpha goes in uniforms.params.w for fs_overlay (scene draw leaves it 0).
   void write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
-                       float overlay_alpha = 0.0f, uint32_t view_w = 0, uint32_t view_h = 0,
-                       float door_x = -1.0f);
+                       float overlay_alpha = 0.0f, uint32_t view_w = 0, uint32_t view_h = 0, float door_x = -1.0f);
   void release_bloom_targets_();
   bool ensure_bloom_targets_(Uniform_bank bank, uint32_t width, uint32_t height);
   bool create_bloom_pipelines_(std::string& error);
@@ -187,16 +185,16 @@ class Renderer
   bool ensure_ssao_bank_(Uniform_bank bank, uint32_t width, uint32_t height, WGPUTextureView depth_view,
                          WGPUTextureView color_view, std::string& error);
   bool rebuild_ssao_bind_groups_(Uniform_bank bank, WGPUTextureView depth_view, WGPUTextureView color_view, std::string& error);
-  void write_ssao_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao,
-                            uint32_t width, uint32_t height);
+  void write_ssao_uniforms_(Uniform_bank bank, const glm::mat4& view_proj, const glm::vec3& camera_pos,
+                            const Ssao_options& ssao, uint32_t width, uint32_t height);
   void resolve_ssao_(WGPUCommandEncoder encoder, WGPUTextureView dest, Uniform_bank bank, const glm::mat4& view_proj,
                      const glm::vec3& camera_pos, const Ssao_options& ssao, uint32_t width, uint32_t height);
 
   qt::Sky_renderer m_sky;
-  Door_options m_door;
-  float        m_portal_wire_px{2.0f};
-  float        m_hidden_leaf_wire_px{2.0f};
-  float        m_active_portal_wire_px{2.5f};
+  Door_options     m_door;
+  float            m_portal_wire_px{2.0f};
+  float            m_hidden_leaf_wire_px{2.0f};
+  float            m_active_portal_wire_px{2.5f};
 
   WGPUDevice        m_device{nullptr};
   WGPUQueue         m_queue{nullptr};
@@ -221,7 +219,7 @@ class Renderer
   WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
   WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
 
-  Overlay_buffers    m_overlays[12];                       // one per Overlay_slot
+  Overlay_buffers    m_overlays[12];                      // one per Overlay_slot
   WGPURenderPipeline m_overlay_pipeline{nullptr};         // triangles, alpha blended, depth tested, no depth write
   WGPURenderPipeline m_overlay_nodepth_pipeline{nullptr}; // same blend, depth Always
   WGPURenderPipeline m_overlay_door_pipeline{nullptr};    // screen door: opaque dithered pixels, depth tested
@@ -265,14 +263,14 @@ class Renderer
   WGPURenderPipeline  m_blur_pipeline{nullptr};
   WGPURenderPipeline  m_composite_pipeline{nullptr};
 
-  Bloom_options m_bloom;
-  Overlay_buffers m_glow;
-  WGPUBuffer    m_glow_uniform[2]{nullptr, nullptr};
-  WGPUBindGroup m_glow_bind[2]{nullptr, nullptr};
-  WGPUBuffer    m_outline_glow_uniform[2]{nullptr, nullptr};
-  WGPUBindGroup m_outline_glow_bind[2]{nullptr, nullptr};
-  WGPUBuffer    m_active_glow_uniform[2]{nullptr, nullptr};
-  WGPUBindGroup m_active_glow_bind[2]{nullptr, nullptr};
+  Bloom_options       m_bloom;
+  Overlay_buffers     m_glow;
+  WGPUBuffer          m_glow_uniform[2]{nullptr, nullptr};
+  WGPUBindGroup       m_glow_bind[2]{nullptr, nullptr};
+  WGPUBuffer          m_outline_glow_uniform[2]{nullptr, nullptr};
+  WGPUBindGroup       m_outline_glow_bind[2]{nullptr, nullptr};
+  WGPUBuffer          m_active_glow_uniform[2]{nullptr, nullptr};
+  WGPUBindGroup       m_active_glow_bind[2]{nullptr, nullptr};
   WGPUBindGroupLayout m_uniform_bgl{nullptr};
 
   uint32_t        m_bloom_width[2]{0, 0};
@@ -282,7 +280,7 @@ class Renderer
   WGPUTexture     m_bloom_b_texture[2]{nullptr, nullptr};
   WGPUTextureView m_bloom_b_view[2]{nullptr, nullptr};
   // Per bank and stage: QueueWriteBuffer applies before submit, so blur H/V and composite cannot share one UBO.
-  WGPUBuffer m_bloom_uniform[2][3]{};
+  WGPUBuffer          m_bloom_uniform[2][3]{};
   WGPUBindGroupLayout m_bloom_blur_bgl{nullptr};
   WGPUBindGroupLayout m_bloom_comp_bgl{nullptr};
   WGPUBindGroup       m_bloom_blur_h[2]{nullptr, nullptr};

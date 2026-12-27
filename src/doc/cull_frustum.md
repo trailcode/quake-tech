@@ -1,6 +1,6 @@
-# `cull/frustum` (`quake-tech-lib/include/cull/frustum.h`, `quake-tech-lib/src/frustum.cpp`; lesson 11 keeps `cull_frustum.*`)
+# `cull/frustum` (`quake-tech-lib/include/cull/frustum.h`, `quake-tech-lib/src/frustum.cpp`; lesson 10 keeps `cull_frustum.*`)
 
-View-frustum planes and AABB tests. Lesson: [11-culling-io-validation.md](../../docs/tutorials/11-culling-io-validation.md). CPU-only; tests in `tests/cull_frustum_test.cpp` (suite `Cull`).
+View-frustum planes and AABB tests. Lesson: [10-culling-io-validation.md](../../docs/tutorials/10-culling-io-validation.md). CPU-only; tests in `tests/cull_frustum_test.cpp` (suite `Cull`).
 
 ## API
 

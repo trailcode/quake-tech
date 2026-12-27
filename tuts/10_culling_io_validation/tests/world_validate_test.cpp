@@ -1,0 +1,75 @@
+#include "bsp_compile_leaf.h"
+#include <geom/polygon.h> // lesson 02
+#include <render/overlay.h>
+#include <world/test.h> // lesson 02
+#include "world_validate.h"
+
+#include <gtest/gtest.h>
+
+#include <glm/glm.hpp>
+
+#include <vector>
+
+namespace
+{
+void add_quad_(qt::Convex_polys& out, const glm::vec3& p0, const glm::vec3& a, const glm::vec3& b)
+{
+  qt::Convex_poly poly;
+  poly.vertices = {p0, p0 + a, p0 + a + b, p0 + b};
+  poly.color    = glm::vec3(0.7f);
+  out.push_back(poly);
+}
+
+// Hollow axis-aligned room: six inward faces, empty inside, solid outside.
+qt::Convex_polys sealed_room_(float x0, float x1, float y0, float y1, float z0, float z1)
+{
+  const float      dx = x1 - x0;
+  const float      dy = y1 - y0;
+  const float      dz = z1 - z0;
+  qt::Convex_polys out;
+  add_quad_(out, {x0, y0, z0}, {dx, 0, 0}, {0, dy, 0}); // floor +Z
+  add_quad_(out, {x0, y0, z1}, {0, dy, 0}, {dx, 0, 0}); // ceil -Z
+  add_quad_(out, {x0, y0, z0}, {0, 0, dz}, {dx, 0, 0}); // y0 +Y
+  add_quad_(out, {x0, y1, z0}, {dx, 0, 0}, {0, 0, dz}); // y1 -Y
+  add_quad_(out, {x0, y0, z0}, {0, dy, 0}, {0, 0, dz}); // x0 +X
+  add_quad_(out, {x1, y0, z0}, {0, 0, dz}, {0, dy, 0}); // x1 -X
+  return out;
+}
+} // namespace
+
+TEST(Validate, FourRoomHubIsSealedAndLegal)
+{
+  qt::Convex_polys        world     = qt::build_four_room_hub_world();
+  const qt::Bsp_leaf_tree tree      = compile_bsp_leaf(world);
+  const qt::Aabb          world_box = polygon_bounds(world);
+  const World_check       check     = validate_compiled_world(tree, world_box);
+  EXPECT_TRUE(check.ok) << check.message;
+}
+
+TEST(Validate, OpenBoxIsUnsealedAndNamesAPoint)
+{
+  qt::Convex_polys world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
+  world.pop_back(); // drop the +X outer wall
+  const qt::Bsp_leaf_tree tree      = compile_bsp_leaf(world);
+  const qt::Aabb          world_box = polygon_bounds(world);
+  const World_check       check     = validate_world_sealed(tree, world_box);
+  EXPECT_FALSE(check.ok);
+  EXPECT_NE(check.message.find("unsealed"), std::string::npos);
+  EXPECT_NE(check.message.find("at ("), std::string::npos);
+}
+
+TEST(Validate, ZeroThicknessWallIsIllegal)
+{
+  qt::Convex_polys world = sealed_room_(0.0f, 4.0f, 0.0f, 4.0f, 0.0f, 3.0f);
+  // Two opposite faces on the same plane: empty on both sides (no solid thickness).
+  add_quad_(world, {2.0f, 0.5f, 0.5f}, {0, 3.0f, 0}, {0, 0, 2.0f}); // +X
+  add_quad_(world, {2.0f, 0.5f, 0.5f}, {0, 0, 2.0f}, {0, 3.0f, 0}); // -X
+  const qt::Bsp_leaf_tree tree      = compile_bsp_leaf(world);
+  const qt::Aabb          world_box = polygon_bounds(world);
+  const World_check       sealed    = validate_world_sealed(tree, world_box);
+  ASSERT_TRUE(sealed.ok) << sealed.message;
+  const World_check faces = validate_world_faces(tree);
+  EXPECT_FALSE(faces.ok);
+  EXPECT_NE(faces.message.find("illegal"), std::string::npos);
+  EXPECT_NE(faces.message.find("empty"), std::string::npos);
+}

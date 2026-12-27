@@ -1,6 +1,6 @@
 #pragma once
 
-// PVS calculator (lessons 09-10). Pure CPU: no WebGPU.
+// PVS calculator (lessons 08-09). Pure CPU: no WebGPU.
 //
 // One-way portals, anti-penumbra planes, cheap initial visibility, and recursive portal flow with clipping.
 // Results are conservative: a leaf may be marked visible when a true line of sight does not exist, but a truly
@@ -27,7 +27,7 @@ enum class Portal_vis_status : uint8_t
 struct Portal_vis
 {
   std::vector<glm::vec3> points; // master vertices; never mutated while calculating
-  qt::Plane                  plane;
+  qt::Plane              plane;
   int32_t                owner_leaf{-1};
   int32_t                neighbor_leaf{-1};
   int32_t                source_portal{-1}; // index into Portal_set::portals this side came from; -1 if unknown
@@ -64,8 +64,8 @@ struct Pvs_calc_stats
 
 struct Pvs_leaf_output
 {
-  qt::Pvs_set              decoded;   // one bit row per leaf for the renderer
-  std::vector<uint8_t> rle;       // concatenated RLE rows (lesson 05 format)
+  qt::Pvs_set          decoded;     // one bit row per leaf for the renderer
+  std::vector<uint8_t> rle;         // concatenated RLE rows (lesson 05 format)
   std::vector<size_t>  rle_offsets; // start index of each leaf's RLE row in `rle` (size leaf_count + 1)
 };
 
@@ -89,7 +89,7 @@ void initial_portal_vis(Pvs_portals& portals);
 // Recursive visibility for one root portal: writes that portal's `actual` bits. Uses copies of windings only.
 void calc_portal_vis(Pvs_portals& portals, size_t source_index);
 
-// Unclipped flood (lesson 09). Kept for comparison tests; `calculate_pvs` uses clipping instead.
+// Unclipped flood (lesson 08). Kept for comparison tests; `calculate_pvs` uses clipping instead.
 void flood_portal_vis_skeleton(Pvs_portals& portals);
 
 // initial_portal_vis, then calc_portal_vis for every portal. Optional progress; cancel stops early.

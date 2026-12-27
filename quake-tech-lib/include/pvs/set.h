@@ -1,9 +1,9 @@
 #pragma once
 
-// Per-leaf Potential Visibility Set container (lesson 07). Pure CPU: no WebGPU.
+// Per-leaf Potential Visibility Set container (lesson 06). Pure CPU: no WebGPU.
 //
 // A Pvs_set holds one bit row per leaf: bit j of row i means "leaf i can possibly see leaf j". The bit packing matches
-// pvs_encode_rle (LSB first). Lesson 07 fills a placeholder where every leaf sees every leaf. Lesson 10 replaces that
+// pvs_encode_rle (LSB first). Lesson 06 fills a placeholder where every leaf sees every leaf. Lesson 09 replaces that
 // with the real calculator; render_world is the consumer either way.
 
 #include <pvs/encode_rle.h> // lesson 05

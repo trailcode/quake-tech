@@ -1,4 +1,4 @@
-# `bsp/query_leaf` (`quake-tech-lib/include/bsp/query_leaf.h`, `quake-tech-lib/src/query_leaf.cpp`; lesson 06 keeps `bsp_query_leaf.*`)
+# `bsp/query_leaf` (`quake-tech-lib/include/bsp/query_leaf.h`, `quake-tech-lib/src/query_leaf.cpp`; lesson 05 keeps `bsp_query_leaf.*`)
 
 Runtime queries on the **solid leaf tree**: find the camera leaf, slide collision, leaf line of sight, optional leaf back-to-front order. `#include <bsp/query_leaf.h>` only pulls `bsp/leaf_tree.h`, not the node compiler.
 
@@ -13,6 +13,6 @@ Runtime queries on the **solid leaf tree**: find the camera leaf, slide collisio
 ## Used by
 
 - `src/main.cpp` (every frame in leaf view), `world_validate.cpp`, portal/PVS pipeline inputs.
-- `tuts/06_bsp_leaf_compiler` keeps local `bsp_query_leaf.h/.cpp`. Later snapshots and the application include `<bsp/query_leaf.h>`. The node oracle stays `<bsp/query.h>` (`bsp_query.*` stays in lesson 04).
+- `tuts/05_bsp_leaf_compiler` keeps local `bsp_query_leaf.h/.cpp`. Later snapshots and the application include `<bsp/query_leaf.h>`. The node oracle stays `<bsp/query.h>` (`bsp_query.*` stays in lesson 04).
 
-Lesson: [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md). Node oracle: [bsp_query.md](bsp_query.md).
+Lesson: [05-bsp-leaf-compiler.md](../../docs/tutorials/05-bsp-leaf-compiler.md). Node oracle: [bsp_query.md](bsp_query.md).

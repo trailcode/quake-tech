@@ -1,4 +1,4 @@
-#include <world/io.h> // lesson 11
+#include <world/io.h> // lesson 10
 
 #include <pvs/encode_rle.h> // lesson 05
 
@@ -206,8 +206,8 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
     return false;
   }
 
-  Reader_ in{data, size, 0, {}};
-  uint32_t magic = 0;
+  Reader_  in{data, size, 0, {}};
+  uint32_t magic   = 0;
   uint32_t version = 0;
   if (!in.u32(magic) || !in.u32(version))
   {
@@ -248,8 +248,7 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   }
 
   uint32_t polygons_in = 0, polygons_out = 0, split_count = 0, solid_terminators = 0, max_depth = 0;
-  if (!in.u32(polygons_in) || !in.u32(polygons_out) || !in.u32(split_count) || !in.u32(solid_terminators) ||
-      !in.u32(max_depth))
+  if (!in.u32(polygons_in) || !in.u32(polygons_out) || !in.u32(split_count) || !in.u32(solid_terminators) || !in.u32(max_depth))
   {
     error = in.err;
     return false;
@@ -300,8 +299,8 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   tree.leaves.resize(leaf_count);
   for (Bsp_leaf& leaf : tree.leaves)
   {
-    if (!in.u32(leaf.first_polygon) || !in.u32(leaf.polygon_count) || !in.vec3(leaf.bounds.lo) ||
-        !in.vec3(leaf.bounds.hi) || !in.u32(leaf.pvs_row))
+    if (!in.u32(leaf.first_polygon) || !in.u32(leaf.polygon_count) || !in.vec3(leaf.bounds.lo) || !in.vec3(leaf.bounds.hi) ||
+        !in.u32(leaf.pvs_row))
     {
       error = in.err.empty() ? "world file: truncated at leaves" : in.err;
       return false;
@@ -380,8 +379,8 @@ bool load_world(const uint8_t* data, size_t size, Compiled_world& world, std::st
   world.pvs.bits.assign(stride * leaf_count, 0);
   for (size_t leaf = 0; leaf < leaf_count; ++leaf)
   {
-    const uint32_t begin = offsets[leaf];
-    const uint32_t end   = offsets[leaf + 1];
+    const uint32_t       begin = offsets[leaf];
+    const uint32_t       end   = offsets[leaf + 1];
     std::vector<uint8_t> encoded(rle_base + begin, rle_base + end);
     std::vector<uint8_t> row;
     if (!pvs_decode_rle(encoded, stride, row))

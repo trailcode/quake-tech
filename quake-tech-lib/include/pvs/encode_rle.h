@@ -1,6 +1,6 @@
 #pragma once
 
-// Zero-run-length codec for a leaf visibility bit set (a PVS row). Lesson 05; phases 09-11 write this format to disk,
+// Zero-run-length codec for a leaf visibility bit set (a PVS row). Lesson 05; phases 08-10 write this format to disk,
 // so the byte format below is frozen.
 //
 // A row packs one bit per leaf: leaf j is bit (j % 8) of byte (j / 8), least significant bit first. The row size

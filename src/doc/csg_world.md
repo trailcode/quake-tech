@@ -1,12 +1,12 @@
 # `csg_world` (`src/csg_world.*`)
 
-Brush CSG worlds for the application and lesson 13. Two-room script, a linear room chain, or a seeded random layout. Outer hull minus cavities; corridor differences keep wall volume solid. Outer hull faces are dropped so the result is sealed.
+Brush CSG worlds for the application and lesson 12. Two-room script, a linear room chain, or a seeded random layout. Outer hull minus cavities; corridor differences keep wall volume solid. Outer hull faces are dropped so the result is sealed.
 
 ## API
 
 | Member                                      | Purpose                                                               |
 | ------------------------------------------- | --------------------------------------------------------------------- |
-| `csg_scripted_rooms_world()`                | Lesson-13 two-room polygon list                                       |
+| `csg_scripted_rooms_world()`                | Lesson-12 two-room polygon list                                       |
 | `csg_scripted_rooms_world(t)`               | Same, plus leaf/portal/PVS timings and validator result in `t`        |
 | `csg_generate_rooms_world(n)`               | Linear chain of `n` rooms (clamped 1..8) with doorways                |
 | `csg_generate_rooms_world(n, t)`            | Same, plus timings and validator result                               |
@@ -42,4 +42,4 @@ Carving does not rebuild a BSP of the growing solid for each cavity: every surfa
 
 ## Used by
 
-App viewer (`src/main.cpp` generates, compiles, and walks the result), tut13 viewer (scripted world), `WorldIo.RoundTripCsgRoomsWorld`, `Csg.ScriptedRoomsWorldIsSealedAndRoundTrips`, `Csg.GeneratedRoomsWorldIsSealed`, `Csg.RandomRoomsWorldIsSeededAndSealed`, `Csg.RandomRoomsSweepStaysSealed`, `Csg.RandomRoomsFiveSeedOneHallsStayOnWalls`, `Csg.StairWorldsSealAndClimb`, `Csg.StairHallLiftsTheFloor`, `Csg.FlatLegacyOverloadStaysFlat`, `Csg.ParallelStairsShareRiserPlanes`, `Csg.ScaledStairWorldSealsWithoutAHairline`, and `Csg.RandomRoomsMaxCountBuildsAndSeals`.
+App viewer (`src/main.cpp` generates, compiles, and walks the result), tut12 viewer (scripted world), `WorldIo.RoundTripCsgRoomsWorld`, `Csg.ScriptedRoomsWorldIsSealedAndRoundTrips`, `Csg.GeneratedRoomsWorldIsSealed`, `Csg.RandomRoomsWorldIsSeededAndSealed`, `Csg.RandomRoomsSweepStaysSealed`, `Csg.RandomRoomsFiveSeedOneHallsStayOnWalls`, `Csg.StairWorldsSealAndClimb`, `Csg.StairHallLiftsTheFloor`, `Csg.FlatLegacyOverloadStaysFlat`, `Csg.ParallelStairsShareRiserPlanes`, `Csg.ScaledStairWorldSealsWithoutAHairline`, and `Csg.RandomRoomsMaxCountBuildsAndSeals`.

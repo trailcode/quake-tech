@@ -33,12 +33,12 @@ struct Csg_world_timings
 struct Csg_generated_world
 {
   qt::Convex_polys polygons;
-  glm::vec3                   spawn{0.0f};
-  glm::vec3                   look_target{0.0f};
-  uint32_t                    seed{1};
-  int                         room_count{1};
-  int                         stair_count{0};   // staircases carved between rooms on different levels
-  int                         level_count{1};   // distinct floor levels actually used
+  glm::vec3        spawn{0.0f};
+  glm::vec3        look_target{0.0f};
+  uint32_t         seed{1};
+  int              room_count{1};
+  int              stair_count{0}; // staircases carved between rooms on different levels
+  int              level_count{1}; // distinct floor levels actually used
 };
 
 constexpr int c_csg_rooms_min = 1;
@@ -106,7 +106,7 @@ Csg_gen_params csg_gen_params_clamp(const Csg_gen_params& params);
 glm::vec3 csg_rooms_spawn(int room_count);
 glm::vec3 csg_rooms_look_target(int room_count);
 
-// Lesson-13 two-room script: hull minus room A, room B, and an explicit doorway.
+// Lesson-12 two-room script: hull minus room A, room B, and an explicit doorway.
 qt::Convex_polys csg_scripted_rooms_world();
 qt::Convex_polys csg_scripted_rooms_world(Csg_world_timings& timings);
 

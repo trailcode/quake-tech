@@ -109,7 +109,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Reaching solid space means blocked
   - With thick walls and closed pillars, solid space alone blocks sight through walls
   - The implementation may still treat a crossing through a face polygon as blocked (harmless extra)
-  - Quake authored the same idea as **brushes** (convex solid volumes); lessons 12-13 return to brushes as the editor input
+  - Quake authored the same idea as **brushes** (convex solid volumes); lessons 11-12 return to brushes as the editor input
 - **Collision:**
   - The viewer moves the camera one axis at a time, in steps of at most 10 cm
   - Drops a step when the standing box (5 ft 9 in tall, 0.25 m in XY, 0.11 m up, 1.64 m down) would overlap solid space or a wall
@@ -117,7 +117,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Touching a wall does not count as an overlap
   - It is a box test, not a physics engine
 - **Flat arrays:**
-  - Indices instead of pointers make serialization (lesson 11) trivial and keep traversal cache friendly
+  - Indices instead of pointers make serialization (lesson 10) trivial and keep traversal cache friendly
   - A child is a node index or one of two sentinels (`c_child_solid`, `c_child_empty`) instead of a null to dereference
   - Nodes are stored in pre-order and own a contiguous range of polygons
 - **Reading the tree window:**
@@ -226,4 +226,4 @@ Make the balance weight a slider (the viewer already has one) and watch node cou
 
 ## Next
 
-[05-bsp-leaf-theory.md](05-bsp-leaf-theory.md)
+[05-bsp-leaf-compiler.md](05-bsp-leaf-compiler.md)

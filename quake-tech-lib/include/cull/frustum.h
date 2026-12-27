@@ -1,6 +1,6 @@
 #pragma once
 
-// View-frustum planes and AABB tests (lesson 11). Pure CPU: no WebGPU, so the tests run natively.
+// View-frustum planes and AABB tests (lesson 10). Pure CPU: no WebGPU, so the tests run natively.
 //
 // Planes come from the same view-projection matrix the renderer uses (GLM column-major, WebGPU depth 0..1,
 // GLM_FORCE_DEPTH_ZERO_TO_ONE / perspectiveRH_ZO). The near plane is row 2 of that matrix, not the OpenGL
@@ -9,8 +9,8 @@
 // An AABB is kept when it is not fully behind any frustum plane (conservative: a box that straddles a plane
 // stays). The test uses the box's positive vertex for the plane normal.
 
-#include <geom/aabb.h> // lesson 03
-#include <geom/plane.h> // lesson 03
+#include <geom/aabb.h>    // lesson 03
+#include <geom/plane.h>   // lesson 03
 #include <geom/polygon.h> // lesson 02
 
 #include <glm/glm.hpp>

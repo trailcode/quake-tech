@@ -1,6 +1,6 @@
 #pragma once
 
-// Leaf-tree skeleton as a node tree for the BSP tree window (lesson 07+).
+// Leaf-tree skeleton as a node tree for the BSP tree window (lesson 06+).
 
 #include <bsp/compile_node.h>
 #include <bsp/leaf_tree.h>

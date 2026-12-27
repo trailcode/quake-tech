@@ -1,6 +1,6 @@
 #pragma once
 
-// BSP tree clipper for brush CSG (lesson 13). Push polygons through another brush's solid-node tree;
+// BSP tree clipper for brush CSG (lesson 12). Push polygons through another brush's solid-node tree;
 // keep or discard by solid vs empty; coplanar policy from csg_bool. Deleted flags retire split inputs.
 
 #include <csg/bool.h>
@@ -21,8 +21,8 @@ void csg_clip_poly_to_tree(const qt::Convex_poly& poly, const qt::Bsp_tree& tree
                            bool from_a, qt::Convex_polys& out);
 
 // For each non-deleted polygon: mark it deleted, clip against the tree, append survivors with deleted=0.
-void csg_clip_polys_to_tree(qt::Convex_polys& polys, std::vector<uint8_t>& deleted, const qt::Bsp_tree& tree,
-                            bool keep_inside, qt::Csg_op op, bool from_a);
+void csg_clip_polys_to_tree(qt::Convex_polys& polys, std::vector<uint8_t>& deleted, const qt::Bsp_tree& tree, bool keep_inside,
+                            qt::Csg_op op, bool from_a);
 
 // Boolean of two brushes. Result fragments carry source A/B and flipped for difference cavity walls.
 std::vector<Csg_fragment> csg_clip(qt::Csg_op op, const Csg_brush& a, const Csg_brush& b);

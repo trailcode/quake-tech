@@ -1,6 +1,6 @@
 #pragma once
 
-// Hand-derived CSG fixtures for two overlapping boxes (lesson 12). Phase 13's clipper must match
+// Hand-derived CSG fixtures for two overlapping boxes (lesson 11). Phase 12's clipper must match
 // these fragment lists, volumes, and surface areas. Pure CPU.
 
 #include <csg/bool.h>
@@ -21,9 +21,9 @@ enum class Csg_brush_id : uint8_t
 // One surviving face piece. `flipped` is true when difference inverted a B fragment.
 struct Csg_fragment
 {
-  Csg_brush_id   source{Csg_brush_id::A};
-  int            face{0}; // 0:-X 1:+X 2:-Y 3:+Y 4:-Z 5:+Z on the source box
-  bool           flipped{false};
+  Csg_brush_id    source{Csg_brush_id::A};
+  int             face{0}; // 0:-X 1:+X 2:-Y 3:+Y 4:-Z 5:+Z on the source box
+  bool            flipped{false};
   qt::Convex_poly polygon;
 };
 
@@ -49,7 +49,7 @@ Csg_box csg_fixture_touch_b();
 
 std::vector<Csg_fragment> csg_fixture_fragments(const Csg_box& a, const Csg_box& b, qt::Csg_op op);
 
-// Lesson 12 operations on a known fixture pair. Each call evaluates the boolean rules, then returns
+// Lesson 11 operations on a known fixture pair. Each call evaluates the boolean rules, then returns
 // the surviving fragments. Unknown pairs return an empty list.
 std::vector<Csg_fragment> csg_apply(qt::Csg_op op, const Csg_box& a, const Csg_box& b);
 std::vector<Csg_fragment> csg_union(const Csg_box& a, const Csg_box& b);

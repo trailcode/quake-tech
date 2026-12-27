@@ -1,6 +1,6 @@
-# `portal/build` (types in `quake-tech-lib/include/portal/portal.h`, operations in `portal/ops.h` / `ops.cpp`; lesson 08 keeps `portal_build.*`)
+# `portal/build` (types in `quake-tech-lib/include/portal/portal.h`, operations in `portal/ops.h` / `ops.cpp`; lesson 07 keeps `portal_build.*`)
 
-Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md), [08-portal-clipping.md](../../docs/tutorials/08-portal-clipping.md). CPU-only (no WebGPU), so the tests in `tests/portal_build_test.cpp` (suite `Portals`) run without a window. `#include <portal/ops.h>` for the generators (`ops.h` includes `portal/portal.h`). Include `<portal/portal.h>` when only `Portal` / `Portal_set` are needed.
+Portal generation for the solid leaf tree. Lessons: [06-portal-generation.md](../../docs/tutorials/06-portal-generation.md), [07-portal-clipping.md](../../docs/tutorials/07-portal-clipping.md). CPU-only (no WebGPU), so the tests in `tests/portal_build_test.cpp` (suite `Portals`) run without a window. `#include <portal/ops.h>` for the generators (`ops.h` includes `portal/portal.h`). Include `<portal/portal.h>` when only `Portal` / `Portal_set` are needed.
 
 ## API
 
@@ -16,7 +16,7 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Rules
 
-- **Initial quads.** Same as lesson 07: pad the world AABB 25% on each axis, then cover that padded box. Helper axis not parallel to the normal, half-size half the padded diagonal, winding matches the plane.
+- **Initial quads.** Same as lesson 06: pad the world AABB 25% on each axis, then cover that padded box. Helper axis not parallel to the normal, half-size half the padded diagonal, winding matches the plane.
 - **Clip from the root.** Walking from the root clips each portal by every ancestor and every descendant plane. Solid children discard the fragment. A leaf child records that leaf as an owner.
 - **Classification.** Front / back recurse to that child. Spanning splits and sends each half down its side (a solid back drops the back half). On-plane (same epsilon as the leaf compiler) sends the fragment down the front, then each survivor down the back, so a portal can collect one leaf on each side of its plane.
 - **Keep.** Exactly two leaf owners, at least three vertices, positive area. Same unordered leaf pair: keep the larger area (a smaller fragment bridging the same pair is leftover from another node's oversized portal).
@@ -25,8 +25,8 @@ Portal generation for the solid leaf tree. Lessons: [07-portal-generation.md](..
 
 ## Used by
 
-`tuts/08_portal_clipping/tut08.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill, alpha 0.45, lifted both ways; blue screen-space wires on `Overlay_slot::Portal_edges` (default 2 px; Annotation colors Thickness)). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. That checkbox starts off each run and is not stored in the per-exe `.ini`. With the toggle on, hovering a wall face draws the initial portal on that plane as a screen-space wire in the hover color (default green; Annotation colors **Portal (hover)**) and blooms it. Tree and look portal accents bloom as well. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents. Lesson 07 draws every initial portal as a blue wire and recolors the hovered plane's wire the same way.
+`tuts/07_portal_clipping/tut07.cpp` rebuilds `Portal_set` with the leaf tree and draws the clipped portals (`Overlay_slot::Portals`, cyan fill, alpha 0.45, lifted both ways; blue screen-space wires on `Overlay_slot::Portal_edges` (default 2 px; Annotation colors Thickness)). An optional "Show initial portals" toggle draws the oversized purple sheets for comparison. That checkbox starts off each run and is not stored in the per-exe `.ini`. With the toggle on, hovering a wall face draws the initial portal on that plane as a screen-space wire in the hover color (default green; Annotation colors **Portal (hover)**) and blooms it. Tree and look portal accents bloom as well. ImGui shows counts, the camera leaf's portal neighbors, and the usual FPV / tree accents. Lesson 06 draws every initial portal as a blue wire and recolors the hovered plane's wire the same way.
 
 ## Direction
 
-Lesson 09 duplicates each portal into one-way records and starts the PVS calculator; see [pvs_calc.md](pvs_calc.md).
+Lesson 08 duplicates each portal into one-way records and starts the PVS calculator; see [pvs_calc.md](pvs_calc.md).

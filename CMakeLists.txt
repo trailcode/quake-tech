@@ -445,7 +445,7 @@ endif()
 # pvs_add_tutorial(<dir under tuts/> <target> [DOC <lesson .md>] [DEFS <compile defs>...] [PRELOAD <src@dst>...])
 #
 # Layout of tuts/<dir>/:
-#   tutNN.cpp, *.cpp, *.h  the lesson's code; tutNN.cpp is the entry point (tut01.cpp ... tut13.cpp)
+#   tutNN.cpp, *.cpp, *.h  the lesson's code; tutNN.cpp is the entry point (tut01.cpp ... tut12.cpp)
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   render_sky.*, camera.* present only in the lesson that introduces them (lesson 02)
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present.
@@ -658,27 +658,25 @@ pvs_add_tutorial(03_bsp_node_theory   tut03_bsp_node_theory   DOC docs/tutorials
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
 pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler DOC docs/tutorials/04-bsp-node-compiler.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(05_bsp_leaf_theory   tut05_bsp_leaf_theory   DOC docs/tutorials/05-bsp-leaf-theory.md
+pvs_add_tutorial(05_bsp_leaf_compiler tut05_bsp_leaf_compiler DOC docs/tutorials/05-bsp-leaf-compiler.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(06_bsp_leaf_compiler tut06_bsp_leaf_compiler DOC docs/tutorials/06-bsp-leaf-compiler.md
+pvs_add_tutorial(06_portal_generation tut06_portal_generation DOC docs/tutorials/06-portal-generation.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(07_portal_generation tut07_portal_generation DOC docs/tutorials/07-portal-generation.md
+pvs_add_tutorial(07_portal_clipping tut07_portal_clipping DOC docs/tutorials/07-portal-clipping.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(08_portal_clipping tut08_portal_clipping DOC docs/tutorials/08-portal-clipping.md
+pvs_add_tutorial(08_pvs_theory tut08_pvs_theory DOC docs/tutorials/08-pvs-theory.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(09_pvs_theory tut09_pvs_theory DOC docs/tutorials/09-pvs-theory.md
+pvs_add_tutorial(09_pvs_calculator tut09_pvs_calculator DOC docs/tutorials/09-pvs-calculator.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(10_pvs_calculator tut10_pvs_calculator DOC docs/tutorials/10-pvs-calculator.md
-                 DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(11_culling_io_validation tut11_culling_io_validation DOC docs/tutorials/11-culling-io-validation.md
+pvs_add_tutorial(10_culling_io_validation tut10_culling_io_validation DOC docs/tutorials/10-culling-io-validation.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tuts/11_culling_io_validation/data/test_world.pvsb@/worlds/test_world.pvsb)
-pvs_add_tutorial(12_csg_theory tut12_csg_theory DOC docs/tutorials/12-csg-theory.md
+                 PRELOAD tuts/10_culling_io_validation/data/test_world.pvsb@/worlds/test_world.pvsb)
+pvs_add_tutorial(11_csg_theory tut11_csg_theory DOC docs/tutorials/11-csg-theory.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tuts/12_csg_theory/data/test_world.pvsb@/worlds/test_world.pvsb)
-pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brushes.md
+                 PRELOAD tuts/11_csg_theory/data/test_world.pvsb@/worlds/test_world.pvsb)
+pvs_add_tutorial(12_csg_brushes tut12_csg_brushes DOC docs/tutorials/12-csg-brushes.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tuts/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
+                 PRELOAD tuts/12_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
 # Application (src/): generator + compile + PVS walk viewer. Shared modules come from quake-tech-lib.
