@@ -35,7 +35,7 @@ Tutorials 01-13 have code under [tuts/](tuts/), one project each (see [Tutorial 
 - **Aux view** uses the same SSAO as the main view. It can draw **Hidden leaves** the main camera is not drawing, in one adjustable transparent color, with optional **Hidden leaf outlines**. **Camera frustum** is on/off in that pane; fill, wireframe, and alpha are in **Annotation colors**. RMB pans by grabbing the point under the cursor (leaf mesh in the application; a miss uses the world AABB floor plane).
 - Portals draw as a screen door (dithered opaque pixels, no sorting); opacity, cell size, and pattern are in **Annotation colors**.
 - A procedural **space sky** (stars, nebula, ringed planet, moon, sun) replaces the clear color in every viewer from lesson 02 on; **Render** pane toggles it.
-- Save/load uses `data/test_world.pvsb`. Native viewers keep window layout (`<exe>.imgui.ini`) and settings (`<exe>.ini`) next to the exe, one pair per tutorial or the app.
+- Save/load uses `data/test_world.pvsb`. Native viewers keep window layout (`<exe>.imgui.ini`) next to the exe. From lesson 04, settings (`<exe>.ini`) are stored the same way, one file per tutorial or the app.
 
 ### Viewer controls
 
