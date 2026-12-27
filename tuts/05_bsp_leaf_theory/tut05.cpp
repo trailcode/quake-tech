@@ -21,7 +21,7 @@
 #include <view/viewer_glue.h>
 #include <world/test.h> // lesson 02
 
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "renderer.h"
 #include "view_aux.h"
 #include "imgui.h"

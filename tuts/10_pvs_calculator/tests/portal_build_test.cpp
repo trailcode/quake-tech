@@ -3,7 +3,7 @@
 #include "bsp_compile_leaf.h"
 #include <bsp/query_leaf.h> // lesson 06
 #include <geom/plane.h> // lesson 03
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include <world/test.h> // lesson 02
 
 #include <gtest/gtest.h>

@@ -4,7 +4,7 @@
 #include "csg_clip.h"
 #include <portal/ops.h> // lesson 07
 #include "pvs_calc.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "world_validate.h"
 
 #include <chrono>

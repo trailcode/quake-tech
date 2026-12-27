@@ -204,6 +204,37 @@ endif()
 if(MSVC)
   target_compile_options(quake-tech-lib PRIVATE /EHc /MP)
 endif()
+
+# Highlight overlay meshes (lesson 04 introduces a copy under tuts/04_*; lesson 05+ and the app use this lib).
+add_library(quake-tech-overlay STATIC
+  quake-tech-lib/src/overlay.cpp
+  quake-tech-lib/include/render/overlay.h
+  quake-tech-lib/include/render/overlay.inl
+)
+target_include_directories(quake-tech-overlay PUBLIC
+  ${CMAKE_SOURCE_DIR}/quake-tech-lib/include
+  ${CMAKE_SOURCE_DIR}/third_party
+  ${CMAKE_SOURCE_DIR}/third_party/imgui
+)
+target_link_libraries(quake-tech-overlay PUBLIC quake-tech-lib)
+target_compile_definitions(quake-tech-overlay PUBLIC
+  GLM_ENABLE_EXPERIMENTAL
+  GLM_FORCE_RADIANS
+  GLM_FORCE_DEPTH_ZERO_TO_ONE
+)
+set_target_properties(quake-tech-overlay PROPERTIES FOLDER "libs")
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
+  target_compile_definitions(quake-tech-overlay PUBLIC ${APP_COMPILE_DEFS})
+endif()
+if(MSVC)
+  target_compile_options(quake-tech-overlay PRIVATE /EHc /MP)
+endif()
+source_group("render" FILES
+  quake-tech-lib/src/overlay.cpp
+  quake-tech-lib/include/render/overlay.h
+  quake-tech-lib/include/render/overlay.inl
+)
+
 source_group("hal" FILES
   quake-tech-lib/src/wgpu_app.cpp
   quake-tech-lib/include/hal/wgpu_app.h
@@ -500,12 +531,18 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
     endif()
     target_link_libraries(${TUT_TARGET} PRIVATE webgpu)
     target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-lib)
+    if(NOT TUT_DIR STREQUAL "04_bsp_node_compiler")
+      target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-overlay)
+    endif()
     target_copy_webgpu_binaries(${TUT_TARGET})
   else()
     add_executable(${TUT_TARGET} ${_main} ${_view_srcs} ${_cpu_srcs} ${_hdrs})
     target_include_directories(${TUT_TARGET} PRIVATE ${_dir})
     target_compile_definitions(${TUT_TARGET} PRIVATE ${ARG_DEFS})
     target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-imgui quake-tech-lib)
+    if(NOT TUT_DIR STREQUAL "04_bsp_node_compiler")
+      target_link_libraries(${TUT_TARGET} PRIVATE quake-tech-overlay)
+    endif()
     target_copy_webgpu_binaries(${TUT_TARGET})
     if(MSVC)
       target_compile_options(${TUT_TARGET} PRIVATE /EHc /MP)
@@ -583,6 +620,9 @@ function(pvs_add_tutorial TUT_DIR TUT_TARGET)
         pvs_msvc_link_exe_objects(${TUT_TARGET}_tests ${TUT_TARGET} ${_test_shared_srcs})
       endif()
       target_link_libraries(${TUT_TARGET}_tests PRIVATE quake-tech-lib)
+      if(NOT TUT_DIR STREQUAL "04_bsp_node_compiler")
+        target_link_libraries(${TUT_TARGET}_tests PRIVATE quake-tech-overlay)
+      endif()
       if(MSVC)
         target_compile_options(${TUT_TARGET}_tests PRIVATE /EHc /MP)
       endif()
@@ -650,13 +690,13 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "Emscripten")
   target_compile_options(quake-tech PRIVATE "${EMGUI_EMSCRIPTEN_GLFW3}")
   target_link_options(quake-tech PRIVATE ${_em_common_link})
   target_link_options(quake-tech PRIVATE "--preload-file=${CMAKE_SOURCE_DIR}/data/test_world.pvsb@/worlds/test_world.pvsb")
-  target_link_libraries(quake-tech PRIVATE webgpu quake-tech-lib)
+  target_link_libraries(quake-tech PRIVATE webgpu quake-tech-lib quake-tech-overlay)
   target_copy_webgpu_binaries(quake-tech)
 else()
   add_executable(quake-tech ${_pvs_app_main} ${_pvs_app_renderer} ${_pvs_app_cpu_srcs} ${_pvs_app_hdrs})
   target_include_directories(quake-tech PRIVATE ${CMAKE_SOURCE_DIR}/src)
   target_compile_definitions(quake-tech PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
-  target_link_libraries(quake-tech PRIVATE quake-tech-imgui quake-tech-lib)
+  target_link_libraries(quake-tech PRIVATE quake-tech-imgui quake-tech-lib quake-tech-overlay)
   target_copy_webgpu_binaries(quake-tech)
   if(MSVC)
     target_compile_options(quake-tech PRIVATE /EHc /MP)
@@ -688,7 +728,7 @@ else()
     target_include_directories(quake-tech_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_compile_definitions(quake-tech_tests PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
     target_link_libraries(quake-tech_tests PRIVATE GTest::gtest_main GTest::gmock_main quake-tech-imgui
-                          quake-tech-lib)
+                          quake-tech-lib quake-tech-overlay)
     if(MSVC)
       pvs_msvc_link_exe_objects(quake-tech_tests quake-tech ${_pvs_app_cpu_srcs} ${_pvs_app_renderer})
       target_compile_options(quake-tech_tests PRIVATE /EHc /MP)

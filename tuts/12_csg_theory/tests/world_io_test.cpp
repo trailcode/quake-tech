@@ -1,7 +1,7 @@
 #include "bsp_compile_leaf.h"
 #include <portal/ops.h> // lesson 07
 #include "pvs_calc.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include <world/io.h> // lesson 11
 #include <world/test.h> // lesson 02
 

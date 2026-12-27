@@ -1,6 +1,13 @@
-# `render_overlay` (`tuts/04_bsp_node_compiler/render_overlay.*`)
+# `render_overlay`
 
-CPU-only geometry for the highlights the viewer draws over the scene: a node's splitting plane, the face under the mouse (a fill plus an outline), the standing player collision AABB, and the main camera frustum. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lessons 05-13 carry a copy (07 also lifts portal overlays; lesson 12 does not draw them). No WebGPU here, so the tests (`tests/render_overlay_test.cpp`, suite `RenderOverlay`) run natively. The GPU side is `Renderer::set_overlay` / `draw_overlays` in [renderer.md](renderer.md).
+CPU-only geometry for the highlights the viewer draws over the scene: a node's splitting plane, the face under the mouse (a fill plus an outline), the standing player collision AABB, and the main camera frustum.
+
+| Where | Headers / sources |
+| ----- | ----------------- |
+| Lesson 04 | `tuts/04_bsp_node_compiler/render_overlay.h`, `render_overlay.cpp` (local `bsp_compile_node.h` / `bsp_query.h`) |
+| Lesson 05+, app | `<render/overlay.h>`, `quake-tech-lib/src/overlay.cpp` via target **quake-tech-overlay** |
+
+No WebGPU here, so overlay tests run natively (lesson 04: `tuts/04_bsp_node_compiler/tests/render_overlay_test.cpp`; app: `tests/render_overlay_test.cpp`, suite `RenderOverlay`). The GPU side is `Renderer::set_overlay` / `draw_overlays` in [renderer.md](renderer.md).
 
 ## API
 

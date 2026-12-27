@@ -57,7 +57,7 @@ Module notes live under `src/doc/` (IDE folder `src\doc`; see root `CMakeLists.t
 | [src/doc/pvs_calc.md](../../src/doc/pvs_calc.md)                                                         | `pvs_calc.*` (tutorials 09-10)                    |
 | [src/doc/pvs_set.md](../../src/doc/pvs_set.md)                                                           | `pvs_set.*` (tutorial 07)                         |
 | [src/doc/bsp_pick.md](../../src/doc/bsp_pick.md)                                                         | `bsp_pick.*` (tutorial 04)                        |
-| [src/doc/render_overlay.md](../../src/doc/render_overlay.md)                                             | `render_overlay.*` (tutorial 04)                  |
+| [src/doc/render_overlay.md](../../src/doc/render_overlay.md)                                             | `<render/overlay.h>` (quake-tech-lib; lesson 04+) |
 | [src/doc/pvs_encode_rle.md](../../src/doc/pvs_encode_rle.md)                                             | `pvs_encode_rle.*` (tutorial 05)                  |
 | [src/doc/cull_frustum.md](../../src/doc/cull_frustum.md)                                                 | `cull_frustum.*` (tutorial 11)                    |
 | [src/doc/world_io.md](../../src/doc/world_io.md)                                                         | `world_io.*` (tutorial 11)                        |

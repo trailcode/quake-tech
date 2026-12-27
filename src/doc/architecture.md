@@ -75,7 +75,7 @@ Stems follow [file-naming.md](../../agents/conventions/file-naming.md) (`kind_de
 
 ## Threading rules
 
-- **Render thread only** touches WebGPU and ImGui (`main`, `renderer`, `render_world`, `render_overlay`). Keep this forever.
+- **Render thread only** touches WebGPU and ImGui (`main`, `renderer`, `render_world`; CPU overlays in `<render/overlay.h>`). Keep this forever.
 - Compilers and the PVS calculator are pure CPU; they may use worker threads on native. WASM builds use no pthreads (see [_dual-target.md](../../agents/reproduce/_dual-target.md)).
 
 ## Platform split

@@ -10,7 +10,7 @@
 #include "csg_world.h"
 #include <portal/ops.h> // lesson 07
 #include "pvs_calc.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include <world/io.h> // lesson 11
 
 #include <gtest/gtest.h>

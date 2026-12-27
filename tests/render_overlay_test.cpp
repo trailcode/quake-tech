@@ -1,4 +1,4 @@
-#include "render_overlay.h"
+#include <render/overlay.h>
 
 #include <bsp/compile_node.h>
 #include <render/camera.h>

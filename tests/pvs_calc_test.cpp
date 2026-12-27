@@ -5,7 +5,7 @@
 #include <portal/ops.h>
 #include "pvs_calc.h"
 #include <pvs/encode_rle.h>
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include <world/test.h>
 
 #include <gtest/gtest.h>

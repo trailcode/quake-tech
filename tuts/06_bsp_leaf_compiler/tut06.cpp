@@ -25,7 +25,7 @@
 
 #include "bsp_compile_leaf.h"
 #include "bsp_query_leaf.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "render_world.h"
 #include "renderer.h"
 #include "view_aux.h"

@@ -28,7 +28,7 @@
 
 #include "bsp_compile_leaf.h"
 #include "pvs_calc.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "render_world.h"
 #include "renderer.h"
 #include "view_aux.h"

@@ -47,7 +47,8 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 
 ## Concepts
 
-- **Every polygon lies on an infinite plane.** Use polygon planes as the splitters.
+- **Every polygon lies on an infinite plane.**
+   - Use polygon planes as the splitters.
 - **Splitting:**
   - Pick a splitter
   - Sort every other polygon into a *front list* and a *back list*

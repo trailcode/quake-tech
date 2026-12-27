@@ -1,7 +1,7 @@
 #include "bsp_compile_leaf.h"
 #include <portal/ops.h>
 #include "pvs_calc.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "csg_world.h"
 #include <world/io.h>
 

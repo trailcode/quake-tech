@@ -1,6 +1,6 @@
 #include "bsp_compile_leaf.h"
 #include <geom/polygon.h>
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include <world/test.h>
 #include "world_validate.h"
 

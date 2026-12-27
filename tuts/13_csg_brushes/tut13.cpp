@@ -30,7 +30,7 @@
 #include "csg_world.h"
 #include "pvs_calc.h"
 #include "world_validate.h"
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "render_world.h"
 #include "renderer.h"
 #include "view_aux.h"

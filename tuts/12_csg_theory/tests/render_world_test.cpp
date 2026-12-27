@@ -4,7 +4,7 @@
 #include <cull/frustum.h> // lesson 11
 #include <portal/ops.h> // lesson 07
 #include <pvs/set.h> // lesson 07
-#include "render_overlay.h"
+#include <render/overlay.h>
 #include "render_world.h"
 #include <world/test.h> // lesson 02
 
