@@ -56,6 +56,7 @@ struct Viewer_menu
   bool*                 colors_open       = nullptr;
   bool*                 camera_open       = nullptr;
   bool*                 render_open       = nullptr;
+  bool*                 split_plane_open  = nullptr;
   bool*                 portals_pvs_open  = nullptr;
   bool*                 show_demo         = nullptr;
   std::function<void()> save_world;

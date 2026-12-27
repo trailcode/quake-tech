@@ -37,7 +37,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
   - Split the spanning ones
   - One step of the BSP recursion in lesson 04
 - Tests for all of the above, including degenerate and epsilon cases
-- A debug view in the viewer:
+- A debug view in a **Split plane** pane:
   - Cut the test world by a plane
   - Tint front, back, and on-plane pieces
   - Draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB
@@ -97,7 +97,7 @@ Drawing a level in the right order each frame is expensive if you sort every pol
 5. Implement `split_polygon`; assert the two pieces have the original area (within tolerance), keep the winding, and share the split edge.
 6. Add `partition_polygons` and test it on the lesson 02 world: cutting at x = 3 splits four polygons (room A's floor, ceiling, and two side walls) into 15 front and 5 back pieces; the plane x = 6 holds the six shared-wall pieces on the plane.
 7. Prepare input: compute each polygon's plane and normal. A "used as splitter" flag comes later.
-8. Add the debug view in `tut03.cpp`: partition the world against a chosen plane, tint the pieces by side, and draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB. The **Plane** combo offers X, Y, Z, and **35 deg on all axes**. Start the camera zoomed out so both rooms and the cut are on screen.
+8. Add the debug view in `tut03.cpp` in a **Split plane** pane (View menu): partition the world against a chosen plane, tint the pieces by side, and draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB. The **Plane** combo offers X, Y, Z, and **35 deg on all axes**. **World** keeps polygon and triangle counts. Start the camera zoomed out so both rooms and the cut are on screen.
 9. Hand-split the floor plan from lesson 02 and check your drawing against the debug view.
 
 ## Check yourself
@@ -113,7 +113,7 @@ ctest --test-dir build -C Release -R tut03 --output-on-failure
 
 - [ ] `tut03_bsp_node_theory_tests` passes (`GeomPlane.*`, `GeomPolygon.*`: plane, classification, splitting, epsilon)
 - [ ] Split pieces preserve total area and winding
-- [ ] The viewer starts zoomed out on the whole two-room world. **Split world by a plane** with **Plane** X and offset 3 shows room A cut in two tints (blue in front, orange behind) and a green unfilled wireframe through the cut; the counts read 15 front, 5 back, 0 on, 4 split. **Plane** **35 deg on all axes** tilts that wireframe off X, Y, and Z
+- [ ] The viewer starts zoomed out on the whole two-room world. The **Split plane** pane has **Split world by a plane** with **Plane** X and offset 3: room A is cut in two tints (blue in front, orange behind) with a green unfilled wireframe through the cut; the counts read 15 front, 5 back, 0 on, 4 split. **Plane** **35 deg on all axes** tilts that wireframe off X, Y, and Z
 - [ ] Viewer controls from lesson 02 still work: arrow keys fly and turn without capturing the mouse, and the crosshair shows at the center while the mouse is captured
 - [ ] ASCII check reports no hits
 

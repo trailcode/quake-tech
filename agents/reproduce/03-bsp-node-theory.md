@@ -38,7 +38,7 @@ Goal:
   - Reports split_count
 - Keep the cross-phase UX (fly camera, arrows, crosshair, headlamp, grid) from earlier phases
 - Choose and document the epsilon policy (decided: float, c_plane_epsilon = 1e-4 m; double for compile math is acceptable later)
-- Debug view:
+- Debug view in a **Split plane** pane (World keeps polygon and triangle counts):
   - Cut the test world by a plane (axis offset or a polygon's plane, optional flip)
   - Pieces tinted blue (front), orange (back), white (on)
   - Draw the split plane as a green unfilled wireframe clipped to a box 1.5 times the world AABB

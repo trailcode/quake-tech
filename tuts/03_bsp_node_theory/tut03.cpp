@@ -82,6 +82,7 @@ int main(int argc, char** argv)
   qt::view::Viewer_prefs prefs;
   glm::vec4              clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
   qt::ui::Viewer_session session;
+  bool                   split_open = true;
 
   qt::ui::Earth_nav_state earth;
   earth.orbit_pivot = world_center;
@@ -114,9 +115,10 @@ int main(int argc, char** argv)
         qt::ui::viewer_read_camera_input<qt::Camera_input>(window, *io, session.mouse_captured, session.last_cursor_x, session.last_cursor_y);
 
     qt::ui::Viewer_menu menu;
-    menu.camera_open = &session.camera_open;
-    menu.render_open = &session.render_open;
-    menu.show_demo   = &session.show_demo;
+    menu.camera_open      = &session.camera_open;
+    menu.render_open      = &session.render_open;
+    menu.split_plane_open = &split_open;
+    menu.show_demo        = &session.show_demo;
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured,
@@ -133,23 +135,34 @@ int main(int argc, char** argv)
     ImGui::Separator();
     ImGui::Text("Polygons: %zu  Triangles: %zu", shown.size(), mesh.triangle_indices.size() / 3);
     ImGui::Separator();
+    ImGui::End();
 
     // Split view: classify every polygon against a plane; spanning polygons are cut by split_polygon.
-    bool split_changed = ImGui::Checkbox("Split world by a plane", &split.enabled);
-    if (split.enabled)
+    bool split_changed = false;
+    if (split_open)
     {
-      split_changed |= ImGui::Checkbox("Plane of polygon N", &split.use_polygon_plane);
-      if (split.use_polygon_plane)
-        split_changed |= ImGui::SliderInt("Polygon N", &split.polygon_index, 0, static_cast<int>(world.size()) - 1);
-      else
+      ImGui::SetNextWindowPos(ImVec2(406.0f, 560.0f), ImGuiCond_FirstUseEver);
+      ImGui::SetNextWindowSize(ImVec2(420.0f, 220.0f), ImGuiCond_FirstUseEver);
+      if (ImGui::Begin("Split plane", &split_open))
       {
-        split_changed |= ImGui::Combo("Plane", &split.plane, "X\0Y\0Z\0" "35 deg on all axes\0");
-        split_changed |= ImGui::SliderFloat("Offset (m)", &split.offset, 0.0f, 12.0f);
+        split_changed = ImGui::Checkbox("Split world by a plane", &split.enabled);
+        if (split.enabled)
+        {
+          split_changed |= ImGui::Checkbox("Plane of polygon N", &split.use_polygon_plane);
+          if (split.use_polygon_plane)
+            split_changed |= ImGui::SliderInt("Polygon N", &split.polygon_index, 0, static_cast<int>(world.size()) - 1);
+          else
+          {
+            split_changed |= ImGui::Combo("Plane", &split.plane, "X\0Y\0Z\0" "35 deg on all axes\0");
+            split_changed |= ImGui::SliderFloat("Offset (m)", &split.offset, 0.0f, 12.0f);
+          }
+          split_changed |= ImGui::Checkbox("Flip plane", &split.flip);
+          ImGui::Text("front %zu  back %zu  on %zu  (%zu split)", partition.front.size(), partition.back.size(),
+                      partition.on.size(), partition.split_count);
+          ImGui::TextDisabled("blue = front, orange = back, white = on the plane");
+        }
       }
-      split_changed |= ImGui::Checkbox("Flip plane", &split.flip);
-      ImGui::Text("front %zu  back %zu  on %zu  (%zu split)", partition.front.size(), partition.back.size(),
-                  partition.on.size(), partition.split_count);
-      ImGui::TextDisabled("blue = front, orange = back, white = on the plane");
+      ImGui::End();
     }
 
     if (split_changed)
@@ -159,8 +172,6 @@ int main(int argc, char** argv)
       renderer.set_mesh(mesh);
       upload_split_plane();
     }
-    ImGui::Separator();
-    ImGui::End();
 
     if (session.show_demo)
       ImGui::ShowDemoWindow(&session.show_demo);

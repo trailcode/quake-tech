@@ -9,7 +9,7 @@ Every polygon lies on a plane, and a plane sorts other polygons into front, back
 ## On screen
 
 - The lesson 02 viewer and world, plus the split debug view
-- **pvs** panel: **Split world by a plane** (on by default), **Plane of polygon N** with **Polygon N**, **Plane** (X / Y / Z / 35 deg on all axes) with **Offset (m)**, **Flip plane**
+- **Split plane** pane: **Split world by a plane** (on by default), **Plane of polygon N** with **Polygon N**, **Plane** (X / Y / Z / 35 deg on all axes) with **Offset (m)**, **Flip plane**
 - Count line: `front N  back N  on N  (N split)`, and the hint "blue = front, orange = back, white = on the plane"
 - Optional: the paper floor plan from the lesson, split by hand
 
