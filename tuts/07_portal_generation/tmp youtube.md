@@ -36,7 +36,7 @@ Lesson 06 drew every leaf. This lesson draws through a PVS set (still all-ones) 
 - Native: `.\build\Release\tut07_portal_generation.exe`
 - WASM: `http://localhost:8000/tut07_portal_generation.html`
 - World: the two-room test world with doorway tunnel and pillars
-- Native `viewer.ini` next to the exe remembers portal and leaf-view checkboxes.
+- Native `tut07_portal_generation.ini` next to the exe remembers portal and leaf-view checkboxes.
 
 ## Could confuse viewers
 

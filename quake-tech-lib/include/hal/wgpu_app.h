@@ -166,6 +166,9 @@ void viewer_sync_renderer_depth(Renderer& renderer, int width, int height)
 
 #ifndef __EMSCRIPTEN__
 std::filesystem::path viewer_exe_directory(int argc, char** argv);
+
+// Executable file stem (`tut04_bsp_node_compiler`, `quake-tech`). Empty when the path cannot be resolved.
+std::string viewer_exe_stem(int argc, char** argv);
 #endif
 
 } // namespace hal

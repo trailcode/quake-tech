@@ -11,6 +11,8 @@ _ref/
 CMakeUserPresets.json
 thirdParty/
 imgui.ini
+*.imgui.ini
+*.ini
 *.wasm
 *.js
 *.data

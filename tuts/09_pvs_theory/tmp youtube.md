@@ -36,7 +36,7 @@ Lesson 08 produced clipped, two-sided portals and still drew every leaf. This le
 - Native: `.\build\Release\tut09_pvs_theory.exe`
 - WASM: `http://localhost:8000/tut09_pvs_theory.html`
 - World: the four-room hub (`build_four_room_hub_world`)
-- Native `viewer.ini` next to the exe remembers portal and leaf-view checkboxes.
+- Native `tut09_pvs_theory.ini` next to the exe remembers portal and leaf-view checkboxes.
 
 ## Could confuse viewers
 

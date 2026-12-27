@@ -1,6 +1,6 @@
 #pragma once
 
-// Default viewer/render prefs (viewer.ini in lesson 04+). Early lessons include this only.
+// Default viewer/render prefs (`<exe-stem>.ini` in lesson 04+). Early lessons include this only.
 
 #include <view/annotation_colors.h>
 

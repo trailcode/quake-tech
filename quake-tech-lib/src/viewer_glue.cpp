@@ -2,9 +2,12 @@
 
 #include <view/viewer_glue.h>
 
+#include <hal/wgpu_app.h>
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 
 namespace qt
 {
@@ -32,6 +35,16 @@ void append_mesh(Mesh& dst, const Mesh& src)
 }
 
 #ifndef __EMSCRIPTEN__
+std::filesystem::path viewer_prefs_ini_path(int argc, char** argv)
+{
+  const std::filesystem::path exe_dir = qt::hal::viewer_exe_directory(argc, argv);
+  const std::string           stem    = qt::hal::viewer_exe_stem(argc, argv);
+  if (exe_dir.empty() || stem.empty())
+    return {};
+
+  return exe_dir / (stem + ".ini");
+}
+
 bool load_viewer_prefs(const std::filesystem::path& path, Viewer_prefs& prefs)
 {
   FILE* f = nullptr;

@@ -38,7 +38,7 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
   - The node tree stays as the oracle
   - In the finished application (`src/main.cpp`), **Generate** skips the node compile until you need the oracle (BSP tree geom mode, painter's-order draw, or **Build node oracle**); this lesson's snapshot still compiles both trees like lesson 04
   - **L** (or "Lock render set") freezes the current per-leaf draw ranges and turns collision off until unlocked
-  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - Native `tut06_bsp_leaf_compiler.imgui.ini` / `tut06_bsp_leaf_compiler.ini` next to the exe
   - Lesson 04 highlights work in both views (overlays after the scene): hover plane, picked-face fill and outline, node ring in the tree
   - In the leaf view the picked face is still a piece of the node tree's polygons, so its edges can differ from the leaf pieces under it
   - **Annotation colors** (View menu) still picks those overlay colors, plus **Highlight glow** for the face outline

@@ -35,7 +35,7 @@ Lesson 07 showed oversized portals on every node plane. This lesson shows them t
 - Native: `.\build\Release\tut08_portal_clipping.exe` (and tut07 for the before shot)
 - WASM: `http://localhost:8000/tut08_portal_clipping.html`
 - World: the two-room test world with the thick shared wall and doorway tunnel
-- Native `viewer.ini` next to the exe remembers the portal checkboxes.
+- Native `tut08_portal_clipping.ini` next to the exe remembers the portal checkboxes.
 
 ## Could confuse viewers
 

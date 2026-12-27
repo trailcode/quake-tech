@@ -38,7 +38,7 @@ Lesson 10 drew the whole PVS set of the camera leaf. This lesson also drops leav
 - Native: `.\build\Release\tut11_culling_io_validation.exe`
 - WASM: `http://localhost:8000/tut11_culling_io_validation.html`; the bundled world is preloaded as `/worlds/test_world.pvsb`
 - World: the four-room hub; native save/load uses `test_world.pvsb` next to the exe
-- Native `viewer.ini` next to the exe remembers **Portal frustum cull** and other checkboxes. Start with it off.
+- Native `tut11_culling_io_validation.ini` next to the exe remembers **Portal frustum cull** and other checkboxes. Start with it off.
 
 ## Could confuse viewers
 

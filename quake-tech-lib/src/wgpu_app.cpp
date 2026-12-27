@@ -75,6 +75,7 @@ bool init_wgpu_(GLFWwindow* window);
 #ifndef __EMSCRIPTEN__
 WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* window);
 std::filesystem::path exe_directory_(int argc, char** argv);
+std::string           exe_stem_(int argc, char** argv);
 #endif
 
 void glfw_error_callback_(int error, const char* description)
@@ -297,7 +298,7 @@ WGPUSurface create_wgpu_surface_(const WGPUInstance& instance, GLFWwindow* windo
   return nullptr;
 }
 
-std::filesystem::path exe_directory_(int argc, char** argv)
+std::filesystem::path exe_module_path_(int argc, char** argv)
 {
   try
   {
@@ -305,20 +306,34 @@ std::filesystem::path exe_directory_(int argc, char** argv)
     wchar_t module_path[MAX_PATH] = {};
     const DWORD n                 = GetModuleFileNameW(nullptr, module_path, MAX_PATH);
     if (n > 0 && n < MAX_PATH)
-      return std::filesystem::path(module_path).parent_path();
+      return std::filesystem::path(module_path);
 
 #endif
     if (argc > 0 && argv[0] != nullptr)
-    {
-      const std::filesystem::path path_exe_dir = std::filesystem::path(argv[0]).parent_path();
-      if (!path_exe_dir.empty())
-        return path_exe_dir;
-    }
+      return std::filesystem::path(argv[0]);
   }
   catch (...)
   {
   }
   return {};
+}
+
+std::filesystem::path exe_directory_(int argc, char** argv)
+{
+  const std::filesystem::path module_path = exe_module_path_(argc, argv);
+  if (module_path.empty())
+    return {};
+
+  return module_path.parent_path();
+}
+
+std::string exe_stem_(int argc, char** argv)
+{
+  const std::filesystem::path module_path = exe_module_path_(argc, argv);
+  if (module_path.empty())
+    return {};
+
+  return module_path.stem().string();
 }
 #endif
 
@@ -395,7 +410,11 @@ bool viewer_startup(int argc, char** argv, const char* window_title)
   const std::filesystem::path exe_dir = exe_directory_(argc, argv);
   if (!exe_dir.empty())
   {
-    s_imgui_ini    = (exe_dir / "imgui.ini").string();
+    const std::string stem = exe_stem_(argc, argv);
+    if (!stem.empty())
+      s_imgui_ini = (exe_dir / (stem + ".imgui.ini")).string();
+    else
+      s_imgui_ini = (exe_dir / "imgui.ini").string();
     io.IniFilename = s_imgui_ini.c_str();
   }
 #else
@@ -626,6 +645,11 @@ void viewer_draw_fpv_crosshair(bool mouse_captured)
 std::filesystem::path viewer_exe_directory(int argc, char** argv)
 {
   return exe_directory_(argc, argv);
+}
+
+std::string viewer_exe_stem(int argc, char** argv)
+{
+  return exe_stem_(argc, argv);
 }
 #endif
 

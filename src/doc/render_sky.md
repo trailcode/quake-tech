@@ -23,4 +23,4 @@ A soft shoulder (`c / (1 + 0.25 c)`) keeps bright stars from clipping.
 | `draw(pass, view_proj, bank)` | Draw into a pass with a `Depth32Float` attachment; no depth write; no-op when disabled |
 | `options` (`Sky_options`)     | `enabled`, `star_brightness`, `nebula`, `planet` (planet, moon, and sun)               |
 
-World up is +Z, so the galactic band and planet sit in a fixed place in the sky whatever the camera does. Depth stays at the clear value (far), so SSAO treats sky pixels as background.
+World up is +Z, so the galactic band and planet sit in a fixed place in the sky whatever the camera does. Depth stays at the clear value (far), so SSAO treats sky pixels as background. The **Render** pane shows the **Clear** RGB picker only while **Space sky** is off.

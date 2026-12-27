@@ -29,7 +29,7 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
   - Per-leaf portal count in ImGui
 - Viewer:
   - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
-  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - Native `tut08_portal_clipping.imgui.ini` / `tut08_portal_clipping.ini` next to the exe
   - **Annotation colors** (View menu) includes clipped portal fill and edge colors, edge **Thickness** in pixels or points, plus tree/look/initial portal accents, **Portal (hover)**, and **Highlight glow**
   - With **Show initial portals** on, hovering a wall face draws that plane's initial portal wire in the hover color (default green) and blooms it. Tree and look portal accents bloom too
 - Tests with hand-checked worlds (two rooms and one doorway has exactly one portal)

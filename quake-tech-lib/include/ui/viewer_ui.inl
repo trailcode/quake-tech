@@ -180,7 +180,9 @@ void viewer_draw_render_panel(bool& render_open, Draw_options& draw_opts, Render
       ImGui::Checkbox("Planet, moon, and sun", &sky_opts.planet);
     }
 
-    ImGui::ColorEdit3("Clear", &clear_color.x);
+    if (!sky_opts.enabled)
+      ImGui::ColorEdit3("Clear", &clear_color.x);
+
     ImGui::End();
   }
 

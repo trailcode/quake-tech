@@ -11,14 +11,14 @@ emsdk: root [README.md](../../README.md) (Emscripten >= 4.0.10). Secure context 
 
 ## Platform split (lock early)
 
-| Concern       | Native                           | WASM                                                             |
-| ------------- | -------------------------------- | ---------------------------------------------------------------- |
-| WebGPU        | wgpu-native or Dawn              | emdawnwebgpu                                                     |
-| Window        | GLFW (NuGet on MSVC)             | Emscripten / contrib GLFW                                        |
-| Level / data  | Files via `std::filesystem`      | `--preload-file` into the virtual FS                             |
-| Session       | `imgui.ini` next to the exe      | ImGui ini off; `localStorage` for small state                    |
-| Present       | `wgpuSurfacePresent`             | Browser compositor                                               |
-| Heavy compile | Same code, may use `std::thread` | Same code, **no pthreads**; keep it on one thread or in a Worker |
+| Concern       | Native                            | WASM                                                             |
+| ------------- | --------------------------------- | ---------------------------------------------------------------- |
+| WebGPU        | wgpu-native or Dawn               | emdawnwebgpu                                                     |
+| Window        | GLFW (NuGet on MSVC)              | Emscripten / contrib GLFW                                        |
+| Level / data  | Files via `std::filesystem`       | `--preload-file` into the virtual FS                             |
+| Session       | `<exe>.imgui.ini` next to the exe | ImGui ini off; `localStorage` for small state                    |
+| Present       | `wgpuSurfacePresent`              | Browser compositor                                               |
+| Heavy compile | Same code, may use `std::thread`  | Same code, **no pthreads**; keep it on one thread or in a Worker |
 
 The BSP / portal / PVS compilers are plain CPU code with **no GPU or window dependency**: they sit in their own files with no WebGPU / GLFW / ImGui includes (`tutNN.cpp` and `renderer.*` are the only GPU-facing files), are unit-tested natively, and run in both targets. PVS calculation is expensive; prefer compiling offline natively and loading the result, and keep any in-browser compile limited to small levels (see [src/doc/plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md)).
 

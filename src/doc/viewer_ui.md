@@ -9,7 +9,7 @@ Shared input and ImGui chrome for tutorial viewers and the application. Lesson W
 | `viewer_read_camera_input`      | FPV mouse look / WASD, plus Doom / Quake arrows when ImGui is not typing                    |
 | `viewer_draw_main_menu`         | File Save/Load (optional) and View toggles, including Split plane (03) and BSP tree options |
 | `viewer_draw_camera_panel`      | Camera pose, Earth/FPV, fly speed, optional collide / lock help                             |
-| `viewer_draw_render_panel`      | Culling, edges, headlamp, grid, optional SSAO, sky, clear color                             |
+| `viewer_draw_render_panel`      | Culling, edges, headlamp, grid, optional SSAO, sky; clear color only when space sky is off  |
 | `viewer_begin_world_window`     | World pane title and FPS line                                                               |
 | `viewer_apply_earth_and_camera` | Earth nav, W/S zoom, then `camera.update`                                                   |
 

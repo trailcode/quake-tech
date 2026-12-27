@@ -176,7 +176,7 @@ int main(int argc, char** argv)
   camera.position = glm::vec3(8.0f, -6.0f, 4.5f);
   camera.look_at(glm::vec3(1.5f, 1.5f, 1.0f));
   Draw_options draw_opts;
-  // SSAO and clear RGB use the same defaults as lesson 04+ (Viewer_prefs). This lesson does not load viewer.ini.
+  // SSAO and clear RGB use the same defaults as lesson 04+ (Viewer_prefs). This lesson does not load a settings .ini.
   qt::view::Viewer_prefs prefs;
   glm::vec4              clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
   qt::ui::Viewer_session session;

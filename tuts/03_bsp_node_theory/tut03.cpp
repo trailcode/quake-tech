@@ -78,7 +78,7 @@ int main(int argc, char** argv)
   camera.look_at(world_center);
   Draw_options draw_opts;
   draw_opts.light_radius_m = 30.0f;
-  // SSAO and clear RGB use the same defaults as lesson 04+ (Viewer_prefs). This lesson does not load viewer.ini.
+  // SSAO and clear RGB use the same defaults as lesson 04+ (Viewer_prefs). This lesson does not load a settings .ini.
   qt::view::Viewer_prefs prefs;
   glm::vec4              clear_color(prefs.clear_r, prefs.clear_g, prefs.clear_b, 1.0f);
   qt::ui::Viewer_session session;

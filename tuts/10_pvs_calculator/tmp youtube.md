@@ -35,7 +35,7 @@ Lesson 09 had the scaffolding and an unclipped flood. This lesson clips through 
 - Native: `.\build\Release\tut10_pvs_calculator.exe`
 - WASM: `http://localhost:8000/tut10_pvs_calculator.html`
 - World: the four-room hub
-- Native `viewer.ini` next to the exe remembers checkboxes.
+- Native `tut10_pvs_calculator.ini` next to the exe remembers checkboxes.
 
 ## Could confuse viewers
 

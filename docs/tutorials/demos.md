@@ -18,7 +18,7 @@ From lesson 02 onward:
 
 - Free mouse: LMB orbit, RMB pan, wheel or W/S zoom. Double-click or **Camera mode** for FPV. Esc frees the mouse.
 - **View** menu: **Aux view**, **BSP tree**, **BSP tree options**, and **Annotation colors** in lessons 04-11 and 13. Lesson 12 is the flat CSG view and does not have those panes.
-- Native `viewer.ini` next to the exe remembers checkboxes, including tut11+ **Portal frustum cull**.
+- Native `<exe>.ini` next to the exe remembers checkboxes, including tut11+ **Portal frustum cull**. Each tutorial and the app keep their own file.
 
 Turn **Color by leaf** on when a demo is about which leaves draw. Open **Aux view** when the point is what the main camera is drawing, seen from outside.
 

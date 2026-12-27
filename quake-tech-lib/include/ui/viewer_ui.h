@@ -36,7 +36,7 @@ struct Viewer_ssao_panel
   float* strength = nullptr;
 };
 
-// Per-run ImGui panel and FPV / earth-nav input (not saved in viewer.ini).
+// Per-run ImGui panel and FPV / earth-nav input (not saved in the per-exe settings .ini).
 struct Viewer_session
 {
   bool   camera_open    = true;

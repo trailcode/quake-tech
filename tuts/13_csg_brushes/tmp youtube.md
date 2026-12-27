@@ -34,7 +34,7 @@ Lesson 12 showed CSG operations on two fixture solids. This lesson builds brushe
 - Native: `.\build\Release\tut13_csg_brushes.exe`
 - WASM: `http://localhost:8000/tut13_csg_brushes.html`; the bundled world is preloaded as `/worlds/test_world.pvsb`
 - World: the scripted CSG rooms world (`csg_scripted_rooms_world`)
-- Native `viewer.ini` next to the exe remembers checkboxes.
+- Native `tut13_csg_brushes.ini` next to the exe remembers checkboxes.
 
 ## Could confuse viewers
 

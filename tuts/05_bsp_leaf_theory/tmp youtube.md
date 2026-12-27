@@ -34,7 +34,7 @@ Lesson 04 stored polygons in nodes. This lesson introduces leaves, the solid lea
 
 - Native: `.\build\Release\tut05_bsp_leaf_theory.exe` and `tut05_bsp_leaf_theory_tests.exe`
 - WASM: `http://localhost:8000/tut05_bsp_leaf_theory.html` (same view as lesson 04)
-- Native `viewer.ini` next to the exe remembers checkboxes and open panes from earlier runs.
+- Native `tut05_bsp_leaf_theory.ini` next to the exe remembers checkboxes and open panes from earlier runs.
 
 ## Could confuse viewers
 

@@ -36,7 +36,7 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
   - **Node geom** / **Portal** radios in **BSP tree options** (`tut07.cpp`) choose the highlight; Portal fills the selected portal
   - ImGui shows the camera leaf id and "PVS draws N of M leaves"
   - **L** (or "Lock render set") freezes the current PVS draw set and turns collision off until unlocked
-  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - Native `tut07_portal_generation.imgui.ini` / `tut07_portal_generation.ini` next to the exe
   - **Annotation colors** (View menu, from lesson 04) also picks portal fill, edge, tree, look, and hover colors, plus **Highlight glow**
 - Tests (`Portals.*`):
   - Large quad on plane / covers bounds / normal match

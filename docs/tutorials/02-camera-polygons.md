@@ -39,7 +39,7 @@ This lesson also makes two decisions that are expensive to change later:
 - `render_sky`:
   - Procedural space sky (stars, nebula, ringed planet, moon, sun)
   - Drawn first in each pass instead of a flat clear color
-  - **Render** pane toggle
+  - **Render** pane toggle; **Clear** RGB appears only when **Space sky** is off
 - `ui_nav_cursor`:
   - Orbit ring or pan cross replaces the OS cursor while a free-mouse drag is active
   - Marker at the orbit pivot

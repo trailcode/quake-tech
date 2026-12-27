@@ -23,7 +23,7 @@ Goal:
   - After PVS+AABB, keep a leaf only if it is the camera leaf (or locked PVS leaf) or some portal of that leaf meets the view cone (`polygon_in_frustum`: sides and far; near skipped so a close doorway still counts)
   - Camera leaf stays when every doorway is off-screen
   - Not a recursive portal-chain clip
-  - Persist `cull_portal_frustum` in viewer.ini
+  - Persist `cull_portal_frustum` in `tut11_culling_io_validation.ini`
   - Counts: PVS / frustum / portal / drawn
   - When the checkbox is on, Aux **Active portals** color in-cone openings differently from active openings that miss the view cone (`color_active_miss` / `color_active_miss_edge`)
   - Demo: docs/tutorials/demos.md

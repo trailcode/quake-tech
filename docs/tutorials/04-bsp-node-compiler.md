@@ -54,7 +54,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Tree stats
   - Slide the camera along walls
   - Line of sight to a draggable target
-  - Native `imgui.ini` / `viewer.ini` next to the exe
+  - Native `tut04_bsp_node_compiler.imgui.ini` / `tut04_bsp_node_compiler.ini` next to the exe
 - `view_aux`:
   - **Aux view** pane (View menu)
   - Same mesh and overlays with its own Google Earth orbit camera (no FPV)
@@ -68,7 +68,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - **Frustum fill**, **Frustum wireframe**, and **Frustum alpha**
   - **Highlight glow** blooms the hovered face outline; **Glow intensity** and **Glow radius** set the bloom
   - **Reset** restores those too
-  - Native builds persist the RGB values and those frustum options in `viewer.ini`
+  - Native builds persist the RGB values and those frustum options in `tut04_bsp_node_compiler.ini`
 - Tests:
   - Tree invariants
   - Point classification against a brute-force oracle

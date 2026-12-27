@@ -118,8 +118,7 @@ int main(int argc, char** argv)
   auto pref_live = qt::view::viewer_live(draw_opts, camera, clear_color, tree_view, aux_view, prefs.colors_open, prefs.ssao, prefs.ssao_radius_m, prefs.ssao_bias_m, prefs.ssao_strength, pref_colors);
 
 #ifndef __EMSCRIPTEN__
-  const std::filesystem::path exe_dir           = qt::hal::viewer_exe_directory(argc, argv);
-  const std::filesystem::path viewer_prefs_path = exe_dir.empty() ? std::filesystem::path{} : (exe_dir / "viewer.ini");
+  const std::filesystem::path viewer_prefs_path = qt::view::viewer_prefs_ini_path(argc, argv);
   const bool prefs_loaded = !viewer_prefs_path.empty() && qt::view::load_viewer_prefs(viewer_prefs_path, prefs);
 #else
   const bool prefs_loaded = false;

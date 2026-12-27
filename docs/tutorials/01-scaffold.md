@@ -101,8 +101,8 @@ Two rules fall out of this: **ImGui is drawn last into the same pass as the scen
   - Native: searched on disk (exe dir, `EMGUI_FONT_DIR`)
   - WASM: `--preload-file` as `/DroidSans.ttf`
 - **ImGui ini:**
-  - Native: `imgui.ini` next to the exe (window pos/size)
-  - Later lessons also write `viewer.ini` for checkboxes
+  - Native: `<exe>.imgui.ini` next to the exe (window pos/size), one file per tutorial or the app
+  - Later lessons also write `<exe>.ini` for checkboxes
   - WASM: disabled (`io.IniFilename = nullptr`)
 - **HiDPI:**
   - Native: content scale from the monitor

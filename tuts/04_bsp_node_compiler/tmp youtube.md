@@ -38,7 +38,7 @@ Lesson 03 cut the world by one chosen plane. This lesson builds the whole tree, 
 - Native: `.\build\Release\tut04_bsp_node_compiler.exe`
 - WASM: `http://localhost:8000/tut04_bsp_node_compiler.html`
 - World: the two-room test world with two yawed pillars
-- Native `viewer.ini` next to the exe remembers checkboxes and open panes. Check the defaults before recording.
+- Native `tut04_bsp_node_compiler.ini` next to the exe remembers checkboxes and open panes. Check the defaults before recording.
 
 ## Could confuse viewers
 

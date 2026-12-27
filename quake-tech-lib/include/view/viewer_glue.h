@@ -1,6 +1,6 @@
 #pragma once
 
-// Shared viewer helpers (collision AABB, slide move, node highlight state, viewer.ini prefs).
+// Shared viewer helpers (collision AABB, slide move, node highlight state, per-exe .ini prefs).
 // Introduced in lesson 01 as part of quake-tech-lib; tutorials call these from tutNN.cpp glue.
 
 #include <geom/aabb.h> // lesson 03
@@ -111,8 +111,10 @@ template <typename Draw_options, typename Camera, typename Tree_view, typename A
 void capture_viewer_prefs(Viewer_prefs& prefs, const Viewer_live<Draw_options, Camera, Tree_view, Aux>& live);
 
 #ifndef __EMSCRIPTEN__
-bool load_viewer_prefs(const std::filesystem::path& path, Viewer_prefs& prefs);
-bool save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& prefs);
+// Native settings file next to the exe: `<exe-stem>.ini` (`tut04_bsp_node_compiler.ini`, `quake-tech.ini`).
+std::filesystem::path viewer_prefs_ini_path(int argc, char** argv);
+bool                  load_viewer_prefs(const std::filesystem::path& path, Viewer_prefs& prefs);
+bool                  save_viewer_prefs(const std::filesystem::path& path, const Viewer_prefs& prefs);
 #endif
 
 } // namespace view

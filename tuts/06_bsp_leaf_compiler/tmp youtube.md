@@ -36,7 +36,7 @@ Lesson 05 defined the leaf tree on paper and in types. This lesson compiles it a
 - Native: `.\build\Release\tut06_bsp_leaf_compiler.exe`
 - WASM: `http://localhost:8000/tut06_bsp_leaf_compiler.html`
 - World: the two-room test world with doorway tunnel and two yawed pillars
-- Native `viewer.ini` next to the exe remembers **Draw the leaf tree** and **Color by leaf**. Check both are on before recording.
+- Native `tut06_bsp_leaf_compiler.ini` next to the exe remembers **Draw the leaf tree** and **Color by leaf**. Check both are on before recording.
 
 ## Could confuse viewers
 
