@@ -27,7 +27,7 @@ Convex_polys build_test_world();
 Convex_polys build_two_room_doorway_world();
 
 // Four peripheral rooms around a central hub. Each room has exactly one doorway into the hub
-// (lessons 08-09 PVS demo: opposite rooms are occluded from each other).
+// (lessons 09-10 PVS demo: opposite rooms are occluded from each other).
 //
 //   Hub empty:   x 6..10,  y 6..10,  z 0..3
 //   West room:   x 0..5.75, y 6..10

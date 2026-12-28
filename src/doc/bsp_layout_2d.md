@@ -1,6 +1,6 @@
 # `ui/bsp_layout_2d` (`quake-tech-lib/include/ui/bsp_layout_2d.h`, `quake-tech-lib/src/bsp_layout_2d.cpp`; lesson 04 keeps `bsp_layout_2d.*`)
 
-Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)). Pure math with no ImGui, so it is unit tested. Drawn by [ui_bsp_tree.md](ui_bsp_tree.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md). Lessons 05+ and the application include `<ui/bsp_layout_2d.h>`.
+Diagram layout for a solid node tree ([bsp_compile_node.md](bsp_compile_node.md)). Pure math with no ImGui, so it is unit tested. Drawn by [ui_bsp_tree.md](ui_bsp_tree.md). Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md). Lessons 06+ and the application include `<ui/bsp_layout_2d.h>`.
 
 ## API
 

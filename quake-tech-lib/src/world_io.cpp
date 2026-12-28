@@ -1,6 +1,6 @@
-#include <world/io.h> // lesson 10
+#include <world/io.h> // lesson 11
 
-#include <pvs/encode_rle.h> // lesson 05
+#include <pvs/encode_rle.h> // lesson 06
 
 #include <cstddef>
 #include <cstring>

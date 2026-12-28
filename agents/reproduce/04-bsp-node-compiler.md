@@ -48,7 +48,6 @@ Goal:
   - Balance weight slider (rebuild)
   - BSP draw order toggle
   - Depth test toggle (mesh re-uploaded only when the order changes)
-  - Camera collision (axis-by-axis slide of the standing player box: 5 ft 9 in tall, 0.25 m XY, 0.11 m up, 1.64 m down; a step is dropped when the box would overlap solid; FPV entry lifts or shifts the box out if Earth left it overlapping)
   - "camera is in solid/empty" readout
   - Draggable line-of-sight target (default (9, 3, 1.5))
 - bsp_query viewer helpers:
@@ -117,18 +116,18 @@ Stop when native AND WASM Verify pass. Do not start phase 05. Do not git commit/
 
 ## Scope
 
-| In                                     | Out           |
-| -------------------------------------- | ------------- |
-| Node compiler, queries, painter's draw | Leaf compiler |
-| Splitter scoring, X-wall test geometry | PVS           |
-| Collision probe in the viewer          | Physics       |
+| In                                     | Out              |
+| -------------------------------------- | ---------------- |
+| Node compiler, queries, painter's draw | Leaf compiler    |
+| Splitter scoring, X-wall test geometry | PVS              |
+| Line of sight in the viewer            | Player collision |
 
 ## Verify
 
 - [ ] `tut04_bsp_node_compiler_tests` passes (invariants, solid/empty, line of sight, draw order)
 - [ ] The compile reports at least 2 splits for the test world at every balance weight; weight 0 gives the fewest nodes; the panel stats equal the unit-test stats
 - [ ] Painter's order draw looks correct with the depth test off (native + WASM); with the BSP order off it breaks from room A
-- [ ] Collision stops the camera at walls, floor, ceiling, and the X walls, lets it through the doorway, and slides along walls. Entering FPV from an Earth pose whose standing box overlaps solid still leaves WASD able to move
+- [ ] FPV can fly through walls; wall collision starts in lesson 05
 - [ ] Stats match between native and WASM for the same input
 - [ ] BSP tree window: hovering a node tints its polygons in 3D (pin keeps it) and draws its plane as a yellow translucent quad; the camera path ends in the terminator the "camera is in" readout names
 - [ ] Viewer: with the mouse free (Esc) and not over a window, the face under the cursor gets a pink fill and a white outline and its node gets a magenta ring in the tree window (native and WASM); over a window or while captured there is no pick, and hovering a tree node still works at the same time; `BspPick` and `RenderOverlay` tests pass
@@ -141,4 +140,4 @@ Stop when native AND WASM Verify pass. Do not start phase 05. Do not git commit/
 
 ## Handoff
 
-Phase 05 defines leaf types and the PVS RLE codec, compiles the solid leaf tree, and draws it leaf by leaf.
+Phase 05 adds the standing player box, FPV slide, and unstick when the start pose overlaps.

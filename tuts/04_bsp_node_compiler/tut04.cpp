@@ -2,7 +2,7 @@
 // Native: wgpu-native or Dawn. Emscripten: emdawnwebgpu.
 // Tutorial 04: tutorial 03's geometry kit, plus the solid node BSP compiler. The test world is compiled once
 // (rebuilt when the balance weight changes), drawn back to front from the camera side at each node, and used for
-// camera collision and a line-of-sight readout. With the mouse free, the face under it is highlighted in 3D and the
+// a line-of-sight readout. With the mouse free, the face under it is highlighted in 3D and the
 // node that owns it is marked in the BSP tree window (bsp_pick); hovering a node shows its splitting plane.
 // The real application is defined later.
 // Emscripten HiDPI: see third_party/imgui/PATCHES.md (imgui#7519).
@@ -19,13 +19,12 @@
 #include <world/test.h> // lesson 02
 
 #include "bsp_compile_node.h"
-#include "bsp_pick.h"
-
-#include "bsp_query.h"
 #include "bsp_layout_2d.h"
-#include "ui_bsp_tree.h"
+#include "bsp_pick.h"
+#include "bsp_query.h"
 #include "render_overlay.h"
 #include "renderer.h"
+#include "ui_bsp_tree.h"
 #include <view/viewer_bsp_sync.h>
 #include "view_aux.h"
 #include "imgui.h"
@@ -66,13 +65,11 @@ namespace
 using qt::view::c_def_face_color;
 using qt::view::c_def_outline_color;
 using qt::view::c_def_plane_color;
-using qt::view::c_def_player_aabb_color;
 using qt::view::c_def_solid_cell_color;
 using qt::view::c_face_color;
 using qt::view::c_face_lift_m;
 using qt::view::c_outline_color;
 using qt::view::c_plane_color;
-using qt::view::c_player_aabb_color;
 using qt::view::c_solid_cell_color;
 constexpr float c_def_frustum_alpha = 0.12f;
 const glm::vec3 c_def_frustum_color = glm::vec3(0.20f, 0.95f, 0.28f); // green: main camera clip volume (Aux)
@@ -172,9 +169,7 @@ int main(int argc, char** argv)
     qt::ui::viewer_draw_main_menu(menu);
 
     qt::ui::Viewer_camera_panel camera_panel;
-    camera_panel.collide         = &prefs.collide;
-    camera_panel.show_aux_help   = true;
-    camera_panel.collide_tooltip = "Detect walls with the BSP tree and slide along them. Only in FPV (Camera mode).";
+    camera_panel.show_aux_help = true;
     qt::ui::viewer_draw_camera_panel(session.camera_open, camera, earth, window, session.mouse_captured, session.last_cursor_x,
                                      session.last_cursor_y, camera_panel);
 
@@ -223,7 +218,6 @@ int main(int argc, char** argv)
         changed |= ImGui::ColorEdit3("Face edges", &c_outline_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Solid cell", &c_solid_cell_color.x, ImGuiColorEditFlags_NoAlpha);
         ImGui::SeparatorText("Camera");
-        changed |= ImGui::ColorEdit3("Player AABB", &c_player_aabb_color.x, ImGuiColorEditFlags_NoAlpha);
         changed |= ImGui::ColorEdit3("Camera frustum", &c_frustum_color.x, ImGuiColorEditFlags_NoAlpha);
 
         changed |= ImGui::Checkbox("Frustum fill", &aux_view.show_frustum_fill());
@@ -260,7 +254,6 @@ int main(int argc, char** argv)
           c_face_color                      = c_def_face_color;
           c_outline_color                   = c_def_outline_color;
           c_solid_cell_color                = c_def_solid_cell_color;
-          c_player_aabb_color               = c_def_player_aabb_color;
           c_frustum_color                   = c_def_frustum_color;
           aux_view.show_frustum_fill()      = true;
           aux_view.show_frustum_wireframe() = true;
@@ -321,12 +314,8 @@ int main(int argc, char** argv)
     const bool aux_nav = !session.mouse_captured;
     aux_view.draw_gui("Aux view", aux_nav, qt::ui::earth_pick_pivot_aux_fn(aux_view, tree));
 
-    const glm::vec3 position_before = camera.position;
     qt::ui::viewer_apply_earth_and_camera(earth, camera, window, aspect_input, session.mouse_captured, session.last_cursor_x,
                                           session.last_cursor_y, earth_pick_pivot, *io, cam_input);
-    if (session.mouse_captured && prefs.collide)
-      camera.position =
-          qt::view::slide_move_solid(tree, position_before, camera.position, qt::view::Player_body::camera_radius_m);
 
     // Draw uses the pose after this frame's Earth zoom or FPV move, not the tree-window pose.
     view_proj = camera.projection(aspect) * camera.view();
@@ -385,22 +374,13 @@ int main(int argc, char** argv)
       renderer.set_overlay(Overlay_slot::Frustum_edges, qt::Mesh{});
 
     if (aux_view.open())
-    {
-      const qt::Aabb player_box = qt::view::player_standing_aabb(camera.position);
-      qt::Mesh       faces_aux  = overlay_cache.overlay_face_scene;
-      qt::view::append_mesh(faces_aux, aabb_overlay_mesh(player_box, c_player_aabb_color));
-      renderer.set_overlay(Overlay_slot::Face, faces_aux, false);
-    }
+      renderer.set_overlay(Overlay_slot::Face, overlay_cache.overlay_face_scene, false);
 
     Ssao_options ssao_opts;
-    ssao_opts.enabled          = prefs.ssao;
-    ssao_opts.radius_m         = prefs.ssao_radius_m;
-    ssao_opts.bias_m           = prefs.ssao_bias_m;
-    ssao_opts.strength         = prefs.ssao_strength;
-    const qt::Aabb ssao_player = qt::view::player_standing_aabb(camera.position);
-    ssao_opts.player_aabb      = true;
-    ssao_opts.aabb_lo          = ssao_player.lo;
-    ssao_opts.aabb_hi          = ssao_player.hi;
+    ssao_opts.enabled  = prefs.ssao;
+    ssao_opts.radius_m = prefs.ssao_radius_m;
+    ssao_opts.bias_m   = prefs.ssao_bias_m;
+    ssao_opts.strength = prefs.ssao_strength;
 
     if (aux_view.open() && aux_view.has_target())
     {

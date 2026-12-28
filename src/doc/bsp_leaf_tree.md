@@ -1,6 +1,6 @@
-# `bsp/leaf_tree` (`quake-tech-lib/include/bsp/leaf_tree.h`, `quake-tech-lib/src/leaf_tree.cpp`; lesson 05 keeps `bsp_leaf_tree.*`)
+# `bsp/leaf_tree` (`quake-tech-lib/include/bsp/leaf_tree.h`, `quake-tech-lib/src/leaf_tree.cpp`; lesson 06 keeps `bsp_leaf_tree.*`)
 
-Types for the solid leaf tree: plane-only nodes, child links that say whether they point to a node, a leaf, or solid space, leaves that hold convex polygon batches, and the tree that groups them. Lesson 05 defines the types, the compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), and the stats. Lesson: [05-bsp-leaf-compiler.md](../../docs/tutorials/05-bsp-leaf-compiler.md). Solid node trees (lesson 04) are in [bsp_compile_node.md](bsp_compile_node.md).
+Types for the solid leaf tree: plane-only nodes, child links that say whether they point to a node, a leaf, or solid space, leaves that hold convex polygon batches, and the tree that groups them. Lesson 06 defines the types, the compiler ([bsp_compile_leaf.md](bsp_compile_leaf.md)), and the stats. Lesson: [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md). Solid node trees (lesson 04) are in [bsp_compile_node.md](bsp_compile_node.md).
 
 ## Types
 
@@ -18,12 +18,12 @@ Helpers: `bsp_child_node(i)`, `bsp_child_leaf(i)`, `bsp_child_solid()`, and `bsp
 ## Rules
 
 - **Kind first.** A node index and a leaf index can be the same number. Check `kind` before you follow an index.
-- **Leaves on the front.** A node's `front` is a node or a leaf; its `back` is a node or solid. `validate_bsp_leaf` (lesson 05) rejects a leaf on a back.
+- **Leaves on the front.** A node's `front` is a node or a leaf; its `back` is a node or solid. `validate_bsp_leaf` (lesson 06) rejects a leaf on a back.
 - **Plane only in the node.** Polygons live in leaves, so the node stores no polygon range.
 - **Used flag.** The compiler marks every leaf polygon used (`Convex_poly::used_as_splitter`). `validate_bsp_leaf` checks it.
-- **PVS row.** `pvs_row` is `c_no_pvs_row` (`UINT32_MAX`) until a PVS exists (lessons 06-09 assign it).
+- **PVS row.** `pvs_row` is `c_no_pvs_row` (`UINT32_MAX`) until a PVS exists (lessons 07-09 assign it).
 - **Bounds.** `bsp_leaf_set_bounds` takes the axis-aligned box of the leaf's own polygon range. A leaf with no polygons gets zero bounds.
 
 ## Used by
 
-- `tuts/05_bsp_leaf_compiler`: local `bsp_leaf_tree.h/.cpp` with `Bsp_leaf_stats` and their tests (`tests/bsp_leaf_tree_test.cpp`, suite `BspLeafTree`). The compiler fills the tree, the leaf queries walk it ([query_leaf.md](query_leaf.md)), and `render_world` builds the per-leaf draw ranges ([render_world.md](render_world.md)). Later lessons include `<bsp/leaf_tree.h>`.
+- `tuts/06_bsp_leaf_compiler`: local `bsp_leaf_tree.h/.cpp` with `Bsp_leaf_stats` and their tests (`tests/bsp_leaf_tree_test.cpp`, suite `BspLeafTree`). The compiler fills the tree, the leaf queries walk it ([query_leaf.md](query_leaf.md)), and `render_world` builds the per-leaf draw ranges ([render_world.md](render_world.md)). Later lessons include `<bsp/leaf_tree.h>`.

@@ -1,6 +1,6 @@
-# `bsp_compile_leaf` (`tuts/05_bsp_leaf_compiler/bsp_compile_leaf.*`)
+# `bsp_compile_leaf` (`tuts/06_bsp_leaf_compiler/bsp_compile_leaf.*`)
 
-Solid leaf BSP compiler: a polygon list in, a solid leaf tree out (types in [bsp_leaf_tree.md](bsp_leaf_tree.md)). Lesson: [05-bsp-leaf-compiler.md](../../docs/tutorials/05-bsp-leaf-compiler.md). CPU-only, so the tests in `tests/bsp_compile_leaf_test.cpp` (suite `BspLeaf`) run without a window.
+Solid leaf BSP compiler: a polygon list in, a solid leaf tree out (types in [bsp_leaf_tree.md](bsp_leaf_tree.md)). Lesson: [06-bsp-leaf-compiler.md](../../docs/tutorials/06-bsp-leaf-compiler.md). CPU-only, so the tests in `tests/bsp_compile_leaf_test.cpp` (suite `BspLeaf`) run without a window.
 
 ## API
 
@@ -40,6 +40,6 @@ Total area is kept: every polygon in the test world faces empty space, so no pie
 
 ## Used by
 
-`tuts/05_bsp_leaf_compiler/tut05.cpp` compiles the leaf tree from the same polygons and balance weight as the node tree, then uses it for the leaf view, collision, and the leaf line-of-sight readout.
+`tuts/06_bsp_leaf_compiler/tut06.cpp` compiles the leaf tree from the same polygons and balance weight as the node tree, then uses it for the leaf view, collision, and the leaf line-of-sight readout.
 
 **Splitter scan (`src/` only).** The splitter search scores only the first polygon of each distinct plane (same facing), since duplicates score the same and ties go to the first. Same trees, near-linear on axis-aligned CSG worlds. The tutorial snapshots keep the plain scan.

@@ -50,14 +50,15 @@ If a gate fails on either target, stay on that phase.
 | 02    | [02-camera-polygons.md](02-camera-polygons.md)             | Depth buffer, fly camera, polygon-soup viewer             |
 | 03    | [03-bsp-node-theory.md](03-bsp-node-theory.md)             | Planes, classification, polygon splitting                 |
 | 04    | [04-bsp-node-compiler.md](04-bsp-node-compiler.md)         | Solid node tree, splitter choice, painter's draw          |
-| 05    | [05-bsp-leaf-compiler.md](05-bsp-leaf-compiler.md)         | Leaf types, RLE codec, solid leaf compiler, per-leaf draw |
-| 06    | [06-portal-generation.md](06-portal-generation.md)         | Camera leaf, PVS-driven draw, initial portals             |
-| 07    | [07-portal-clipping.md](07-portal-clipping.md)             | Clipped, de-duplicated leaf-to-leaf portals               |
-| 08    | [08-pvs-theory.md](08-pvs-theory.md)                       | One-way portals, anti-penumbra, initial vis               |
-| 09    | [09-pvs-calculator.md](09-pvs-calculator.md)               | Real per-leaf PVS, compressed, rendered                   |
-| 10    | [10-culling-io-validation.md](10-culling-io-validation.md) | Frustum cull, save/load, sealed + legal geometry          |
-| 11    | [11-csg-theory.md](11-csg-theory.md)                       | CSG boolean logic and fixtures                            |
-| 12    | [12-csg-brushes.md](12-csg-brushes.md)                     | Brushes, clipper, world built from brushes                |
+| 05    | [05-player-collision.md](05-player-collision.md)           | Standing-box collision, FPV slide, unstick                |
+| 06    | [06-bsp-leaf-compiler.md](06-bsp-leaf-compiler.md)         | Leaf types, RLE codec, solid leaf compiler, per-leaf draw |
+| 07    | [07-portal-generation.md](07-portal-generation.md)         | Camera leaf, PVS-driven draw, initial portals             |
+| 08    | [08-portal-clipping.md](08-portal-clipping.md)             | Clipped, de-duplicated leaf-to-leaf portals               |
+| 09    | [09-pvs-theory.md](09-pvs-theory.md)                       | One-way portals, anti-penumbra, initial vis               |
+| 10    | [10-pvs-calculator.md](10-pvs-calculator.md)               | Real per-leaf PVS, compressed, rendered                   |
+| 11    | [11-culling-io-validation.md](11-culling-io-validation.md) | Frustum cull, save/load, sealed + legal geometry          |
+| 12    | [12-csg-theory.md](12-csg-theory.md)                       | CSG boolean logic and fixtures                            |
+| 13    | [13-csg-brushes.md](13-csg-brushes.md)                     | Brushes, clipper, world built from brushes                |
 
 ## Always-on conventions (every phase)
 

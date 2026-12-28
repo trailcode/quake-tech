@@ -1,6 +1,6 @@
 #pragma once
 
-// Portal records for the solid leaf tree (lessons 06-07). Generation and clipping live in portal/ops.h.
+// Portal records for the solid leaf tree (lessons 07-08). Generation and clipping live in portal/ops.h.
 
 #include <geom/plane.h>   // lesson 03
 #include <geom/polygon.h> // lesson 02
@@ -8,7 +8,7 @@
 #include <cstdint>
 #include <vector>
 
-// One portal polygon. `leaf_a` / `leaf_b` are set by lesson 07 once the portal joins two empty leaves (-1 until then).
+// One portal polygon. `leaf_a` / `leaf_b` are set by lesson 08 once the portal joins two empty leaves (-1 until then).
 
 namespace qt
 {

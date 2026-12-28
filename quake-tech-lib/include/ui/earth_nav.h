@@ -35,7 +35,7 @@ bool earth_mouse_ndc(const ImGuiIO& io, float mouse_x, float mouse_y, float& ndc
 bool earth_pivot_from_hit(const glm::vec3& origin, const glm::vec3& direction, bool hit, float distance_m,
                           const glm::vec3& orbit_pivot, glm::vec3& out);
 
-// Lesson 11 floor pick: intersect the ray with z = orbit_pivot.z.
+// Lesson 12 floor pick: intersect the ray with z = orbit_pivot.z.
 bool earth_pick_pivot_z_plane(const Earth_nav_state& state, const ImGuiIO& io, const glm::mat4& view_proj, float mouse_x,
                               float mouse_y, glm::vec3& out);
 

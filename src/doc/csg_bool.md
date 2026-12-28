@@ -1,6 +1,6 @@
-# `csg/bool` / fixtures (`quake-tech-lib/include/csg/bool.h`, `quake-tech-lib/src/csg_bool.cpp`, `quake-tech-lib/include/csg/clip2d.h`, `quake-tech-lib/src/clip2d.cpp`; lesson 11 keeps `csg_bool.*`, `csg_clip2d.*`, and `csg_fixture.*`)
+# `csg/bool` / fixtures (`quake-tech-lib/include/csg/bool.h`, `quake-tech-lib/src/csg_bool.cpp`, `quake-tech-lib/include/csg/clip2d.h`, `quake-tech-lib/src/clip2d.cpp`; lesson 12 keeps `csg_bool.*`, `csg_clip2d.*`, and `csg_fixture.*`)
 
-Lesson 11 CSG theory: boolean rules, coplanar policy, and hand-derived box fixtures. The 3D clipper is lesson 12. CPU-only; tests in `tests/csg_bool_test.cpp` (suite `Csg`). Design: [plans/csg-clipper.md](plans/csg-clipper.md).
+Lesson 12 CSG theory: boolean rules, coplanar policy, and hand-derived box fixtures. The 3D clipper is lesson 13. CPU-only; tests in `tests/csg_bool_test.cpp` (suite `Csg`). Design: [plans/csg-clipper.md](plans/csg-clipper.md).
 
 ## API
 
@@ -16,7 +16,7 @@ Lesson 11 CSG theory: boolean rules, coplanar policy, and hand-derived box fixtu
 | `csg_fragments_volume`              | Divergence-theorem volume of the fragment mesh                            |
 | `csg_clip_segment_inside/outside`   | 2D prototype: clip a segment against inward half-planes                   |
 
-Tut11 `tut11.cpp` builds shape faces for Object A and B (`csg_shape`), then runs `csg_clip_convex`. Tut12 uses `csg_clip` to carve the rooms world, then compiles and walks it; see [csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), and [csg_world.md](csg_world.md). Box fixtures in `csg_fixture` remain the volume/area oracle.
+Tut11 `tut12.cpp` builds shape faces for Object A and B (`csg_shape`), then runs `csg_clip_convex`. Tut12 uses `csg_clip` to carve the rooms world, then compiles and walks it; see [csg_brush.md](csg_brush.md), [csg_clip.md](csg_clip.md), and [csg_world.md](csg_world.md). Box fixtures in `csg_fixture` remain the volume/area oracle.
 
 ## Fixtures
 
@@ -30,4 +30,4 @@ Each kept fragment is checked so a probe in front is empty in the boolean result
 
 ## Used by
 
-Native `Csg` tests and the tut11 viewer (`tut11.cpp`). Lesson 12's clipper is expected to reproduce the same fragments, volumes, and areas.
+Native `Csg` tests and the tut11 viewer (`tut12.cpp`). Lesson 13's clipper is expected to reproduce the same fragments, volumes, and areas.

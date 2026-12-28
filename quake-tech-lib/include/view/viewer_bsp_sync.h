@@ -25,7 +25,7 @@ struct Viewer_bsp_mesh_cache
   std::vector<uint32_t> shown_order;
   std::vector<uint8_t>  highlight_state;
   int32_t               shown_highlight{-1};
-  bool                  shown_leaf{false}; // leaf mesh on GPU (lesson 05+)
+  bool                  shown_leaf{false}; // leaf mesh on GPU (lesson 06+)
 
   void invalidate_mesh()
   {
@@ -53,7 +53,7 @@ struct Viewer_bsp_overlay_cache
   }
 };
 
-// Portal accent wires (lesson 06+).
+// Portal accent wires (lesson 07+).
 struct Viewer_portal_overlay_cache
 {
   int32_t shown_portal_tree{-1};

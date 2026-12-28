@@ -1,6 +1,6 @@
 #pragma once
 
-// Convex solid shapes for the lesson-11 CSG viewer. Each shape is a closed set of faces whose
+// Convex solid shapes for the lesson-12 CSG viewer. Each shape is a closed set of faces whose
 // normals point into empty (out of the solid). Fitted into an AABB. Pure CPU.
 
 #include <geom/aabb.h> // lesson 03

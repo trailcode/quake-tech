@@ -151,6 +151,7 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/src/view_aux.cpp
   quake-tech-lib/src/wgpu_app.cpp
   quake-tech-lib/src/viewer_glue.cpp
+  quake-tech-lib/src/view_collide.cpp
   quake-tech-lib/src/leaf_skeleton.cpp
   quake-tech-lib/include/geom/polygon.h
   quake-tech-lib/include/geom/mesh.h
@@ -187,6 +188,8 @@ add_library(quake-tech-lib STATIC
   quake-tech-lib/include/view/annotation_colors.h
   quake-tech-lib/include/view/viewer_glue.h
   quake-tech-lib/include/view/viewer_glue.inl
+  quake-tech-lib/include/view/view_collide.h
+  quake-tech-lib/include/view/view_collide.inl
   quake-tech-lib/include/view/leaf_skeleton.h
 )
 target_include_directories(quake-tech-lib PUBLIC
@@ -209,7 +212,7 @@ if(MSVC)
   target_compile_options(quake-tech-lib PRIVATE /EHc /MP)
 endif()
 
-# Highlight overlay meshes (lesson 04 introduces a copy under tuts/04_*; lesson 05+ and the app use this lib).
+# Highlight overlay meshes (lesson 04 introduces a copy under tuts/04_*; lesson 06+ and the app use this lib).
 add_library(quake-tech-overlay STATIC
   quake-tech-lib/src/overlay.cpp
   quake-tech-lib/include/render/overlay.h
@@ -245,10 +248,13 @@ source_group("hal" FILES
 )
 source_group("view" FILES
   quake-tech-lib/src/viewer_glue.cpp
+  quake-tech-lib/src/view_collide.cpp
   quake-tech-lib/src/leaf_skeleton.cpp
   quake-tech-lib/include/view/annotation_colors.h
   quake-tech-lib/include/view/viewer_glue.h
   quake-tech-lib/include/view/viewer_glue.inl
+  quake-tech-lib/include/view/view_collide.h
+  quake-tech-lib/include/view/view_collide.inl
   quake-tech-lib/include/view/leaf_skeleton.h
 )
 source_group("geom" FILES
@@ -445,7 +451,7 @@ endif()
 # pvs_add_tutorial(<dir under tuts/> <target> [DOC <lesson .md>] [DEFS <compile defs>...] [PRELOAD <src@dst>...])
 #
 # Layout of tuts/<dir>/:
-#   tutNN.cpp, *.cpp, *.h  the lesson's code; tutNN.cpp is the entry point (tut01.cpp ... tut12.cpp)
+#   tutNN.cpp, *.cpp, *.h  the lesson's code; tutNN.cpp is the entry point (tut01.cpp ... tut13.cpp)
 #   geom/*.h, geom/*.cpp   present only when this lesson introduces or changes that geom module
 #   render_sky.*, camera.* present only in the lesson that introduces them (lesson 02)
 #   tests/*.cpp            Google Test sources (native only); built as <target>_tests when present.
@@ -658,25 +664,27 @@ pvs_add_tutorial(03_bsp_node_theory   tut03_bsp_node_theory   DOC docs/tutorials
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
 pvs_add_tutorial(04_bsp_node_compiler tut04_bsp_node_compiler DOC docs/tutorials/04-bsp-node-compiler.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(05_bsp_leaf_compiler tut05_bsp_leaf_compiler DOC docs/tutorials/05-bsp-leaf-compiler.md
+pvs_add_tutorial(05_player_collision  tut05_player_collision  DOC docs/tutorials/05-player-collision.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(06_portal_generation tut06_portal_generation DOC docs/tutorials/06-portal-generation.md
+pvs_add_tutorial(06_bsp_leaf_compiler tut06_bsp_leaf_compiler DOC docs/tutorials/06-bsp-leaf-compiler.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(07_portal_clipping tut07_portal_clipping DOC docs/tutorials/07-portal-clipping.md
+pvs_add_tutorial(07_portal_generation tut07_portal_generation DOC docs/tutorials/07-portal-generation.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(08_pvs_theory tut08_pvs_theory DOC docs/tutorials/08-pvs-theory.md
+pvs_add_tutorial(08_portal_clipping tut08_portal_clipping DOC docs/tutorials/08-portal-clipping.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(09_pvs_calculator tut09_pvs_calculator DOC docs/tutorials/09-pvs-calculator.md
+pvs_add_tutorial(09_pvs_theory tut09_pvs_theory DOC docs/tutorials/09-pvs-theory.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
-pvs_add_tutorial(10_culling_io_validation tut10_culling_io_validation DOC docs/tutorials/10-culling-io-validation.md
+pvs_add_tutorial(10_pvs_calculator tut10_pvs_calculator DOC docs/tutorials/10-pvs-calculator.md
+                 DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE)
+pvs_add_tutorial(11_culling_io_validation tut11_culling_io_validation DOC docs/tutorials/11-culling-io-validation.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tuts/10_culling_io_validation/data/test_world.pvsb@/worlds/test_world.pvsb)
-pvs_add_tutorial(11_csg_theory tut11_csg_theory DOC docs/tutorials/11-csg-theory.md
+                 PRELOAD tuts/11_culling_io_validation/data/test_world.pvsb@/worlds/test_world.pvsb)
+pvs_add_tutorial(12_csg_theory tut12_csg_theory DOC docs/tutorials/12-csg-theory.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tuts/11_csg_theory/data/test_world.pvsb@/worlds/test_world.pvsb)
-pvs_add_tutorial(12_csg_brushes tut12_csg_brushes DOC docs/tutorials/12-csg-brushes.md
+                 PRELOAD tuts/12_csg_theory/data/test_world.pvsb@/worlds/test_world.pvsb)
+pvs_add_tutorial(13_csg_brushes tut13_csg_brushes DOC docs/tutorials/13-csg-brushes.md
                  DEFS GLM_FORCE_DEPTH_ZERO_TO_ONE
-                 PRELOAD tuts/12_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
+                 PRELOAD tuts/13_csg_brushes/data/test_world.pvsb@/worlds/test_world.pvsb)
 
 # ---------------------------------------------------------------------------
 # Application (src/): generator + compile + PVS walk viewer. Shared modules come from quake-tech-lib.

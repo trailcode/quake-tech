@@ -1,0 +1,63 @@
+#pragma once
+
+// Highlight geometry the viewer draws over the scene (lesson 04): a node's splitting plane, and the face under the
+// mouse (a translucent fill plus an outline). Pure CPU: no WebGPU, so the tests run natively. The renderer draws
+// these meshes as overlays (see Renderer::set_overlay).
+
+#include "bsp_compile_node.h"
+#include "bsp_query.h"
+#include <geom/aabb.h>  // lesson 03
+#include <geom/mesh.h>  // lesson 02
+#include <geom/plane.h> // lesson 03
+
+#include <glm/glm.hpp>
+
+#include <vector>
+
+// Axis-aligned box around every polygon vertex. `polygons` must not be empty.
+qt::Aabb polygon_bounds(const qt::Convex_polys& polygons);
+
+// A node's splitting plane as one convex polygon, clipped to `box` (the hover highlight draws
+// it). When lift_m is non-zero, the mesh is two copies moved +/- lift_m along the plane normal so either side clears
+// coplanar walls. Returns an empty mesh when the plane misses the box. Triangles only (no edge list).
+qt::Mesh plane_overlay_mesh(const qt::Plane& plane, const qt::Aabb& box, const glm::vec3& color, float lift_m);
+
+// Copies of `polygon` for a translucent overlay: one unmoved copy when lift_m is 0, otherwise two copies moved
+// +/- lift_m along unit_normal so either side clears coplanar geometry. Color is taken from `polygon.color`.
+qt::Convex_polys overlay_lifted_polygons(const qt::Convex_poly& polygon, const glm::vec3& unit_normal, float lift_m);
+
+// The polygon as a fill, moved `lift_m` along its normal so it does not fight the wall for depth. Triangles only.
+// An empty mesh for a polygon with fewer than three vertices.
+qt::Mesh face_overlay_mesh(const qt::Convex_poly& polygon, float lift_m, const glm::vec3& color);
+
+// The polygon's edges as screen-space wire quads, moved `lift_m` along the normal. Each edge is four
+// vertices: position is that end and normal is the other end. `width_m` is unused by the mesh; the
+// wire shader expands the stroke. Empty when `width_m` is not positive or the polygon has fewer
+// than three vertices.
+qt::Mesh face_outline_mesh(const qt::Convex_poly& polygon, float width_m, float lift_m, const glm::vec3& color);
+
+// Screen-space wire outline of the outer boundary of several coplanar polygons (shared internal
+// edges are skipped). Used when a BSP node owns more than one face on its splitting plane.
+qt::Mesh region_outline_mesh(const qt::Convex_polys& polygons, float width_m, float lift_m, const glm::vec3& color);
+
+// An outline width that looks about the same on screen at any distance: proportional to `distance_m`, within limits.
+float outline_width_m(float distance_m);
+
+// World-space width that reads as about `pixels` on screen at `distance_m` (default one pixel per face).
+float hairline_width_m(float distance_m, float pixels = 1.0f);
+
+// Convex solid cell for a terminator path from bsp_path_to_terminator: the intersection of the half-spaces along
+// `path` (front or back of each node plane) clipped to `box`. Each bounding plane contributes one
+// translucent face. Empty mesh when the cell vanishes or `path` is empty.
+qt::Mesh solid_cell_overlay_mesh(const Bsp_tree& tree, const std::vector<Bsp_path_step>& path, const qt::Aabb& box,
+                                 const glm::vec3& color, float lift_m);
+
+// Axis-aligned box as six translucent faces. Empty when any half-extent is not positive.
+qt::Mesh aabb_overlay_mesh(const qt::Aabb& box, const glm::vec3& color);
+// Main-camera clip volume as six faces. `view_proj` is the same matrix the scene uses (WebGPU 0..1 depth).
+// Empty when the matrix is not invertible.
+qt::Mesh frustum_overlay_mesh(const glm::mat4& view_proj, const glm::vec3& color);
+
+// Screen-space wire edges of that volume. `viewer_pos` is unused; the wire shader keeps the stroke
+// width in pixels. Empty when the matrix is not invertible.
+qt::Mesh frustum_outline_mesh(const glm::mat4& view_proj, const glm::vec3& color, const glm::vec3& viewer_pos);

@@ -1,6 +1,6 @@
 #pragma once
 
-// Hand-derived CSG fixtures for two overlapping boxes (lesson 11). Phase 12's clipper must match
+// Hand-derived CSG fixtures for two overlapping boxes (lesson 12). Phase 13's clipper must match
 // these fragment lists, volumes, and surface areas. Pure CPU.
 
 #include <csg/bool.h>
@@ -49,7 +49,7 @@ Csg_box csg_fixture_touch_b();
 
 std::vector<Csg_fragment> csg_fixture_fragments(const Csg_box& a, const Csg_box& b, qt::Csg_op op);
 
-// Lesson 11 operations on a known fixture pair. Each call evaluates the boolean rules, then returns
+// Lesson 12 operations on a known fixture pair. Each call evaluates the boolean rules, then returns
 // the surviving fragments. Unknown pairs return an empty list.
 std::vector<Csg_fragment> csg_apply(qt::Csg_op op, const Csg_box& a, const Csg_box& b);
 std::vector<Csg_fragment> csg_union(const Csg_box& a, const Csg_box& b);

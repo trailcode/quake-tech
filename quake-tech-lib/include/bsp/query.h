@@ -4,7 +4,7 @@
 // helpers. Runtime walk / collision / camera leaf live in <bsp/query_leaf.h>.
 
 #include <bsp/compile_node.h> // lesson 04
-#include <geom/aabb.h> // lesson 03
+#include <geom/aabb.h>        // lesson 03
 
 #include <glm/glm.hpp>
 
@@ -16,6 +16,7 @@ namespace qt
 
 bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point);
 bool line_of_sight_clear(const Bsp_tree& tree, const glm::vec3& a, const glm::vec3& b);
+// Lesson 05: player box vs walls. Touching within 1 mm is free.
 bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const Aabb& box);
 void bsp_back_to_front(const Bsp_tree& tree, const glm::vec3& eye, std::vector<uint32_t>& order);
 
@@ -25,11 +26,10 @@ struct Bsp_path_step
   bool    went_back{false};
 };
 
-int32_t              bsp_find_path(const Bsp_tree& tree, const glm::vec3& point, std::vector<Bsp_path_step>& path);
-bool                 bsp_path_to_terminator(const Bsp_tree& tree, int32_t parent, bool is_back, std::vector<Bsp_path_step>& path);
+int32_t bsp_find_path(const Bsp_tree& tree, const glm::vec3& point, std::vector<Bsp_path_step>& path);
+bool    bsp_path_to_terminator(const Bsp_tree& tree, int32_t parent, bool is_back, std::vector<Bsp_path_step>& path);
 std::vector<int32_t> bsp_polygon_owners(const Bsp_tree& tree);
 std::vector<uint8_t> bsp_subtree_nodes(const Bsp_tree& tree, int32_t node);
-void                 bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const glm::vec3& eye,
-                                       std::vector<uint8_t>& visible);
+void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const glm::vec3& eye, std::vector<uint8_t>& visible);
 
 } // namespace qt

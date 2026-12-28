@@ -1,6 +1,6 @@
 #pragma once
 
-// Per-leaf draw data for the solid leaf tree (lesson 05), plus PVS-driven leaf selection (lesson 06). Pure CPU: no
+// Per-leaf draw data for the solid leaf tree (lesson 06), plus PVS-driven leaf selection (lesson 07). Pure CPU: no
 // WebGPU, so the tests run natively.
 //
 // The mesh for a tree is build_mesh(polygons), where `polygons` is tree.polygons. Polygons are grouped per leaf, in

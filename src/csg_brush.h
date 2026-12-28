@@ -1,6 +1,6 @@
 #pragma once
 
-// Quake-style convex brush: intersection of half-spaces with an owned solid-node BSP tree (lesson 12).
+// Quake-style convex brush: intersection of half-spaces with an owned solid-node BSP tree (lesson 13).
 // Face normals point into empty. Bake any transform into face vertices before compiling the tree.
 
 #include <bsp/compile_node.h>

@@ -1,6 +1,6 @@
 #pragma once
 
-// View-frustum planes and AABB tests (lesson 10). Pure CPU: no WebGPU, so the tests run natively.
+// View-frustum planes and AABB tests (lesson 11). Pure CPU: no WebGPU, so the tests run natively.
 //
 // Planes come from the same view-projection matrix the renderer uses (GLM column-major, WebGPU depth 0..1,
 // GLM_FORCE_DEPTH_ZERO_TO_ONE / perspectiveRH_ZO). The near plane is row 2 of that matrix, not the OpenGL

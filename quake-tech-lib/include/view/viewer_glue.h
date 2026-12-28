@@ -1,9 +1,8 @@
 #pragma once
 
-// Shared viewer helpers (collision AABB, slide move, node highlight state, per-exe .ini prefs).
+// Shared viewer helpers (node highlight state, mesh append, per-exe .ini prefs).
 // Introduced in lesson 01 as part of quake-tech-lib; tutorials call these from tutNN.cpp glue.
 
-#include <geom/aabb.h> // lesson 03
 #include <geom/mesh.h>
 #include <geom/polygon.h>
 #include <view/annotation_colors.h>
@@ -21,27 +20,12 @@ namespace qt
 namespace view
 {
 
-// Player body: 5 ft 9 in tall, eyes 4.5 in below the top. XY half-width matches wall probe.
-struct Player_body
-{
-  static constexpr float camera_radius_m    = 0.25f;
-  static constexpr float player_below_eye_m = 1.6383f;
-  static constexpr float player_above_eye_m = 0.1143f;
-};
-
-Aabb player_standing_aabb(const glm::vec3& eye);
-
 // Tree is the lesson-local or library BSP type: same fields, possibly a different C++ type. Query
 // helpers are found by ADL on Tree.
 // One highlight byte per tree polygon: node faces, subtree faces, or none. `build_mesh` reads it by polygon index.
 template <typename Tree> void fill_bsp_node_highlight(const Tree& tree, int32_t node, std::vector<uint8_t>& highlight);
 
 void append_mesh(Mesh& dst, const Mesh& src);
-
-// Slide `from` toward `wanted` without entering solid. If the standing box already overlaps
-// (Earth can leave the camera there), move it to a nearby free pose first, preferring a lift.
-template <typename Tree>
-glm::vec3 slide_move_solid(const Tree& tree, const glm::vec3& from, const glm::vec3& wanted, float radius);
 
 // Live objects the panels and renderer already use. Null color pointers are left alone.
 struct Viewer_colors
@@ -88,13 +72,13 @@ template <typename Draw_options, typename Camera, typename Tree_view, typename A
 // Lessons 04-05: geom colors, local frustum color, highlight glow.
 Viewer_colors viewer_colors_bsp(glm::vec3& frustum);
 
-// Lesson 06: portal wires use a local edge color.
+// Lesson 07: portal wires use a local edge color.
 Viewer_colors viewer_colors_portal_gen(glm::vec3& frustum, glm::vec3& portal_outline);
 
-// Lessons 07-09: clipped portal colors and a local frustum color.
+// Lessons 08-09: clipped portal colors and a local frustum color.
 Viewer_colors viewer_colors_portal_clip(glm::vec3& frustum);
 
-// Lesson 10+ and the application: walk colors, including the library frustum color.
+// Lesson 11+ and the application: walk colors, including the library frustum color.
 Viewer_colors viewer_colors_walk();
 
 template <typename Draw_options, typename Camera, typename Tree_view, typename Aux>

@@ -2,11 +2,11 @@
 
 ## Context
 
-Test world (lesson 02+) now uses solid-backed geometry: empty in front of every face, solid behind. Thick shared wall + doorway tunnel + closed pillars. Door-sized portals work in lesson 07 without waiting for CSG.
+Test world (lesson 02+) now uses solid-backed geometry: empty in front of every face, solid behind. Thick shared wall + doorway tunnel + closed pillars. Door-sized portals work in lesson 08 without waiting for CSG.
 
 ## Done
 
-Lessons 11-12: Quake-style brushes and CSG (`csg_brush` / `csg_clip` / `csg_world` in tut12).
+Lessons 12-13: Quake-style brushes and CSG (`csg_brush` / `csg_clip` / `csg_world` in tut12).
 
 ## Application
 

@@ -33,7 +33,7 @@ struct Draw_options
 enum class Overlay_slot
 {
   Hidden_leaves,       // translucent fill of leaves the main camera is not drawing; Aux pass only; drawn first
-  Portals,             // translucent: all initial portals (lesson 06)
+  Portals,             // translucent: all initial portals (lesson 07)
   Active_portals,      // translucent fill of portals of currently drawn leaves; Aux pass only
   Plane,               // translucent: the hovered node's splitting plane
   Face,                // translucent: the face under the mouse
@@ -43,7 +43,7 @@ enum class Overlay_slot
   Frustum_edges,       // screen-space edges of that volume and the camera AABB; Aux pass only
   Active_portal_edges, // screen-space active-portal edges; Aux pass only
   Hidden_leaf_edges,   // screen-space hidden-leaf outlines; Aux pass only
-  Csg,                 // lesson 11: translucent fixture result of union / intersection / difference
+  Csg,                 // lesson 12: translucent fixture result of union / intersection / difference
 };
 
 // Separate uniform buffers so the main surface pass and the aux-view pass can share one submit
@@ -140,7 +140,7 @@ public:
   // Draw the current mesh into an already-begun render pass that has a Depth32Float attachment.
   // view_proj is the full camera transform; GLM is column-major, matching WGSL mat4x4f.
   // camera_pos (world, meters) is where the headlamp sits.
-  // fill_ranges (optional, filled triangles only): one draw call per range, in index order (lesson 05 draws one
+  // fill_ranges (optional, filled triangles only): one draw call per range, in index order (lesson 06 draws one
   // range per leaf). Null or empty draws the whole triangle list in one call.
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options,
             const std::vector<qt::Index_range>* fill_ranges = nullptr, Uniform_bank bank = Uniform_bank::Scene);
@@ -153,7 +153,7 @@ public:
 
   // Overlays (lesson 04): small meshes drawn over the scene, triangles only. Each slot holds one mesh; an empty mesh
   // clears the slot. Plane and Face are alpha blended (no depth write); Frustum is additive so overlapping faces
-  // stack; Outline and Frustum_edges are opaque and unlit. Lesson 11 Csg is translucent fixture fill, drawn last.
+  // stack; Outline and Frustum_edges are opaque and unlit. Lesson 12 Csg is translucent fixture fill, drawn last.
   // depth_test false draws with Always (BSP-tree hover faces/planes show through walls). Call draw_overlays after
   // draw in the same pass, with the same view_proj,
   // camera_pos, options, and Uniform_bank: overlays use per-slot uniform buffers so each slot

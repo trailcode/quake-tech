@@ -1,7 +1,7 @@
 #pragma once
 
 // Earth orbit pivot pick against a compiled tree or a polygon list.
-// Lesson 02 keeps its local polygon pick; lesson 11 uses earth_pick_pivot_z_plane.
+// Lesson 02 keeps its local polygon pick; lesson 12 uses earth_pick_pivot_z_plane.
 // The templates below name Bsp_pick_ray at parse time, so this header includes the pick API.
 // Lesson 04 keeps a local bsp_pick.h; later lessons use the library copy.
 

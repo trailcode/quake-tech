@@ -174,7 +174,7 @@ TEST(GeomPlane, SplitPreservesWindingAndColor)
 
 TEST(GeomPlane, SplitPiecesInheritTheUsedFlag)
 {
-  // Lesson 05: both pieces of a used polygon are used (they lie on its plane), and of an unused one, unused.
+  // Lesson 06: both pieces of a used polygon are used (they lie on its plane), and of an unused one, unused.
   qt::Convex_poly used               = rect_xy(0, 2, 0, 1);
   used.used_as_splitter              = true;
   const qt::Polygon_split used_split = qt::split_polygon(plane_x(0.7f), used);

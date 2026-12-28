@@ -15,13 +15,13 @@
 //     an S or E square.
 //   - Magenta ring (lesson 04): the node that owns the face the mouse points at in the 3D view (frame.picked_node).
 //     It is a separate annotation: it never changes the highlight, the pin, or the hover.
-//   - after_legend: optional widgets in BSP tree options (lesson 06 highlight radios). Null: none.
+//   - after_legend: optional widgets in BSP tree options (lesson 07 highlight radios). Null: none.
 //     hover_help points at the hint line in the tree window. Null: the lesson 04 node-geom line.
 //     after_legend may update *hover_help in the same frame as a radio click.
 
 #include <bsp/compile_node.h> // lesson 04
 #include <ui/bsp_layout_2d.h> // lesson 04
-#include <bsp/query.h>        // lesson 04
+#include <bsp/query.h>        // lesson 05
 
 #include <glm/glm.hpp>
 

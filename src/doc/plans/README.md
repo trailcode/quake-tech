@@ -15,4 +15,4 @@ Open **technical plans** for work that is in the tree but not finished, or that 
 | Plan                               | Topic                                                          |
 | ---------------------------------- | -------------------------------------------------------------- |
 | [bsp-pipeline.md](bsp-pipeline.md) | Compile (BSP, portals, PVS, CSG) and render pipeline decisions |
-| [csg-clipper.md](csg-clipper.md)   | CSG boolean rules, coplanar policy, clipper API for lesson 12  |
+| [csg-clipper.md](csg-clipper.md)   | CSG boolean rules, coplanar policy, clipper API for lesson 13  |

@@ -1,7 +1,7 @@
 #pragma once
 
-// Convex-brush CSG for lesson 11: clip face polygons against another brush's outward planes.
-// Normals point into empty. Not the lesson-12 tree clipper; same boolean rules and coplanar policy.
+// Convex-brush CSG for lesson 12: clip face polygons against another brush's outward planes.
+// Normals point into empty. Not the lesson-13 tree clipper; same boolean rules and coplanar policy.
 
 #include <csg/bool.h>
 #include "csg_fixture.h"
