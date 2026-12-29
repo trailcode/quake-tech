@@ -1,6 +1,6 @@
-# `csg_brush` (`src/csg_brush.*`, also `tuts/12_csg_brushes/csg_brush.*`)
+# `csg_brush` (`src/csg_brush.*`, also `tuts/13_csg_brushes/csg_brush.*`)
 
-Convex brush with an owned solid-node BSP tree (lesson 12). Face normals point into empty. Any transform is baked into face vertices before the tree is compiled.
+Convex brush with an owned solid-node BSP tree (lesson 13). Face normals point into empty. Any transform is baked into face vertices before the tree is compiled.
 
 ## API
 

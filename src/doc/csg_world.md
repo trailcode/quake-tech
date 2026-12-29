@@ -1,6 +1,6 @@
 # `csg_world` (`src/csg_world.*`)
 
-Brush CSG worlds for the application and lesson 12. Two-room script, a linear room chain, or a seeded random layout. Outer hull minus cavities; corridor differences keep wall volume solid. Outer hull faces are dropped so the result is sealed.
+Brush CSG worlds for the application and lesson 13. Two-room script, a linear room chain, or a seeded random layout. Outer hull minus cavities; corridor differences keep wall volume solid. Outer hull faces are dropped so the result is sealed.
 
 ## API
 

@@ -1,4 +1,4 @@
-#include <pvs/set.h> // lesson 06
+#include <pvs/set.h> // lesson 07
 
 #include <cassert>
 

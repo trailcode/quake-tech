@@ -1,6 +1,6 @@
 # 04 - BSP node compiler
 
-<img src="../images/04-bsp-node-compiler.png" alt="04 - BSP node compiler: the compiled world in the overview" width="768">
+<img src="../images/04-bsp-node-compiler.png" alt="04 - BSP node compiler: the compiled world in the overview" width="960">
 
 [<img src="../images/run-wasm-build.png" alt="Run the WASM build" width="234">](https://trailcode.github.io/quake-tech/tut04_bsp_node_compiler.html)
 
@@ -8,11 +8,11 @@ Reference code: `tuts/04_bsp_node_compiler/` (Visual Studio project **tut04_bsp_
 
 ## Goal
 
-Compile a polygon list into a solid node BSP tree, draw it back to front, and use it for line of sight and simple collision.
+Compile a polygon list into a solid node BSP tree, draw it back to front, and use it for line of sight.
 
 ## Why
 
-This is the first working compiler. Even though the leaf tree (lesson 05) replaces it for PVS, the node tree is the clearest place to learn recursion, splitter choice, and what "solid" means. It is also a good regression oracle: both trees must agree on solid vs empty for any point.
+This is the first working compiler. Even though the leaf tree (lesson 06) replaces it for PVS, the node tree is the clearest place to learn recursion, splitter choice, and what "solid" means. It is also a good regression oracle: both trees must agree on solid vs empty for any point.
 
 ## You will build
 
@@ -46,13 +46,10 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - Hovered node's splitting plane as a translucent yellow quad clipped to the level
   - Picked face: lifted fill plus a screen-space outline about 3 pixels wide
   - `region_outline_mesh` when a hovered node owns several faces on its plane (interior seams stay closed)
-  - Green standing AABB around the camera (5 ft 9 in tall, 0.25 m XY, 1.64 m below the eyes, 0.11 m above) so Aux can see the collision volume through walls
-  - SSAO treats that standing AABB as an occluder: the box is Aux-only, it does not write depth, and FPV sits inside it
 - A thicker test world: two yawed (non-axis-aligned) solid pillars in room B, so the compiler has to cut polygons for real
 - Viewer:
   - Painter's-order draw (depth test switchable off); SSAO still fills nearest depth when that path is active
   - **Node BSP** pane (View menu): tree stats, balance weight, painter's order, depth test
-  - Slide the camera along walls
   - Line of sight to a draggable target
   - Native `tut04_bsp_node_compiler.imgui.ini` / `tut04_bsp_node_compiler.ini` next to the exe
 - `view_aux`:
@@ -64,7 +61,7 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - **Camera frustum** checkbox draws the main camera clip volume in Aux only
   - **Annotation colors** has **Frustum fill**, **Frustum wireframe**, fill RGB, and **Frustum alpha**
 - **Annotation colors** pane (View menu):
-  - ColorEdit pickers for plane, face, face edges, solid cell, camera AABB, and camera frustum
+  - ColorEdit pickers for plane, face, face edges, solid cell, and camera frustum
   - **Frustum fill**, **Frustum wireframe**, and **Frustum alpha**
   - **Highlight glow** blooms the hovered face outline; **Glow intensity** and **Glow radius** set the bloom
   - **Reset** restores those too
@@ -104,20 +101,14 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - At each node, if the camera is in front of the plane, draw the back subtree, then the node's polygons, then the front subtree; otherwise the mirror image
   - Painter's order is correct without a z-buffer, which matters for translucent surfaces
   - A test that fires random rays and checks the farther hit is always drawn first proves it
-- **Line of sight / collision:**
+- **Line of sight:**
   - Walk a segment down the tree; where it crosses a node's plane, split it there and test both halves
   - Reaching solid space means blocked
   - With thick walls and closed pillars, solid space alone blocks sight through walls
   - The implementation may still treat a crossing through a face polygon as blocked (harmless extra)
-  - Quake authored the same idea as **brushes** (convex solid volumes); lessons 11-12 return to brushes as the editor input
-- **Collision:**
-  - The viewer moves the camera one axis at a time, in steps of at most 10 cm
-  - Drops a step when the standing box (5 ft 9 in tall, 0.25 m in XY, 0.11 m up, 1.64 m down) would overlap solid space or a wall
-  - You slide along walls instead of sticking and stop at a stair riser the eyes can see over
-  - Touching a wall does not count as an overlap
-  - It is a box test, not a physics engine
+  - Quake authored the same idea as **brushes** (convex solid volumes); lessons 12-13 return to brushes as the editor input
 - **Flat arrays:**
-  - Indices instead of pointers make serialization (lesson 10) trivial and keep traversal cache friendly
+  - Indices instead of pointers make serialization (lesson 11) trivial and keep traversal cache friendly
   - A child is a node index or one of two sentinels (`c_child_solid`, `c_child_empty`) instead of a null to dereference
   - Nodes are stored in pre-order and own a contiguous range of polygons
 - **Reading the tree window:**
@@ -145,7 +136,6 @@ This is the first working compiler. Even though the leaf tree (lesson 05) replac
   - The node plane is lifted 1 cm both ways for the same reason (it is double-sided and often coplanar with a wall)
   - The outline is a screen-space wire: each edge is a quad the shader expands to about 3 pixels, with a soft fringe, so the stroke stays the same width in the main view and the Aux view
   - A hovered node that owns more than one face on its plane uses `region_outline_mesh` so shared interior edges are skipped
-  - The Face slot also always holds a green standing AABB around the camera (`aabb_overlay_mesh`, 5 ft 9 in tall, half-extents 0.25 m in XY and 0.88 m in Z, eyes near the top) with depth testing off, so an Aux orbit can see the collision volume through walls
 - **Why the pillars:**
   - An axis-aligned set of rooms alone can compile with 0 splits if the splitter chases fewest cuts
   - Yawed solid pillars in room B make cuts the usual case (their angled faces span room floors and walls)
@@ -186,11 +176,11 @@ ctest --test-dir build -C Release -R tut04 --output-on-failure
 - [ ] "Camera is in empty space" at the start; the line-of-sight target (9, 3, 1.5) reads **clear** through the doorway, and dragging its Y down to about 1 reads **blocked**
 - [ ] With "Draw in BSP back-to-front order" on and "Depth test" off, the world still looks right from every angle and from both rooms
 - [ ] With the BSP order off and the depth test off, the image breaks (walls draw over nearer walls). That is why the order matters
-- [ ] **Collide with walls** on (in FPV): you cannot fly through the walls, floor, ceiling, or the X walls, you can fly through the doorway, and you slide along a wall instead of sticking to it
 - [ ] The **BSP tree** window (View menu) starts rotated: the root is on the left, front children hang down, and back children hang up. **BSP tree options** (View menu) has Zoom, Compact (default 0.75), Rotate CCW, Unpin, and Solid S annotate. Uncheck **Rotate CCW** to draw front children on the left. At the start the orange camera path ends in an empty square, and the node for the shared wall facing room A is green while the node for the same wall's other side is not. Press Esc to free the mouse, hover a node: its polygons turn yellow in the 3D view (its subtree's faint cyan). Click a node to pin it, fly around, and the tint stays. Turning the BSP order off disables the tint, but the node's yellow plane quad still shows
 - [ ] With the mouse free (Esc) and the cursor over a wall or the floor in the 3D view, that face gets a pink fill and a white outline about 3 pixels wide, a magenta ring marks its node in the tree window, and the line above the tree names the node. Moving the cursor over a window, or capturing the mouse, clears the face and the ring. Hovering a tree node still shows its tooltip, tint, and plane quad at the same time
-- [ ] A green standing AABB around the camera matches the collision volume (wider than a cube in Z, eyes near the top). In **Aux view**, orbit outside a wall and the box still shows through the world; it follows the main camera as you fly. With **SSAO** on, Aux contacts darken the same way as the main view. Zooming far out still shows the rooms (near/far follow the world AABB). **Back-face culling** (default on) hides wall backs so the orbit is a dollhouse; uncheck to see both sides. Independent of **Render**. With **Camera frustum** on, a green translucent pyramid plus wireframe shows the main camera's near/far clip volume from outside; **Annotation colors** **Frustum fill** / **Frustum wireframe** / **Frustum alpha** change that look; unchecking **Camera frustum** hides it. It does not draw in the main view (the eye sits inside it)
-- [ ] **Annotation colors** (View menu) changes those overlay colors in the 3D view; **Reset** restores yellow plane / pink face / white edges / green AABB and frustum, plus frustum fill, wireframe, and alpha. **Highlight glow** adds a bloom around the hovered face outline; **Glow intensity** and **Glow radius** change that bloom
+- [ ] In **Aux view**, **Back-face culling** (default on) hides wall backs so the orbit is a dollhouse; uncheck to see both sides. Independent of **Render**. With **Camera frustum** on, a green translucent pyramid plus wireframe shows the main camera's near/far clip volume from outside; **Annotation colors** **Frustum fill** / **Frustum wireframe** / **Frustum alpha** change that look; unchecking **Camera frustum** hides it. It does not draw in the main view (the eye sits inside it)
+- [ ] **Annotation colors** (View menu) changes those overlay colors in the 3D view; **Reset** restores yellow plane / pink face / white edges and frustum, plus frustum fill, wireframe, and alpha. **Highlight glow** adds a bloom around the hovered face outline; **Glow intensity** and **Glow radius** change that bloom
+- [ ] FPV flies through walls. Wall collision starts in lesson 05
 - [ ] `BspQueryView.*` (path agrees with `classify_point_solid`, owners, subtree flags, nodes in view) and `BspLayout.*` pass
 - [ ] ASCII check reports no hits
 
@@ -226,4 +216,4 @@ Make the balance weight a slider (the viewer already has one) and watch node cou
 
 ## Next
 
-[05-bsp-leaf-compiler.md](05-bsp-leaf-compiler.md)
+[05-player-collision.md](05-player-collision.md)

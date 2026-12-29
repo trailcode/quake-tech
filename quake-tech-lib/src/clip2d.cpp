@@ -1,4 +1,4 @@
-#include <csg/clip2d.h> // lesson 11
+#include <csg/clip2d.h> // lesson 12
 
 #include <algorithm>
 #include <cmath>

@@ -1,4 +1,4 @@
-#include <portal/ops.h> // lesson 06
+#include <portal/ops.h> // lesson 07
 
 #include <algorithm>
 #include <cassert>

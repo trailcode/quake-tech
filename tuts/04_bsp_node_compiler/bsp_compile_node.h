@@ -7,7 +7,7 @@
 // the BACK of a node is solid space unless a child node says otherwise. So a child index is either a node
 // index (>= 0) or one of two sentinels: c_child_solid or c_child_empty.
 //
-// Flat arrays, indices instead of pointers: the tree serializes trivially (lesson 10) and a traversal
+// Flat arrays, indices instead of pointers: the tree serializes trivially (lesson 11) and a traversal
 // touches contiguous memory. Nodes are stored in pre-order (a node always comes before its children).
 //
 // Polygon facing matters. A polygon on the splitter plane that faces the same way as the plane stays in the

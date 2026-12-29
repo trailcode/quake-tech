@@ -1,12 +1,12 @@
-# Plan: CSG clipper (lessons 11-12)
+# Plan: CSG clipper (lessons 12-13)
 
-Status: **done through lesson 12**. Lesson 11 froze the rules and fixtures; lesson 12 implements `csg_brush` / `csg_clip` and the scripted rooms world.
+Status: **done through lesson 13**. Lesson 12 froze the rules and fixtures; lesson 13 implements `csg_brush` / `csg_clip` and the scripted rooms world.
 
 ## Intent
 
 Build worlds from convex brushes with union, intersection, and difference. The clipper emits a polygon list with empty on the front of every face, ready for the leaf compiler.
 
-## Frozen rules (lesson 11)
+## Frozen rules (lesson 12)
 
 | Topic                    | Choice                                                                                                                                             |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -19,9 +19,9 @@ Build worlds from convex brushes with union, intersection, and difference. The c
 | Opposite-facing coplanar | Union drops both (interior wall). Touching volumes have empty intersection. Difference keeps A's face when the solid behind it is still outside B. |
 | Doorways                 | Carve with difference so wall volume is solid; portals then shrink to the opening instead of a thin wall sheet.                                    |
 
-Fixtures and independent volume / area checks live in `tuts/11_csg_theory/` (`csg_fixture`, suite `Csg`). The tut11 viewer uses `csg_shape` plus `csg_clip_convex` (plane clip of convex faces) on a flat floor. Box fixtures stay the volume/area oracle. Lesson 12 replaces the convex clipper with the brush tree clipper and walks the compiled rooms world.
+Fixtures and independent volume / area checks live in `tuts/12_csg_theory/` (`csg_fixture`, suite `Csg`). The tut11 viewer uses `csg_shape` plus `csg_clip_convex` (plane clip of convex faces) on a flat floor. Box fixtures stay the volume/area oracle. Lesson 13 replaces the convex clipper with the brush tree clipper and walks the compiled rooms world.
 
-## Clipper API (lesson 12)
+## Clipper API (lesson 13)
 
 Preferred stems: `csg_brush`, `csg_clip`.
 
@@ -30,11 +30,11 @@ Preferred stems: `csg_brush`, `csg_clip`.
 - `invert_polys` flips winding and facing for difference.
 - `copy_tree` so a brush can be reused after a clip.
 
-## Done (lesson 12)
+## Done (lesson 13)
 
-- `csg_brush` / `csg_clip` / `csg_world` in `tuts/12_csg_brushes/`
-- Volumes match lesson-11 box fixtures; scripted rooms validate sealed and round-trip `world_io`
-- Viewer walks the compiled CSG rooms world on the lesson 10 path
+- `csg_brush` / `csg_clip` / `csg_world` in `tuts/13_csg_brushes/`
+- Volumes match lesson-12 box fixtures; scripted rooms validate sealed and round-trip `world_io`
+- Viewer walks the compiled CSG rooms world on the lesson 11 path
 
 ## Next pass
 

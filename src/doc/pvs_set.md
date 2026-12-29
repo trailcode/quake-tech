@@ -1,6 +1,6 @@
-# `pvs/set` (`quake-tech-lib/include/pvs/set.h`, `quake-tech-lib/src/pvs_set.cpp`; lesson 06 keeps `pvs_set.*`)
+# `pvs/set` (`quake-tech-lib/include/pvs/set.h`, `quake-tech-lib/src/pvs_set.cpp`; lesson 07 keeps `pvs_set.*`)
 
-Per-leaf Potential Visibility Set container. Lesson: [06-portal-generation.md](../../docs/tutorials/06-portal-generation.md). CPU-only. Bit packing matches [pvs_encode_rle.md](pvs_encode_rle.md) (LSB first). Lesson 06 fills a placeholder where every leaf sees every leaf; lesson 09 replaces it with the real calculator. `render_world` is the consumer either way.
+Per-leaf Potential Visibility Set container. Lesson: [07-portal-generation.md](../../docs/tutorials/07-portal-generation.md). CPU-only. Bit packing matches [pvs_encode_rle.md](pvs_encode_rle.md) (LSB first). Lesson 07 fills a placeholder where every leaf sees every leaf; lesson 10 replaces it with the real calculator. `render_world` is the consumer either way.
 
 ## API
 
@@ -24,4 +24,4 @@ Per-leaf Potential Visibility Set container. Lesson: [06-portal-generation.md](.
 
 ## Direction
 
-Lesson 09 writes real rows (then RLE-compresses them for save/load in lesson 10). The container interface stays; only the producer changes.
+Lesson 10 writes real rows (then RLE-compresses them for save/load in lesson 11). The container interface stays; only the producer changes.

@@ -11,7 +11,7 @@
 //
 // Plane equation: dot(normal, p) == distance. Positive signed distance is the front side.
 // On-plane polygons: partition_polygons reports them separately; callers that need two lists send
-// them to the front list (lesson 05 refines this using normals).
+// them to the front list (lesson 06 refines this using normals).
 
 #include <geom/polygon.h> // lesson 02
 

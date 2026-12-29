@@ -1,6 +1,6 @@
 #pragma once
 
-// Types for the solid leaf tree (lesson 05). The compiler that fills them is bsp_compile_leaf.
+// Types for the solid leaf tree (lesson 06). The compiler that fills them is bsp_compile_leaf.
 //
 //   - A node stores only its plane, never a polygon. Its polygons live in the leaves.
 //   - A child link is a node, a leaf, or solid. The link carries its kind, so traversal checks the kind before it
@@ -18,7 +18,7 @@
 #include <cstdint>
 #include <vector>
 
-// No PVS row yet (before lesson 06-09 compute visibility). Leaves are numbered from 0 once the PVS exists.
+// No PVS row yet (before lesson 07-09 compute visibility). Leaves are numbered from 0 once the PVS exists.
 
 namespace qt
 {
@@ -63,7 +63,7 @@ struct Bsp_leaf
   uint32_t pvs_row{c_no_pvs_row}; // this leaf's row in the compiled PVS, once one exists
 };
 
-// Counters the leaf compiler fills in (lesson 05). validate_bsp_leaf checks them against the arrays.
+// Counters the leaf compiler fills in (lesson 06). validate_bsp_leaf checks them against the arrays.
 struct Bsp_leaf_stats
 {
   size_t   node_count{0};

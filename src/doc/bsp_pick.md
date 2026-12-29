@@ -1,6 +1,6 @@
 # `bsp/pick` (`quake-tech-lib/include/bsp/pick.h`, `quake-tech-lib/src/pick.cpp`; lesson 04 keeps `bsp_pick.*`)
 
-Mouse picking against the solid node tree: a screen point becomes a ray, the ray finds the nearest face, and the face names the node that owns it. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lesson 05 carries it unchanged. CPU-only (no ImGui, no WebGPU), so the tests in `tests/bsp_pick_test.cpp` (suite `BspPick`) run without a window.
+Mouse picking against the solid node tree: a screen point becomes a ray, the ray finds the nearest face, and the face names the node that owns it. Lesson: [04-bsp-node-compiler.md](../../docs/tutorials/04-bsp-node-compiler.md); lesson 06 carries it unchanged. CPU-only (no ImGui, no WebGPU), so the tests in `tests/bsp_pick_test.cpp` (suite `BspPick`) run without a window.
 
 ## API
 
@@ -16,7 +16,7 @@ Mouse picking against the solid node tree: a screen point becomes a ray, the ray
 - **Front faces only.** A polygon counts only when the ray runs against its normal. A face seen from behind is skipped, which matches back-face culling and the fact that solid space is never visible.
 - **Plane, then polygon.** The ray's `t` on the polygon's plane is computed first. The hit is accepted when `t >= 0`, it is the nearest so far, and `polygon_contains_point` says the point is inside (or within the plane epsilon of an edge).
 - **Owner.** The node whose `first_polygon` / `polygon_count` range holds the polygon index. The ranges tile `tree.polygons` (checked by `validate_bsp_node`).
-- It tests the node tree's own (split) polygons. In lesson 05 the leaf view draws the leaf tree's pieces, which are cut differently, so the picked face can be a larger or smaller piece than the one drawn under it. The node it names is the node tree's.
+- It tests the node tree's own (split) polygons. In lesson 06 the leaf view draws the leaf tree's pieces, which are cut differently, so the picked face can be a larger or smaller piece than the one drawn under it. The node it names is the node tree's.
 
 ## Used by
 

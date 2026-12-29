@@ -4,7 +4,6 @@
 // and back-to-front draw order. All of them walk the tree once; none allocate except the draw order list.
 
 #include "bsp_compile_node.h"
-#include <geom/aabb.h> // lesson 03
 
 #include <glm/glm.hpp>
 
@@ -22,10 +21,6 @@ bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point);
 // a zero-thickness polygon, and solid space alone could never block a segment through it. A segment that
 // merely lies in a wall's plane is not blocked.
 bool line_of_sight_clear(const Bsp_tree& tree, const glm::vec3& a, const glm::vec3& b);
-
-// True if `box` overlaps solid space or a wall face by more than 1 mm.
-// Touching a wall does not count, so the box can rest against a wall and slide along it.
-bool bsp_aabb_overlaps_solid(const Bsp_tree& tree, const qt::Aabb& box);
 
 // Painter's order for `eye`: polygon indices (into tree.polygons), farthest first. At each node the far
 // subtree is emitted, then the node's own polygons, then the near subtree, so a later polygon can never be

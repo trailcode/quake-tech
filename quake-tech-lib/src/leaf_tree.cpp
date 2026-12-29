@@ -1,4 +1,4 @@
-#include <bsp/leaf_tree.h> // lesson 05
+#include <bsp/leaf_tree.h> // lesson 06
 
 #include <cassert>
 

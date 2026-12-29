@@ -1,6 +1,6 @@
 #pragma once
 
-// Versioned little-endian compiled-world file (lesson 10). Pure CPU: no WebGPU.
+// Versioned little-endian compiled-world file (lesson 11). Pure CPU: no WebGPU.
 //
 // Layout (all integers little-endian):
 //   magic u32 = 'PVSW' (bytes P V S W), version u32 = 1
@@ -11,12 +11,12 @@
 //   nodes:  node_count * (plane u32, front_kind u32, front_index u32, back_kind u32, back_index u32)
 //   leaves: leaf_count * (first_polygon u32, polygon_count u32, bounds_min xyz f32, bounds_max xyz f32, pvs_row u32)
 //   polygons: for each, color xyz f32, used u32, vertex_count u32, then vertex_count * xyz f32
-//   rle_offsets: (leaf_count + 1) u32, then concatenated per-leaf RLE PVS rows (lesson 05 codec)
+//   rle_offsets: (leaf_count + 1) u32, then concatenated per-leaf RLE PVS rows (lesson 06 codec)
 //
 // Load never asserts on file bytes: it returns false and an error string for truncated, huge, or inconsistent data.
 
-#include <bsp/leaf_tree.h> // lesson 05
-#include <pvs/set.h>       // lesson 06
+#include <bsp/leaf_tree.h> // lesson 06
+#include <pvs/set.h>       // lesson 07
 
 #include <cstddef>
 #include <cstdint>

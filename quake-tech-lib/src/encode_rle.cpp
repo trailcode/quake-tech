@@ -1,4 +1,4 @@
-#include <pvs/encode_rle.h> // lesson 05
+#include <pvs/encode_rle.h> // lesson 06
 
 #include <cassert>
 

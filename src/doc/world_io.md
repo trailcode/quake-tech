@@ -1,10 +1,10 @@
-# `world/io` (`quake-tech-lib/include/world/io.h`, `quake-tech-lib/src/world_io.cpp`; lesson 10 keeps `world_io.*`)
+# `world/io` (`quake-tech-lib/include/world/io.h`, `quake-tech-lib/src/world_io.cpp`; lesson 11 keeps `world_io.*`)
 
-Little-endian versioned binary for a compiled leaf tree plus RLE PVS. Lesson: [10-culling-io-validation.md](../../docs/tutorials/10-culling-io-validation.md). CPU-only; tests in `tests/world_io_test.cpp` (suite `WorldIo`).
+Little-endian versioned binary for a compiled leaf tree plus RLE PVS. Lesson: [11-culling-io-validation.md](../../docs/tutorials/11-culling-io-validation.md). CPU-only; tests in `tests/world_io_test.cpp` (suite `WorldIo`).
 
 ## File layout (version 1)
 
-Magic `PVSW` (bytes `P V S W`), then `version = 1`, counts, root child, stats, planes, nodes, leaves (including AABBs and `pvs_row`), polygons (color, used flag, vertices), RLE offsets, concatenated lesson-05 PVS rows.
+Magic `PVSW` (bytes `P V S W`), then `version = 1`, counts, root child, stats, planes, nodes, leaves (including AABBs and `pvs_row`), polygons (color, used flag, vertices), RLE offsets, concatenated lesson-06 PVS rows.
 
 Load never asserts on file bytes: truncated, huge, or inconsistent data returns `false` and an error string (`"world file: ..."`).
 

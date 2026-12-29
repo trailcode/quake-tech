@@ -1,6 +1,6 @@
 #pragma once
 
-// Sealed-level and illegal-geometry checks (lesson 10). Pure CPU: no WebGPU.
+// Sealed-level and illegal-geometry checks (lesson 11). Pure CPU: no WebGPU.
 //
 // Sealed: empty space must not reach outside the world's hull. Sample points just outside the polygon
 // AABB; any that classify as empty are a leak, and the message names the point.

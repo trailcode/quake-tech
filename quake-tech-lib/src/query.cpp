@@ -1,4 +1,4 @@
-#include <bsp/query.h> // lesson 04
+#include <bsp/query.h> // lesson 05
 
 #include <geom/plane.h> // lesson 03
 
@@ -14,8 +14,7 @@ namespace
 constexpr float c_aabb_touch_m = 0.001f;
 
 bool segment_blocked_(const Bsp_tree& tree, int32_t child, const glm::vec3& a, const glm::vec3& b);
-bool aabb_overlaps_solid_(const Convex_polys& polygons, bool center_solid, const glm::vec3& mins,
-                          const glm::vec3& maxs);
+bool aabb_overlaps_solid_(const Convex_polys& polygons, bool center_solid, const glm::vec3& mins, const glm::vec3& maxs);
 void collect_back_to_front_(const Bsp_tree& tree, int32_t child, const glm::vec3& eye, std::vector<uint32_t>& order);
 } // namespace
 
@@ -26,7 +25,7 @@ bool classify_point_solid(const Bsp_tree& tree, const glm::vec3& point)
   {
     const Bsp_node& node  = tree.nodes[static_cast<size_t>(child)];
     const Plane&    plane = tree.planes[static_cast<size_t>(node.plane)];
-    child = (classify_point(plane, point) == Side::Back) ? node.back : node.front;
+    child                 = (classify_point(plane, point) == Side::Back) ? node.back : node.front;
   }
   return child == c_child_solid;
 }
@@ -168,8 +167,8 @@ void bsp_nodes_in_view(const Bsp_tree& tree, const glm::mat4& view_proj, const g
 
     for (uint32_t k = 0; k < node.polygon_count && !visible[n]; ++k)
     {
-      uint32_t outside[6] = {0, 0, 0, 0, 0, 0};
-      const Convex_poly& poly = tree.polygons[node.first_polygon + k];
+      uint32_t           outside[6] = {0, 0, 0, 0, 0, 0};
+      const Convex_poly& poly       = tree.polygons[node.first_polygon + k];
       for (const glm::vec3& v : poly.vertices)
       {
         const glm::vec4 c = view_proj * glm::vec4(v, 1.0f);
@@ -251,8 +250,7 @@ bool polygon_overlaps_aabb_(const Convex_poly& poly, const glm::vec3& mins, cons
   return true;
 }
 
-bool aabb_overlaps_solid_(const Convex_polys& polygons, bool center_solid, const glm::vec3& mins,
-                          const glm::vec3& maxs)
+bool aabb_overlaps_solid_(const Convex_polys& polygons, bool center_solid, const glm::vec3& mins, const glm::vec3& maxs)
 {
   if (center_solid)
     return true;

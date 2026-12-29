@@ -100,7 +100,7 @@ Polygon_split split_polygon(const Plane& plane, const Convex_poly& polygon, floa
   Polygon_split result;
   result.front.color = polygon.color;
   result.back.color  = polygon.color;
-  // Both pieces lie in the same polygon's region, so both inherit "used" (lesson 05).
+  // Both pieces lie in the same polygon's region, so both inherit "used" (lesson 06).
   result.front.used_as_splitter = polygon.used_as_splitter;
   result.back.used_as_splitter  = polygon.used_as_splitter;
 
