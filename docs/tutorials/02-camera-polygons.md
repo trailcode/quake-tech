@@ -107,6 +107,11 @@ A `Convex_poly` holds an ordered list of vertices that bound a convex face, plus
 
 Fan triangulation of an n-vertex convex polygon gives `n - 2` triangles: `(0, i, i+1)` for `i` from 1 to `n-2`. Winding is preserved because the fan uses the original vertex order.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/02-convex-poly-dark.png">
+  <img src="../images/02-convex-poly.png" alt="Convex_poly: counterclockwise front winding, normal out of the page, and fan triangles (0,1,2), (0,2,3), and (0,3,4)" width="740">
+</picture>
+
 ### Back-face culling as a bug detector
 
 The render pipeline culls back faces: triangles whose winding looks clockwise from the camera are not drawn. If a polygon is wound the wrong way, it vanishes from one side of the room and looks correct from the other. A missing wall is therefore almost always a winding or normal mistake, not a depth bug.
@@ -124,7 +129,7 @@ Exact field names and types for the depth structs depend on the `webgpu.h` that 
 
 Store position, yaw, and pitch. Build the basis each frame:
 
-```
+```cpp
 forward = (cos(pitch) * cos(yaw), cos(pitch) * sin(yaw), sin(pitch))
 right   = normalize(cross(forward, worldUp))
 worldUp = (0, 0, 1)

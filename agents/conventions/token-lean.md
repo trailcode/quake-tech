@@ -22,6 +22,7 @@ Goal: give assistants **only what they need** for the task at hand. Full style g
 | Architecture overview (`arch`) | [src/doc/architecture.md](../../src/doc/architecture.md) — then only the matching module page          |
 | Open technical plan            | Matching file under [src/doc/plans/](../../src/doc/plans/) — then the module page for current behavior |
 | One tutorial lesson            | The single `docs/tutorials/NN-*.md` (and its `agents/reproduce/NN-*.md` gate) — not the whole ladder   |
+| Tutorial concept diagram       | [tutorial-diagrams.md](tutorial-diagrams.md) + the one lesson page that gets the figure                |
 | Windows native CMake / MSBuild | [windows-build.md](windows-build.md) (VS 2026) + root [README.md](../../README.md)                     |
 | Build / run instructions       | Root [README.md](../../README.md)                                                                      |
 

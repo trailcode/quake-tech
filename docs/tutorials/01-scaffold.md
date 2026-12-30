@@ -39,7 +39,7 @@ If `cmake` does not list `Visual Studio 18 2026`, update CMake or fix the VS ins
 
 ### The repo at this stage
 
-```
+```text
 CMakeLists.txt                          the only CMake file (native and Emscripten)
 tuts/01_scaffold/tut01.cpp              lesson glue + frame body (HAL in quake-tech-lib `hal/wgpu_app.h`)
 tuts/01_scaffold/renderer.*             triangle pipeline: the toolchain smoke test
@@ -69,7 +69,7 @@ Adapter and device requests are **asynchronous**. Native wgpu-native has no time
 
 ### The frame loop
 
-```
+```text
 glfwPollEvents
   -> resize the surface if the framebuffer size changed
   -> get the surface texture (handle suboptimal / error status)

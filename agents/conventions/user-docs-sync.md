@@ -47,6 +47,10 @@ Each lesson 01-13 has one screenshot, `docs/images/<lesson>.png` (for example `d
 - When you replace a screenshot, overwrite both `docs/images/<lesson>.png` and `tuts/<folder>/screenshot.png` with the same image, keep the window title bar cropped off, then set each `width` to 50% (lesson page) and 15% (README) of the new pixel width, rounded.
 - When you add a lesson, add its row to the README **Lessons** table in the same form, and run `python scripts/agent_check.py README.md`.
 
+## Tutorial diagrams
+
+Concept figures inside a lesson follow [tutorial-diagrams.md](tutorial-diagrams.md). They are separate from the lesson screenshot: each figure has a light PNG and a dark PNG under `docs/images/`, and the lesson embeds them with `<picture>`. Replacing a concept diagram does not change the README Lessons table or the website thumbnail.
+
 ## WASM links and the website list
 
 The browser builds are published on the personal site repo, local copy `C:\src\trailcode.github.io`, folder `quake-tech/`. The tutorials list is `quake-tech/index.html`, published at `https://trailcode.github.io/quake-tech/index.html`. Each lesson `NN` with folder `<folder>` has `quake-tech/tutNN_<folder>.html`, for example `quake-tech/tut04_bsp_node_compiler.html`. Lesson 00 has no WASM build.

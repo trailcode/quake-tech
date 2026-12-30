@@ -24,11 +24,11 @@ One sentence.
   - Another idea
 - A single-item bullet stays one line (no colon list)
 
-Diagrams, formulas, tables. *Stub -> fill after implementation.*
+Diagrams, formulas, tables. Concept diagrams follow [tutorial-diagrams.md](../../agents/conventions/tutorial-diagrams.md). *Stub -> fill after implementation.*
 
 ## Steps
 
-Numbered human-sized steps (add types -> test -> implement -> run). Snippets OK; avoid dumping whole files.
+Numbered human-sized steps (add types -> test -> implement -> run). Snippets OK; avoid dumping whole files. Fence each snippet with its language (`cpp`, `powershell`, or `text`).
 
 ## Check yourself
 
