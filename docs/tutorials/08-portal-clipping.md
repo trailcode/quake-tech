@@ -46,6 +46,12 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
 - **Where fragments end:**
   - A fragment that reaches solid space is discarded
   - A fragment that comes to rest in an empty leaf on each side of its plane is a portal between those two leaves and is kept
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/08-portal-clip-dark.png">
+  <img src="../images/08-portal-clip.png" alt="The initial portal square covers the padded world and runs through solid wall. Clipping discards fragments that end in solid and keeps the doorway between two empty leaves." width="740">
+</picture>
+
 - **Duplicates:**
   - The same opening is reachable from more than one node's plane work
   - Detect equal polygons (same plane, same vertices within epsilon, either winding) and keep one

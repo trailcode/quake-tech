@@ -44,6 +44,8 @@ Type is Segoe UI. Titles use Segoe UI Semibold.
 | Accent | `#c45c26` | `#f0a36a` | Vertices and the winding arrow |
 | Normal | `#1f7a4d` | `#6dcea0` | Normal mark and its label      |
 
+For plane splits, reuse the same colors as `docs/images/03-split-polygon.png`: Fill for the front side, Fan B for the back side, Normal for the plane, and Accent for the cut edge.
+
 Labels are ASCII. Keep captions inside the panel, clear of the border.
 
 ## Embed
@@ -56,6 +58,8 @@ GitHub picks the dark file from a `<picture>` element. The light file is the `<i
   <img src="../images/NN-topic.png" alt="..." width="W">
 </picture>
 ```
+
+Leave a blank line after `</picture>`. Without it, the HTML block continues and the following Markdown stays unparsed.
 
 `W` is half the PNG pixel width, the same half-size rule as a lesson header screenshot. Write alt text that states the idea the figure shows.
 

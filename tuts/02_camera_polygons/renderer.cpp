@@ -550,7 +550,7 @@ fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(
 
 @fragment
 fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
-  return vec4f(0.0, 0.0, 0.0, 1.0);
+  return vec4f(0.0, 1.0, 0.0, 1.0);
 }
 )";
 
@@ -878,7 +878,7 @@ void Renderer::write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3&
   u.view_proj     = view_proj;
   u.inv_view_proj = glm::inverse(view_proj);
   u.camera_pos    = glm::vec4(camera_pos, 0.0f);
-  u.params = glm::vec4(static_cast<float>(m_scene_width), static_cast<float>(m_scene_height), ssao.radius_m, ssao.bias_m);
+  u.params  = glm::vec4(static_cast<float>(m_scene_width), static_cast<float>(m_scene_height), ssao.radius_m, ssao.bias_m);
   u.extra   = glm::vec4(ssao.enabled ? 1.0f : 0.0f, ssao.strength, ssao.player_aabb ? 1.0f : 0.0f, 0.0f);
   u.aabb_lo = glm::vec4(ssao.aabb_lo, 0.0f);
   u.aabb_hi = glm::vec4(ssao.aabb_hi, 0.0f);
@@ -946,7 +946,6 @@ void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, c
   wgpuRenderPassEncoderEnd(composite_pass);
   wgpuRenderPassEncoderRelease(composite_pass);
 }
-
 
 namespace
 {

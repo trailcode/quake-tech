@@ -92,12 +92,24 @@ The leaf tree is the structure the rest of the pipeline uses. Portals are built 
   - When every polygon in it has already been used as a splitter, the list is convex and becomes a leaf attached to the front of the current node
   - Otherwise recurse with a new node
 - **Leaves only on the front:**
-  - A node's back is either another node or **solid** (no leaf)
-  - That keeps solid space out of memory
+  - A node's back is either another node or **solid**
+  - A solid child is only a tag, so solid space has no leaf record
   - It matches the input rule: empty is always in front of a face, solid behind
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/06-solid-leaf-dark.png">
+  <img src="../images/06-solid-leaf.png" alt="A convex room is one leaf closed by four wall planes, with the leaf in front and solid behind each plane. An L-shaped room is split by the inner wall's plane: leaf 1 is the front, leaf 0 lies on the back so a later node stores it, and the solid notch has no leaf." width="740">
+</picture>
+
 - **Why thickness matters:**
   - If a wall is a single polygon with empty on both sides, the back is not solid and portals/LOS cannot tell a doorway from a wall sheet
   - Thick walls and closed solids fix that (see the test world in `<world/test.h>`)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/06-wall-thickness-dark.png">
+  <img src="../images/06-wall-thickness.png" alt="A thin sheet has empty space on both sides, so a doorway and a wall look the same. A thick wall has solid behind each face, and the doorway is a gap through that solid." width="740">
+</picture>
+
 - **PVS:**
   - A per-leaf bit set: bit *j* says leaf *j* can possibly be seen from leaf *i*
   - Computed offline (lessons 07-09)

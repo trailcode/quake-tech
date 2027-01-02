@@ -55,6 +55,12 @@ Drawing a level in the right order each frame is expensive if you sort every pol
   - **Split** any that straddle the plane
   - Recurse on each list
   - Each polygon used as a splitter leaves the lists, so the recursion ends with empty lists
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/03-split-polygon-dark.png">
+  <img src="../images/03-split-polygon.png" alt="Polygons classified against a plane as front, back, on-plane, or spanning. A spanning polygon splits into a front piece and a back piece that keep the counterclockwise winding and share the cut edge." width="740">
+</picture>
+
 - **The tree:**
   - Each node stores its splitter polygon and has a front and a back child
   - Walking it with a viewpoint gives a correct far-to-near (or near-to-far) order with no per-frame sorting
@@ -67,6 +73,12 @@ Drawing a level in the right order each frame is expensive if you sort every pol
   - A *back* branch with no more polygons is **solid** space (inside a wall)
   - A *front* branch is **empty** space
   - Any point can then be classified solid or empty by walking the tree, which later gives line-of-sight and collision for free
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/03-solid-node-dark.png">
+  <img src="../images/03-solid-node.png" alt="A wall face looks into the empty room, and the space behind it is solid. A node marks a front branch with no polygons left as empty, and a back branch with no polygons left as solid." width="740">
+</picture>
+
 - **Legal geometry:**
   - Front faces point into empty space
   - Empty space is on the front of every face that bounds it

@@ -45,6 +45,12 @@ World editors use CSG because the result is always legal: you start with solid a
   - **Union** (OR) keeps space solid if either brush is solid
   - **Intersection** (AND) keeps space solid only if both are
   - **Difference** (A AND NOT B) keeps A's solid space that B does not cover
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/12-csg-booleans-dark.png">
+  <img src="../images/12-csg-booleans.png" alt="Two overlapping squares. Union keeps space that is solid in either square. Intersection keeps only the overlap." width="740">
+</picture>
+
 - **Doing it with polygons:**
   - Clip A's polygons against B's tree and B's polygons against A's tree, keeping only the fragments that lie where the result's boundary should be
   - Union: A outside B plus B outside A
@@ -56,6 +62,12 @@ World editors use CSG because the result is always legal: you start with solid a
   - Frozen policy: same-facing overlap keeps A's copy on union and intersection; difference drops both copies
   - Opposite-facing overlap on union drops both (the shared wall is interior)
 - **Why difference is the tricky one.** The inverted faces must have both winding and plane normals flipped consistently, or later stages see back faces in empty space (illegal geometry, lesson 11).
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/12-csg-difference-dark.png">
+  <img src="../images/12-csg-difference.png" alt="Difference keeps A outside B and cuts away the overlap. The carved edges are B's faces, flipped so their normals point into the new hole." width="740">
+</picture>
+
 - **Output feeds the compiler.** The result is a polygon list with correct facing, ready for lesson 06's compiler.
 
 ## Steps

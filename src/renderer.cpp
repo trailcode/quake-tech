@@ -128,34 +128,34 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
     m_glow_uniform[bank]         = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
     m_outline_glow_uniform[bank] = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
 
-    WGPUBindGroupEntry glow_entry = {};
-    glow_entry.binding            = 0;
-    glow_entry.buffer             = m_glow_uniform[bank];
-    glow_entry.offset             = 0;
-    glow_entry.size               = sizeof(Uniforms_gpu);
+    WGPUBindGroupEntry glow_entry     = {};
+    glow_entry.binding                = 0;
+    glow_entry.buffer                 = m_glow_uniform[bank];
+    glow_entry.offset                 = 0;
+    glow_entry.size                   = sizeof(Uniforms_gpu);
     WGPUBindGroupDescriptor glow_desc = {};
     glow_desc.layout                  = bgl;
     glow_desc.entryCount              = 1;
     glow_desc.entries                 = &glow_entry;
     m_glow_bind[bank]                 = wgpuDeviceCreateBindGroup(m_device, &glow_desc);
 
-    WGPUBindGroupEntry outline_glow_entry = {};
-    outline_glow_entry.binding            = 0;
-    outline_glow_entry.buffer             = m_outline_glow_uniform[bank];
-    outline_glow_entry.offset             = 0;
-    outline_glow_entry.size               = sizeof(Uniforms_gpu);
+    WGPUBindGroupEntry outline_glow_entry     = {};
+    outline_glow_entry.binding                = 0;
+    outline_glow_entry.buffer                 = m_outline_glow_uniform[bank];
+    outline_glow_entry.offset                 = 0;
+    outline_glow_entry.size                   = sizeof(Uniforms_gpu);
     WGPUBindGroupDescriptor outline_glow_desc = {};
     outline_glow_desc.layout                  = bgl;
     outline_glow_desc.entryCount              = 1;
     outline_glow_desc.entries                 = &outline_glow_entry;
     m_outline_glow_bind[bank]                 = wgpuDeviceCreateBindGroup(m_device, &outline_glow_desc);
 
-    m_active_glow_uniform[bank] = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
-    WGPUBindGroupEntry active_glow_entry = {};
-    active_glow_entry.binding            = 0;
-    active_glow_entry.buffer             = m_active_glow_uniform[bank];
-    active_glow_entry.offset             = 0;
-    active_glow_entry.size               = sizeof(Uniforms_gpu);
+    m_active_glow_uniform[bank]              = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
+    WGPUBindGroupEntry active_glow_entry     = {};
+    active_glow_entry.binding                = 0;
+    active_glow_entry.buffer                 = m_active_glow_uniform[bank];
+    active_glow_entry.offset                 = 0;
+    active_glow_entry.size                   = sizeof(Uniforms_gpu);
     WGPUBindGroupDescriptor active_glow_desc = {};
     active_glow_desc.layout                  = bgl;
     active_glow_desc.entryCount              = 1;
@@ -224,11 +224,10 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
       create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None,
                        vbl, m_surface_format, false);
   // Portal wires: screen-space quads, alpha blended so the stroke can fade at the fringe.
-  m_wire_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
-                                     WGPUCullMode_None, vbl, m_surface_format, true, true, false, "vs_wire");
-  m_wire_nodepth_pipeline =
-      create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None, vbl,
-                       m_surface_format, false, true, false, "vs_wire");
+  m_wire_pipeline         = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
+                                             WGPUCullMode_None, vbl, m_surface_format, true, true, false, "vs_wire");
+  m_wire_nodepth_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
+                                             WGPUCullMode_None, vbl, m_surface_format, false, true, false, "vs_wire");
 
   wgpuPipelineLayoutRelease(pipeline_layout);
   wgpuShaderModuleRelease(shader);
@@ -236,8 +235,8 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
   if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_fill_cull_nodepth_pipeline ||
       !m_fill_nocull_nodepth_pipeline || !m_overlay_pipeline || !m_overlay_nodepth_pipeline || !m_overlay_door_pipeline ||
       !m_overlay_add_pipeline || !m_overlay_add_nodepth_pipeline || !m_outline_pipeline || !m_outline_nodepth_pipeline ||
-      !m_wire_pipeline || !m_wire_nodepth_pipeline ||
-      !m_uniform_buffer[0] || !m_uniform_buffer[1] || !m_bind_group[0] || !m_bind_group[1])
+      !m_wire_pipeline || !m_wire_nodepth_pipeline || !m_uniform_buffer[0] || !m_uniform_buffer[1] || !m_bind_group[0] ||
+      !m_bind_group[1])
   {
     error = "Failed to create WebGPU mesh pipeline resources";
     shutdown();
@@ -849,8 +848,7 @@ void Renderer::draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, cons
 }
 
 void Renderer::write_ssao_depth(WGPUCommandEncoder encoder, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                                const Draw_options& options, const std::vector<qt::Index_range>* fill_ranges,
-                                Uniform_bank bank)
+                                const Draw_options& options, const std::vector<qt::Index_range>* fill_ranges, Uniform_bank bank)
 {
   if (!encoder || !m_scene_color_view || !m_depth_view || !m_vertex_buffer)
     return;
@@ -887,8 +885,7 @@ void Renderer::write_ssao_depth(WGPUCommandEncoder encoder, const glm::mat4& vie
 }
 
 void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                               const Draw_options& options, float overlay_alpha, uint32_t view_w, uint32_t view_h,
-                               float door_x)
+                               const Draw_options& options, float overlay_alpha, uint32_t view_w, uint32_t view_h, float door_x)
 {
   // GLM is column-major; WGSL mat4x4f expects the same layout.
   Uniforms_gpu u;
@@ -896,10 +893,10 @@ void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, co
   u.camera_pos_radius   = glm::vec4(camera_pos, options.light_radius_m);
   u.light_color_ambient = glm::vec4(glm::vec3(options.light_intensity), options.ambient);
   u.params = glm::vec4(options.grid ? 0.35f : 0.0f, options.grid_spacing_m, options.lighting ? 1.0f : 0.0f, overlay_alpha);
-  const float vw = static_cast<float>(view_w ? view_w : m_view_width);
-  const float vh = static_cast<float>(view_h ? view_h : m_view_height);
+  const float vw   = static_cast<float>(view_w ? view_w : m_view_width);
+  const float vh   = static_cast<float>(view_h ? view_h : m_view_height);
   const float cell = door_x >= 0.0f ? door_x : static_cast<float>(m_door.cell_px);
-  u.door         = glm::vec4(cell, static_cast<float>(m_door.pattern), vw, vh);
+  u.door           = glm::vec4(cell, static_cast<float>(m_door.pattern), vw, vh);
   wgpuQueueWriteBuffer(m_queue, buffer, 0, &u, sizeof(u));
 }
 
@@ -965,12 +962,11 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
         door_x = m_hidden_leaf_wire_px;
       else if (slot == static_cast<size_t>(Overlay_slot::Active_portal_edges))
         door_x = m_active_portal_wire_px;
-      write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha, view_w,
-                        view_h, door_x);
+      write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha, view_w, view_h,
+                      door_x);
       wgpuRenderPassEncoderSetBindGroup(pass, 0, m_overlay_bind[static_cast<size_t>(bank)][slot], 0, nullptr);
       WGPURenderPipeline pipeline = m_overlay_pipeline;
-      if (slot == static_cast<size_t>(Overlay_slot::Portal_edges) ||
-          slot == static_cast<size_t>(Overlay_slot::Outline) ||
+      if (slot == static_cast<size_t>(Overlay_slot::Portal_edges) || slot == static_cast<size_t>(Overlay_slot::Outline) ||
           slot == static_cast<size_t>(Overlay_slot::Frustum_edges) ||
           slot == static_cast<size_t>(Overlay_slot::Hidden_leaf_edges) ||
           slot == static_cast<size_t>(Overlay_slot::Active_portal_edges))
@@ -1098,7 +1094,7 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
 }
 
 bool Renderer::ensure_ssao_bank_(Uniform_bank bank, uint32_t width, uint32_t height, WGPUTextureView depth_view,
-                                WGPUTextureView color_view, std::string& error)
+                                 WGPUTextureView color_view, std::string& error)
 {
   const size_t i = static_cast<size_t>(bank);
   if (width == 0 || height == 0 || !depth_view || !color_view)
@@ -1361,10 +1357,10 @@ void Renderer::set_glow(const qt::Mesh& mesh, bool depth_test)
   if (mesh.vertices.empty() || mesh.triangle_indices.empty())
     return;
 
-  m_glow.vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
-                                 mesh.vertices.size() * sizeof(qt::Vertex));
-  m_glow.index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, mesh.triangle_indices.data(),
-                                mesh.triangle_indices.size() * sizeof(uint32_t));
+  m_glow.vertex      = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                      mesh.vertices.size() * sizeof(qt::Vertex));
+  m_glow.index       = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                                      mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   m_glow.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
   m_glow.depth_test  = depth_test;
 }
@@ -1674,7 +1670,7 @@ void Renderer::apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGP
   if (!encoder || !dest || !depth || !m_bloom.enabled || m_bloom.intensity <= 0.0f || view_w == 0 || view_h == 0)
     return;
 
-  const Overlay_buffers& outline = m_overlays[static_cast<size_t>(Overlay_slot::Outline)];
+  const Overlay_buffers& outline      = m_overlays[static_cast<size_t>(Overlay_slot::Outline)];
   const bool             have_outline = outline.vertex && outline.index_count > 0;
   const bool             have_glow    = m_glow.vertex && m_glow.index_count > 0;
   const Overlay_buffers& active       = m_overlays[static_cast<size_t>(Overlay_slot::Active_portal_edges)];
@@ -1942,7 +1938,7 @@ fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(
 
 @fragment
 fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
-  return vec4f(0.0, 0.0, 0.0, 1.0);
+  return vec4f(0.0, 1.0, 0.0, 1.0);
 }
 
 @fragment

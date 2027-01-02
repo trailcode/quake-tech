@@ -2,7 +2,7 @@
 
 #include <webgpu/webgpu.h>
 
-#include <geom/mesh.h> // lesson 02
+#include <geom/mesh.h>  // lesson 02
 #include <render/sky.h> // lesson 02
 
 #include <glm/glm.hpp>
@@ -27,7 +27,6 @@ struct Draw_options
   float grid_spacing_m = 1.0f;
 };
 
-
 // SSAO composite controls. Radius is the hemisphere size in meters.
 // player_aabb: samples inside aabb_lo/hi count as occluders. The standing box is an Aux overlay and
 // does not write depth, and FPV sits inside it, so SSAO tests the box analytically.
@@ -45,7 +44,7 @@ struct Ssao_options
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
 class Renderer
 {
- public:
+public:
   bool init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error);
   void shutdown();
 
@@ -70,8 +69,8 @@ class Renderer
 
   // Space sky backdrop. Call first in a pass, before draw(). bank 0 is the main pass, 1 the aux pass.
   qt::Sky_options& sky_options() { return m_sky.options; }
-  void         draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
-  glm::vec4    get_clear_color() const { return m_clear_color; }
+  void             draw_sky(WGPURenderPassEncoder pass, const glm::mat4& view_proj, int bank = 0);
+  glm::vec4        get_clear_color() const { return m_clear_color; }
 
   // Draw the current mesh into an already-begun render pass that has a Depth32Float attachment.
   // view_proj is the full camera transform; GLM is column-major, matching WGSL mat4x4f.
@@ -83,8 +82,7 @@ class Renderer
   void draw_overlay(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos,
                     const Draw_options& options);
 
- private:
-
+private:
   void release_scene_targets_();
   bool create_ssao_pipelines_(std::string& error);
   bool rebuild_ssao_bind_groups_(std::string& error);
@@ -112,7 +110,7 @@ class Renderer
 
   WGPURenderPipeline m_fill_cull_pipeline{nullptr};   // triangles, back faces culled
   WGPURenderPipeline m_fill_nocull_pipeline{nullptr}; // triangles, both sides drawn
-  WGPURenderPipeline m_edge_pipeline{nullptr};        // LineList, black
+  WGPURenderPipeline m_edge_pipeline{nullptr};        // LineList, green
   WGPURenderPipeline m_overlay_pipeline{nullptr};     // split-plane wireframe, no depth write
 
   WGPUBuffer m_overlay_vertex{nullptr};
