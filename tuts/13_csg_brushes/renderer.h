@@ -216,7 +216,7 @@ private:
 
   WGPURenderPipeline m_fill_cull_pipeline{nullptr};         // triangles, back faces culled
   WGPURenderPipeline m_fill_nocull_pipeline{nullptr};       // triangles, both sides drawn
-  WGPURenderPipeline m_edge_pipeline{nullptr};              // LineList, black
+  WGPURenderPipeline m_edge_pipeline{nullptr};              // LineList, green
   WGPURenderPipeline m_fill_cull_nodepth_pipeline{nullptr}; // as above, no depth test or write
   WGPURenderPipeline m_fill_nocull_nodepth_pipeline{nullptr};
 

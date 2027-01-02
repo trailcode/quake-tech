@@ -27,7 +27,6 @@ struct Draw_options
   float grid_spacing_m = 1.0f;
 };
 
-
 // SSAO composite controls. Radius is the hemisphere size in meters.
 // player_aabb: samples inside aabb_lo/hi count as occluders. The standing box is an Aux overlay and
 // does not write depth, and FPV sits inside it, so SSAO tests the box analytically.
@@ -45,7 +44,7 @@ struct Ssao_options
 // Depth-tested mesh renderer (native + Emscripten). Only the render thread may call these.
 class Renderer
 {
- public:
+public:
   bool init(WGPUDevice device, WGPUTextureFormat surface_format, std::string& error);
   void shutdown();
 
@@ -78,12 +77,11 @@ class Renderer
   // camera_pos (world, meters) is where the headlamp sits.
   void draw(WGPURenderPassEncoder pass, const glm::mat4& view_proj, const glm::vec3& camera_pos, const Draw_options& options);
 
- private:
-
-  void release_scene_targets_();
-  bool create_ssao_pipelines_(std::string& error);
-  bool rebuild_ssao_bind_groups_(std::string& error);
-  void write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao);
+private:
+  void         release_scene_targets_();
+  bool         create_ssao_pipelines_(std::string& error);
+  bool         rebuild_ssao_bind_groups_(std::string& error);
+  void         write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3& camera_pos, const Ssao_options& ssao);
   Sky_renderer m_sky;
 
   WGPUDevice        m_device{nullptr};
@@ -102,7 +100,7 @@ class Renderer
 
   WGPURenderPipeline m_fill_cull_pipeline{nullptr};   // triangles, back faces culled
   WGPURenderPipeline m_fill_nocull_pipeline{nullptr}; // triangles, both sides drawn
-  WGPURenderPipeline m_edge_pipeline{nullptr};        // LineList, black
+  WGPURenderPipeline m_edge_pipeline{nullptr};        // LineList, green
 
   WGPUTexture     m_depth_texture{nullptr};
   WGPUTextureView m_depth_view{nullptr};

@@ -544,8 +544,8 @@ void Renderer::set_overlay_mesh(const qt::Mesh& mesh)
 
   m_overlay_vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
                                     mesh.vertices.size() * sizeof(qt::Vertex));
-  m_overlay_index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, mesh.edge_indices.data(),
-                                    mesh.edge_indices.size() * sizeof(uint32_t));
+  m_overlay_index = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, mesh.edge_indices.data(),
+                                   mesh.edge_indices.size() * sizeof(uint32_t));
   m_overlay_index_count = static_cast<uint32_t>(mesh.edge_indices.size());
 }
 
@@ -640,7 +640,7 @@ fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(
 
 @fragment
 fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
-  return vec4f(0.0, 0.0, 0.0, 1.0);
+  return vec4f(0.0, 1.0, 0.0, 1.0);
 }
 
 @fragment
@@ -697,12 +697,12 @@ WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout
   WGPUDepthStencilState depth_state = {};
   depth_state.format                = c_depth_format;
   // The overlay does not write depth, and it draws with Always so the plane shows through walls.
-  depth_state.depthWriteEnabled     = overlay ? WGPUOptionalBool_False : WGPUOptionalBool_True;
-  depth_state.depthCompare          = overlay ? WGPUCompareFunction_Always : WGPUCompareFunction_Less;
-  depth_state.stencilFront          = stencil_face;
-  depth_state.stencilBack           = stencil_face;
-  depth_state.stencilReadMask       = 0xFFFFFFFFu;
-  depth_state.stencilWriteMask      = 0xFFFFFFFFu;
+  depth_state.depthWriteEnabled = overlay ? WGPUOptionalBool_False : WGPUOptionalBool_True;
+  depth_state.depthCompare      = overlay ? WGPUCompareFunction_Always : WGPUCompareFunction_Less;
+  depth_state.stencilFront      = stencil_face;
+  depth_state.stencilBack       = stencil_face;
+  depth_state.stencilReadMask   = 0xFFFFFFFFu;
+  depth_state.stencilWriteMask  = 0xFFFFFFFFu;
 
   WGPURenderPipelineDescriptor desc = {};
   desc.layout                       = layout;
@@ -975,7 +975,7 @@ void Renderer::write_ssao_uniforms_(const glm::mat4& view_proj, const glm::vec3&
   u.view_proj     = view_proj;
   u.inv_view_proj = glm::inverse(view_proj);
   u.camera_pos    = glm::vec4(camera_pos, 0.0f);
-  u.params = glm::vec4(static_cast<float>(m_scene_width), static_cast<float>(m_scene_height), ssao.radius_m, ssao.bias_m);
+  u.params  = glm::vec4(static_cast<float>(m_scene_width), static_cast<float>(m_scene_height), ssao.radius_m, ssao.bias_m);
   u.extra   = glm::vec4(ssao.enabled ? 1.0f : 0.0f, ssao.strength, ssao.player_aabb ? 1.0f : 0.0f, 0.0f);
   u.aabb_lo = glm::vec4(ssao.aabb_lo, 0.0f);
   u.aabb_hi = glm::vec4(ssao.aabb_hi, 0.0f);
@@ -1043,7 +1043,6 @@ void Renderer::resolve_scene(WGPUCommandEncoder encoder, WGPUTextureView dest, c
   wgpuRenderPassEncoderEnd(composite_pass);
   wgpuRenderPassEncoderRelease(composite_pass);
 }
-
 
 namespace
 {

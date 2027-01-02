@@ -97,10 +97,22 @@ This is the first working compiler. Even though the leaf tree (lesson 06) replac
   - Two coplanar polygons with opposite normals must not share a node: the opposite one goes to the *back* list and becomes its own node with the flipped plane
   - Lesson 03 sent every on-plane polygon to the front; this is the refinement it promised
   - The test world itself uses thick walls and closed solids (empty front, solid back), not zero-thickness pairs
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/04-coplanar-facing-dark.png">
+  <img src="../images/04-coplanar-facing.png" alt="Two coplanar faces with the same normal stay in one node. Two coplanar faces with opposite normals cannot share a node: the opposite face goes to the back and becomes its own node with the plane flipped." width="740">
+</picture>
+
 - **Back-to-front draw:**
   - At each node, if the camera is in front of the plane, draw the back subtree, then the node's polygons, then the front subtree; otherwise the mirror image
   - Painter's order is correct without a z-buffer, which matters for translucent surfaces
   - A test that fires random rays and checks the farther hit is always drawn first proves it
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/04-back-to-front-dark.png">
+  <img src="../images/04-back-to-front.png" alt="Painter's order from a top-down view. With the camera in front of the plane, the far wall is drawn first, then the node, then the near wall. With the camera behind the plane, the order flips so the far side is still drawn first." width="740">
+</picture>
+
 - **Line of sight:**
   - Walk a segment down the tree; where it crosses a node's plane, split it there and test both halves
   - Reaching solid space means blocked

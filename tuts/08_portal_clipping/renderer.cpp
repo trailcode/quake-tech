@@ -1425,7 +1425,7 @@ fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(
 
 @fragment
 fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
-  return vec4f(0.0, 0.0, 0.0, 1.0);
+  return vec4f(0.0, 1.0, 0.0, 1.0);
 }
 
 @fragment

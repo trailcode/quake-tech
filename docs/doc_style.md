@@ -27,18 +27,21 @@ Use this guide when editing **user-facing Markdown**: the root `README.md`, `doc
 - **Cross-links**: Prefer relative links (`docs/code_style.md`, `#anchor`) that work on GitHub. Prefer anchors that match heading text.
 - **Line endings**: LF, as in **Line endings** in [code_style.md](code_style.md).
 - **Encoding**: The **ASCII-only** rule in `code_style.md` applies to C++ in `src/`, `tests/`, and `tuts/`, not to these guides; Unicode in user docs is acceptable when it helps clarity.
+- **Code fences**: Give every fenced block a language so GitHub colors the source. Use `cpp` for C++ and camera formulas, `powershell` for shell commands, and `text` for file lists and frame-loop outlines.
 
 ## Images
 
-| Kind                   | Path              | Syntax                    |
-| ---------------------- | ----------------- | ------------------------- |
-| Screenshots / diagrams | `images/name.png` | `![alt](images/name.png)` |
+| Kind              | Path                                                 | Syntax                                                  |
+| ----------------- | ---------------------------------------------------- | ------------------------------------------------------- |
+| Screenshots       | `images/name.png`                                    | `![alt](images/name.png)`                               |
+| Tutorial diagrams | `images/NN-topic.png` and `images/NN-topic-dark.png` | `<picture>` with the light file as the fallback `<img>` |
 
 Rules:
 
 - Use **Markdown image syntax only**. Avoid raw HTML `<img src="...">` unless there is a strong reason; relative paths in raw HTML do not follow the same rewriting rules.
 - Commit new screenshots under `docs/images/` (create the folder when the first one is added).
 - Sizing is a strong reason for HTML: lesson header screenshots use `<img src="../images/<lesson>.png" alt="..." width="W">` at 50% of the pixel width, and the root README Lessons table uses the same files at 15%. See [agents/conventions/user-docs-sync.md](../agents/conventions/user-docs-sync.md#lesson-screenshots).
+- Tutorial concept diagrams follow [agents/conventions/tutorial-diagrams.md](../agents/conventions/tutorial-diagrams.md): one look, a light file and a dark file, and a `<picture>` embed at half the pixel width. Theme pairs are a strong reason for that HTML.
 
 ## Checks after editing
 

@@ -79,6 +79,11 @@ This lesson also makes two decisions that are expensive to change later:
 
 Record these in `geom/polygon.h` as a comment and in [plans/bsp-pipeline.md](../../src/doc/plans/bsp-pipeline.md). Later lessons assume them.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/02-axes-yaw-dark.png">
+  <img src="../images/02-axes-yaw.png" alt="Z-up right-handed axes, with +Z out of the page. Yaw 0 looks along +X, and a larger yaw swings toward +Y, which is the camera's left." width="740">
+</picture>
+
 ### Depth range
 
 Pass `GLM_FORCE_DEPTH_ZERO_TO_ONE` as a compile definition for this tutorial: in the root `CMakeLists.txt` it is the `DEFS` argument of `pvs_add_tutorial(02_camera_polygons ...)`. It applies to the executable and to the test executable, so every translation unit that includes GLM sees the same value.
@@ -105,7 +110,17 @@ A `Convex_poly` holds an ordered list of vertices that bound a convex face, plus
   - In this test world every normal points **into** the room it bounds, so you see the faces from inside the empty space
   - This matches the compiler's rule that a front face always has empty space in front of it (see the legal geometry note in lesson 11)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/02-test-world-dark.png">
+  <img src="../images/02-test-world.png" alt="Top-down test world: room A from x 0 to 6, a 0.25 m shared wall, a 1 m doorway, and room B. Each wall normal points into the empty room." width="740">
+</picture>
+
 Fan triangulation of an n-vertex convex polygon gives `n - 2` triangles: `(0, i, i+1)` for `i` from 1 to `n-2`. Winding is preserved because the fan uses the original vertex order.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/02-convex-poly-dark.png">
+  <img src="../images/02-convex-poly.png" alt="Convex_poly: counterclockwise front winding, normal out of the page, and fan triangles (0,1,2), (0,2,3), and (0,3,4)" width="740">
+</picture>
 
 ### Back-face culling as a bug detector
 
@@ -124,7 +139,7 @@ Exact field names and types for the depth structs depend on the `webgpu.h` that 
 
 Store position, yaw, and pitch. Build the basis each frame:
 
-```
+```cpp
 forward = (cos(pitch) * cos(yaw), cos(pitch) * sin(yaw), sin(pitch))
 right   = normalize(cross(forward, worldUp))
 worldUp = (0, 0, 1)

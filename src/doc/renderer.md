@@ -36,7 +36,7 @@ Eight slots in lesson 12, plus `Hidden_leaves` from lesson 07, each one mesh (tr
 - Scene draw uses one uniform buffer per bank (`Uniforms_gpu`). Overlay slots use their own buffers in that bank so per-slot alpha survives queue writes before submit.
 - Headlamp: per-pixel point light at `camera_pos`. Lambert diffuse, squared falloff to zero at `light_radius_m`, plus an `ambient` floor. No shadows. Back faces (culling off) are lit with the normal flipped, using `front_facing`.
 - Grid: darkens thin lines every `grid_spacing_m` from the world position; the two axes perpendicular to the dominant normal axis are the surface coordinates, anti-aliased with `fwidth`.
-- Edge lines (`fs_edge`) are plain black and ignore lighting.
+- Edge lines (`fs_edge`) are full green and ignore lighting.
 - Highlight glow (`Renderer::apply_bloom`): after the scene or Aux pass, draw the Outline wires, the `set_glow` portal wires, and in Aux from lesson 11 the active portal edges, into an offscreen target; separable blur; add the result onto the destination. **Annotation colors** **Highlight glow**, **Glow intensity**, and **Glow radius** control it. Queue writes apply before submit, so each bloom stage and bank keeps its own uniform buffer.
 
 ## Invariants

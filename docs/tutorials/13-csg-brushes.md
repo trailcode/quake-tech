@@ -58,6 +58,12 @@ This closes the loop the way Quake does: brushes in, QBSP-style compile to polyg
 - **Inversion:**
   - Difference flips the part of B that remains
   - Invert both winding and plane
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/13-brush-carve-dark.png">
+  <img src="../images/13-brush-carve.png" alt="Walls start as convex solid brushes. Subtracting a door brush carves a doorway, and the new faces point into that opening." width="740">
+</picture>
+
 - **Reuse and copying:**
   - Clipping destroys polygons it discards
   - Copy trees or polygon lists before clipping when a brush will be used again

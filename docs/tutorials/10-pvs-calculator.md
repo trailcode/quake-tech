@@ -48,6 +48,12 @@ This is the stage that replaces the placeholder all-ones PVS with real visibilit
   - Planes built from a portal and the target itself cannot cut that target, so clipping to them does nothing
   - Build them from the source and the pass, and apply them to the target, in both orders (source, pass, target and pass, source, target) as Quake's `ClipToSeperators` does
   - Without this, a staircase of stacked steps keeps every path alive and the search explodes
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/10-separator-clip-dark.png">
+  <img src="../images/10-separator-clip.png" alt="Separator planes are built from the source portal and the pass portal, then applied to the target. Only the piece of the target inside those separators is kept and becomes the next pass." width="740">
+</picture>
+
 - **Tightening as you go.** Each recursion also clips the source to the back of the portal it just accepted, so the separators narrow and the search terminates quickly.
 - **Polygon clipping:**
   - Clipping against several planes is just repeated single-plane clipping

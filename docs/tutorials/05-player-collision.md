@@ -34,6 +34,12 @@ Lesson 04 can say whether a point or a segment is in solid space. A walking play
   - The eye can be in empty space while the feet or shoulders are in solid
   - A box overlaps if its center is solid, even when no face cuts it
   - A 1 mm touch does not count, so the body can rest against a wall and slide
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/05-standing-box-dark.png">
+  <img src="../images/05-standing-box.png" alt="Standing box around the eye: 0.25 m to each side, 1.64 m below, and 0.11 m above. The eye can be in empty space while the feet are in the floor. A 1 mm touch stays free, and a deeper overlap is blocked." width="740">
+</picture>
+
 - **Response:**
   - Try the move one axis at a time
   - Drop a step that would put the standing box in solid
@@ -42,6 +48,12 @@ Lesson 04 can say whether a point or a segment is in solid space. A walking play
   - Earth orbit ignores collision and can leave the body overlapping a floor or wall
   - Entering FPV lifts or shifts the eyes to a nearby free pose before the slide runs
   - Without that recovery, every later step still overlaps and WASD cannot move
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/05-slide-unstick-dark.png">
+  <img src="../images/05-slide-unstick.png" alt="A diagonal move into a wall keeps the step along the wall and drops the step into the wall. If the standing box already overlaps the floor, unstick lifts it to a free pose first." width="740">
+</picture>
+
 
 ## Steps
 

@@ -58,10 +58,22 @@ A PVS answers "which leaves can I see from here?", but what gets computed is bui
   - Every node's plane splits space
   - The part of that plane that is *empty on both sides* is a portal between the leaves on either side
   - Pad the world AABB 25%, start from a square that covers that padded box, and let the tree trim it (lesson 08)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/07-portal-opening-dark.png">
+  <img src="../images/07-portal-opening.png" alt="Two leaves meet at an empty doorway. The portal is the convex opening on the splitting plane, empty on both sides." width="740">
+</picture>
+
 - **Initial portal construction:**
   - Build a covering square on the plane from its normal
   - Pad the world AABB 25% on each axis, then pick an axis not parallel to the normal, derive two perpendicular edge directions, and size the square from the padded box (half-size = half the padded diagonal)
   - Winding must agree with the plane normal
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/07-initial-portal-dark.png">
+  <img src="../images/07-initial-portal.png" alt="An initial portal is a square on the node plane. The world box is padded 25 percent, and the square side is the padded diagonal, so the square covers the padded world until lesson 08 trims it." width="740">
+</picture>
+
 - **Placeholder PVS:**
   - Every leaf sees every leaf, including itself
   - The bit packing matches the RLE codec from lesson 06

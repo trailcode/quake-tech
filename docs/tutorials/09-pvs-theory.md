@@ -47,6 +47,12 @@ A PVS is conservative visibility: leaf *B* is in leaf *A*'s set if **any** line 
   - For each edge of the *source* portal and each vertex of the *target* portal, form a plane through the edge and the vertex
   - Keep the plane only if it cleanly separates the two portals (source entirely on one side, target entirely on the other)
   - The kept planes bound the visible volume, like a view frustum with no near or far plane
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/09-anti-penumbra-dark.png">
+  <img src="../images/09-anti-penumbra.png" alt="The anti-penumbra is the wedge of space one doorway can see through the next doorway. A point past the target and outside that wedge stays hidden from the source room." width="740">
+</picture>
+
 - **Source, target, and neighbor:**
   - Looking out of the source portal, the leaf beyond it is always visible
   - Test each portal in that leaf (a target)
@@ -56,6 +62,12 @@ A PVS is conservative visibility: leaf *B* is in leaf *A*'s set if **any** line 
   - Instead make portals **one-way**: duplicate each opening, one copy per direction, each owned by one leaf and carrying a neighbor leaf
   - Its normal points into the neighbor; you enter through the back and exit through the front
   - Storage doubles; looping and wasted tests vanish
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/09-one-way-portal-dark.png">
+  <img src="../images/09-one-way-portal.png" alt="One portal shared by both leaves lets a walk pass through and come straight back. Each direction gets its own portal, owned by one leaf, with the normal pointing into the neighbor." width="740">
+</picture>
+
 - **Visibility bit sets:**
   - Each portal holds one bit per leaf
   - *Possible* bits are the cheap pre-filter (the result of `initial_portal_vis`)

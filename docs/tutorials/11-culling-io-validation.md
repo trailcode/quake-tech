@@ -55,6 +55,12 @@ The PVS decides what *could* be seen from a leaf; the frustum decides what is *o
   - The camera leaf is the exception: you stand inside it and still see its walls when every doorway is off-screen
   - Leaf AABB vs frustum can keep a neighbor whose box clips the frustum while all of that leaf's portals miss the view; the checkbox drops those leaves
   - It does not walk a clipped frustum through a portal chain, so a portal behind a wall can still count if it overlaps the view cone
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/11-portal-view-cone-dark.png">
+  <img src="../images/11-portal-view-cone.png" alt="A neighbor leaf draws when its doorway meets the view cone. The neighbor box can still clip the frustum while the doorway misses the view, and portal cull drops that leaf." width="740">
+</picture>
+
 - **Save/load:**
   - The tree is flat arrays, so the file is little more than those arrays with a header: magic, version, counts, then data
   - Validate counts and indices on load and fail with a message instead of trusting the file
@@ -65,6 +71,12 @@ The PVS decides what *could* be seen from a leaf; the frustum decides what is *o
   - If some region of space can see both a front face and the back of another face, the compiler cannot decide whether it is solid or empty
   - A slightly oversized top face overhanging a cube is the classic example
   - Build overhangs out of properly closed volumes instead
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../images/11-illegal-overhang-dark.png">
+  <img src="../images/11-illegal-overhang.png" alt="A closed cube is legal because every face looks into empty space. An oversized top face is illegal: beside the cube, empty space can see the overhang's back face." width="740">
+</picture>
+
 - **Sealed geometry:**
   - The PVS needs the world bounded by solid space, so empty space cannot flow out infinitely
   - Outdoor-looking scenes are enclosed in a huge room, or a bounding box of inward-facing polygons with a sky texture

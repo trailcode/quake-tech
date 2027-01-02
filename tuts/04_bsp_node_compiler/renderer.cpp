@@ -128,22 +128,22 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
     m_glow_uniform[bank]         = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
     m_outline_glow_uniform[bank] = wgpuDeviceCreateBuffer(m_device, &ubo_desc);
 
-    WGPUBindGroupEntry glow_entry = {};
-    glow_entry.binding            = 0;
-    glow_entry.buffer             = m_glow_uniform[bank];
-    glow_entry.offset             = 0;
-    glow_entry.size               = sizeof(Uniforms_gpu);
+    WGPUBindGroupEntry glow_entry     = {};
+    glow_entry.binding                = 0;
+    glow_entry.buffer                 = m_glow_uniform[bank];
+    glow_entry.offset                 = 0;
+    glow_entry.size                   = sizeof(Uniforms_gpu);
     WGPUBindGroupDescriptor glow_desc = {};
     glow_desc.layout                  = bgl;
     glow_desc.entryCount              = 1;
     glow_desc.entries                 = &glow_entry;
     m_glow_bind[bank]                 = wgpuDeviceCreateBindGroup(m_device, &glow_desc);
 
-    WGPUBindGroupEntry outline_glow_entry = {};
-    outline_glow_entry.binding            = 0;
-    outline_glow_entry.buffer             = m_outline_glow_uniform[bank];
-    outline_glow_entry.offset             = 0;
-    outline_glow_entry.size               = sizeof(Uniforms_gpu);
+    WGPUBindGroupEntry outline_glow_entry     = {};
+    outline_glow_entry.binding                = 0;
+    outline_glow_entry.buffer                 = m_outline_glow_uniform[bank];
+    outline_glow_entry.offset                 = 0;
+    outline_glow_entry.size                   = sizeof(Uniforms_gpu);
     WGPUBindGroupDescriptor outline_glow_desc = {};
     outline_glow_desc.layout                  = bgl;
     outline_glow_desc.entryCount              = 1;
@@ -202,18 +202,18 @@ bool Renderer::init(WGPUDevice device, WGPUTextureFormat surface_format, std::st
       create_pipeline_(m_device, pipeline_layout, shader, "fs_outline", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None,
                        vbl, m_surface_format, false);
   // Screen-space wires: quads expanded in the vertex shader, alpha blended so the stroke can fade.
-  m_wire_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
-                                     WGPUCullMode_None, vbl, m_surface_format, true, true, "vs_wire");
-  m_wire_nodepth_pipeline =
-      create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList, WGPUCullMode_None, vbl,
-                       m_surface_format, false, true, "vs_wire");
+  m_wire_pipeline         = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
+                                             WGPUCullMode_None, vbl, m_surface_format, true, true, "vs_wire");
+  m_wire_nodepth_pipeline = create_pipeline_(m_device, pipeline_layout, shader, "fs_wire", WGPUPrimitiveTopology_TriangleList,
+                                             WGPUCullMode_None, vbl, m_surface_format, false, true, "vs_wire");
 
   wgpuPipelineLayoutRelease(pipeline_layout);
   wgpuShaderModuleRelease(shader);
 
   if (!m_fill_cull_pipeline || !m_fill_nocull_pipeline || !m_edge_pipeline || !m_fill_cull_nodepth_pipeline ||
       !m_fill_nocull_nodepth_pipeline || !m_overlay_pipeline || !m_overlay_nodepth_pipeline || !m_outline_pipeline ||
-      !m_outline_nodepth_pipeline || !m_wire_pipeline || !m_wire_nodepth_pipeline || !m_uniform_buffer[0] || !m_uniform_buffer[1] || !m_bind_group[0] || !m_bind_group[1])
+      !m_outline_nodepth_pipeline || !m_wire_pipeline || !m_wire_nodepth_pipeline || !m_uniform_buffer[0] ||
+      !m_uniform_buffer[1] || !m_bind_group[0] || !m_bind_group[1])
   {
     error = "Failed to create WebGPU mesh pipeline resources";
     shutdown();
@@ -749,8 +749,7 @@ void Renderer::write_ssao_depth(WGPUCommandEncoder encoder, const glm::mat4& vie
 }
 
 void Renderer::write_uniforms_(WGPUBuffer buffer, const glm::mat4& view_proj, const glm::vec3& camera_pos,
-                               const Draw_options& options, float overlay_alpha, uint32_t view_w, uint32_t view_h,
-                               float door_x)
+                               const Draw_options& options, float overlay_alpha, uint32_t view_w, uint32_t view_h, float door_x)
 {
   // GLM is column-major; WGSL mat4x4f expects the same layout.
   Uniforms_gpu u;
@@ -806,8 +805,8 @@ void Renderer::draw_overlays(WGPURenderPassEncoder pass, const glm::mat4& view_p
         float alpha = (slot == static_cast<size_t>(Overlay_slot::Frustum)) ? 0.12f : 0.35f;
         if (overlay.alpha > 0.0f)
           alpha = overlay.alpha;
-        const bool  wire = slot == static_cast<size_t>(Overlay_slot::Outline) ||
-                    slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
+        const bool wire =
+            slot == static_cast<size_t>(Overlay_slot::Outline) || slot == static_cast<size_t>(Overlay_slot::Frustum_edges);
         const float door_x = wire ? (slot == static_cast<size_t>(Overlay_slot::Outline) ? 3.0f : 2.0f) : -1.0f;
         write_uniforms_(m_overlay_uniform[static_cast<size_t>(bank)][slot], view_proj, camera_pos, options, alpha, view_w,
                         view_h, door_x);
@@ -834,10 +833,10 @@ void Renderer::set_glow(const qt::Mesh& mesh, bool depth_test)
   if (mesh.vertices.empty() || mesh.triangle_indices.empty())
     return;
 
-  m_glow.vertex = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
-                                 mesh.vertices.size() * sizeof(qt::Vertex));
-  m_glow.index  = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, mesh.triangle_indices.data(),
-                                mesh.triangle_indices.size() * sizeof(uint32_t));
+  m_glow.vertex      = create_buffer_(m_device, m_queue, WGPUBufferUsage_Vertex | WGPUBufferUsage_CopyDst, mesh.vertices.data(),
+                                      mesh.vertices.size() * sizeof(qt::Vertex));
+  m_glow.index       = create_buffer_(m_device, m_queue, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst,
+                                      mesh.triangle_indices.data(), mesh.triangle_indices.size() * sizeof(uint32_t));
   m_glow.index_count = static_cast<uint32_t>(mesh.triangle_indices.size());
   m_glow.depth_test  = depth_test;
 }
@@ -1147,7 +1146,7 @@ void Renderer::apply_bloom(WGPUCommandEncoder encoder, WGPUTextureView dest, WGP
   if (!encoder || !dest || !depth || !m_bloom.enabled || m_bloom.intensity <= 0.0f || view_w == 0 || view_h == 0)
     return;
 
-  const Overlay_buffers& outline = m_overlays[static_cast<size_t>(Overlay_slot::Outline)];
+  const Overlay_buffers& outline      = m_overlays[static_cast<size_t>(Overlay_slot::Outline)];
   const bool             have_outline = outline.vertex && outline.index_count > 0;
   const bool             have_glow    = m_glow.vertex && m_glow.index_count > 0;
   if (!have_outline && !have_glow)
@@ -1394,7 +1393,7 @@ fn fs_fill(in : VertexOutput, @builtin(front_facing) front : bool) -> @location(
 
 @fragment
 fn fs_edge(in : VertexOutput) -> @location(0) vec4f {
-  return vec4f(0.0, 0.0, 0.0, 1.0);
+  return vec4f(0.0, 1.0, 0.0, 1.0);
 }
 
 @fragment
@@ -1489,8 +1488,7 @@ WGPUBuffer create_buffer_(WGPUDevice device, WGPUQueue queue, WGPUBufferUsage us
 
 WGPURenderPipeline create_pipeline_(WGPUDevice device, WGPUPipelineLayout layout, WGPUShaderModule shader, const char* fs_entry,
                                     WGPUPrimitiveTopology topology, WGPUCullMode cull, const WGPUVertexBufferLayout& vbl,
-                                    WGPUTextureFormat color_format, bool depth_test, bool blend,
-                                    const char* vs_entry)
+                                    WGPUTextureFormat color_format, bool depth_test, bool blend, const char* vs_entry)
 {
   // Blend: source alpha over the destination. Only the overlay uses it.
   WGPUBlendState blend_state  = {};
@@ -1751,7 +1749,7 @@ bool Renderer::create_ssao_pipelines_(std::string& error)
 }
 
 bool Renderer::ensure_ssao_bank_(Uniform_bank bank, uint32_t width, uint32_t height, WGPUTextureView depth_view,
-                                WGPUTextureView color_view, std::string& error)
+                                 WGPUTextureView color_view, std::string& error)
 {
   const size_t i = static_cast<size_t>(bank);
   if (width == 0 || height == 0 || !depth_view || !color_view)
@@ -2005,8 +2003,6 @@ void Renderer::resolve_aux_scene(WGPUCommandEncoder encoder, WGPUTextureView des
 
   resolve_ssao_(encoder, dest, Uniform_bank::Aux, view_proj, camera_pos, ssao, width, height);
 }
-
-
 
 namespace
 {
