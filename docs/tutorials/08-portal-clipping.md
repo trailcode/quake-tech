@@ -49,7 +49,7 @@ The oversized portals from lesson 07 are wrong almost everywhere: they poke thro
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/08-portal-clip-dark.png">
-  <img src="../images/08-portal-clip.png" alt="The initial portal square covers the padded world and runs through solid wall. Clipping discards fragments that end in solid and keeps the doorway between two empty leaves." width="740">
+  <img src="../images/08-portal-clip.png" alt="Seen from above, the initial portal is a long line through the solid wall. Clipping discards the pieces in the wall and keeps the doorway between the two leaves." width="740">
 </picture>
 
 - **Duplicates:**
